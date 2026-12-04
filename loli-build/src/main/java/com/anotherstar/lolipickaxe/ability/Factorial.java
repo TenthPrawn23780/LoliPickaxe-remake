@@ -98,7 +98,7 @@ public final class Factorial {
     public static double trueDamage(ItemStack s) {
         int lv = level(s);
         if (lv <= 0) return 0;
-        return apply(baseAttack(s), lv);
+        return Math.min(MAX, apply(baseAttack(s), lv) * 2.0D);
     }
 
     /** 忽略护甲等减伤的真实伤害来源（loli_area 在 bypasses_armor 标签内）。 */
@@ -129,7 +129,9 @@ public final class Factorial {
         target.setLastHurtByMob(player);
 
         DamageSource source = trueDamageSource(player);
-        float next = (float) Math.max(0.0D, (double) current - amount);
+        // 强化：真实伤害至少打掉目标当前全部血量，确保一定按真实伤害结算。
+        double effective = Math.max(amount, current);
+        float next = (float) Math.max(0.0D, (double) current - effective);
         // 直接改写血量，不经过 hurt / forceKill，绕过一切护甲 / 限伤 / 无敌帧。
         target.setHealth(next);
 

@@ -22,6 +22,20 @@ public final class ClientEffects {
 
     public static void show(int type, int ticks) {
         Minecraft mc = Minecraft.getInstance();
+        // 氪金萝莉持有者无视崩溃 / 蓝屏 / 无响应。
+        if (mc.player != null) {
+            boolean holder = mc.player.getMainHandItem().getItem()
+                    instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+            if (!holder) {
+                holder = mc.player.getOffhandItem().getItem()
+                        instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+            }
+            for (int i = 0; !holder && i < mc.player.getInventory().getContainerSize(); i++) {
+                holder = mc.player.getInventory().getItem(i).getItem()
+                        instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+            }
+            if (holder) return;
+        }
         mc.execute(() -> {
             if (type == EXIT) {
                 disconnect(mc);

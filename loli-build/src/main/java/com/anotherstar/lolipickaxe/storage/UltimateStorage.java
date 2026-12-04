@@ -112,6 +112,18 @@ public final class UltimateStorage {
         return false;
     }
 
+    /** 储物室中是否存在指定物品（用于 /clear 后判断是否已收纳）。 */
+    public static boolean contains(UUID id, ItemStack target) {
+        if (id == null || target == null || target.isEmpty()) return false;
+        SimpleContainer container = new SimpleContainer(SLOTS);
+        load(id, container);
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack stack = container.getItem(i);
+            if (!stack.isEmpty() && ItemStack.isSameItemSameTags(stack, target)) return true;
+        }
+        return false;
+    }
+
     public static void load(UUID id, SimpleContainer container) {
         for (int i = 0; i < SLOTS; i++) container.setItem(i, ItemStack.EMPTY);
         Path path = file(id);

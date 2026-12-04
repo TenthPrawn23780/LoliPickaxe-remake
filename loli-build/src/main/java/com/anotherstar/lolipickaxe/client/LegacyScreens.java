@@ -199,7 +199,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         // 采集范围升级（绿宝石）→ 挖掘范围（快速配置，并受安全上限约束）
         if (LoliPickaxeLevels.get(stack, UpgradeType.EMERALD) > 0) list.add("diggingRange");
         // 阶乘集合三级及以上 → 专属性开关
-        if (LoliPickaxeLevels.get(stack, UpgradeType.FACTORIAL) >= 3) list.add("creatorOnly");
+        if (LoliPickaxeLevels.get(stack, UpgradeType.FACTORIAL) >= 4) list.add("creatorOnly");
         return list;
     }
 

@@ -58,13 +58,7 @@ public class SafeEffectTntBlock extends Block {
 
         private static void explode(ServerLevel level, PendingEffect p) {
             level.explode(null, p.pos().getX() + 0.5D, p.pos().getY() + 0.5D, p.pos().getZ() + 0.5D, 2.0F, Level.ExplosionInteraction.NONE);
-            int ticks = p.type() == EffectType.BLUE_SCREEN ? 160 : 120;
-            for (net.minecraft.server.level.ServerPlayer player : level.getPlayers(pl -> pl.blockPosition().distSqr(p.pos()) < 64 * 64)) {
-                // 氪金萝莉持有者无视「崩溃 / 蓝屏 / 无响应」效果。
-                if (com.anotherstar.lolipickaxe.event.LoliCombat.isUltimateHolder(player)) continue;
-                // 实装效果：断开连接 / 不可关闭的全屏画面，与近战触发的打击一致。
-                com.anotherstar.lolipickaxe.network.ModNetwork.sendClientEffect(player, p.type().ordinal(), ticks);
-            }
+            // 崩溃 / 蓝屏 / 无响应只允许由氪金萝莉近战触发，TNT 仅造成爆炸，不再下发效果。
         }
 
         private FuseEvents() {}
