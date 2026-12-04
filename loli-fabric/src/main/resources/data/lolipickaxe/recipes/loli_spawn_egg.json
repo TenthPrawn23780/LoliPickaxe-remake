@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "lolipickaxe:loli_spawn_egg",
+  "result": {
+    "item": "lolipickaxe:loli_spawn_egg",
+    "count": 1
+  },
+  "ingredients": [
+    { "item": "minecraft:egg" },
+    { "item": "minecraft:diamond" },
+    { "item": "minecraft:nether_star" }
+  ]
+}

@@ -1,0 +1,106 @@
+package com.anotherstar.lolipickaxe.event;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.ability.LoliValues;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import com.anotherstar.lolipickaxe.bridge.LivingAttackEvent;
+import com.anotherstar.lolipickaxe.bridge.LivingHurtEvent;
+import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
+
+/** 免伤、反打、常驻效果。 */
+public final class LegacyLivingEvents {
+
+    private LegacyLivingEvents() {}
+
+    /**
+     * 光标（容器界面里鼠标携带）上的物品：整理背包时萝莉被举在光标上，
+     * 也应当继续被检测到，避免加成与「是否持有」判定出现瞬间断档。
+     */
+    public static ItemStack carriedPickaxe(Player player) {
+        if (player == null || player.containerMenu == null) return ItemStack.EMPTY;
+        ItemStack stack = player.containerMenu.getCarried();
+        if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem) return stack;
+        return ItemStack.EMPTY;
+    }
+
+    public static ItemStack findPickaxe(Player player) {
+        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
+        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
+        }
+        return carriedPickaxe(player);
+    }
+
+    /** 背包里所有萝莉镐：状态/药水效果不再只取第一把，非手持也能生效；光标上的也计入。 */
+    public static java.util.List<ItemStack> findPickaxes(Player player) {
+        java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
+        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) {
+            result.add(player.getMainHandItem());
+        }
+        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) {
+            result.add(player.getOffhandItem());
+        }
+        for (int i = 0; i < 36; i++) {
+            ItemStack s = player.getInventory().getItem(i);
+            if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
+        }
+        ItemStack carried = carriedPickaxe(player);
+        if (!carried.isEmpty()) result.add(carried);
+        return result;
+    }
+
+    @SubscribeEvent
+    public static void onHurt(LivingHurtEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (player.level().isClientSide()) return;
+        ItemStack stack = findPickaxe(player);
+        if (stack.isEmpty()) return;
+        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
+                && LoliGameplayEvents.hasFlightUpgrade(player)) {
+            event.setCanceled(true);
+            return;
+        }
+        double chance = LoliValues.dodge(LoliPickaxeLevels.get(stack, UpgradeType.COAL));
+        if (LoliPickaxeLevels.get(stack, UpgradeType.COAL) > 0 && player.getRandom().nextDouble() < chance) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onAttack(LivingAttackEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (player.level().isClientSide()) return;
+        ItemStack stack = findPickaxe(player);
+        if (stack.isEmpty()) return;
+        // 反击：装了黑曜石升级后，只要被攻击就反击；哪怕伤害被完全抵消（未掉血）也触发。
+        int level = LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN);
+        if (level <= 0) return;
+        var src = event.getSource().getEntity();
+        if (!(src instanceof LivingEntity attacker) || attacker == player) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) {
+            com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
+                    com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);
+            if (!settings.counterAttack) return;
+            if (player.distanceTo(attacker) > Math.max(1, settings.attackRange)) return;
+        } else {
+            // 氪金萝莉的反伤与近战同强度：直接判定攻击者死亡（同样结算掉落）。
+            if (!LoliCombat.isProtected(attacker)) {
+                LoliCombat.forceKill(attacker, attacker.damageSources().playerAttack(player));
+            }
+            return;
+        }
+        float dmg = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        int cooldown = player.swingTime;
+        attacker.hurt(attacker.damageSources().playerAttack(player), dmg);
+        player.swingTime = cooldown;
+        player.heal(Math.min(dmg * 0.5F, player.getMaxHealth() - player.getHealth()));
+    }
+}

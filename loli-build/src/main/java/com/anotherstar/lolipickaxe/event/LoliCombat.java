@@ -1,0 +1,303 @@
+package com.anotherstar.lolipickaxe.event;
+
+import com.anotherstar.lolipickaxe.ability.LoliValues;
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import com.anotherstar.lolipickaxe.entity.LoliEntity;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import com.anotherstar.lolipickaxe.storage.UltimateStorage;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/** 氪金萝莉 / 萝莉实体的强制死亡与免疫判定。 */
+public final class LoliCombat {
+
+    private LoliCombat() {}
+
+    /**
+     * 是否处于「绝对防御」：萝莉实体、氪金萝莉（LoliPickaxeItem），
+     * 以及把「勇气之霎」（OBSIDIAN 减伤）升到满级的普通萝莉。
+     * 普通萝莉在没有任何升级时不再拥有防御，与普通玩家一致。
+     */
+    public static boolean isProtected(LivingEntity entity) {
+        if (entity instanceof LoliEntity) return true;
+        if (entity instanceof Player player) {
+            // 氪金萝莉持有者（含把武器收纳进专属储物室）从代码层完全免疫伤害与死亡。
+            if (isUltimateHolder(player)) return true;
+            for (ItemStack pick : LegacyLivingEvents.findPickaxes(player)) {
+                if (injuryReduction(pick) >= 1.0) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 实体萝莉的攻击豁免：萝莉实体本身，以及「氪金萝莉持有者 / 满级普通萝莉持有者」。
+     * 无论武器在背包、副手还是已收纳进专属储物室，都视为持有。
+     */
+    public static boolean isLoliAttackExempt(LivingEntity entity) {
+        if (entity instanceof LoliEntity) return true;
+        if (entity instanceof Player player) {
+            if (isUltimateHolder(player)) return true;
+            if (injuryReduction(player) >= 1.0) return true;
+            return UltimateStorage.hasProtectedLoli(player.getUUID());
+        }
+        return false;
+    }
+
+    /**
+     * 萝莉镐的减伤比例（0~1）：氪金萝莉恒为 1；
+     * 普通萝莉按「勇气之霎」升级等级线性减伤，每级 +10%，满级 100%；未装该升级时为 0。
+     */
+    public static double injuryReduction(ItemStack pick) {
+        if (pick == null || pick.isEmpty()) return 0.0;
+        if (pick.getItem() instanceof LoliPickaxeItem) return 1.0;
+        int level = LoliPickaxeLevels.get(pick, UpgradeType.OBSIDIAN);
+        if (level <= 0) return 0.0;
+        return Math.min(1.0, LoliValues.antiInjury(level));
+    }
+
+    /** 实体的减伤比例：萝莉实体恒为 1；玩家取背包中减伤最高的一把萝莉镐；其余为 0。 */
+    public static double injuryReduction(LivingEntity entity) {
+        if (entity instanceof LoliEntity) return 1.0;
+        if (!(entity instanceof Player player)) return 0.0;
+        double best = 0.0;
+        for (ItemStack pick : LegacyLivingEvents.findPickaxes(player)) {
+            best = Math.max(best, injuryReduction(pick));
+        }
+        return best;
+    }
+
+    /**
+     * 持有氪金萝莉（LoliPickaxeItem）的玩家：免疫被踢出与被指令影响。
+     * 除主手 / 副手 / 背包外，还检查专属储物室——武器即使已收纳也依然算「持有」，判定结果有缓存。
+     */
+    public static boolean isUltimateHolder(Player player) {
+        if (player == null) return false;
+        if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
+        if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
+            if (player.getInventory().getItem(i).getItem() instanceof LoliPickaxeItem) return true;
+        }
+        // 整理背包时萝莉被举在光标上，同样视为「持有」。
+        if (player.containerMenu != null
+                && player.containerMenu.getCarried().getItem() instanceof LoliPickaxeItem) return true;
+        return UltimateStorage.hasUltimateLoli(player.getUUID());
+    }
+
+    /**
+     * 把血量与生存状态修正回最大值：血量、受击硬直、着火、空气、伤害吸收、饱食度。
+     * 不动 AI、背包与交互状态。
+     */
+    public static void keepAlive(LivingEntity entity) {
+        if (entity.getHealth() < entity.getMaxHealth()) {
+            entity.setHealth(entity.getMaxHealth());
+        }
+        entity.hurtTime = 0;
+        entity.deathTime = 0;
+        entity.clearFire();
+        if (entity.getRemainingFireTicks() > 0) entity.setRemainingFireTicks(0);
+        if (entity.getAirSupply() < entity.getMaxAirSupply()) entity.setAirSupply(entity.getMaxAirSupply());
+        if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
+        if (entity instanceof Player player) {
+            player.getFoodData().setFoodLevel(20);
+            player.getFoodData().setSaturation(20.0F);
+        }
+        // 掉入虚空时拉回安全高度，配合伤害取消实现「虚空免疫」。
+        if (entity.getY() < -60.0D) {
+            entity.setPos(entity.getX(), -60.0D, entity.getZ());
+            entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
+        }
+    }
+
+    /** 正在判死中的实体，用于阻止 onHurt 再次进入 forceKill 造成递归。 */
+    private static final java.util.Set<java.util.UUID> KILLING = new java.util.HashSet<>();
+
+    public static boolean isForceKilling(LivingEntity entity) {
+        return KILLING.contains(entity.getUUID());
+    }
+
+    /* ---------------- 真实伤害血量锁 ---------------- */
+
+    /** 判死 / 真实伤害后锁定血量的持续 tick 数（5 秒），足够压过绝大多数「死亡回血 / 限伤」窗口。 */
+    public static final int KILL_LOCK_TICKS = 100;
+
+    /** 锁定目标血量：短时间内禁止回血 / 重置血量。 */
+    private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS = new java.util.HashMap<>();
+
+    private record HealthLock(float health, long expire, DamageSource source) {}
+
+    public static void lockHealth(LivingEntity target, float health, int ticks, DamageSource source) {
+        if (target == null || target.level().isClientSide()) return;
+        long expire = target.level().getGameTime() + Math.max(1, ticks);
+        HEALTH_LOCKS.put(target.getUUID(), new HealthLock(health, expire, source));
+    }
+
+    public static boolean isHealthLocked(LivingEntity entity) {
+        if (entity == null || HEALTH_LOCKS.isEmpty()) return false;
+        HealthLock lock = HEALTH_LOCKS.get(entity.getUUID());
+        if (lock == null) return false;
+        if (entity.isRemoved() || entity.level().getGameTime() > lock.expire()) {
+            HEALTH_LOCKS.remove(entity.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * 每 tick 把被锁定的血量顶回去；目标若在致死锁期间复活，则再次置零并死亡。
+     * 与「取消回血事件」「清空伤害吸收」一起，构成多种防止对方改回血量的手段。
+     */
+    public static void enforceHealthLock(LivingEntity entity) {
+        if (entity == null || entity.level().isClientSide()) return;
+        if (HEALTH_LOCKS.isEmpty()) return;
+        HealthLock lock = HEALTH_LOCKS.get(entity.getUUID());
+        if (lock == null) return;
+        if (entity.isRemoved() || entity.level().getGameTime() > lock.expire()) {
+            HEALTH_LOCKS.remove(entity.getUUID());
+            return;
+        }
+        if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
+        if (lock.health() <= 0.0F) {
+            if (entity.getHealth() > 0.0F) {
+                entity.invulnerableTime = 0;
+                entity.setHealth(0.0F);
+                entity.die(lock.source());
+            }
+            return;
+        }
+        if (entity.getHealth() > lock.health()) {
+            entity.invulnerableTime = 0;
+            entity.setHealth(lock.health());
+        }
+    }
+
+    /**
+     * 真实伤害致死：直接置零后走正常死亡流程，绕开氪金萝莉的 forceKill 攻击路径。
+     * 随后短时间锁定 0 血，避免「死亡回血」类目标把血量设回去。
+     */
+    public static void dieByTrueDamage(LivingEntity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (isProtected(target)) {
+            keepAlive(target);
+            return;
+        }
+        target.invulnerableTime = 0;
+        target.hurtTime = 0;
+        target.setAbsorptionAmount(0.0F);
+        target.setHealth(0.0F);
+        target.die(source);
+        // 兜底：死亡事件里复活的目标再次置零，并长时间锁死血量。
+        if (!target.isRemoved() && target.isAlive()) {
+            target.setHealth(0.0F);
+            target.die(source);
+        }
+        lockHealth(target, 0.0F, KILL_LOCK_TICKS, source);
+    }
+
+    /* ---------------- 通用强杀（专治吞伤害 / 锁血 / 假死不死的假人类实体） ---------------- */
+
+    /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
+    private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.HashMap<>();
+
+    private record KillTask(LivingEntity target, DamageSource source, int ticks) {}
+
+    /**
+     * 通用判死：所有攻击路径（近战、左键范围、潜行右键范围、朝面向击杀、实体萝莉、反击）的唯一出口。
+     *
+     * 不依赖目标是否重写 hurt / isInvulnerableTo / 是否限伤：
+     *   ① 先走原版 hurt，保留掉落、统计、经验与死亡事件；
+     *   ② 若目标靠限伤 / 免死 / 图腾活下来，直接置 0 血并 die；
+     *   ③ 根源级攻击再强制 remove / discard，任何目标都不残留；
+     *   ④ 仍未移除的（假人、复活型、免疫移除）进入 60 tick 清理队列，逐 tick 强制删除。
+     */
+    public static void forceKill(LivingEntity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (isProtected(target)) {
+            keepAlive(target);
+            return;
+        }
+        if (!KILLING.add(target.getUUID())) return;
+        try {
+            // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
+            if (source.getEntity() instanceof Player player) {
+                target.setLastHurtByPlayer(player);
+            }
+            // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+
+            if (target instanceof ServerPlayer player) {
+                player.setHealth(0.0F);
+                player.die(source);
+                lockHealth(player, 0.0F, KILL_LOCK_TICKS, source);
+                return;
+            }
+
+            boolean root = LoliConfig.rootAttack;
+            float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
+
+            // ① 原版 hurt。onHurt 会用 isForceKilling 跳过，不会递归 / 取消。
+            target.hurt(source, amount);
+            // ② 通用强杀：无视目标对 hurt / 限伤 / 免死的覆盖。
+            if (!target.isRemoved() && target.isAlive()) {
+                target.setHealth(0.0F);
+                target.die(source);
+            }
+            // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
+            if (root) {
+                if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) target.discard();
+                if (!target.isRemoved()) target.setRemoved(Entity.RemovalReason.KILLED);
+            }
+            // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
+            lockHealth(target, 0.0F, KILL_LOCK_TICKS, source);
+            // ⑤ 仍未移除：进入清理队列。
+            if (root && !target.isRemoved()) {
+                KILL_QUEUE.put(target.getUUID(), new KillTask(target, source, 60));
+            }
+        } finally {
+            KILLING.remove(target.getUUID());
+        }
+    }
+
+    /** 每 tick 清理仍未被彻底删除的目标（假人、限伤、死亡回血等）。 */
+    public static void tickKillQueue() {
+        if (KILL_QUEUE.isEmpty()) return;
+        java.util.List<java.util.Map.Entry<java.util.UUID, KillTask>> tasks =
+                new java.util.ArrayList<>(KILL_QUEUE.entrySet());
+        for (java.util.Map.Entry<java.util.UUID, KillTask> entry : tasks) {
+            KillTask task = entry.getValue();
+            LivingEntity target = task.target();
+            int left = task.ticks() - 1;
+            KILL_QUEUE.remove(entry.getKey());
+            if (left <= 0 || target.isRemoved() || target.level().isClientSide()) continue;
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+            if (target.getHealth() > 0.0F) target.setHealth(0.0F);
+            target.die(task.source());
+            if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+            if (!target.isRemoved()) target.discard();
+            if (!target.isRemoved()) KILL_QUEUE.put(entry.getKey(), new KillTask(target, task.source(), left));
+        }
+    }
+
+    /** 非生物实体也可被攻击路径直接清除。 */
+    public static void forceKill(Entity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (target instanceof LivingEntity living) {
+            forceKill(living, source);
+            return;
+        }
+        target.kill();
+        if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+        if (!target.isRemoved()) target.discard();
+    }
+}

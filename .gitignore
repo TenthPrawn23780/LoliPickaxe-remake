@@ -1,0 +1,6 @@
+**/build/
+**/.gradle/
+**/run/
+*.log
+dist/*.jar
+!dist/.gitkeep
