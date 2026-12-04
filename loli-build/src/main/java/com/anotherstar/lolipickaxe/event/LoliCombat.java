@@ -56,7 +56,7 @@ public final class LoliCombat {
         if (entity instanceof Player player) {
             if (isUltimateHolder(player)) return true;
             if (injuryReduction(player) >= 1.0) return true;
-            return UltimateStorage.hasProtectedLoli(player.getUUID());
+            return false;
         }
         return false;
     }
@@ -104,7 +104,7 @@ public final class LoliCombat {
         for (ItemStack stack : com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
-        return UltimateStorage.hasUltimateLoli(player.getUUID());
+        return false;
     }
 
     /**

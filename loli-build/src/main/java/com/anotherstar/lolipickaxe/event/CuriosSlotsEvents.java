@@ -28,7 +28,7 @@ public final class CuriosSlotsEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
         if (player.level().isClientSide()) return;
-        if (player.tickCount % 20 != 0) return;
+        if (player.tickCount % 5 != 0) return;
 
         int normalLevel = 0;
         boolean hasPickaxe = false;
@@ -41,12 +41,13 @@ public final class CuriosSlotsEvents {
                 normalLevel = Math.max(normalLevel, Factorial.level(stack));
             }
         }
-        if (normalLevel <= 0 && !hasPickaxe) return;
 
-        // 头部槽：Curios 默认存在；这里只做兜底，保证至少 1 个。
-        CuriosCompat.ensureSlot(player, "head", 1);
-        // 通用槽：基础 1 个 + 普通萝莉等级；氪金萝莉至少保留基础 1 个。
-        CuriosCompat.ensureSlot(player, "curio", 1 + normalLevel);
+        // 头部槽：有萝莉时提供 1 个；没有萝莉时回收，连带把头部饰品退回背包。
+        CuriosCompat.setSlotCount(player, "head", (normalLevel > 0 || hasPickaxe) ? 1 : 0);
+        // 通用槽：基础 1 个 + 普通萝莉每级 1 个 + 氪金萝莉额外 1 个。
+        // 实时增减：萝莉放进专属储物室/分页仓库后，额外槽立即回收。
+        int extra = normalLevel + (hasPickaxe ? 1 : 0);
+        CuriosCompat.setSlotCount(player, "curio", 1 + extra);
         // 同一时间只允许一个萝莉在饰品栏里。
         CuriosCompat.enforceSingleLoli(player);
     }
