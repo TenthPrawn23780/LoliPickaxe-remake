@@ -86,9 +86,12 @@ public final class LoliCombat {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             if (player.getInventory().getItem(i).getItem() instanceof LoliPickaxeItem) return true;
         }
-        // 整理背包时萝莉被举在光标上，同样视为「持有」。
+        // 整理背包时萝莉被举在光标上，或放在合成栏里，同样视为「持有」。
         if (player.containerMenu != null
                 && player.containerMenu.getCarried().getItem() instanceof LoliPickaxeItem) return true;
+        for (ItemStack stack : LegacyLivingEvents.menuPickaxes(player)) {
+            if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        }
         return UltimateStorage.hasUltimateLoli(player.getUUID());
     }
 

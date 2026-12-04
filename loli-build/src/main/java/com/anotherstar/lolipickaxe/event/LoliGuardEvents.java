@@ -55,9 +55,6 @@ public final class LoliGuardEvents {
     /** 三级及以上阶乘萝莉的掉落物：即使被 /kill 等直接删除也要原地补回。 */
     private static final Map<ItemEntity, ItemStack> KILL_GUARD = new HashMap<>();
 
-    /** 玩家背包中三级及以上萝莉的快照：即使被 /clear 删除也会补回（代码级防护，不拦截指令）。 */
-    private static final Map<UUID, List<ItemStack>> GUARDED_SNAPSHOT = new HashMap<>();
-
     /**
      * 死亡不掉落（阶乘三级及以上）：玩家死亡时把这类萝莉从掉落物中取出暂存，重生后再归还。
      * 避免因 keepInventory 关闭而丢失。
@@ -273,9 +270,6 @@ public final class LoliGuardEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
         if (player.level().isClientSide()) return;
-        if (player instanceof ServerPlayer serverPlayer && serverPlayer.tickCount % 10 == 0) {
-            keepGuardedItems(serverPlayer);
-        }
         // 第一次拿到四级阶乘萝莉/氪金萝莉时永久解锁专属储物室。
         if ((player.tickCount & 15) == 0
                 && !UltimateStorage.isUnlocked(player.getUUID())
@@ -357,73 +351,6 @@ public final class LoliGuardEvents {
         if (event.getEntity() instanceof Player player && LoliCombat.isProtected(player)) {
             LoliCombat.keepAlive(player);
         }
-    }
-
-    /** 背包守护：三级及以上萝莉在玩家背包中“凭空消失”时补回（/clear 等）。 */
-    private static void keepGuardedItems(ServerPlayer player) {
-        List<ItemStack> current = collectGuarded(player);
-        List<ItemStack> previous = GUARDED_SNAPSHOT.put(player.getUUID(), current);
-        if (previous == null || previous.isEmpty()) return;
-        if (player.isDeadOrDying() || player.hasDisconnected()) return;
-        // 只有整组受保护萝莉一起消失（/clear）时才补回，避免丢弃/转移时复制。
-        if (!current.isEmpty()) return;
-        // 正在整理其它容器（箱子 / 工作台 / 储藏室）时，物品可能被正常放入容器，不补回。
-        if (player.containerMenu != null
-                && !(player.containerMenu instanceof InventoryMenu)
-                && !(player.containerMenu instanceof CraftingMenu)) {
-            return;
-        }
-        for (ItemStack stack : previous) {
-            if (stillHeld(player, stack)) continue;
-            if (droppedNearby(player, stack)) continue;
-            if (com.anotherstar.lolipickaxe.storage.UltimateStorage.contains(player.getUUID(), stack)) continue;
-            giveGuardedBack(player, stack.copy());
-        }
-    }
-
-    private static List<ItemStack> collectGuarded(ServerPlayer player) {
-        List<ItemStack> out = new ArrayList<>();
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            addGuarded(player.getInventory().getItem(i), out);
-        }
-        addGuarded(player.getOffhandItem(), out);
-        if (player.containerMenu != null) addGuarded(player.containerMenu.getCarried(), out);
-        return out;
-    }
-
-    private static void addGuarded(ItemStack stack, List<ItemStack> out) {
-        if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem && Factorial.level(stack) >= 3) {
-            out.add(stack.copy());
-        }
-    }
-
-    private static boolean stillHeld(ServerPlayer player, ItemStack stack) {
-        if (same(stack, player.getOffhandItem())) return true;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (same(stack, player.getInventory().getItem(i))) return true;
-        }
-        return player.containerMenu != null && same(stack, player.containerMenu.getCarried());
-    }
-
-    private static boolean same(ItemStack a, ItemStack b) {
-        return a != null && !a.isEmpty() && ItemStack.isSameItemSameTags(a, b);
-    }
-
-    private static boolean droppedNearby(ServerPlayer player, ItemStack stack) {
-        return !player.level().getEntitiesOfClass(ItemEntity.class,
-                player.getBoundingBox().inflate(32.0D),
-                e -> same(stack, e.getItem())).isEmpty();
-    }
-
-    private static void giveGuardedBack(ServerPlayer player, ItemStack stack) {
-        UltimateStorage.unlock(player.getUUID());
-        if (player.getInventory().add(stack)) return;
-        if (UltimateStorage.store(player.getUUID(), stack)) return;
-        ItemEntity dropped = new ItemEntity(player.level(),
-                player.getX(), player.getY() + 0.5D, player.getZ(), stack);
-        dropped.setInvulnerable(true);
-        dropped.setExtendedLifetime();
-        player.level().addFreshEntity(dropped);
     }
 
     @SubscribeEvent
