@@ -6,7 +6,9 @@ import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
+import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -125,7 +127,7 @@ public final class LoliCombat {
     /* ---------------- 真实伤害血量锁 ---------------- */
 
     /** 判死 / 真实伤害后锁定血量的持续 tick 数（5 秒），足够压过绝大多数「死亡回血 / 限伤」窗口。 */
-    public static final int KILL_LOCK_TICKS = 100;
+    public static final int KILL_LOCK_TICKS = 200;
 
     /** 锁定目标血量：短时间内禁止回血 / 重置血量。 */
     private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS = new java.util.HashMap<>();
@@ -198,14 +200,28 @@ public final class LoliCombat {
             target.die(source);
         }
         lockHealth(target, 0.0F, KILL_LOCK_TICKS, source);
+        if (!target.isRemoved()) {
+            KILL_QUEUE.put(target.getUUID(), new KillTask(target, source, KILL_LOCK_TICKS, LoliConfig.rootAttack));
+        }
     }
 
     /* ---------------- 通用强杀（专治吞伤害 / 锁血 / 假死不死的假人类实体） ---------------- */
 
+    /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
+    public static DamageSource killSource(DamageSource fallback) {
+        if (fallback != null && fallback.getEntity() instanceof Player player) {
+            var holder = player.level().registryAccess()
+                    .registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
+            return new DamageSource(holder, player, player);
+        }
+        return fallback;
+    }
+
     /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
     private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.HashMap<>();
 
-    private record KillTask(LivingEntity target, DamageSource source, int ticks) {}
+    private record KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {}
 
     /**
      * 通用判死：所有攻击路径（近战、左键范围、潜行右键范围、朝面向击杀、实体萝莉、反击）的唯一出口。
@@ -241,14 +257,15 @@ public final class LoliCombat {
             }
 
             boolean root = LoliConfig.rootAttack;
-            float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
+            float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 1000.0F);
+            DamageSource trueSource = killSource(source);
 
             // ① 原版 hurt。onHurt 会用 isForceKilling 跳过，不会递归 / 取消。
-            target.hurt(source, amount);
+            target.hurt(trueSource, amount);
             // ② 通用强杀：无视目标对 hurt / 限伤 / 免死的覆盖。
             if (!target.isRemoved() && target.isAlive()) {
                 target.setHealth(0.0F);
-                target.die(source);
+                target.die(trueSource);
             }
             // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
             if (root) {
@@ -257,10 +274,10 @@ public final class LoliCombat {
                 if (!target.isRemoved()) target.setRemoved(Entity.RemovalReason.KILLED);
             }
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
-            lockHealth(target, 0.0F, KILL_LOCK_TICKS, source);
-            // ⑤ 仍未移除：进入清理队列。
-            if (root && !target.isRemoved()) {
-                KILL_QUEUE.put(target.getUUID(), new KillTask(target, source, 60));
+            lockHealth(target, 0.0F, KILL_LOCK_TICKS, trueSource);
+            // ⑤ 无论是否已移除，只要对象还在，就逐 tick 压零血量；根源级额外持续移除。
+            if (!target.isRemoved()) {
+                KILL_QUEUE.put(target.getUUID(), new KillTask(target, trueSource, KILL_LOCK_TICKS, root));
             }
         } finally {
             KILLING.remove(target.getUUID());
@@ -281,11 +298,16 @@ public final class LoliCombat {
             target.invulnerableTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
-            if (target.getHealth() > 0.0F) target.setHealth(0.0F);
-            target.die(task.source());
-            if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
-            if (!target.isRemoved()) target.discard();
-            if (!target.isRemoved()) KILL_QUEUE.put(entry.getKey(), new KillTask(target, task.source(), left));
+            boolean alive = target.isAlive();
+            if (alive) {
+                target.setHealth(0.0F);
+                target.die(task.source());
+            }
+            if (task.remove()) {
+                if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) target.discard();
+            }
+            if (!target.isRemoved()) KILL_QUEUE.put(entry.getKey(), new KillTask(target, task.source(), left, task.remove()));
         }
     }
 
