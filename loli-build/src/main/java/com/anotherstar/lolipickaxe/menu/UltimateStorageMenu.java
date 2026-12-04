@@ -42,7 +42,7 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
         // 一旦解锁就永久拥有，不因等级变化、丢失萝莉或制作者限制而回收。
         if (UltimateStorage.isUnlocked(player.getUUID())) return true;
         for (ItemStack stack : allStacks(player)) {
-            if (Factorial.level(stack) >= 6) {
+            if (Factorial.canUse(stack, player) && Factorial.level(stack) >= 6) {
                 UltimateStorage.unlock(player.getUUID());
                 return true;
             }
