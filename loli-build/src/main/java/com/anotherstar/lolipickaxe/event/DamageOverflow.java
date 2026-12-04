@@ -35,13 +35,15 @@ public final class DamageOverflow {
         final ResourceKey<Level> dimension;
         BigDecimal normal;
         BigDecimal truth;
+        boolean execute;
         int missingTicks;
 
-        Entry(UUID target, ResourceKey<Level> dimension, BigDecimal normal, BigDecimal truth) {
+        Entry(UUID target, ResourceKey<Level> dimension, BigDecimal normal, BigDecimal truth, boolean execute) {
             this.target = target;
             this.dimension = dimension;
             this.normal = clamp(normal);
             this.truth = clamp(truth);
+            this.execute = execute;
         }
     }
 
@@ -52,6 +54,10 @@ public final class DamageOverflow {
 
     /** 提交一次伤害；超过 1e305 的部分进入攻击者的溢出池。 */
     public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth) {
+        submit(attacker, target, normal, truth, false);
+    }
+
+    public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
         if (attacker == null || target == null || target.level().isClientSide() || target.isRemoved()) return;
         if (target instanceof Player player && LoliCombat.isProtected(player)) return;
         BigDecimal n = clamp(normal);
@@ -77,8 +83,9 @@ public final class DamageOverflow {
             // 同一攻击者对同一目标的多段伤害合并，不能互相覆盖。
             existing.normal = clamp(existing.normal.add(leftNormal));
             existing.truth = clamp(existing.truth.add(leftTruth));
+            existing.execute = existing.execute || execute;
         } else {
-            pool.put(target.getUUID(), new Entry(target.getUUID(), dimension, leftNormal, leftTruth));
+            pool.put(target.getUUID(), new Entry(target.getUUID(), dimension, leftNormal, leftTruth, execute));
         }
     }
 
@@ -114,6 +121,14 @@ public final class DamageOverflow {
                     BigDecimal chunk = entry.truth.min(PER_TICK);
                     LoliCombat.dealTrue(target, attacker, chunk);
                     entry.truth = entry.truth.subtract(chunk);
+                }
+                if (entry.execute && com.anotherstar.lolipickaxe.config.LoliConfig.rootAttack
+                        && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+                    LoliCombat.forceKill(target, attacker != null
+                            ? attacker.damageSources().playerAttack(attacker)
+                            : target.damageSources().genericKill());
+                    it.remove();
+                    continue;
                 }
                 if (entry.normal.signum() <= 0 && entry.truth.signum() <= 0) it.remove();
             }

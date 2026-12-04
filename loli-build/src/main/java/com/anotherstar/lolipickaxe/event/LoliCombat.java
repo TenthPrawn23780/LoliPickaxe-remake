@@ -270,9 +270,12 @@ public final class LoliCombat {
             setHealthRaw(target, Math.max(0.0F, value.floatValue()));
             return;
         }
-        forceCustomHealthBig(target, readHealthBig(target), value);
-        setHealthRaw(target, Float.MAX_VALUE);
-        // 自定义字段优先，不能被 float 覆盖回 3.4e38。
+        try {
+            target.setHealth(Float.MAX_VALUE);
+        } catch (Throwable ignored) {
+        }
+        setHealthData(target, Float.MAX_VALUE);
+        // 自定义字段优先；不能走 float 版兜底，否则会把大血量覆盖回 3.4e38。
         forceCustomHealthBig(target, readHealthBig(target), value);
     }
 
@@ -334,7 +337,7 @@ public final class LoliCombat {
         if (!Double.isFinite(attack) || attack <= 0.0D) attack = 1.0D;
         BigDecimal base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
-        DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage);
+        DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
         if (ultimate && LoliConfig.rootAttack && target.getHealth() <= 0.0F) {
             forceKill(target, attacker.damageSources().playerAttack(attacker));
         }
@@ -424,17 +427,8 @@ public final class LoliCombat {
         }
     }
 
-    /**
-     * 直接写入血量（同步数据 + 客户端包），绕过目标对 setHealth 的重写。
-     * 用于真伤、判死与血量锁，确保任何目标都无法“假死/锁血”。
-     */
-    public static void setHealthRaw(LivingEntity target, float health) {
-        if (target == null || target.level().isClientSide()) return;
-        float before = target.getHealth();
-        try {
-            target.setHealth(health);
-        } catch (Throwable ignored) {
-        }
+    /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
+    private static void setHealthData(LivingEntity target, float health) {
         try {
             var field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
@@ -457,6 +451,20 @@ public final class LoliCombat {
                     player.getFoodData().getFoodLevel(),
                     player.getFoodData().getSaturationLevel()));
         }
+    }
+
+    /**
+     * 直接写入血量（同步数据 + 客户端包），绕过目标对 setHealth 的重写。
+     * 用于真伤、判死与血量锁，确保任何目标都无法“假死/锁血”。
+     */
+    public static void setHealthRaw(LivingEntity target, float health) {
+        if (target == null || target.level().isClientSide()) return;
+        float before = target.getHealth();
+        try {
+            target.setHealth(health);
+        } catch (Throwable ignored) {
+        }
+        setHealthData(target, health);
         // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
         if (Math.abs(target.getHealth() - health) > 0.01F) forceCustomHealth(target, before, health);
     }

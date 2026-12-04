@@ -39,6 +39,10 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
      */
     public static boolean qualifies(Player player) {
         if (player == null) return false;
+        // 四级起的专属限制：持有别人的受保护萝莉时不能打开专属储物室。
+        for (ItemStack stack : allStacks(player)) {
+            if (Factorial.level(stack) >= 4 && !Factorial.canUse(stack, player)) return false;
+        }
         if (UltimateStorage.isUnlocked(player.getUUID())) return true;
         for (ItemStack stack : allStacks(player)) {
             if (Factorial.level(stack) >= 6) {
