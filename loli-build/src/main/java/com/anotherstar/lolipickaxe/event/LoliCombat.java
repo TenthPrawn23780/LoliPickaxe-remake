@@ -40,7 +40,7 @@ public final class LoliCombat {
         if (entity instanceof Player player) {
             // 氪金萝莉持有者（含把武器收纳进专属储物室）从代码层完全免疫伤害与死亡。
             if (isUltimateHolder(player)) return true;
-            for (ItemStack pick : LegacyLivingEvents.findPickaxes(player)) {
+            for (ItemStack pick : LegacyLivingEvents.findUsablePickaxes(player)) {
                 if (injuryReduction(pick) >= 1.0) return true;
             }
         }
@@ -78,7 +78,7 @@ public final class LoliCombat {
         if (entity instanceof LoliEntity) return 1.0;
         if (!(entity instanceof Player player)) return 0.0;
         double best = 0.0;
-        for (ItemStack pick : LegacyLivingEvents.findPickaxes(player)) {
+        for (ItemStack pick : LegacyLivingEvents.findUsablePickaxes(player)) {
             best = Math.max(best, injuryReduction(pick));
         }
         return best;

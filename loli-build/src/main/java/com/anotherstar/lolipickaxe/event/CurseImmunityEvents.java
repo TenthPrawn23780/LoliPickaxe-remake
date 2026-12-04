@@ -61,17 +61,27 @@ public final class CurseImmunityEvents {
 
     private static int heldFactorialLevel(Player player) {
         int level = 0;
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) level = Factorial.level(player.getMainHandItem());
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) level = Math.max(level, Factorial.level(player.getOffhandItem()));
+        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem
+                && Factorial.canUse(player.getMainHandItem(), player)) {
+            level = Factorial.level(player.getMainHandItem());
+        }
+        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem
+                && Factorial.canUse(player.getOffhandItem(), player)) {
+            level = Math.max(level, Factorial.level(player.getOffhandItem()));
+        }
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             ItemStack stack = player.getInventory().getItem(i);
-            if (stack.getItem() instanceof SmallLoliPickaxeItem) level = Math.max(level, Factorial.level(stack));
+            if (stack.getItem() instanceof SmallLoliPickaxeItem && Factorial.canUse(stack, player)) {
+                level = Math.max(level, Factorial.level(stack));
+            }
         }
         if (player.containerMenu != null && player.containerMenu.getCarried().getItem() instanceof SmallLoliPickaxeItem) {
             level = Math.max(level, Factorial.level(player.containerMenu.getCarried()));
         }
         for (ItemStack stack : CuriosCompat.stacks(player)) {
-            if (stack.getItem() instanceof SmallLoliPickaxeItem) level = Math.max(level, Factorial.level(stack));
+            if (stack.getItem() instanceof SmallLoliPickaxeItem && Factorial.canUse(stack, player)) {
+                level = Math.max(level, Factorial.level(stack));
+            }
         }
         return level;
     }

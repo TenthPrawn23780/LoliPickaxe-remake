@@ -211,17 +211,11 @@ public final class Factorial {
         return creator.equals(player.getUUID());
     }
 
-    /** 三级及以上默认只有制作者持有才生效；制作者可关闭专属性。 */
+    /** 四级起只有制作者（或已配置允许他人使用）才获得加成。 */
     public static boolean bonusesActive(ItemStack stack, Player player) {
         if (!isLoli(stack)) return false;
-        int lv = level(stack);
-        if (lv <= 0) return false;
-        if (lv < 3) return true;
-        if (stack.getItem() instanceof LoliPickaxeItem) return true;
-        if (!creatorOnly(stack)) return true;
-        UUID creator = creator(stack);
-        if (creator == null) return true;
-        if (creator.getMostSignificantBits() == 0L && creator.getLeastSignificantBits() == 0L) return true;
-        return player != null && creator.equals(player.getUUID());
+        if (level(stack) <= 0) return false;
+        if (level(stack) < 4) return true;
+        return canUse(stack, player);
     }
 }

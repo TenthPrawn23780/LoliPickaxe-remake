@@ -56,7 +56,16 @@ public final class LoliGameplayEvents {
         ItemStack bag = LegacyLivingEvents.findPickaxe(player);
 
         if (!player.level().isClientSide()) {
-            java.util.List<ItemStack> bags = LegacyLivingEvents.findPickaxes(player);
+            java.util.List<ItemStack> bags = LegacyLivingEvents.findUsablePickaxes(player);
+            // 非制作者且未开放他人使用时：不给任何加成，只提示。
+            for (ItemStack heldStack : LegacyLivingEvents.findPickaxes(player)) {
+                if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(heldStack, player)) {
+                    if (player.tickCount % 40 == 0) {
+                        player.displayClientMessage(Component.translatable("message.lolipickaxe.not_creator"), true);
+                    }
+                    break;
+                }
+            }
             if (bags.isEmpty()) {
                 // 检测不到任何萝莉（背包、副手、光标、专属储物室都没有）：立即关闭全部加成。
                 closeAllBonuses(player);
@@ -228,7 +237,7 @@ public final class LoliGameplayEvents {
 
     /** 身上任意一把萝莉带飞行升级即视为拥有飞行。 */
     public static boolean hasFlightUpgrade(Player player) {
-        for (ItemStack bag : LegacyLivingEvents.findPickaxes(player)) {
+        for (ItemStack bag : LegacyLivingEvents.findUsablePickaxes(player)) {
             if (LoliPickaxeLevels.get(bag, UpgradeType.FLY) > 0) return true;
         }
         return false;
@@ -369,7 +378,7 @@ public final class LoliGameplayEvents {
         if (!(event.getEntity() instanceof Player player)) return;
         MobEffectInstance instance = event.getEffectInstance();
         if (instance == null || instance.getEffect().isBeneficial()) return;
-        for (ItemStack bag : LegacyLivingEvents.findPickaxes(player)) {
+        for (ItemStack bag : LegacyLivingEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
                 return;

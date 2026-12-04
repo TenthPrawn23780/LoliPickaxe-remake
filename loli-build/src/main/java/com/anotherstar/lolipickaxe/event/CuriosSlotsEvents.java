@@ -34,6 +34,7 @@ public final class CuriosSlotsEvents {
         boolean hasPickaxe = false;
         for (ItemStack stack : ownedStacks(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
+            if (!Factorial.canUse(stack, player)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem) {
                 hasPickaxe = true;
             } else {
