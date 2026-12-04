@@ -65,8 +65,9 @@ public final class CuriosDirect {
             IDynamicStackHandler stacks = stacksHandler.getStacks();
             for (int i = 0; i < stacks.getSlots(); i++) {
                 ItemStack stack = stacks.getStackInSlot(i);
-                if (stack == oldStack || (stack instanceof ItemStack item
-                        && (ItemStack.isSameItemSameTags(item, oldStack) || ItemStack.isSameItem(item, oldStack)))) {
+                if (stack == oldStack
+                        || ItemStack.isSameItemSameTags(stack, oldStack)
+                        || ItemStack.isSameItem(stack, oldStack)) {
                     stacks.setStackInSlot(i, newStack);
                     return true;
                 }
