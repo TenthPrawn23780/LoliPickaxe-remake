@@ -210,10 +210,10 @@ public final class LoliCombat {
     public static void dealTrue(LivingEntity target, Player attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
         if (target.level().isClientSide() || target.isRemoved() || isProtected(target)) return;
-        float before = target.getHealth();
-        if (before <= 0.0F) return;
-        BigDecimal actual = amount.min(BigDecimal.valueOf(before));
-        float after = BigDecimal.valueOf(before).subtract(actual).max(BigDecimal.ZERO).floatValue();
+        BigDecimal before = readHealthBig(target);
+        if (before.signum() <= 0) return;
+        BigDecimal actual = amount.min(before);
+        BigDecimal after = before.subtract(actual).max(BigDecimal.ZERO);
         target.invulnerableTime = 0;
         target.hurtTime = 0;
         target.setAbsorptionAmount(0.0F);
@@ -221,19 +221,105 @@ public final class LoliCombat {
             target.setLastHurtByPlayer(attacker);
             target.setLastHurtByMob(attacker);
         }
-        setHealthRaw(target, after);
-        // 写入被限伤/自定义血量截断时，同一 tick 再补写一次；不做长锁。
-        if (target.getHealth() > after + 0.01F) setHealthRaw(target, after);
-        // 自定义字段若把血量写得比目标值还低，恢复到精确值，避免真伤超额。
-        if (after > 0.0F && !target.isRemoved() && target.getHealth() < after - 0.01F) {
-            setHealthRaw(target, after);
+        writeHealthBig(target, after);
+        // 同一 tick 内补写一次，处理限伤/自定义 setter 截断。
+        if (readHealthBig(target).compareTo(after.add(BigDecimal.valueOf(0.01D))) > 0) {
+            writeHealthBig(target, after);
         }
-        if (after <= 0.0F && !target.isRemoved()) {
+        if (after.signum() <= 0 && !target.isRemoved()) {
             DamageSource source = attacker != null
                     ? attacker.damageSources().playerAttack(attacker)
                     : target.damageSources().genericKill();
             // 已先写入 0 血，isAlive() 会变成 false；此时必须依据写入前的状态触发死亡。
             target.die(source);
+        }
+    }
+
+    /** 读取权威血量；自定义 double 血量超出 float 范围时从字段读取。 */
+    public static BigDecimal readHealthBig(LivingEntity target) {
+        float health = target.getHealth();
+        if (Float.isFinite(health) && health >= 0.0F) return BigDecimal.valueOf(health);
+        BigDecimal best = null;
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) continue;
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.contains("max")) continue;
+                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
+                        || name.contains("life"))) continue;
+                try {
+                    field.setAccessible(true);
+                    double value = field.getType() == double.class ? field.getDouble(target)
+                            : field.getType() == float.class ? field.getFloat(target) : Double.NaN;
+                    if (Double.isFinite(value) && value >= 0.0D) {
+                        BigDecimal candidate = BigDecimal.valueOf(value);
+                        if (best == null || candidate.compareTo(best) > 0) best = candidate;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return best != null ? best : BigDecimal.valueOf(Double.MAX_VALUE);
+    }
+
+    /** 写入权威血量；超过 float 范围时写自定义 double 字段。 */
+    public static void writeHealthBig(LivingEntity target, BigDecimal value) {
+        if (value.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) <= 0) {
+            setHealthRaw(target, Math.max(0.0F, value.floatValue()));
+            return;
+        }
+        forceCustomHealthBig(target, readHealthBig(target), value);
+        setHealthRaw(target, Float.MAX_VALUE);
+        // 自定义字段优先，不能被 float 覆盖回 3.4e38。
+        forceCustomHealthBig(target, readHealthBig(target), value);
+    }
+
+    /** 设置自定义 double 血量字段（供超出 float 的数值使用）。 */
+    private static void forceCustomHealthBig(LivingEntity target, BigDecimal before, BigDecimal value) {
+        clearCustomDamageCooldown(target);
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
+                if (field.getType() != float.class && field.getType() != double.class) continue;
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.contains("max")) continue;
+                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
+                        || name.contains("life") || name.contains("current"))) continue;
+                try {
+                    field.setAccessible(true);
+                    if (field.getType() == float.class) field.setFloat(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
+                    else field.setDouble(target, value.doubleValue());
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife"}) {
+            try {
+                Method method = target.getClass().getMethod(name, double.class);
+                method.invoke(target, value.doubleValue());
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void clearCustomDamageCooldown(LivingEntity target) {
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : type.getDeclaredFields()) {
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!name.contains("damageinv")) continue;
+                try {
+                    field.setAccessible(true);
+                    if (field.getType() == int.class) field.setInt(target, 0);
+                    else if (field.getType() == float.class) field.setFloat(target, 0.0F);
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
         }
     }
 
