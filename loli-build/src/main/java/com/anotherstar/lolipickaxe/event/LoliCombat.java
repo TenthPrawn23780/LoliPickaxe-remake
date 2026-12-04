@@ -238,8 +238,6 @@ public final class LoliCombat {
             // 部分锁血怪会在 die 后把血量顶回来；对致死真伤再强制清零一次，但不做移除。
             if (!target.isRemoved() && readHealthBig(target).signum() > 0) {
                 setHealthRaw(target, 0.0F);
-                setHealthData(target, 0.0F);
-                forceCustomHealthBig(target, readHealthBig(target), BigDecimal.ZERO);
                 target.die(source);
             }
         }
@@ -274,66 +272,18 @@ public final class LoliCombat {
         return best != null ? best : BigDecimal.valueOf(Double.MAX_VALUE);
     }
 
-    /** 写入权威血量；超过 float 范围时写自定义 double 字段。 */
+    /**
+     * 写入权威血量。
+     * 原版血量是 float，直接把 >3.4e38 的 BigDecimal 写进 setHealth 会变 Infinity，
+     * 之后 readHealthBig 读到无穷大，表现为“完全打不动”。
+     * 因此原版/同步数据最多写 Float.MAX_VALUE；更大余额由溢出池继续结算。
+     */
     public static void writeHealthBig(LivingEntity target, BigDecimal value) {
-        if (value.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) <= 0) {
-            setHealthRaw(target, Math.max(0.0F, value.floatValue()));
+        if (value.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0) {
+            setHealthRaw(target, Float.MAX_VALUE);
             return;
         }
-        try {
-            target.setHealth(Float.MAX_VALUE);
-        } catch (Throwable ignored) {
-        }
-        setHealthData(target, Float.MAX_VALUE);
-        // 自定义字段优先；不能走 float 版兜底，否则会把大血量覆盖回 3.4e38。
-        forceCustomHealthBig(target, readHealthBig(target), value);
-    }
-
-    /** 设置自定义 double 血量字段（供超出 float 的数值使用）。 */
-    private static void forceCustomHealthBig(LivingEntity target, BigDecimal before, BigDecimal value) {
-        clearCustomDamageCooldown(target);
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class) {
-            for (Field field : type.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
-                if (field.getType() != float.class && field.getType() != double.class) continue;
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (name.contains("max")) continue;
-                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
-                        || name.contains("life") || name.contains("current"))) continue;
-                try {
-                    field.setAccessible(true);
-                    if (field.getType() == float.class) field.setFloat(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
-                    else field.setDouble(target, value.doubleValue());
-                } catch (Throwable ignored) {
-                }
-            }
-            type = type.getSuperclass();
-        }
-        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife"}) {
-            try {
-                Method method = target.getClass().getMethod(name, double.class);
-                method.invoke(target, value.doubleValue());
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    private static void clearCustomDamageCooldown(LivingEntity target) {
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class) {
-            for (Field field : type.getDeclaredFields()) {
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (!name.contains("damageinv")) continue;
-                try {
-                    field.setAccessible(true);
-                    if (field.getType() == int.class) field.setInt(target, 0);
-                    else if (field.getType() == float.class) field.setFloat(target, 0.0F);
-                } catch (Throwable ignored) {
-                }
-            }
-            type = type.getSuperclass();
-        }
+        setHealthRaw(target, Math.max(0.0F, value.floatValue()));
     }
 
     /** 氪金萝莉攻击：真伤总是生效；完全体只决定死亡后是否处决。 */
