@@ -239,10 +239,10 @@ public final class LoliCombat {
             keepAlive(target);
             return;
         }
-        BigDecimal damage = ultimate
-                ? (LoliConfig.rootAttack ? Factorial.MAX_BIG
-                        : BigDecimal.valueOf(Math.max(1.0D, attacker.getAttributeValue(Attributes.ATTACK_DAMAGE))))
-                : BigDecimal.valueOf(Math.max(1.0D, attacker.getAttributeValue(Attributes.ATTACK_DAMAGE)));
+        double attack = attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+        if (!Double.isFinite(attack) || attack <= 0.0D) attack = 1.0D;
+        BigDecimal base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
+        BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
         DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage);
         if (ultimate && LoliConfig.rootAttack && target.getHealth() <= 0.0F) {
             forceKill(target, attacker.damageSources().playerAttack(attacker));

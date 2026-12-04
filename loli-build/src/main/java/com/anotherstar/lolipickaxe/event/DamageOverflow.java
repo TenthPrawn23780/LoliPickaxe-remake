@@ -99,7 +99,7 @@ public final class DamageOverflow {
                     continue;
                 }
                 entry.missingTicks = 0;
-                Player attacker = server.getPlayerList().getPlayer(entry.attacker);
+                Player attacker = server.getPlayerList().getPlayer(attackerEntry.getKey());
 
                 if (entry.normal.signum() > 0) {
                     BigDecimal chunk = entry.normal.min(PER_TICK);

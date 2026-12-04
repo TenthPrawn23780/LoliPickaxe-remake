@@ -111,8 +111,9 @@ public final class LoliGuardEvents {
             if (UltimateStorage.store(player.getUUID(), stack)) continue;
             ItemEntity dropped = new ItemEntity(player.level(),
                     player.getX(), player.getY() + 0.5D, player.getZ(), stack);
-            if (Factorial.level(back) >= 2) dropped.setExtendedLifetime();
+            applyProtection(dropped, Factorial.level(stack));
             player.level().addFreshEntity(dropped);
+            if (Factorial.level(stack) >= 5) KILL_GUARD.put(dropped, stack.copy());
         }
     }
 

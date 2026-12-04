@@ -86,7 +86,8 @@ public final class Factorial {
     /** double 无法表示 1e1000，这里只用于属性/范围等必须有 double 的场合。 */
     public static double toDouble(BigDecimal value) {
         if (value == null) return 0.0D;
-        if (value.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) >= 0) return Double.MAX_VALUE;
+        // double 属性值最高只给到 1e307，避免后续乘算溢出成 Infinity。
+        if (value.compareTo(BigDecimal.valueOf(MAX)) >= 0) return MAX;
         return value.doubleValue();
     }
 
@@ -152,7 +153,7 @@ public final class Factorial {
      * 同时在短时间内锁定血量，防止目标用回血/重置血量的方式把血量设回去。
      */
     public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, double amount) {
-        if (amount <= 0.0D) return;
+        if (!Double.isFinite(amount) || amount <= 0.0D) return;
         applyTrueDamage(target, player, BigDecimal.valueOf(amount));
     }
 
