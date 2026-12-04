@@ -41,7 +41,7 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
         if (player == null) return false;
         if (UltimateStorage.isUnlocked(player.getUUID())) return true;
         for (ItemStack stack : allStacks(player)) {
-            if (Factorial.level(stack) >= 4) {
+            if (Factorial.level(stack) >= 6) {
                 UltimateStorage.unlock(player.getUUID());
                 return true;
             }

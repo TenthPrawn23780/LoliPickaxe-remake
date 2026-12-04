@@ -25,7 +25,7 @@ public enum UpgradeType {
     FLY("LoliFly", 1, "LoliFly", "loli_fly_addon"),
     ENTITY_SOUL("LoliEntitySoul", 7, "LoliEntitySoul", "loli_entity_soul_addon"),
     /** 阶乘集合：3 级 + 1 终极。数值随档位反复「平方后减半」。 */
-    FACTORIAL("LoliFactorial", 4, "LoliFactorial", "loli_netherite_addon");
+    FACTORIAL("LoliFactorial", 6, "LoliFactorial", "loli_netherite_addon");
 
     public final String nbtKey;
     public final int maxLevel;

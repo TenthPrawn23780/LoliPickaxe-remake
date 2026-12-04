@@ -15,6 +15,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import com.anotherstar.lolipickaxe.ability.Factorial;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
@@ -185,34 +187,60 @@ public final class LoliCombat {
         }
     }
 
-    /**
-     * 真实伤害致死：直接置零后走正常死亡流程，绕开氪金萝莉的 forceKill 攻击路径。
-     * 随后短时间锁定 0 血，避免「死亡回血」类目标把血量设回去。
-     */
-    public static void dieByTrueDamage(LivingEntity target, DamageSource source) {
-        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+    /* ---------------- 纯真伤 / 普通伤害 / 萝莉攻击入口 ---------------- */
+
+    /** 普通伤害：走原版 hurt，允许护甲/限伤正常削减。 */
+    public static void dealNormal(LivingEntity target, Player attacker, BigDecimal amount) {
+        if (target == null || amount == null || amount.signum() <= 0) return;
+        if (target.level().isClientSide() || target.isRemoved() || isProtected(target)) return;
+        float damage = amount.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue();
+        if (damage <= 0.0F) return;
+        DamageSource source = attacker != null && !attacker.isRemoved()
+                ? attacker.damageSources().playerAttack(attacker)
+                : target.damageSources().genericKill();
+        target.hurt(source, damage);
+    }
+
+    /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
+    public static void dealTrue(LivingEntity target, Player attacker, BigDecimal amount) {
+        if (target == null || amount == null || amount.signum() <= 0) return;
+        if (target.level().isClientSide() || target.isRemoved() || isProtected(target)) return;
+        float before = target.getHealth();
+        if (before <= 0.0F) return;
+        BigDecimal actual = amount.min(BigDecimal.valueOf(before));
+        float after = BigDecimal.valueOf(before).subtract(actual).max(BigDecimal.ZERO).floatValue();
+        target.invulnerableTime = 0;
+        target.hurtTime = 0;
+        target.setAbsorptionAmount(0.0F);
+        if (attacker != null) {
+            target.setLastHurtByPlayer(attacker);
+            target.setLastHurtByMob(attacker);
+        }
+        setHealthRaw(target, after);
+        // 写入被限伤/自定义血量截断时，同一 tick 再补写一次；不做长锁。
+        if (target.getHealth() > after + 0.01F) setHealthRaw(target, after);
+        if (after <= 0.0F && target.isAlive()) {
+            DamageSource source = attacker != null
+                    ? attacker.damageSources().playerAttack(attacker)
+                    : target.damageSources().genericKill();
+            target.die(source);
+        }
+    }
+
+    /** 氪金萝莉攻击：真伤总是生效；完全体只决定死亡后是否处决。 */
+    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate) {
+        if (target == null || attacker == null) return;
         if (isProtected(target)) {
             keepAlive(target);
             return;
         }
-        target.invulnerableTime = 0;
-        target.hurtTime = 0;
-        target.setAbsorptionAmount(0.0F);
-        // 只在仍然存活时触发一次死亡，避免重复掉落。
-        if (target.isAlive()) {
-            setHealthRaw(target, 0.0F);
-            target.die(source);
-            forceDeathFields(target);
-        }
-        // 兜底：死亡事件里复活的目标再次置零。
-        if (!target.isRemoved() && target.isAlive()) {
-            setHealthRaw(target, 0.0F);
-            target.die(source);
-            forceDeathFields(target);
-        }
-        lockHealth(target, 0.0F, KILL_LOCK_TICKS, source);
-        if (!target.isRemoved()) {
-            KILL_QUEUE.put(target.getUUID(), new KillTask(target, source, KILL_LOCK_TICKS, LoliConfig.rootAttack));
+        BigDecimal damage = ultimate
+                ? (LoliConfig.rootAttack ? Factorial.MAX_BIG
+                        : BigDecimal.valueOf(Math.max(1.0D, attacker.getAttributeValue(Attributes.ATTACK_DAMAGE))))
+                : BigDecimal.valueOf(Math.max(1.0D, attacker.getAttributeValue(Attributes.ATTACK_DAMAGE)));
+        DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage);
+        if (ultimate && LoliConfig.rootAttack && target.getHealth() <= 0.0F) {
+            forceKill(target, attacker.damageSources().playerAttack(attacker));
         }
     }
 
@@ -268,16 +296,17 @@ public final class LoliCombat {
             }
 
             boolean root = LoliConfig.rootAttack;
-            float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
             DamageSource trueSource = killSource(source);
 
-            // ① 原版 hurt。onHurt 会用 isForceKilling 跳过，不会递归 / 取消。
-            target.hurt(trueSource, amount);
-            // ② 通用强杀：无视目标对 hurt / 限伤 / 免死的覆盖。
-            if (!target.isRemoved() && target.isAlive()) {
-                setHealthRaw(target, 0.0F);
-                target.die(trueSource);
-                forceDeathFields(target);
+            // 目标已经 0 血/已死时只做移除，不再重复 hurt，避免重复掉落。
+            if (target.isAlive()) {
+                float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
+                target.hurt(trueSource, amount);
+                if (!target.isRemoved() && target.isAlive()) {
+                    setHealthRaw(target, 0.0F);
+                    target.die(trueSource);
+                    forceDeathFields(target);
+                }
             }
             // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
             if (root) {
@@ -303,6 +332,7 @@ public final class LoliCombat {
      */
     public static void setHealthRaw(LivingEntity target, float health) {
         if (target == null || target.level().isClientSide()) return;
+        float before = target.getHealth();
         try {
             target.setHealth(health);
         } catch (Throwable ignored) {
@@ -328,6 +358,62 @@ public final class LoliCombat {
                     Math.max(0.0F, health),
                     player.getFoodData().getFoodLevel(),
                     player.getFoodData().getSaturationLevel()));
+        }
+        // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
+        if (Math.abs(target.getHealth() - health) > 0.01F) forceCustomHealth(target, before, health);
+    }
+
+    /**
+     * 处理把血量存在自建字段里的实体：只改名字像血量的 float/double 字段，
+     * 并调用常见的自定义 setter；不碰 max/其他数值字段。
+     */
+    private static void forceCustomHealth(LivingEntity target, float before, float value) {
+        // 自定义免伤计时器：写血前清掉，否则很多 Boss 会忽略这次写入。
+        Class<?> type2 = target.getClass();
+        while (type2 != null && type2 != Object.class) {
+            for (Field field : type2.getDeclaredFields()) {
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!name.contains("damageinv")) continue;
+                try {
+                    field.setAccessible(true);
+                    if (field.getType() == int.class) field.setInt(target, 0);
+                    else if (field.getType() == float.class) field.setFloat(target, 0.0F);
+                } catch (Throwable ignored) {
+                }
+            }
+            type2 = type2.getSuperclass();
+        }
+        int changed = 0;
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class && changed < 4) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
+                if (field.getType() != float.class && field.getType() != double.class) continue;
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.contains("max")) continue;
+                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
+                        || name.contains("life") || name.contains("current"))) continue;
+                try {
+                    field.setAccessible(true);
+                    float current = field.getType() == float.class ? field.getFloat(target) : (float) field.getDouble(target);
+                    if (Math.abs(current - before) > 0.01F && !name.contains("health")) continue;
+                    if (field.getType() == float.class) field.setFloat(target, value);
+                    else field.setDouble(target, value);
+                    changed++;
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue"}) {
+            for (Class<?> parameter : new Class<?>[]{float.class, double.class}) {
+                try {
+                    Method method = target.getClass().getMethod(name, parameter);
+                    method.invoke(target, parameter == float.class ? (Object) value : (Object) (double) value);
+                    changed++;
+                } catch (Throwable ignored) {
+                }
+            }
         }
     }
 

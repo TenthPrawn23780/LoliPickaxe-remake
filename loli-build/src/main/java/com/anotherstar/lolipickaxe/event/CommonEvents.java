@@ -40,6 +40,7 @@ public final class CommonEvents {
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.event.DamageOverflow.tick(server);
         for (var level : server.getAllLevels()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
         }
