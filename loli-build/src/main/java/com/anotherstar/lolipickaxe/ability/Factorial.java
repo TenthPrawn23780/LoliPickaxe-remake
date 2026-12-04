@@ -133,7 +133,7 @@ public final class Factorial {
         double effective = Math.max(amount, current);
         float next = (float) Math.max(0.0D, (double) current - effective);
         // 直接改写血量，不经过 hurt / forceKill，绕过一切护甲 / 限伤 / 无敌帧。
-        target.setHealth(next);
+        com.anotherstar.lolipickaxe.event.LoliCombat.setHealthRaw(target, next);
 
         if (next <= 0.0F) {
             // 致死：走正常死亡结算（掉落、统计照常），而不是氪金萝莉的攻击路径。

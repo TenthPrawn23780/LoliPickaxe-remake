@@ -9,6 +9,8 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -101,7 +103,7 @@ public final class LoliCombat {
      */
     public static void keepAlive(LivingEntity entity) {
         if (entity.getHealth() < entity.getMaxHealth()) {
-            entity.setHealth(entity.getMaxHealth());
+            setHealthRaw(entity, entity.getMaxHealth());
         }
         entity.hurtTime = 0;
         entity.deathTime = 0;
@@ -171,14 +173,15 @@ public final class LoliCombat {
         if (lock.health() <= 0.0F) {
             if (entity.getHealth() > 0.0F) {
                 entity.invulnerableTime = 0;
-                entity.setHealth(0.0F);
+                setHealthRaw(entity, 0.0F);
                 entity.die(lock.source());
+                forceDeathFields(entity);
             }
             return;
         }
         if (entity.getHealth() > lock.health()) {
             entity.invulnerableTime = 0;
-            entity.setHealth(lock.health());
+            setHealthRaw(entity, lock.health());
         }
     }
 
@@ -197,13 +200,15 @@ public final class LoliCombat {
         target.setAbsorptionAmount(0.0F);
         // 只在仍然存活时触发一次死亡，避免重复掉落。
         if (target.isAlive()) {
-            target.setHealth(0.0F);
+            setHealthRaw(target, 0.0F);
             target.die(source);
+            forceDeathFields(target);
         }
         // 兜底：死亡事件里复活的目标再次置零。
         if (!target.isRemoved() && target.isAlive()) {
-            target.setHealth(0.0F);
+            setHealthRaw(target, 0.0F);
             target.die(source);
+            forceDeathFields(target);
         }
         lockHealth(target, 0.0F, KILL_LOCK_TICKS, source);
         if (!target.isRemoved()) {
@@ -270,14 +275,16 @@ public final class LoliCombat {
             target.hurt(trueSource, amount);
             // ② 通用强杀：无视目标对 hurt / 限伤 / 免死的覆盖。
             if (!target.isRemoved() && target.isAlive()) {
-                target.setHealth(0.0F);
+                setHealthRaw(target, 0.0F);
                 target.die(trueSource);
+                forceDeathFields(target);
             }
             // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
             if (root) {
                 if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
                 if (!target.isRemoved()) target.discard();
                 if (!target.isRemoved()) target.setRemoved(Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) forceRemovedFields(target);
             }
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             lockHealth(target, 0.0F, KILL_LOCK_TICKS, trueSource);
@@ -287,6 +294,76 @@ public final class LoliCombat {
             }
         } finally {
             KILLING.remove(target.getUUID());
+        }
+    }
+
+    /**
+     * 直接写入血量（同步数据 + 客户端包），绕过目标对 setHealth 的重写。
+     * 用于真伤、判死与血量锁，确保任何目标都无法“假死/锁血”。
+     */
+    public static void setHealthRaw(LivingEntity target, float health) {
+        if (target == null || target.level().isClientSide()) return;
+        try {
+            target.setHealth(health);
+        } catch (Throwable ignored) {
+        }
+        try {
+            var field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+            target.getEntityData().set(accessor, health);
+        } catch (Throwable ignored) {
+            try {
+                var field = LivingEntity.class.getDeclaredField("f_20961_");
+                field.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+                target.getEntityData().set(accessor, health);
+            } catch (Throwable ignored2) {
+            }
+        }
+        if (target instanceof ServerPlayer player && player.connection != null) {
+            player.connection.send(new ClientboundSetHealthPacket(
+                    Math.max(0.0F, health),
+                    player.getFoodData().getFoodLevel(),
+                    player.getFoodData().getSaturationLevel()));
+        }
+    }
+
+    /** 强制把目标标记为已死亡（部分假人重写了 die/remove，需要写字段兜底）。 */
+    public static void forceDeathFields(LivingEntity target) {
+        if (target == null || target.level().isClientSide()) return;
+        setField(target, new String[]{"dead", "f_20890_"}, Boolean.TRUE);
+        setField(target, new String[]{"deathTime", "f_20919_"}, 20);
+        setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
+        setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
+        setField(target, new String[]{"lastHurt", "f_20898_"}, 0.0F);
+    }
+
+    /** 最后手段：直接写实体移除字段，防止目标拒绝 remove/discard。 */
+    public static void forceRemovedFields(Entity target) {
+        if (target == null) return;
+        setField(target, new String[]{"removalReason", "f_146795_"}, Entity.RemovalReason.KILLED);
+        setField(target, new String[]{"removed", "f_146801_"}, Boolean.TRUE);
+    }
+
+    private static void setField(Object target, String[] names, Object value) {
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (String name : names) {
+                try {
+                    var field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    if (field.getType() == float.class && value instanceof Number number) field.setFloat(target, number.floatValue());
+                    else if (field.getType() == int.class && value instanceof Number number) field.setInt(target, number.intValue());
+                    else if (field.getType() == boolean.class && value instanceof Boolean bool) field.setBoolean(target, bool);
+                    else field.set(target, value);
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
         }
     }
 
@@ -305,9 +382,10 @@ public final class LoliCombat {
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
             boolean alive = target.isAlive();
+            setHealthRaw(target, 0.0F);
             if (alive) {
-                target.setHealth(0.0F);
                 target.die(task.source());
+                forceDeathFields(target);
             }
             if (task.remove()) {
                 if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
