@@ -224,10 +224,15 @@ public final class LoliCombat {
         setHealthRaw(target, after);
         // 写入被限伤/自定义血量截断时，同一 tick 再补写一次；不做长锁。
         if (target.getHealth() > after + 0.01F) setHealthRaw(target, after);
-        if (after <= 0.0F && target.isAlive()) {
+        // 自定义字段若把血量写得比目标值还低，恢复到精确值，避免真伤超额。
+        if (after > 0.0F && !target.isRemoved() && target.getHealth() < after - 0.01F) {
+            setHealthRaw(target, after);
+        }
+        if (after <= 0.0F && !target.isRemoved()) {
             DamageSource source = attacker != null
                     ? attacker.damageSources().playerAttack(attacker)
                     : target.damageSources().genericKill();
+            // 已先写入 0 血，isAlive() 会变成 false；此时必须依据写入前的状态触发死亡。
             target.die(source);
         }
     }
@@ -294,8 +299,10 @@ public final class LoliCombat {
             target.setAbsorptionAmount(0.0F);
 
             if (target instanceof ServerPlayer player) {
-                player.setHealth(0.0F);
-                player.die(source);
+                if (player.isAlive()) {
+                    player.setHealth(0.0F);
+                    player.die(source);
+                }
                 lockHealth(player, 0.0F, KILL_LOCK_TICKS, source);
                 return;
             }
