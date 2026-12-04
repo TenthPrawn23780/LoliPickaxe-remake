@@ -70,6 +70,20 @@ public final class LegacyLivingEvents {
         return result;
     }
 
+    /** 只返回真正允许该玩家使用的萝莉：非制作者且未开放他人使用时不计入任何加成。 */
+    public static java.util.List<ItemStack> findUsablePickaxes(Player player) {
+        java.util.List<ItemStack> result = new java.util.ArrayList<>();
+        for (ItemStack stack : findPickaxes(player)) {
+            if (com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) result.add(stack);
+        }
+        return result;
+    }
+
+    public static ItemStack findUsablePickaxe(Player player) {
+        for (ItemStack stack : findUsablePickaxes(player)) return stack;
+        return ItemStack.EMPTY;
+    }
+
     /** 只检测玩家自身 2x2 合成栏；3x3 合成台与合成结果格不再计入。 */
     public static java.util.List<ItemStack> menuPickaxes(Player player) {
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
@@ -87,7 +101,7 @@ public final class LegacyLivingEvents {
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
-        ItemStack stack = findPickaxe(player);
+        ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
                 && LoliGameplayEvents.hasFlightUpgrade(player)) {
@@ -104,7 +118,7 @@ public final class LegacyLivingEvents {
     public static void onAttack(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
-        ItemStack stack = findPickaxe(player);
+        ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         // 反击：装了黑曜石升级后，只要被攻击就反击；哪怕伤害被完全抵消（未掉血）也触发。
         int level = LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN);

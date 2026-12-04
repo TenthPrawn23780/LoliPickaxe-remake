@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.storage;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.ability.Factorial;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
@@ -48,20 +49,29 @@ public final class UltimateStorage {
         if (value != null) return value;
         SimpleContainer container = new SimpleContainer(SLOTS);
         load(id, container);
-        boolean has = scan(container, onlyUltimate);
+        boolean has = scan(container, onlyUltimate, id);
         cache.put(id, has);
         return has;
     }
 
-    private static boolean scan(SimpleContainer container, boolean onlyUltimate) {
+    private static boolean scan(SimpleContainer container, boolean onlyUltimate, UUID holder) {
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = container.getItem(i);
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
+            if (!usableBy(stack, holder)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
             if (onlyUltimate) continue;
             if (LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel) return true;
         }
         return false;
+    }
+
+    private static boolean usableBy(ItemStack stack, UUID holder) {
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        if (Factorial.level(stack) < 4) return true;
+        if (!Factorial.creatorOnly(stack)) return true;
+        UUID creator = Factorial.creator(stack);
+        return creator == null || creator.equals(holder);
     }
 
     private static Path dir() {
@@ -134,8 +144,8 @@ public final class UltimateStorage {
     public static void save(UUID id, SimpleContainer container) {
         if (id != null) {
             // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
-            ULTIMATE_CACHE.put(id, scan(container, true));
-            PROTECTED_CACHE.put(id, scan(container, false));
+            ULTIMATE_CACHE.put(id, scan(container, true, id));
+            PROTECTED_CACHE.put(id, scan(container, false, id));
         }
         try {
             Files.createDirectories(dir());

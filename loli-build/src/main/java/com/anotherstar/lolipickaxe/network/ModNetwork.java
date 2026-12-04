@@ -524,6 +524,14 @@ class SetSmallLoliConfigPacket {
         ModNetwork.work(ctx, player -> {
             ItemStack stack = ModNetwork.heldPickaxe(player);
             if (stack.isEmpty() || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return;
+            // 「非制作者使用」开关只有制作者能改。
+            if ("creatorOnly".equals(key)) {
+                java.util.UUID creator = com.anotherstar.lolipickaxe.ability.Factorial.creator(stack);
+                if (creator != null && !creator.equals(player.getUUID())) {
+                    player.displayClientMessage(Component.translatable("message.lolipickaxe.not_creator_config"), true);
+                    return;
+                }
+            }
             if (com.anotherstar.lolipickaxe.config.LegacyLoliSettings.set(stack, key, value)) {
                 player.getInventory().setChanged();
             }
