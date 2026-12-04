@@ -309,6 +309,9 @@ public final class LoliGuardEvents {
     }
 
     private static boolean hasUltimateLoli(Player player) {
+        for (ItemStack stack : com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player)) {
+            if (Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) return true;
+        }
         if (Factorial.level(player.getMainHandItem()) >= UpgradeType.FACTORIAL.maxLevel) return true;
         if (Factorial.level(player.getOffhandItem()) >= UpgradeType.FACTORIAL.maxLevel) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
@@ -318,6 +321,9 @@ public final class LoliGuardEvents {
     }
 
     private static boolean hasFactorial3(Player player) {
+        for (ItemStack stack : com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player)) {
+            if (Factorial.level(stack) >= 3) return true;
+        }
         if (Factorial.level(player.getMainHandItem()) >= 3) return true;
         if (Factorial.level(player.getOffhandItem()) >= 3) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {

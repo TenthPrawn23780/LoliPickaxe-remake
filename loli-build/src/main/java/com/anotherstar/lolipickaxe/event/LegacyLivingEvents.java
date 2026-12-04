@@ -37,6 +37,9 @@ public final class LegacyLivingEvents {
     public static ItemStack findPickaxe(Player player) {
         if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
         if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
+        // 空手时优先饰品栏中的萝莉，保证打开储物室时客户端/服务端目标一致。
+        ItemStack curio = com.anotherstar.lolipickaxe.compat.CuriosCompat.firstLoli(player);
+        if (!curio.isEmpty()) return curio;
         for (int i = 0; i < 36; i++) {
             ItemStack s = player.getInventory().getItem(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
@@ -60,6 +63,8 @@ public final class LegacyLivingEvents {
             if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
         }
         for (ItemStack s : menuPickaxes(player)) result.add(s);
+        result.addAll(com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player).stream()
+                .filter(s -> s.getItem() instanceof SmallLoliPickaxeItem).toList());
         ItemStack carried = carriedPickaxe(player);
         if (!carried.isEmpty()) result.add(carried);
         return result;

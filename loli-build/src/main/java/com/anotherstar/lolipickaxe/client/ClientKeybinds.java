@@ -71,9 +71,9 @@ public final class ClientKeybinds {
             boolean realLoli = holdsRealLoli(mc);
             boolean realLoliOwned = hasRealLoli(mc);
             if (menu) {
-                // 手持带储存升级的萝莉 → 打开它自己的储藏室；否则（含空手）请求专属储物室，
-                // 是否真的有权限由服务端根据永久解锁记录判定。
-                if (canOpenStorage(mc)) ModNetwork.sendOpenMenu();
+                // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。
+                if (mc.player.isShiftKeyDown()) ModNetwork.sendOpenUltimateStorage();
+                else if (canOpenStorage(mc)) ModNetwork.sendOpenMenu();
                 else ModNetwork.sendOpenUltimateStorage();
             }
             if (blacklist && realLoli) ModNetwork.sendOpenBlacklist();

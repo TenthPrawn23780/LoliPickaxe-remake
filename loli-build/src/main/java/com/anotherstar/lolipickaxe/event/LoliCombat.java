@@ -101,6 +101,9 @@ public final class LoliCombat {
         for (ItemStack stack : LegacyLivingEvents.menuPickaxes(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
+        for (ItemStack stack : com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player)) {
+            if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        }
         return UltimateStorage.hasUltimateLoli(player.getUUID());
     }
 
