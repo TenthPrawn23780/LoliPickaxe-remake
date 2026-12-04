@@ -1,0 +1,60 @@
+package com.anotherstar.lolipickaxe;
+
+import com.mojang.logging.LogUtils;
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import com.anotherstar.lolipickaxe.menu.ModMenus;
+import com.anotherstar.lolipickaxe.network.ModNetwork;
+import com.anotherstar.lolipickaxe.recipe.ModRecipes;
+import com.anotherstar.lolipickaxe.registry.ModBlocks;
+import com.anotherstar.lolipickaxe.registry.ModCreativeTabs;
+import com.anotherstar.lolipickaxe.registry.ModEnchantments;
+import com.anotherstar.lolipickaxe.registry.ModEntities;
+import com.anotherstar.lolipickaxe.registry.ModItems;
+import com.anotherstar.lolipickaxe.sound.ModSounds;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import org.slf4j.Logger;
+
+@Mod(LoliPickaxe.MODID)
+public class LoliPickaxe {
+
+    public static final String MODID = "lolipickaxe";
+    public static final Logger LOGGER = LogUtils.getLogger();
+
+    public LoliPickaxe() {
+        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+
+        LoliConfig.load();
+
+        ModSounds.SOUNDS.register(bus);
+        ModRecipes.SERIALIZERS.register(bus);
+        ModEnchantments.ENCHANTMENTS.register(bus);
+        ModCreativeTabs.TABS.register(bus);
+        ModItems.ITEMS.register(bus);
+        ModBlocks.BLOCKS.register(bus);
+        ModBlocks.BLOCK_ITEMS.register(bus);
+        ModEntities.ENTITIES.register(bus);
+        ModMenus.MENUS.register(bus);
+
+        bus.addListener(this::commonSetup);
+        bus.addListener(ModEntities.Attributes::register);
+        // 在 IMC 队列阶段注册 EMC，确保 ProjectE 在 InterModProcessEvent 处理前收到。
+        bus.addListener((net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent event) ->
+                com.anotherstar.lolipickaxe.compat.ProjectEIntegration.register());
+        // EMC 重算后统一清掉所有萝莉条目（含升级 NBT 变体），保证任意升级的普通萝莉 EMC 都是 0。
+        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.event.server.ServerStartedEvent event) ->
+                        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
+    }
+
+    private void commonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            ModNetwork.register();
+            com.anotherstar.lolipickaxe.event.LoliGameplayEvents.unlockAttributeCaps();
+        });
+        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，13 种升级类型", LoliConfig.optionCount());
+    }
+}

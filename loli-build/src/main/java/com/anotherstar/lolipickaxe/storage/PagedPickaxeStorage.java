@@ -1,0 +1,270 @@
+package com.anotherstar.lolipickaxe.storage;
+
+import com.anotherstar.lolipickaxe.ability.LoliValues;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.world.item.ItemStack;
+
+import java.math.BigInteger;
+
+/** 分页 NBT 读写：tag.Pages.CurPage / tag.Pages.PageList[].Items[] / tag.Blacklist[]。 */
+public final class PagedPickaxeStorage {
+
+    public static final int SLOTS_PER_PAGE = 81;
+    public static final String TAG_PAGES = LoliPickaxeLevels.TAG_PAGES;
+    public static final String TAG_PAGE_LIST = "PageList";
+    public static final String TAG_ITEMS = "Items";
+    public static final String TAG_CUR_PAGE = "CurPage";
+    /** 原版 ItemStack 的 Count 是 byte，超过 127 会回绕；用独立字符串保存大数量。 */
+    public static final String TAG_COUNT = "LoliCount";
+    public static final String TAG_COUNT_BIG = "LoliCountBig";
+    /** 单格理论容量：约 1e100，显示时使用科学记数法。 */
+    public static final BigInteger MAX_COUNT = BigInteger.TEN.pow(100);
+    /** 「无限页」的逻辑页码上限；页数据按需惰性创建，不会预先分配。 */
+    public static final int LOGICAL_UNLIMITED = Integer.MAX_VALUE / 4;
+
+    private PagedPickaxeStorage() {}
+
+    /** 是否按需无限开新页：氪金萝莉，或「储存室升级 + 阶乘集合」的普通萝莉。 */
+    public static boolean unlimitedPages(ItemStack pickaxe) {
+        if (isLoliPickaxe(pickaxe)) return true;
+        return LoliPickaxeLevels.get(pickaxe, UpgradeType.NETHER_STAR) > 0
+                && com.anotherstar.lolipickaxe.ability.Factorial.level(pickaxe) > 0;
+    }
+
+    public static CompoundTag pages(ItemStack pickaxe) {
+        return pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
+    }
+
+    /** 读取大数量；兼容旧的 int/byte 数据。 */
+    public static BigInteger readCount(CompoundTag entry) {
+        if (entry.contains(TAG_COUNT_BIG)) {
+            try {
+                BigInteger value = new BigInteger(entry.getString(TAG_COUNT_BIG));
+                return value.signum() < 0 ? BigInteger.ZERO : value.min(MAX_COUNT);
+            } catch (NumberFormatException ignored) {
+                return BigInteger.ZERO;
+            }
+        }
+        if (entry.contains(TAG_COUNT)) {
+            return BigInteger.valueOf(Math.max(0, entry.getInt(TAG_COUNT)));
+        }
+        return BigInteger.valueOf(Math.max(0, entry.getByte("Count") & 0xFF));
+    }
+
+    /** 只取物品原型（Count=1），数量由 readCount 单独读取。 */
+    public static ItemStack readPrototype(CompoundTag entry) {
+        CompoundTag copy = entry.copy();
+        copy.putByte("Count", (byte) 1);
+        ItemStack stack = ItemStack.of(copy);
+        if (!stack.isEmpty()) stack.setCount(1);
+        return stack;
+    }
+
+    public static CompoundTag saveVirtualEntry(ItemStack prototype, BigInteger count) {
+        ItemStack one = prototype.copy();
+        one.setCount(1);
+        CompoundTag entry = one.save(new CompoundTag());
+        entry.putString(TAG_COUNT_BIG, count.toString());
+        return entry;
+    }
+
+    public static void loadVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
+        container.clearContent();
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null || !tag.contains(TAG_PAGES)) return;
+        ListTag list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
+        if (page < 0 || page >= list.size()) return;
+        ListTag items = list.getCompound(page).getList(TAG_ITEMS, 10);
+        for (int i = 0; i < items.size(); i++) {
+            CompoundTag entry = items.getCompound(i);
+            int slot = entry.getByte("Slot") & 255;
+            if (slot >= SLOTS_PER_PAGE) continue;
+            ItemStack prototype = readPrototype(entry);
+            BigInteger count = readCount(entry);
+            if (!prototype.isEmpty() && count.signum() > 0) container.setRaw(slot, prototype, count);
+        }
+    }
+
+    public static void saveVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
+        CompoundTag tag = pickaxe.getOrCreateTag();
+        CompoundTag pages = tag.getCompound(TAG_PAGES);
+        ListTag list = pages.getList(TAG_PAGE_LIST, 10);
+        ListTag items = new ListTag();
+        for (int i = 0; i < SLOTS_PER_PAGE; i++) {
+            ItemStack prototype = container.prototype(i);
+            BigInteger count = container.count(i);
+            if (prototype.isEmpty() || count.signum() <= 0) continue;
+            CompoundTag entry = saveVirtualEntry(prototype, count);
+            entry.putByte("Slot", (byte) i);
+            items.add(entry);
+        }
+        // 空的、尚未存在的页不创建数据（惰性），只记录当前页码。
+        if (items.isEmpty() && page >= list.size()) {
+            pages.putInt(TAG_CUR_PAGE, page);
+            tag.put(TAG_PAGES, pages);
+            return;
+        }
+        while (list.size() <= page) list.add(new CompoundTag());
+        CompoundTag pageTag = list.getCompound(page);
+        pageTag.put(TAG_ITEMS, items);
+        list.set(page, pageTag);
+        pages.put(TAG_PAGE_LIST, list);
+        pages.putInt(TAG_CUR_PAGE, page);
+        tag.put(TAG_PAGES, pages);
+    }
+
+    /** 氪金萝莉：无限开新页，因此永远比已存在的页多一页。 */
+    public static boolean isLoliPickaxe(ItemStack pickaxe) {
+        return pickaxe.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+    }
+
+    private static int existingPageCount(ItemStack pickaxe) {
+        var tag = pickaxe.getTag();
+        if (tag == null || !tag.contains(TAG_PAGES)) return 1;
+        var list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
+        return Math.max(1, list.size());
+    }
+
+    /** 当前可翻页数量：普通萝莉由 LoliBackpackPage 决定；氪金/阶乘集合按需无限开页。 */
+    public static int pageCount(ItemStack pickaxe) {
+        if (isLoliPickaxe(pickaxe)) return existingPageCount(pickaxe) + 1;
+        // 阶乘集合：仅在已安装储存室升级（下界之星）时才把逻辑页数视为无限。
+        int star = LoliPickaxeLevels.get(pickaxe, UpgradeType.NETHER_STAR);
+        if (star > 0 && com.anotherstar.lolipickaxe.ability.Factorial.level(pickaxe) > 0) {
+            return LOGICAL_UNLIMITED;
+        }
+        // 原版 getTransformValue：LoliBackpackPage = 2 << lv，即 2/4/8/16/32 页。
+        return star <= 0 ? 2 : Math.max(2, LoliValues.backpackPage(star));
+    }
+
+    public static int curPage(ItemStack pickaxe) {
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null || !tag.contains(TAG_PAGES)) return 0;
+        return tag.getCompound(TAG_PAGES).getInt(TAG_CUR_PAGE);
+    }
+
+    public static void setCurPage(ItemStack pickaxe, int page) {
+        CompoundTag pages = pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
+        pages.putInt(TAG_CUR_PAGE, Math.max(0, page));
+        pickaxe.getOrCreateTag().put(TAG_PAGES, pages);
+    }
+
+    /** 自动收纳：真实数量用 BigInteger 叠放；氪金萝莉会自动开新页。 */
+    public static java.util.List<ItemStack> insert(ItemStack pickaxe, java.util.List<ItemStack> drops) {
+        CompoundTag tag = pickaxe.getOrCreateTag();
+        CompoundTag pages = tag.getCompound(TAG_PAGES);
+        ListTag list = pages.getList(TAG_PAGE_LIST, 10);
+        boolean unlimited = unlimitedPages(pickaxe);
+        int pageCount;
+        if (unlimited) {
+            // 惰性：只加载已存在的页，新页在真正需要时再追加，避免上亿空页占内存。
+            pageCount = Math.max(1, list.size());
+        } else {
+            pageCount = pageCount(pickaxe);
+            while (list.size() < pageCount) list.add(new CompoundTag());
+        }
+
+        java.util.List<ItemStack[]> protos = new java.util.ArrayList<>(pageCount);
+        java.util.List<BigInteger[]> counts = new java.util.ArrayList<>(pageCount);
+        for (int p = 0; p < pageCount; p++) {
+            ItemStack[] slotProtos = new ItemStack[SLOTS_PER_PAGE];
+            java.util.Arrays.fill(slotProtos, ItemStack.EMPTY);
+            BigInteger[] slotCounts = new BigInteger[SLOTS_PER_PAGE];
+            java.util.Arrays.fill(slotCounts, BigInteger.ZERO);
+            ListTag items = list.getCompound(p).getList(TAG_ITEMS, 10);
+            for (int i = 0; i < items.size(); i++) {
+                CompoundTag entry = items.getCompound(i);
+                int slot = entry.getByte("Slot") & 255;
+                if (slot >= SLOTS_PER_PAGE) continue;
+                ItemStack proto = readPrototype(entry);
+                BigInteger count = readCount(entry);
+                if (!proto.isEmpty() && count.signum() > 0) {
+                    slotProtos[slot] = proto;
+                    slotCounts[slot] = count.min(MAX_COUNT);
+                }
+            }
+            protos.add(slotProtos);
+            counts.add(slotCounts);
+        }
+
+        java.util.List<ItemStack> remaining = new java.util.ArrayList<>();
+        for (ItemStack drop : drops) {
+            if (drop.isEmpty()) continue;
+            BigInteger left = BigInteger.valueOf(drop.getCount());
+            ItemStack proto = drop.copy();
+            proto.setCount(1);
+
+            // 先并入同类物品。
+            for (int p = 0; p < protos.size() && left.signum() > 0; p++) {
+                ItemStack[] slotProtos = protos.get(p);
+                BigInteger[] slotCounts = counts.get(p);
+                for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
+                    if (slotProtos[i].isEmpty() || !ItemStack.isSameItemSameTags(slotProtos[i], proto)) continue;
+                    BigInteger space = MAX_COUNT.subtract(slotCounts[i]);
+                    if (space.signum() <= 0) continue;
+                    BigInteger move = left.min(space);
+                    slotCounts[i] = slotCounts[i].add(move);
+                    left = left.subtract(move);
+                }
+            }
+
+            // 再占用空格。
+            for (int p = 0; p < protos.size() && left.signum() > 0; p++) {
+                ItemStack[] slotProtos = protos.get(p);
+                BigInteger[] slotCounts = counts.get(p);
+                for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
+                    if (!slotProtos[i].isEmpty()) continue;
+                    BigInteger move = left.min(MAX_COUNT);
+                    slotProtos[i] = proto.copy();
+                    slotCounts[i] = move;
+                    left = left.subtract(move);
+                }
+            }
+
+            // 无限页：放不下就按需开新页（阶乘集合 / 氪金萝莉）。
+            while (left.signum() > 0 && unlimited) {
+                ItemStack[] slotProtos = new ItemStack[SLOTS_PER_PAGE];
+                java.util.Arrays.fill(slotProtos, ItemStack.EMPTY);
+                BigInteger[] slotCounts = new BigInteger[SLOTS_PER_PAGE];
+                java.util.Arrays.fill(slotCounts, BigInteger.ZERO);
+                for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
+                    BigInteger move = left.min(MAX_COUNT);
+                    slotProtos[i] = proto.copy();
+                    slotCounts[i] = move;
+                    left = left.subtract(move);
+                }
+                protos.add(slotProtos);
+                counts.add(slotCounts);
+            }
+
+            if (left.signum() > 0) {
+                ItemStack rest = drop.copy();
+                rest.setCount(left.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue());
+                remaining.add(rest);
+            }
+        }
+
+        pageCount = protos.size();
+        while (list.size() < pageCount) list.add(new CompoundTag());
+        for (int p = 0; p < pageCount; p++) {
+            ListTag items = new ListTag();
+            ItemStack[] slotProtos = protos.get(p);
+            BigInteger[] slotCounts = counts.get(p);
+            for (int i = 0; i < SLOTS_PER_PAGE; i++) {
+                if (slotProtos[i].isEmpty() || slotCounts[i].signum() <= 0) continue;
+                CompoundTag entry = saveVirtualEntry(slotProtos[i], slotCounts[i]);
+                entry.putByte("Slot", (byte) i);
+                items.add(entry);
+            }
+            CompoundTag pageTag = list.getCompound(p);
+            pageTag.put(TAG_ITEMS, items);
+            list.set(p, pageTag);
+        }
+        pages.put(TAG_PAGE_LIST, list);
+        tag.put(TAG_PAGES, pages);
+        return remaining;
+    }
+}

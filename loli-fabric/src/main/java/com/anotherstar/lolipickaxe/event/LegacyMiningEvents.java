@@ -1,0 +1,178 @@
+package com.anotherstar.lolipickaxe.event;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.ability.LoliValues;
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import com.anotherstar.lolipickaxe.bridge.PlayerInteractEvent;
+import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** 挖掘拦截与范围破坏（对齐原版 DestroyBedrockEvent：瞬时破坏、自动收纳、黑名单、自动熔炼）。 */
+public final class LegacyMiningEvents {
+
+    public static final String AREA_BREAK = "LoliAreaBreak";
+    public static final String TAG_RANGE = "LoliCurrentDiggingRange";
+    /** 范围破坏半径上限：按需求放宽到 512（实际扫描另行限次，避免卡死）。 */
+    public static final int MAX_SAFE_RANGE = 512;
+
+    private LegacyMiningEvents() {}
+
+    /** 挖掘半径：原版默认 1（3×3×3），右键在 0..maxRange 间循环。 */
+    public static int rangeOf(ItemStack stack) {
+        var tag = stack.getTag();
+        if (tag != null && tag.contains(TAG_RANGE)) return Math.max(0, tag.getInt(TAG_RANGE));
+        return 1;
+    }
+
+    /** Fabric 破坏方块回调：手持萝莉镐时拦截原版破坏，改走萝莉镐结算。 */
+    public static void init() {
+        net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.BEFORE.register(
+                (world, player, pos, state, blockEntity) -> {
+                    if (!(player instanceof ServerPlayer serverPlayer)) return true;
+                    if (!(world instanceof ServerLevel level)) return true;
+                    ItemStack stack = serverPlayer.getMainHandItem();
+                    if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
+                    breakBlock(level, serverPlayer, stack, pos, level.getBlockState(pos));
+                    breakArea(level, serverPlayer, stack, pos);
+                    return false;
+                });
+    }
+
+    /**
+     * 原版无法破坏的方块（基岩等，硬度为 -1）不会触发 BreakEvent。
+     * 氪金萝莉直接拦截左键，手动结算。
+     */
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel().isClientSide()) return;
+        if (event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        ItemStack stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof LoliPickaxeItem)) return;
+        BlockPos center = event.getPos();
+        BlockState state = level.getBlockState(center);
+        if (state.isAir()) return;
+        // 氪金萝莉：只要开始挖掘就立刻破坏，不看挖掘速度与硬度，也不受其他模组拦截影响。
+
+        event.setCanceled(true);
+        breakBlock(level, player, stack, center, state);
+        breakArea(level, player, stack, center);
+    }
+
+    private static void breakArea(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos center) {
+        if (!LoliConfig.areaBreakEnabled) return;
+        int range = Math.min(rangeOf(stack), maxRangeOf(stack));
+        if (range <= 0) return;
+        boolean loli = stack.getItem() instanceof LoliPickaxeItem;
+
+        int broken = 0;
+        int scanned = 0;
+        int limit = Math.max(1, LoliConfig.areaBreakLimit);
+        // 半径可达 512，方体体积过亿；限制扫描次数，避免一次点击把主线程卡死。
+        int maxScan = Math.max(200_000, limit * 8);
+        for (int dx = -range; dx <= range; dx++) {
+            for (int dy = -range; dy <= range; dy++) {
+                for (int dz = -range; dz <= range; dz++) {
+                    if (++scanned > maxScan) return;
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.isAir() || state.liquid()) continue;
+                    if (state.getDestroySpeed(level, pos) < 0 && !loli) continue;
+                    // 只统计真正要破坏的方块；空气不计入上限，避免大范围时提前退出。
+                    if (++broken > limit) return;
+                    breakBlock(level, player, stack, pos, state);
+                }
+            }
+        }
+    }
+
+    /** 单格结算：原版顺序为 掉落 → 黑名单 → 自动熔炼 → 自动收纳，收纳失败才掉出。 */
+    public static void breakBlock(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, BlockState state) {
+        if (state.isAir()) return;
+        BlockEntity be = level.getBlockEntity(pos);
+        List<ItemStack> drops = new ArrayList<>(net.minecraft.world.level.block.Block.getDrops(
+                state, level, pos, be, player, stack.copy()));
+        if (drops.isEmpty() && LoliConfig.loliPickaxeMandatoryDrop) {
+            drops.add(new ItemStack(state.getBlock()));
+        }
+        level.removeBlock(pos, false);
+        boolean loli = stack.getItem() instanceof LoliPickaxeItem;
+        // 创造模式默认不掉落；氪金萝莉开启强制掉落后仍按规则掉落。
+        if (player.isCreative() && !(loli && LoliConfig.loliPickaxeMandatoryDrop)) return;
+
+        com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
+                com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);
+        boolean smelt = CommonEvents.hasAutoFurnace(stack) && (loli || settings.autoFurnace);
+        boolean auto = loli ? LoliConfig.loliPickaxeAutoAccept
+                : settings.autoStore && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) > 0;
+        List<ItemStack> output = new ArrayList<>();
+        for (ItemStack drop : drops) {
+            if (drop.isEmpty() || isBlacklisted(stack, drop)) continue;
+            ItemStack out = smelt ? CommonEvents.smelt(level, drop) : ItemStack.EMPTY;
+            output.add(out.isEmpty() ? drop : out);
+        }
+        if (output.isEmpty()) return;
+
+        if (auto) {
+            List<ItemStack> left = PagedPickaxeStorage.insert(stack, output);
+            for (ItemStack rest : left) {
+                net.minecraft.world.level.block.Block.popResource(level, pos, rest);
+            }
+            player.getInventory().setChanged();
+        } else {
+            for (ItemStack drop : output) {
+                net.minecraft.world.level.block.Block.popResource(level, pos, drop);
+            }
+        }
+    }
+
+    /** 黑名单：命中方块则不掉落。 */
+    public static boolean isBlacklisted(ItemStack pickaxe, BlockState state) {
+        return blacklisted(pickaxe,
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+    }
+
+    /** 黑名单：命中掉落物则忽略。 */
+    public static boolean isBlacklisted(ItemStack pickaxe, ItemStack drop) {
+        return blacklisted(pickaxe,
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drop.getItem()).toString());
+    }
+
+    private static boolean blacklisted(ItemStack pickaxe, String name) {
+        if (!LoliConfig.blacklistEnabled) return false;
+        var tag = pickaxe.getTag();
+        if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return false;
+        var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
+        for (int i = 0; i < list.size(); i++) {
+            if (name.equals(list.getCompound(i).getString("Name"))) return true;
+        }
+        return false;
+    }
+
+    public static int maxRangeOf(ItemStack stack) {
+        int base;
+        if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) {
+            double value = (com.anotherstar.lolipickaxe.ability.Factorial.digRange(stack) - 1.0D) / 2.0D;
+            base = com.anotherstar.lolipickaxe.ability.Factorial.toInt(value);
+        } else {
+            base = LoliValues.maxRange(LoliPickaxeLevels.get(stack, UpgradeType.EMERALD));
+        }
+        return Math.max(0, Math.min(base, MAX_SAFE_RANGE));
+    }
+}

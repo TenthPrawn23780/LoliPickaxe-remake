@@ -1,0 +1,58 @@
+package com.anotherstar.lolipickaxe.event;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
+import net.minecraft.world.level.Level;
+import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+
+/** 主总线：自动熔炼与周期任务。 */
+public final class CommonEvents {
+
+    private CommonEvents() {}
+
+    /** 按熔炉配方熔炼一次；失败返回 EMPTY。 */
+    public static ItemStack smelt(Level level, ItemStack input) {
+        if (level.isClientSide() || input.isEmpty()) return ItemStack.EMPTY;
+        SmeltingRecipe recipe = level.getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(input), level)
+                .orElse(null);
+        if (recipe == null) return ItemStack.EMPTY;
+        ItemStack out = recipe.getResultItem(level.registryAccess()).copy();
+        out.setCount(input.getCount());
+        return out;
+    }
+
+    public static boolean hasAutoFurnace(ItemStack pickaxe) {
+        return com.anotherstar.lolipickaxe.config.LoliConfig.autoFurnaceEnabled
+                && LoliPickaxeLevels.get(pickaxe, UpgradeType.AUTO_FURNACE) > 0;
+    }
+
+    /** 服务端 tick：判死清理队列与特效 TNT 引信。 */
+    public static void init() {
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
+            for (var level : server.getAllLevels()) {
+                com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
+            }
+        });
+    }
+
+    /** 生物死亡概率掉落生物灵魂（原版 LoliDropEvent）。 */
+    @SubscribeEvent
+    public static void onLivingDrops(com.anotherstar.lolipickaxe.bridge.LivingDropsEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player) return;
+        if (event.getEntity() instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) return;
+        double p = com.anotherstar.lolipickaxe.config.LoliConfig.entitySoulDropProbability;
+        if (p <= 0.0D) return;
+        if (event.getEntity().getRandom().nextDouble() >= p) return;
+        event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(
+                event.getEntity().level(), event.getEntity().getX(), event.getEntity().getY(), event.getEntity().getZ(),
+                new ItemStack(com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get())));
+    }
+}

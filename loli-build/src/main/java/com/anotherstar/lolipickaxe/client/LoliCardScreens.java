@@ -1,0 +1,194 @@
+package com.anotherstar.lolipickaxe.client;
+
+import com.anotherstar.lolipickaxe.item.LoliCardAlbumItem;
+import com.anotherstar.lolipickaxe.item.LoliCardItem;
+import com.anotherstar.lolipickaxe.item.LoliCards;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/** 萝莉卡 / 卡册的图片查看界面。 */
+public final class LoliCardScreens {
+
+    private LoliCardScreens() {}
+
+    public static void openCard(ItemStack stack) {
+        Minecraft.getInstance().setScreen(new CardScreen(stack));
+    }
+
+    public static void openAlbum(ItemStack stack) {
+        Minecraft.getInstance().setScreen(new AlbumScreen(stack));
+    }
+
+    private static final Map<String, int[]> SIZE_CACHE = new HashMap<>();
+    private static final Set<String> REGISTERED = new HashSet<>();
+
+    private static void ensureTexture(String id) {
+        if (!REGISTERED.add(id)) return;
+        ResourceLocation rl = LoliCards.texture(id);
+        Minecraft.getInstance().getTextureManager().register(rl, new SimpleTexture(rl));
+    }
+
+    static int[] size(String id) {
+        return SIZE_CACHE.computeIfAbsent(id, key -> {
+            ResourceLocation rl = LoliCards.texture(key);
+            try {
+                var resource = Minecraft.getInstance().getResourceManager().getResource(rl);
+                if (resource.isEmpty()) return new int[]{256, 256};
+                try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+                    return new int[]{image.getWidth(), image.getHeight()};
+                }
+            } catch (Exception e) {
+                return new int[]{256, 256};
+            }
+        });
+    }
+
+    static void drawFit(GuiGraphics graphics, String id, int screenW, int screenH,
+                        float zoom, int panX, int panY) {
+        int[] size = size(id);
+        float fit = Math.min(screenW * 0.88F / size[0], screenH * 0.78F / size[1]);
+        float scale = fit * zoom;
+        int w = Math.max(1, (int) (size[0] * scale));
+        int h = Math.max(1, (int) (size[1] * scale));
+        int x = screenW / 2 - w / 2 + panX;
+        int y = (int) (screenH * 0.46F) - h / 2 + panY;
+        ensureTexture(id);
+        // 目标尺寸 w×h，UV 从 0,0 取完整原图 size[0]×size[1]，再按纹理尺寸缩放。
+        graphics.blit(LoliCards.texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
+    }
+
+    static final class CardScreen extends Screen {
+
+        private final ItemStack stack;
+        private String id;
+
+        CardScreen(ItemStack stack) {
+            super(stack.getHoverName());
+            this.stack = stack;
+        }
+
+        @Override
+        public void init() {
+            id = LoliCardItem.picture(stack);
+            if (id.isEmpty()) {
+                List<LoliCards.Card> cards = LoliCards.cards();
+                id = cards.get(new Random().nextInt(cards.size())).id();
+                stack.getOrCreateTag().putString("picture", id);
+            }
+            addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+                    .bounds(width / 2 - 50, height - 32, 100, 20).build());
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            renderBackground(graphics);
+            graphics.fill(0, 0, width, height, 0xCC000000);
+            drawFit(graphics, id, width, height, 1.0F, 0, 0);
+            graphics.drawCenteredString(font, LoliCards.byId(id).display(), width / 2, 12, 0xFFFFFFFF);
+            super.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override public boolean isPauseScreen() { return false; }
+    }
+
+    static final class AlbumScreen extends Screen {
+
+        private final ItemStack stack;
+        private final List<LoliCards.Card> cards;
+        private int index;
+        private float zoom = 1.0F;
+        private int panX, panY;
+        private boolean dragging;
+        private int lastMouseX, lastMouseY;
+
+        AlbumScreen(ItemStack stack) {
+            super(stack.getHoverName());
+            this.stack = stack;
+            this.cards = LoliCards.groupCards(LoliCardAlbumItem.group(stack));
+        }
+
+        @Override
+        public void init() {
+            if (cards.isEmpty()) {
+                onClose();
+                return;
+            }
+            addRenderableWidget(Button.builder(Component.literal("<"), b -> turn(-1))
+                    .bounds(width / 2 - 90, height - 32, 30, 20).build());
+            addRenderableWidget(Button.builder(Component.literal(">"), b -> turn(1))
+                    .bounds(width / 2 + 60, height - 32, 30, 20).build());
+            addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+                    .bounds(width / 2 - 24, height - 32, 48, 20).build());
+        }
+
+        private void turn(int delta) {
+            index = Math.floorMod(index + delta, cards.size());
+            zoom = 1.0F;
+            panX = 0;
+            panY = 0;
+        }
+
+        @Override
+        public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+            zoom = Math.max(0.5F, Math.min(5.0F, zoom + (float) delta * 0.15F));
+            return true;
+        }
+
+        @Override
+        public boolean mouseClicked(double mouseX, double mouseY, int button) {
+            if (super.mouseClicked(mouseX, mouseY, button)) return true;
+            dragging = true;
+            lastMouseX = (int) mouseX;
+            lastMouseY = (int) mouseY;
+            return true;
+        }
+
+        @Override
+        public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+            if (dragging) {
+                panX += (int) mouseX - lastMouseX;
+                panY += (int) mouseY - lastMouseY;
+                lastMouseX = (int) mouseX;
+                lastMouseY = (int) mouseY;
+                return true;
+            }
+            return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        }
+
+        @Override
+        public boolean mouseReleased(double mouseX, double mouseY, int button) {
+            dragging = false;
+            return super.mouseReleased(mouseX, mouseY, button);
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            renderBackground(graphics);
+            graphics.fill(0, 0, width, height, 0xCC000000);
+            if (cards.isEmpty()) return;
+            LoliCards.Card card = cards.get(index);
+            drawFit(graphics, card.id(), width, height, zoom, panX, panY);
+            String group = LoliCardAlbumItem.group(stack);
+            graphics.drawCenteredString(font, group + "  " + (index + 1) + "/" + cards.size(),
+                    width / 2, 12, 0xFFFFFFFF);
+            super.render(graphics, mouseX, mouseY, partialTick);
+        }
+
+        @Override public boolean isPauseScreen() { return false; }
+    }
+}
