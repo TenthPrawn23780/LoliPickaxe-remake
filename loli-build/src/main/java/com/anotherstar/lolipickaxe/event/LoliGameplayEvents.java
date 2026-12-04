@@ -387,7 +387,7 @@ public final class LoliGameplayEvents {
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (level.isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) {
-            event.setCanceled(true);
+            // 非制作者不享受萝莉特效，但仍允许普通攻击，避免整个交互被吞掉。
             return;
         }
 
@@ -462,7 +462,7 @@ public final class LoliGameplayEvents {
     }
 
     private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
-        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) return 0;
+        boolean allowed = com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player);
         int cooldown = player.swingTime;
         int count = 0;
         double damage = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
@@ -477,9 +477,13 @@ public final class LoliGameplayEvents {
                 count++;
                 continue;
             }
-            if (loli) {
+            if (loli && allowed) {
                 // 氪金萝莉：范围攻击直接判定死亡（掉线打击仅近战左键触发，不在范围内触发）。
                 LoliCombat.hitWithLoli(target, player, true);
+            } else if (loli) {
+                // 非制作者：只造成普通范围伤害，不触发萝莉真伤/处决。
+                target.invulnerableTime = 0;
+                target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
             } else {
                 // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
                 target.invulnerableTime = 0;

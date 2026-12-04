@@ -67,6 +67,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override
     public void onCraftedBy(ItemStack stack, Level level, Player player) {
         super.onCraftedBy(stack, level, player);
+        // 制作者是第一次给予升级的玩家，之后永久不变。
         com.anotherstar.lolipickaxe.ability.Factorial.claim(stack, player);
     }
 
