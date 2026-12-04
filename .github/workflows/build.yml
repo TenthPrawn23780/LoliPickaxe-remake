@@ -5,7 +5,9 @@ on:
   push:
     branches:
       - main
-      - 'trae/**'
+
+permissions:
+  contents: write
 
 jobs:
   fabric:
@@ -24,7 +26,7 @@ jobs:
         run: gradle -p loli-fabric build --no-daemon --console=plain
       - uses: actions/upload-artifact@v4
         with:
-          name: LoliPickaxe-fabric-1.20.1
+          name: fabric-jars
           path: loli-fabric/build/libs/*.jar
 
   forge:
@@ -48,5 +50,36 @@ jobs:
         run: gradle -p loli-build build --no-daemon --console=plain
       - uses: actions/upload-artifact@v4
         with:
-          name: LoliPickaxe-forge-1.20.1
+          name: forge-jars
           path: loli-build/build/libs/*.jar
+
+  release:
+    name: Publish Release
+    needs: [fabric, forge]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: LoliPickaxe-remake v1.0.0
+          make_latest: true
+          body: |
+            ## 氪金萝莉 1.20.1 重制版
+
+            - Forge 1.20.1-47.4.23
+            - Fabric 1.20.1（Loader 0.16.14 / Fabric API 0.92.12）
+
+            ### 本次改动
+            - 氪金萝莉通用强杀：可击杀实验假人一类吞伤害实体
+            - 移除指令拦截，`/kill @e` 恢复正常，不再显示跳过提示
+            - 攻击强化：范围 128 / 左键 64 / 采掘距离 16 / 实体萝莉索敌 96
+            - 防御强化：每 tick 保活、清火/清负面、虚空拉回、免疫 `/kill`
+            - 配置界面文案改为“攻击强度升级”，默认开启
+            - 双端使用同一套战斗与配置逻辑
+          files: |
+            dist/*.jar
+          fail_on_unmatched_files: true
