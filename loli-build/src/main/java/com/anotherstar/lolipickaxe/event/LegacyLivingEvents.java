@@ -8,6 +8,9 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
@@ -38,6 +41,8 @@ public final class LegacyLivingEvents {
             ItemStack s = player.getInventory().getItem(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
         }
+        // 合成栏 / 工作台 / 合成结果格里的萝莉也要被检测到。
+        for (ItemStack s : menuPickaxes(player)) return s;
         return carriedPickaxe(player);
     }
 
@@ -54,8 +59,22 @@ public final class LegacyLivingEvents {
             ItemStack s = player.getInventory().getItem(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
         }
+        for (ItemStack s : menuPickaxes(player)) result.add(s);
         ItemStack carried = carriedPickaxe(player);
         if (!carried.isEmpty()) result.add(carried);
+        return result;
+    }
+
+    /** 合成栏、工作台、合成结果格里的萝莉。 */
+    public static java.util.List<ItemStack> menuPickaxes(Player player) {
+        java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
+        if (player.containerMenu == null) return result;
+        for (Slot slot : player.containerMenu.slots) {
+            if (!(slot.container instanceof CraftingContainer)
+                    && !(slot.container instanceof ResultContainer)) continue;
+            ItemStack stack = slot.getItem();
+            if (stack.getItem() instanceof SmallLoliPickaxeItem) result.add(stack);
+        }
         return result;
     }
 
