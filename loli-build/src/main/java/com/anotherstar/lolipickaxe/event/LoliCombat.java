@@ -20,6 +20,11 @@ import com.anotherstar.lolipickaxe.ability.Factorial;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
+
 /** 氪金萝莉 / 萝莉实体的强制死亡与免疫判定。 */
 public final class LoliCombat {
 
