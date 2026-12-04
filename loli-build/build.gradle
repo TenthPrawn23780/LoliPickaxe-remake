@@ -39,12 +39,12 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
+    // 官方仓库放最前，避免镜像 502 时 Forge 依赖解析失败。
+    maven { name 'MinecraftForge'; url 'https://maven.minecraftforge.net' }
+    maven { name 'Sponge'; url 'https://repo.spongepowered.org/repository/maven-public/' }
+    maven { name 'BlameJared'; url 'https://maven.blamejared.com/' }
     maven { url = 'https://maven.aliyun.com/repository/public' }
     maven { url = 'https://maven.aliyun.com/repository/central' }
-    maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
-    maven { name 'MinecraftForge'; url 'https://maven.minecraftforge.net' }
-    maven { name 'BlameJared'; url 'https://maven.blamejared.com/' }
-    maven { name 'Sponge'; url 'https://repo.spongepowered.org/repository/maven-public/' }
     mavenCentral()
 }
 
