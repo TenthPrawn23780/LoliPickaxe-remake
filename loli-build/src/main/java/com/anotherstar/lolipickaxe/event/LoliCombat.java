@@ -139,6 +139,13 @@ public final class LoliCombat {
         return KILLING.contains(entity.getUUID());
     }
 
+    /** 防止 hitWithLoli 内的原版 hurt 再次进入 onHurt，造成递归。 */
+    private static final ThreadLocal<Boolean> RESOLVING = ThreadLocal.withInitial(() -> false);
+
+    public static boolean isResolvingLoliHit() {
+        return RESOLVING.get();
+    }
+
     /* ---------------- 真实伤害血量锁 ---------------- */
 
     /** 判死 / 真实伤害后锁定血量的持续 tick 数（5 秒），足够压过绝大多数「死亡回血 / 限伤」窗口。 */
@@ -308,10 +315,20 @@ public final class LoliCombat {
             base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         }
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
-        DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
-        // 完全体：即使目标靠“锁血/免死”把血量顶回来，也直接进入处决流程。
-        if (ultimate && LoliConfig.rootAttack) {
-            forceKill(target, attacker.damageSources().playerAttack(attacker));
+        boolean previous = RESOLVING.get();
+        RESOLVING.set(true);
+        try {
+            // 保底一次原版攻击：即使真伤写血被某个模组完全吞掉，也一定会产生伤害事件。
+            dealNormal(target, attacker, BigDecimal.valueOf(Float.MAX_VALUE));
+            if (!target.isRemoved()) {
+                DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
+            }
+            // 完全体：即使目标靠“锁血/免死”把血量顶回来，也直接进入处决流程。
+            if (ultimate && LoliConfig.rootAttack && !target.isRemoved()) {
+                forceKill(target, attacker.damageSources().playerAttack(attacker));
+            }
+        } finally {
+            RESOLVING.set(previous);
         }
     }
 

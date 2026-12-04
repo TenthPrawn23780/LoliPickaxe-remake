@@ -189,6 +189,12 @@ public final class Factorial {
         return tag.getBoolean(TAG_CREATOR_ONLY);
     }
 
+    public static void setCreator(ItemStack stack, Player player) {
+        if (stack == null || stack.isEmpty() || player == null) return;
+        if (stack.getItem() instanceof LoliPickaxeItem) return;
+        stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUUID());
+    }
+
     public static void setCreatorOnly(ItemStack stack, boolean value) {
         stack.getOrCreateTag().putBoolean(TAG_CREATOR_ONLY, value);
     }
@@ -200,7 +206,9 @@ public final class Factorial {
         if (level(stack) < 4) return true;
         if (!creatorOnly(stack)) return true;
         UUID creator = creator(stack);
-        return creator == null || creator.equals(player.getUUID());
+        if (creator == null) return true;
+        if (creator.getMostSignificantBits() == 0L && creator.getLeastSignificantBits() == 0L) return true;
+        return creator.equals(player.getUUID());
     }
 
     /** 三级及以上默认只有制作者持有才生效；制作者可关闭专属性。 */
@@ -213,6 +221,7 @@ public final class Factorial {
         if (!creatorOnly(stack)) return true;
         UUID creator = creator(stack);
         if (creator == null) return true;
+        if (creator.getMostSignificantBits() == 0L && creator.getLeastSignificantBits() == 0L) return true;
         return player != null && creator.equals(player.getUUID());
     }
 }

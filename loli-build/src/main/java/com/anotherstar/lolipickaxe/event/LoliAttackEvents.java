@@ -33,15 +33,6 @@ public final class LoliAttackEvents {
      * 或伤害被其他防护取消，也能保证踢出生效；不依赖 LivingHurtEvent 是否触发。
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onCreatorGuard(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
-        if (!(event.getSource().getEntity() instanceof Player attacker)) return;
-        ItemStack weapon = attacker.getMainHandItem();
-        if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
-        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(weapon, attacker)) event.setCanceled(true);
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onKickAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         // forceKill 内部对非玩家目标会调用 hurt()，从而重入 LivingAttackEvent；
@@ -110,7 +101,8 @@ public final class LoliAttackEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        // forceKill 内部会主动 hurt 一次，这里必须跳过，否则递归/取消会打断原版死亡流程。
+        // forceKill / hitWithLoli 内部会主动 hurt，这里必须跳过，否则递归/取消会打断原版死亡流程。
+        if (LoliCombat.isResolvingLoliHit()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
         if (!(event.getSource().getEntity() instanceof Player attacker)) return;
         if (event.getSource().getDirectEntity() != attacker) return;
@@ -144,6 +136,7 @@ public final class LoliAttackEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onFactorialTrueDamage(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
+        if (LoliCombat.isResolvingLoliHit()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
         var src = event.getSource();
         // 真实伤害自身触发的 hurt 不再叠加，避免无限递归。
