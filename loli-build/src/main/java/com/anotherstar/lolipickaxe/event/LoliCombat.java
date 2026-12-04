@@ -195,9 +195,12 @@ public final class LoliCombat {
         target.invulnerableTime = 0;
         target.hurtTime = 0;
         target.setAbsorptionAmount(0.0F);
-        target.setHealth(0.0F);
-        target.die(source);
-        // 兜底：死亡事件里复活的目标再次置零，并长时间锁死血量。
+        // 只在仍然存活时触发一次死亡，避免重复掉落。
+        if (target.isAlive()) {
+            target.setHealth(0.0F);
+            target.die(source);
+        }
+        // 兜底：死亡事件里复活的目标再次置零。
         if (!target.isRemoved() && target.isAlive()) {
             target.setHealth(0.0F);
             target.die(source);
