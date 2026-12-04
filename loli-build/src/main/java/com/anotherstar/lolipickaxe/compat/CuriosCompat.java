@@ -21,6 +21,7 @@ public final class CuriosCompat {
     private static Method getSlots;
     private static Method getStackInSlot;
     private static Method setStackInSlot;
+    private static Method growSlotType;
 
     private CuriosCompat() {}
 
@@ -71,6 +72,63 @@ public final class CuriosCompat {
         return false;
     }
 
+    public static int slotCount(Player player, String type) {
+        if (player == null || unavailable) return 0;
+        try {
+            Object handler = handler(player);
+            if (handler == null) return 0;
+            @SuppressWarnings("unchecked")
+            Map<String, Object> curios = (Map<String, Object>) getCurios.invoke(handler);
+            Object stacksHandler = curios.get(type);
+            if (stacksHandler == null) return 0;
+            Object stacks = getStacks.invoke(stacksHandler);
+            return (Integer) getSlots.invoke(stacks);
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
+    /** 只增不减，避免取下萝莉时把已经放进饰品栏的物品挤掉。 */
+    public static void ensureSlot(Player player, String type, int desired) {
+        if (player == null || unavailable || desired <= 0) return;
+        try {
+            Object handler = handler(player);
+            if (handler == null) return;
+            int current = slotCount(player, type);
+            if (current >= desired) return;
+            growSlotType.invoke(handler, type, desired - current);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static ItemStack firstLoli(Player player) {
+        for (ItemStack stack : stacks(player)) {
+            if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return stack;
+        }
+        return ItemStack.EMPTY;
+    }
+
+    public static boolean isLoliInCurios(Player player) {
+        return !firstLoli(player).isEmpty();
+    }
+
+    /** 如果出现多个萝莉（旧存档/异常），保留第一个，其余退回背包。 */
+    public static void enforceSingleLoli(Player player) {
+        if (player == null || unavailable) return;
+        List<ItemStack> lolis = new ArrayList<>();
+        for (ItemStack stack : stacks(player)) {
+            if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) lolis.add(stack);
+        }
+        for (int i = 1; i < lolis.size(); i++) {
+            ItemStack extra = lolis.get(i).copy();
+            if (replace(player, lolis.get(i), ItemStack.EMPTY)) {
+                if (!player.getInventory().add(extra)) {
+                    player.drop(extra, false);
+                }
+            }
+        }
+    }
+
     private static Object handler(Player player) throws Exception {
         init();
         Object lazy = getCuriosInventory.invoke(null, player);
@@ -90,6 +148,7 @@ public final class CuriosCompat {
             resolve = lazyClass.getMethod("resolve");
             Class<?> handlerClass = Class.forName("top.theillusivec4.curios.api.type.capability.ICuriosItemHandler");
             getCurios = handlerClass.getMethod("getCurios");
+            growSlotType = handlerClass.getMethod("growSlotType", String.class, int.class);
             Class<?> stacksHandlerClass = Class.forName("top.theillusivec4.curios.api.type.capability.ICurioStacksHandler");
             getStacks = stacksHandlerClass.getMethod("getStacks");
             Class<?> dynamic = Class.forName("top.theillusivec4.curios.api.type.inventory.IDynamicStackHandler");

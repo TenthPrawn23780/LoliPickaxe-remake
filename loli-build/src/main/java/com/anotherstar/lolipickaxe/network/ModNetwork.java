@@ -123,6 +123,33 @@ public class ModNetwork {
         return net.minecraft.world.item.ItemStack.EMPTY;
     }
 
+    /** 只取主手/副手，用于“手持哪把就开哪把”的储物室路由。 */
+    static net.minecraft.world.item.ItemStack handPickaxe(ServerPlayer player) {
+        var main = player.getMainHandItem();
+        if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
+        var off = player.getOffhandItem();
+        if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    static void openUltimateStorage(ServerPlayer player) {
+        if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
+                Component.translatable("container.lolipickaxe.ultimate_storage")));
+    }
+
+    static void openLoliStorage(ServerPlayer player, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
+                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        Component title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                ? Component.translatable("container.lolipickaxe.loli_pickaxe")
+                : Component.translatable("container.lolipickaxe.small_loli_pickaxe");
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new LoliPickaxeMenu(id, inv, stack), title));
+    }
+
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
     static boolean carriesFlightPickaxe(ServerPlayer player) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
@@ -144,19 +171,21 @@ class OpenPickaxeMenuPacket {
     void encode(FriendlyByteBuf buf) {}
     void handle(Supplier<NetworkEvent.Context> ctx) {
         ModNetwork.work(ctx, player -> {
-            ItemStack held = ModNetwork.heldPickaxe(player);
-            if (held.isEmpty()) return;
-            // 普通萝莉必须先加载储存室升级（下界之星）才能打开储藏室；氪金萝莉始终可以。
-            if (!(held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
-                    && com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
-                            held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) <= 0) {
+            // 潜行：优先专属储物室。
+            if (player.isShiftKeyDown()
+                    && com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) {
+                ModNetwork.openUltimateStorage(player);
                 return;
             }
-            Component title = held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                    ? Component.translatable("container.lolipickaxe.loli_pickaxe")
-                    : Component.translatable("container.lolipickaxe.small_loli_pickaxe");
-            player.openMenu(new SimpleMenuProvider(
-                    (id, inv, p) -> new LoliPickaxeMenu(id, inv), title));
+            // 手上有就用手上的；空手则用饰品栏里的萝莉。
+            ItemStack held = ModNetwork.handPickaxe(player);
+            if (held.isEmpty()) held = com.anotherstar.lolipickaxe.compat.CuriosCompat.firstLoli(player);
+            if (!held.isEmpty()) {
+                ModNetwork.openLoliStorage(player, held);
+                return;
+            }
+            // 没有萝莉时退回专属储物室。
+            ModNetwork.openUltimateStorage(player);
         });
     }
 }
@@ -468,10 +497,17 @@ class OpenUltimateStoragePacket {
     void encode(FriendlyByteBuf buf) {}
     void handle(Supplier<NetworkEvent.Context> ctx) {
         ModNetwork.work(ctx, player -> {
-            if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
-            player.openMenu(new SimpleMenuProvider(
-                    (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
-                    Component.translatable("container.lolipickaxe.ultimate_storage")));
+            // 潜行：专属储物室；空手：优先饰品栏里的萝莉。
+            if (player.isShiftKeyDown()) {
+                ModNetwork.openUltimateStorage(player);
+                return;
+            }
+            ItemStack curio = com.anotherstar.lolipickaxe.compat.CuriosCompat.firstLoli(player);
+            if (!curio.isEmpty()) {
+                ModNetwork.openLoliStorage(player, curio);
+                return;
+            }
+            ModNetwork.openUltimateStorage(player);
         });
     }
 }

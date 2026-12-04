@@ -53,6 +53,7 @@ dependencies {
     // JEI 仅编译期使用；运行时由玩家安装的 JEI 提供，不打包进模组。
     // 使用本地 jar，避免构建环境断网/证书问题导致缓存解析卡住。
     compileOnly files('libs/jei-1.20.1-forge-15.75.0.243.jar')
+    compileOnly files('libs/curios-forge-5.4.7+1.20.1.jar')
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
