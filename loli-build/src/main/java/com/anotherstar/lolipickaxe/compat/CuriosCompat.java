@@ -109,6 +109,26 @@ public final class CuriosCompat {
         }
     }
 
+    public static void setSlotCount(Player player, String type, int target) {
+        if (player != null && ModList.get().isLoaded("curios")) {
+            CuriosDirect.setSlotCount(player, type, target);
+            return;
+        }
+        if (player == null || unavailable) return;
+        try {
+            Object handler = handler(player);
+            if (handler == null) return;
+            int current = slotCount(player, type);
+            if (target == current) return;
+            if (target > current) growSlotType.invoke(handler, type, target - current);
+            else {
+                Method shrink = handler.getClass().getMethod("shrinkSlotType", String.class, int.class);
+                shrink.invoke(handler, type, current - target);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static ItemStack firstLoli(Player player) {
         if (player != null && ModList.get().isLoaded("curios")) return CuriosDirect.firstLoli(player);
         for (ItemStack stack : stacks(player)) {
