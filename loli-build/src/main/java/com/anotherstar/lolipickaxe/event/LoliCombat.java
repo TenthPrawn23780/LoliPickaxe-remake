@@ -257,7 +257,7 @@ public final class LoliCombat {
             }
 
             boolean root = LoliConfig.rootAttack;
-            float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 1000.0F);
+            float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
             DamageSource trueSource = killSource(source);
 
             // ① 原版 hurt。onHurt 会用 isForceKilling 跳过，不会递归 / 取消。
