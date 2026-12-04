@@ -129,8 +129,8 @@ public final class Factorial {
         target.setLastHurtByMob(player);
 
         DamageSource source = trueDamageSource(player);
-        // 强化：真实伤害至少打掉目标当前全部血量，确保一定按真实伤害结算。
-        double effective = Math.max(amount, current);
+        // 严格按给定数值结算真实伤害：1 点只造成 1 点，不按目标血量放大。
+        double effective = Math.max(0.0D, Math.min(amount, current));
         float next = (float) Math.max(0.0D, (double) current - effective);
         // 直接改写血量，不经过 hurt / forceKill，绕过一切护甲 / 限伤 / 无敌帧。
         com.anotherstar.lolipickaxe.event.LoliCombat.setHealthRaw(target, next);
