@@ -9,7 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.ResultContainer;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -70,13 +70,13 @@ public final class LegacyLivingEvents {
         return result;
     }
 
-    /** 合成栏、工作台、合成结果格里的萝莉。 */
+    /** 只检测玩家自身 2x2 合成栏；3x3 合成台与合成结果格不再计入。 */
     public static java.util.List<ItemStack> menuPickaxes(Player player) {
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
         if (player.containerMenu == null) return result;
+        if (player.containerMenu instanceof CraftingMenu) return result;
         for (Slot slot : player.containerMenu.slots) {
-            if (!(slot.container instanceof CraftingContainer)
-                    && !(slot.container instanceof ResultContainer)) continue;
+            if (!(slot.container instanceof CraftingContainer)) continue;
             ItemStack stack = slot.getItem();
             if (stack.getItem() instanceof SmallLoliPickaxeItem) result.add(stack);
         }
