@@ -113,9 +113,7 @@ public final class LegacyLivingEvents {
             if (player.distanceTo(attacker) > Math.max(1, settings.attackRange)) return;
         } else {
             // 氪金萝莉的反伤与近战同强度：直接判定攻击者死亡（同样结算掉落）。
-            if (!LoliCombat.isProtected(attacker)) {
-                LoliCombat.forceKill(attacker, attacker.damageSources().playerAttack(player));
-            }
+            LoliCombat.hitWithLoli(attacker, player, true);
             return;
         }
         float dmg = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);

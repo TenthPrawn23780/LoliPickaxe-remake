@@ -21,7 +21,7 @@ public final class PagedPickaxeStorage {
     public static final String TAG_COUNT = "LoliCount";
     public static final String TAG_COUNT_BIG = "LoliCountBig";
     /** 单格理论容量：约 1e100，显示时使用科学记数法。 */
-    public static final BigInteger MAX_COUNT = BigInteger.TEN.pow(100);
+    public static final BigInteger MAX_COUNT = BigInteger.TEN.pow(1000);
     /** 「无限页」的逻辑页码上限；页数据按需惰性创建，不会预先分配。 */
     public static final int LOGICAL_UNLIMITED = Integer.MAX_VALUE / 4;
 

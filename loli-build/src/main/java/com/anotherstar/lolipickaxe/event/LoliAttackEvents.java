@@ -33,6 +33,15 @@ public final class LoliAttackEvents {
      * 或伤害被其他防护取消，也能保证踢出生效；不依赖 LivingHurtEvent 是否触发。
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onCreatorGuard(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (!(event.getSource().getEntity() instanceof Player attacker)) return;
+        ItemStack weapon = attacker.getMainHandItem();
+        if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(weapon, attacker)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onKickAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         // forceKill 内部对非玩家目标会调用 hurt()，从而重入 LivingAttackEvent；
@@ -107,6 +116,7 @@ public final class LoliAttackEvents {
         if (event.getSource().getDirectEntity() != attacker) return;
         ItemStack weapon = attacker.getMainHandItem();
         if (!(weapon.getItem() instanceof LoliPickaxeItem)) return;
+        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(weapon, attacker)) return;
 
         LivingEntity target = event.getEntity();
         if (target == attacker || LoliCombat.isProtected(target)) return;
@@ -124,7 +134,7 @@ public final class LoliAttackEvents {
             }
         }
 
-        LoliCombat.forceKill(target, attacker.damageSources().playerAttack(attacker));
+        LoliCombat.hitWithLoli(target, attacker, true);
     }
 
     /**
@@ -144,10 +154,11 @@ public final class LoliAttackEvents {
         if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (weapon.getItem() instanceof LoliPickaxeItem) return;
         if (!com.anotherstar.lolipickaxe.ability.Factorial.bonusesActive(weapon, attacker)) return;
-        double extra = com.anotherstar.lolipickaxe.ability.Factorial.trueDamage(weapon);
-        if (extra <= 0.0D) return;
+        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(weapon, attacker)) return;
+        java.math.BigDecimal extra = com.anotherstar.lolipickaxe.ability.Factorial.trueDamageBig(weapon);
+        if (extra.signum() <= 0) return;
         LivingEntity target = event.getEntity();
         if (target == attacker || LoliCombat.isProtected(target)) return;
-        com.anotherstar.lolipickaxe.ability.Factorial.applyTrueDamage(target, attacker, extra);
+        DamageOverflow.submit(attacker, target, java.math.BigDecimal.ZERO, extra);
     }
 }

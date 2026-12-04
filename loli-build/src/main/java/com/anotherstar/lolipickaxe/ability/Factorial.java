@@ -11,6 +11,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.util.UUID;
 
 /**
@@ -31,6 +33,13 @@ public final class Factorial {
      * 进而与血量相减产生 NaN（生物假死）。取 1e307 留出安全余量。
      */
     public static final double MAX = 1.0e307D;
+
+    /** 阶乘数值的绝对上限：1e1000。 */
+    public static final BigDecimal MAX_BIG = BigDecimal.TEN.pow(1000);
+
+    private static final BigDecimal TWO = BigDecimal.valueOf(2);
+    private static final BigDecimal ONE = BigDecimal.ONE;
+    private static final MathContext CONTEXT = MathContext.DECIMAL128;
 
     private Factorial() {}
 
@@ -60,6 +69,27 @@ public final class Factorial {
         return v;
     }
 
+    /** BigDecimal 版单步变换，上限 1e1000。 */
+    public static BigDecimal stepBig(BigDecimal value) {
+        if (value == null || value.signum() <= 0) return ONE;
+        if (value.compareTo(ONE) == 0) return TWO;
+        BigDecimal next = value.multiply(value, CONTEXT).divide(TWO, CONTEXT);
+        return next.compareTo(MAX_BIG) > 0 ? MAX_BIG : next;
+    }
+
+    public static BigDecimal applyBig(BigDecimal base, int level) {
+        BigDecimal value = base == null || base.signum() <= 0 ? ONE : base;
+        for (int i = 0; i < level; i++) value = stepBig(value);
+        return value;
+    }
+
+    /** double 无法表示 1e1000，这里只用于属性/范围等必须有 double 的场合。 */
+    public static double toDouble(BigDecimal value) {
+        if (value == null) return 0.0D;
+        if (value.compareTo(BigDecimal.valueOf(Double.MAX_VALUE)) >= 0) return Double.MAX_VALUE;
+        return value.doubleValue();
+    }
+
     /** int 语义：向下取整并钳制到 Integer.MAX_VALUE。 */
     public static int toInt(double value) {
         if (!Double.isFinite(value) || value <= 0) return 0;
@@ -82,7 +112,9 @@ public final class Factorial {
     public static double basePages(ItemStack s) { int n = lvl(s, UpgradeType.NETHER_STAR); return n > 0 ? LoliValues.backpackPage(n) : 2.0; }
     public static double baseStackLimit(ItemStack s) { return Math.max(1, LoliConfig.loliPickaxeSlotStackLimit); }
 
-    public static double attack(ItemStack s) { return apply(baseAttack(s), level(s)); }
+    public static BigDecimal attackBig(ItemStack s) { return applyBig(BigDecimal.valueOf(baseAttack(s)), level(s)); }
+
+    public static double attack(ItemStack s) { return toDouble(attackBig(s)); }
     public static double attackSpeed(ItemStack s) { return apply(baseAttackSpeed(s), level(s)); }
     public static double hitRange(ItemStack s) { return apply(baseHitRange(s), level(s)); }
     public static double digSpeed(ItemStack s) { return apply(baseDigSpeed(s), level(s)); }
@@ -95,10 +127,15 @@ public final class Factorial {
      * 真实伤害：取「当前档位加成后的完整攻击力」，无视护甲 / 附魔 / 抗性，
      * 与普通近战伤害叠加，因此总输出相当于翻倍（强化后远强于旧版的 25%）。
      */
-    public static double trueDamage(ItemStack s) {
+    public static BigDecimal trueDamageBig(ItemStack s) {
         int lv = level(s);
-        if (lv <= 0) return 0;
-        return Math.min(MAX, apply(baseAttack(s), lv) * 2.0D);
+        if (lv <= 0) return BigDecimal.ZERO;
+        BigDecimal value = attackBig(s).multiply(TWO, CONTEXT);
+        return value.compareTo(MAX_BIG) > 0 ? MAX_BIG : value;
+    }
+
+    public static double trueDamage(ItemStack s) {
+        return toDouble(trueDamageBig(s));
     }
 
     /** 忽略护甲等减伤的真实伤害来源（loli_area 在 bypasses_armor 标签内）。 */
@@ -115,35 +152,16 @@ public final class Factorial {
      * 同时在短时间内锁定血量，防止目标用回血/重置血量的方式把血量设回去。
      */
     public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, double amount) {
-        if (target == null || player == null || amount <= 0.0D) return;
+        if (amount <= 0.0D) return;
+        applyTrueDamage(target, player, BigDecimal.valueOf(amount));
+    }
+
+    /** 真伤入口：严格按 given 数值结算，超出部分交给溢出池。 */
+    public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, BigDecimal amount) {
+        if (target == null || player == null || amount == null || amount.signum() <= 0) return;
         if (target.level().isClientSide() || target.isRemoved()) return;
         if (com.anotherstar.lolipickaxe.event.LoliCombat.isProtected(target)) return;
-        float current = target.getHealth();
-        if (current <= 0.0F) return;
-
-        // 破无敌帧：无敌时间、受击硬直与伤害吸收全部清零，保证真实伤害完整落地。
-        target.invulnerableTime = 0;
-        target.hurtTime = 0;
-        target.setAbsorptionAmount(0.0F);
-        target.setLastHurtByPlayer(player);
-        target.setLastHurtByMob(player);
-
-        DamageSource source = trueDamageSource(player);
-        // 严格按给定数值结算真实伤害：1 点只造成 1 点，不按目标血量放大。
-        double effective = Math.max(0.0D, Math.min(amount, current));
-        float next = (float) Math.max(0.0D, (double) current - effective);
-        // 直接改写血量，不经过 hurt / forceKill，绕过一切护甲 / 限伤 / 无敌帧。
-        com.anotherstar.lolipickaxe.event.LoliCombat.setHealthRaw(target, next);
-
-        if (next <= 0.0F) {
-            // 致死：走正常死亡结算（掉落、统计照常），而不是氪金萝莉的攻击路径。
-            com.anotherstar.lolipickaxe.event.LoliCombat.dieByTrueDamage(target, source);
-        } else {
-            // 长时间锁死血量：防止目标通过回血 / 多段重置 / 限伤把血量改回去。
-            com.anotherstar.lolipickaxe.event.LoliCombat.lockHealth(
-                    target, next,
-                    com.anotherstar.lolipickaxe.event.LoliCombat.KILL_LOCK_TICKS, source);
-        }
+        com.anotherstar.lolipickaxe.event.DamageOverflow.submit(player, target, BigDecimal.ZERO, amount);
     }
 
     /* ---------------- 制作者 ---------------- */
@@ -172,6 +190,16 @@ public final class Factorial {
 
     public static void setCreatorOnly(ItemStack stack, boolean value) {
         stack.getOrCreateTag().putBoolean(TAG_CREATOR_ONLY, value);
+    }
+
+    /** 四级起是否允许该玩家使用（配置关闭时任何人都能用）。 */
+    public static boolean canUse(ItemStack stack, Player player) {
+        if (!isLoli(stack) || player == null) return false;
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        if (level(stack) < 4) return true;
+        if (!creatorOnly(stack)) return true;
+        UUID creator = creator(stack);
+        return creator == null || creator.equals(player.getUUID());
     }
 
     /** 三级及以上默认只有制作者持有才生效；制作者可关闭专属性。 */

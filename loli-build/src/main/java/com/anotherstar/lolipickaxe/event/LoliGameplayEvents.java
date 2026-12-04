@@ -386,6 +386,10 @@ public final class LoliGameplayEvents {
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (level.isClientSide()) return;
+        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) {
+            event.setCanceled(true);
+            return;
+        }
 
         if (player.isSecondaryUseActive()) {
             areaAttack(player, stack);
@@ -458,6 +462,7 @@ public final class LoliGameplayEvents {
     }
 
     private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
+        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) return 0;
         int cooldown = player.swingTime;
         int count = 0;
         double damage = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
@@ -474,13 +479,15 @@ public final class LoliGameplayEvents {
             }
             if (loli) {
                 // 氪金萝莉：范围攻击直接判定死亡（掉线打击仅近战左键触发，不在范围内触发）。
-                LoliCombat.forceKill(target, player.damageSources().playerAttack(player));
+                LoliCombat.hitWithLoli(target, player, true);
             } else {
                 // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
                 target.invulnerableTime = 0;
                 target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
                 if (extra > 0.0D) {
-                    com.anotherstar.lolipickaxe.ability.Factorial.applyTrueDamage(target, player, extra);
+                    com.anotherstar.lolipickaxe.event.DamageOverflow.submit(player, target,
+                            java.math.BigDecimal.ZERO,
+                            com.anotherstar.lolipickaxe.ability.Factorial.trueDamageBig(stack));
                 }
             }
             player.swingTime = cooldown;
