@@ -110,7 +110,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         int factorial = com.anotherstar.lolipickaxe.ability.Factorial.level(stack);
         if (factorial > 0) {
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attack",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.attack(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.ability.Factorial.attackBig(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attackSpeed",
                     num(com.anotherstar.lolipickaxe.ability.Factorial.attackSpeed(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.hitRange",
@@ -126,8 +126,20 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.stackLimit",
                     num(com.anotherstar.lolipickaxe.ability.Factorial.stackLimit(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.trueDamage",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.trueDamage(stack))).withStyle(ChatFormatting.RED));
+                    num(com.anotherstar.lolipickaxe.ability.Factorial.trueDamageBig(stack))).withStyle(ChatFormatting.RED));
         }
+    }
+
+    /** BigDecimal 数值用科学记数法，最高可显示 1.00E1000。 */
+    private static String num(java.math.BigDecimal value) {
+        if (value == null || value.signum() <= 0) return "0";
+        java.math.BigDecimal abs = value.abs();
+        if (abs.compareTo(java.math.BigDecimal.valueOf(100000)) < 0) {
+            return String.format(java.util.Locale.ROOT, "%.2f", value.doubleValue());
+        }
+        int exponent = abs.precision() - abs.scale() - 1;
+        java.math.BigDecimal mantissa = value.movePointLeft(exponent);
+        return String.format(java.util.Locale.ROOT, "%.2fE%d", mantissa.doubleValue(), exponent);
     }
 
     /** 小数字保留两位，大数字改用科学记数法。 */

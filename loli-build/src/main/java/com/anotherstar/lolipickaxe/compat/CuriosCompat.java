@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.compat;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fml.ModList;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -26,6 +27,7 @@ public final class CuriosCompat {
     private CuriosCompat() {}
 
     public static List<ItemStack> stacks(Player player) {
+        if (player != null && ModList.get().isLoaded("curios")) return CuriosDirect.stacks(player);
         List<ItemStack> result = new ArrayList<>();
         if (player == null || unavailable) return result;
         try {
@@ -49,6 +51,7 @@ public final class CuriosCompat {
 
     /** 修改 Curios 槽位里的物品；返回是否成功写回。 */
     public static boolean replace(Player player, ItemStack oldStack, ItemStack newStack) {
+        if (player != null && ModList.get().isLoaded("curios")) return CuriosDirect.replace(player, oldStack, newStack);
         if (player == null || unavailable) return false;
         try {
             Object handler = handler(player);
@@ -73,6 +76,7 @@ public final class CuriosCompat {
     }
 
     public static int slotCount(Player player, String type) {
+        if (player != null && ModList.get().isLoaded("curios")) return CuriosDirect.slotCount(player, type);
         if (player == null || unavailable) return 0;
         try {
             Object handler = handler(player);
@@ -90,6 +94,10 @@ public final class CuriosCompat {
 
     /** 只增不减，避免取下萝莉时把已经放进饰品栏的物品挤掉。 */
     public static void ensureSlot(Player player, String type, int desired) {
+        if (player != null && ModList.get().isLoaded("curios")) {
+            CuriosDirect.ensureSlot(player, type, desired);
+            return;
+        }
         if (player == null || unavailable || desired <= 0) return;
         try {
             Object handler = handler(player);
@@ -102,6 +110,7 @@ public final class CuriosCompat {
     }
 
     public static ItemStack firstLoli(Player player) {
+        if (player != null && ModList.get().isLoaded("curios")) return CuriosDirect.firstLoli(player);
         for (ItemStack stack : stacks(player)) {
             if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return stack;
         }

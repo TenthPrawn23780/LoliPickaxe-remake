@@ -235,6 +235,13 @@ public final class LoliCombat {
                     : target.damageSources().genericKill();
             // 已先写入 0 血，isAlive() 会变成 false；此时必须依据写入前的状态触发死亡。
             target.die(source);
+            // 部分锁血怪会在 die 后把血量顶回来；对致死真伤再强制清零一次，但不做移除。
+            if (!target.isRemoved() && readHealthBig(target).signum() > 0) {
+                setHealthRaw(target, 0.0F);
+                setHealthData(target, 0.0F);
+                forceCustomHealthBig(target, readHealthBig(target), BigDecimal.ZERO);
+                target.die(source);
+            }
         }
     }
 
@@ -331,17 +338,29 @@ public final class LoliCombat {
 
     /** 氪金萝莉攻击：真伤总是生效；完全体只决定死亡后是否处决。 */
     public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate) {
+        hitWithLoli(target, attacker, ultimate, attacker == null ? ItemStack.EMPTY : attacker.getMainHandItem());
+    }
+
+    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate, ItemStack weapon) {
         if (target == null || attacker == null) return;
         if (isProtected(target)) {
             keepAlive(target);
             return;
         }
-        double attack = attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        if (!Double.isFinite(attack) || attack <= 0.0D) attack = 1.0D;
-        BigDecimal base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
+        // 普通萝莉直接取物品 NBT 的 BigDecimal 攻击力，避免 double 属性把 1e1000 截到 1e307。
+        BigDecimal base;
+        if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
+                && Factorial.level(weapon) > 0) {
+            base = Factorial.attackBig(weapon);
+        } else {
+            double attack = attacker.getAttributeValue(Attributes.ATTACK_DAMAGE);
+            if (!Double.isFinite(attack) || attack <= 0.0D) attack = 1.0D;
+            base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
+        }
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
         DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
-        if (ultimate && LoliConfig.rootAttack && target.getHealth() <= 0.0F) {
+        // 完全体：即使目标靠“锁血/免死”把血量顶回来，也直接进入处决流程。
+        if (ultimate && LoliConfig.rootAttack) {
             forceKill(target, attacker.damageSources().playerAttack(attacker));
         }
     }

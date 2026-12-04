@@ -53,6 +53,9 @@ public class LoliPickaxe {
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModNetwork.register();
+            if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
+                com.anotherstar.lolipickaxe.compat.CuriosDirect.registerItems();
+            }
             com.anotherstar.lolipickaxe.event.LoliGameplayEvents.unlockAttributeCaps();
         });
         LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，13 种升级类型", LoliConfig.optionCount());
