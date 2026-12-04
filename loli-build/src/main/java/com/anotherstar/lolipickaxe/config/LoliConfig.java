@@ -85,7 +85,7 @@ public final class LoliConfig {
     @Option(name = "tooltipUpgradeLines", type = Type.BOOLEAN, category = "client") public static boolean tooltipUpgradeLines = true;
     @Option(name = "enchantmentCap", category = "client") public static int enchantmentCap = 255;
     @Option(name = "potionDuration", category = "client") public static int potionDuration = 400;
-    @Option(name = "configVersion", type = Type.STRING, category = "client") public static String configVersion = "1.1.0";
+    @Option(name = "configVersion", type = Type.STRING, category = "client") public static String configVersion = "1.2.0";
 
     private LoliConfig() {}
 
@@ -109,6 +109,12 @@ public final class LoliConfig {
                     case BOOLEAN -> f.setBoolean(null, json.get(f.getName()).getAsBoolean());
                     case STRING -> f.set(null, json.get(f.getName()).getAsString());
                 }
+            }
+            // 旧配置升级：默认开启完全打击（攻击强度升级），只迁移一次。
+            if (!"1.2.0".equals(configVersion)) {
+                rootAttack = true;
+                configVersion = "1.2.0";
+                save();
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置读取失败，使用默认值", e);
