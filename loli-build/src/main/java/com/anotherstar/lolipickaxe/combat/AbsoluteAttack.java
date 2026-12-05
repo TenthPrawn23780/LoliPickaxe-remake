@@ -36,6 +36,7 @@ public final class AbsoluteAttack {
     public static void start(LivingEntity target, Player attacker) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
         if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
+        if (TASKS.size() >= 64) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
                 target.level().dimension(), attacker.getUUID(), MAX_TICKS));
     }
@@ -49,6 +50,12 @@ public final class AbsoluteAttack {
             Task task = it.next().getValue();
             ServerLevel level = server.getLevel(task.dimension());
             Entity entity = level == null ? null : level.getEntity(task.target());
+            if (entity == null) {
+                for (ServerLevel candidate : server.getAllLevels()) {
+                    Entity found = candidate.getEntity(task.target());
+                    if (found != null) { entity = found; level = candidate; break; }
+                }
+            }
             if (!(entity instanceof LivingEntity target)) {
                 // 目标暂时被移除也不立刻放弃账本：外部模组可能在同 tick 复活/重建。
                 if (--task.ticks() <= 0) it.remove();
