@@ -21,18 +21,13 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.1.1'
-      - name: JEI（编译期依赖）
-        run: |
-          mkdir -p loli-build/libs
-          curl -fsSL -o loli-build/libs/jei-1.20.1-forge-15.75.0.243.jar \
-            https://maven.blamejared.com/mezz/jei/jei-1.20.1-forge/15.75.0.243/jei-1.20.1-forge-15.75.0.243.jar
-      - name: Build
-        run: gradle -p loli-build build --no-daemon --console=plain
+          gradle-version: '8.8'
+      - name: 构建 jar
+        run: bash tools/build-jar.sh
       - uses: actions/upload-artifact@v4
         with:
           name: forge-jars
-          path: loli-build/build/libs/*.jar
+          path: dist/*.jar
 
   release:
     name: Publish Release
