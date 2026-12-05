@@ -48,9 +48,12 @@ public final class TrueDamage {
         if (readHealthBig(target).compareTo(after.add(BigDecimal.valueOf(0.01D))) > 0) {
             writeHealthBig(target, after);
         }
-        // 只负责扣血，不主动 die / 不强制移除实体；死亡判定与死亡动画交给原版。
-        if (after.signum() <= 0) {
-            target.setHealth(0.0F);
+        // 只扣血，然后走原版 die（正常死亡动画/掉落）；不做 finalizeDeath、不强制 remove。
+        if (after.signum() <= 0 && !target.isRemoved()) {
+            DamageSource source = attacker != null
+                    ? attacker.damageSources().playerAttack(attacker)
+                    : target.damageSources().genericKill();
+            target.die(source);
         }
     }
 

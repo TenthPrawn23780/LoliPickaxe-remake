@@ -44,17 +44,23 @@ public final class CuriosSlotsEvents {
         }
 
         boolean hasLoli = normalLevel > 0 || hasPickaxe || hasAnyLoli;
-        // 头部槽：有萝莉时提供 1 个；没有萝莉时回收，连带把头部饰品退回背包。
-        CuriosCompat.setSlotCount(player, "head", hasLoli ? 1 : 0);
-        // 通用槽：
-        // - 普通萝莉：每个阶乘等级 1 格；
-        // - 氪金萝莉：已占用格数 + 1，永远保留一个空位；填满后自动再加，无限提供。
-        // 氪金萝莉：已占用 + 1，始终只保留一个空位；装满后自动再加，无限扩展。
-        // 普通萝莉：固定为阶乘等级数量。
-        int desired = hasPickaxe ? CuriosCompat.occupied(player, "curio") + 1 : Math.max(1, normalLevel);
-        CuriosCompat.setSlotCount(player, "curio", desired);
-        // 同一时间只允许一个萝莉在饰品栏里。
-        CuriosCompat.enforceSingleLoli(player);
+        if (!hasLoli) return;
+        // 只增不减：避免其他模组（例如诡厄巫法）已经提供的饰品格被回收，
+        // 也避免 shrink 时把已佩戴的饰品挤掉/抛异常导致储物室打不开。
+        try {
+            int head = CuriosCompat.slotCount(player, "head");
+            if (head < 1) CuriosCompat.setSlotCount(player, "head", 1);
+            // 普通萝莉：至少 1 格，并按阶乘等级给格；
+            // 氪金萝莉：已占用 + 1，始终保留一个空位，无限扩展。
+            int desired = hasPickaxe
+                    ? CuriosCompat.occupied(player, "curio") + 1
+                    : Math.max(1, normalLevel);
+            int current = CuriosCompat.slotCount(player, "curio");
+            if (desired > current) CuriosCompat.setSlotCount(player, "curio", desired);
+            CuriosCompat.enforceSingleLoli(player);
+        } catch (Throwable error) {
+            LoliPickaxe.LOGGER.warn("[LoliPickaxe] Curios 槽位同步失败", error);
+        }
     }
 
 }
