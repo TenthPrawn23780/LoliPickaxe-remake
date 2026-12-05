@@ -118,8 +118,21 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     public void setSpecials(StorageSpecial[] entries) {
-        this.specials = new java.util.ArrayList<>(java.util.List.of(entries));
+        specialBySerial.clear();
+        for (StorageSpecial e : entries) specialBySerial.put(e.serial(), e);
+        rebuildSpecials();
         this.lastSpecialSignature = signature(entries);
+    }
+
+    /** 客户端应用特殊条目增量。 */
+    public void applySpecialDelta(int[] removed, StorageSpecial[] changed) {
+        for (int serial : removed) specialBySerial.remove(serial);
+        for (StorageSpecial e : changed) specialBySerial.put(e.serial(), e);
+        rebuildSpecials();
+    }
+
+    private void rebuildSpecials() {
+        this.specials = new java.util.ArrayList<>(specialBySerial.values());
     }
 
     public java.util.List<StorageSpecial> specials() { return specials; }
@@ -277,6 +290,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     private String lastFluidSignature;
     private String lastSpecialSignature;
     private java.util.List<StorageSpecial> specials = new java.util.ArrayList<>();
+    private final java.util.Map<Integer, StorageSpecial> specialBySerial = new java.util.HashMap<>();
+    private java.util.Map<Integer, StorageSpecial> lastSpecialMap;
 
     /** 当前搜索词；非空时容器只保留匹配项并压缩排列，且禁止改动。 */
     private String search = "";
@@ -464,11 +479,26 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 ModNetwork.sendFluidCounts(serverPlayer, containerId, ids, amounts);
             }
             StorageSpecial[] built = buildSpecials();
-            specials = new java.util.ArrayList<>(java.util.List.of(built));
-            String specialSignature = signature(built);
-            if (!specialSignature.equals(lastSpecialSignature)) {
-                lastSpecialSignature = specialSignature;
+            java.util.Map<Integer, StorageSpecial> current = new java.util.HashMap<>();
+            for (StorageSpecial e : built) current.put(e.serial(), e);
+            if (lastSpecialMap == null) {
+                lastSpecialMap = current;
+                specials = new java.util.ArrayList<>(current.values());
                 ModNetwork.sendSpecials(serverPlayer, containerId, built);
+            } else if (!current.equals(lastSpecialMap)) {
+                java.util.List<StorageSpecial> changed = new java.util.ArrayList<>();
+                for (var entry : current.entrySet()) {
+                    if (!entry.getValue().equals(lastSpecialMap.get(entry.getKey()))) changed.add(entry.getValue());
+                }
+                int[] removed = lastSpecialMap.keySet().stream()
+                        .filter(serial -> !current.containsKey(serial))
+                        .mapToInt(Integer::intValue).toArray();
+                if (!changed.isEmpty() || removed.length > 0) {
+                    ModNetwork.sendSpecialDelta(serverPlayer, containerId, removed,
+                            changed.toArray(new StorageSpecial[0]));
+                }
+                lastSpecialMap = current;
+                specials = new java.util.ArrayList<>(current.values());
             }
         }
     }
