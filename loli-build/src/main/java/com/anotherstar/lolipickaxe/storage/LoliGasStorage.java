@@ -1,0 +1,70 @@
+package com.anotherstar.lolipickaxe.storage;
+
+import mekanism.api.chemical.gas.Gas;
+import mekanism.api.chemical.gas.GasStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+
+import java.math.BigInteger;
+
+/** 储物室的气体存储（Mekanism 化学气体），结构与液体一致。 */
+public final class LoliGasStorage {
+
+    public static final String TAG_GASES = "LoliGases";
+    public static final BigInteger MAX = BigInteger.TEN.pow(1000);
+
+    private LoliGasStorage() {}
+
+    public static long insert(net.minecraft.world.item.ItemStack pickaxe, GasStack stack) {
+        if (pickaxe == null || stack == null || stack.isEmpty()) return 0L;
+        CompoundTag tag = pickaxe.getOrCreateTag();
+        ListTag list = tag.getList(TAG_GASES, 10);
+        String id = stack.getTypeRegistryName().toString();
+        CompoundTag entry = null;
+        for (int i = 0; i < list.size(); i++) {
+            if (id.equals(list.getCompound(i).getString("Gas"))) { entry = list.getCompound(i); break; }
+        }
+        if (entry == null) { entry = new CompoundTag(); entry.putString("Gas", id); list.add(entry); }
+        BigInteger current = read(entry);
+        BigInteger space = MAX.subtract(current);
+        if (space.signum() <= 0) return 0L;
+        BigInteger move = BigInteger.valueOf(stack.getAmount()).min(space);
+        entry.putString("Amount", current.add(move).toString());
+        tag.put(TAG_GASES, list);
+        return move.longValue();
+    }
+
+    public static GasStack extractAny(net.minecraft.world.item.ItemStack pickaxe, long max) {
+        if (pickaxe == null || max <= 0) return GasStack.EMPTY;
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null) return GasStack.EMPTY;
+        ListTag list = tag.getList(TAG_GASES, 10);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            BigInteger current = read(entry);
+            if (current.signum() <= 0) continue;
+            Gas gas = byKey(entry.getString("Gas"));
+            if (gas == null) continue;
+            BigInteger take = current.min(BigInteger.valueOf(max));
+            entry.putString("Amount", current.subtract(take).toString());
+            tag.put(TAG_GASES, list);
+            return new GasStack(gas, take.longValue());
+        }
+        return GasStack.EMPTY;
+    }
+
+    private static BigInteger read(CompoundTag entry) {
+        try {
+            return new BigInteger(entry.getString("Amount")).max(BigInteger.ZERO).min(MAX);
+        } catch (Exception e) {
+            return BigInteger.ZERO;
+        }
+    }
+
+    private static Gas byKey(String key) {
+        var id = net.minecraft.resources.ResourceLocation.tryParse(key);
+        if (id == null) return null;
+        Gas gas = mekanism.api.MekanismAPI.gasRegistry().getValue(id);
+        return gas == null || gas == mekanism.api.MekanismAPI.EMPTY_GAS ? null : gas;
+    }
+}

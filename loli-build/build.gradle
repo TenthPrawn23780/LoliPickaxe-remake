@@ -54,6 +54,8 @@ dependencies {
     // 使用本地 jar，避免构建环境断网/证书问题导致缓存解析卡住。
     compileOnly files('libs/jei-1.20.1-forge-15.75.0.243.jar')
     compileOnly files('libs/curios-forge-5.4.7+1.20.1.jar')
+    // 通用机械（Mekanism）联动：仅编译期依赖，未安装时相关类不会被加载。
+    compileOnly files('libs/Mekanism-1.20.1-10.4.15.75.jar')
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 

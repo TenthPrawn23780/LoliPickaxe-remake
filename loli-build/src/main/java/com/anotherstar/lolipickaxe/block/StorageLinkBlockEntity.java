@@ -109,7 +109,31 @@ public class StorageLinkBlockEntity extends BlockEntity {
             } else if (type == TYPE_LIQUID) {
                 if (mode == FACE_INPUT) pullFluid(level, pos, neighbor, direction, loli);
                 else pushFluid(level, pos, neighbor, direction, loli);
+            } else if (type == TYPE_GAS && gasAvailable) {
+                if (mode == FACE_INPUT) pullGas(neighbor, direction, loli);
+                else pushGas(neighbor, direction, loli);
             }
+        }
+    }
+
+    /** 只有安装通用机械时才启用气体端口，避免类加载失败。 */
+    private static final boolean gasAvailable = net.minecraftforge.fml.ModList.get().isLoaded("mekanism");
+
+    private static void pullGas(net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                Direction direction, ItemStack loli) {
+        if (!gasAvailable) return;
+        try {
+            com.anotherstar.lolipickaxe.compat.MekanismGas.pull(neighbor, direction.getOpposite(), loli);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void pushGas(net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                Direction direction, ItemStack loli) {
+        if (!gasAvailable) return;
+        try {
+            com.anotherstar.lolipickaxe.compat.MekanismGas.push(neighbor, direction.getOpposite(), loli);
+        } catch (Throwable ignored) {
         }
     }
 
