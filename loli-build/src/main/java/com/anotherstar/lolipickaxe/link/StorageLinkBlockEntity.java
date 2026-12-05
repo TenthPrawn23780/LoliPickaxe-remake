@@ -33,12 +33,14 @@ public class StorageLinkBlockEntity extends BlockEntity {
     public static final int TYPE_LIQUID = 1;
     public static final int TYPE_GAS = 2;
     public static final int TYPE_ENERGY = 3;
+    public static final int TYPE_HEAT = 4;
 
     /** 每 tick 基础传输量。 */
     public static final int BASE_ITEM = 3;
     public static final int BASE_FLUID = 50;
     public static final int BASE_GAS = 50;
     public static final int BASE_ENERGY = 50;
+    public static final int BASE_HEAT = 50;
 
     private UUID owner;
     private UUID linkId;
@@ -113,7 +115,7 @@ public class StorageLinkBlockEntity extends BlockEntity {
 
     public void setType(int index, int type) {
         if (index < 0 || index >= 6) return;
-        types[index] = (byte) Math.max(TYPE_ITEM, Math.min(TYPE_ENERGY, type));
+        types[index] = (byte) Math.max(TYPE_ITEM, Math.min(TYPE_HEAT, type));
         setChanged();
         sync();
     }
@@ -168,6 +170,7 @@ public class StorageLinkBlockEntity extends BlockEntity {
         int fluidRate = rate(loli, BASE_FLUID);
         int gasRate = rate(loli, BASE_GAS);
         int energyRate = rate(loli, BASE_ENERGY);
+        int heatRate = rate(loli, BASE_HEAT);
         for (int i = 0; i < 6; i++) {
             int mode = link.faces[i];
             int type = link.types[i];
@@ -188,6 +191,9 @@ public class StorageLinkBlockEntity extends BlockEntity {
             } else if (type == TYPE_GAS && gasAvailable) {
                 if (mode == FACE_INPUT) pullGas(neighbor, direction, loli, gasRate);
                 else pushGas(neighbor, direction, loli, gasRate);
+            } else if (type == TYPE_HEAT && gasAvailable) {
+                if (mode == FACE_INPUT) pullHeat(neighbor, direction, loli, heatRate);
+                else pushHeat(neighbor, direction, loli, heatRate);
             }
         }
     }
@@ -209,6 +215,24 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (!gasAvailable) return;
         try {
             com.anotherstar.lolipickaxe.compat.MekanismGas.push(neighbor, direction.getOpposite(), loli, count);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void pullHeat(net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                 Direction direction, ItemStack loli, int count) {
+        if (!gasAvailable) return;
+        try {
+            com.anotherstar.lolipickaxe.compat.MekanismHeat.pull(neighbor, direction.getOpposite(), loli, count);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void pushHeat(net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                 Direction direction, ItemStack loli, int count) {
+        if (!gasAvailable) return;
+        try {
+            com.anotherstar.lolipickaxe.compat.MekanismHeat.push(neighbor, direction.getOpposite(), loli, count);
         } catch (Throwable ignored) {
         }
     }
