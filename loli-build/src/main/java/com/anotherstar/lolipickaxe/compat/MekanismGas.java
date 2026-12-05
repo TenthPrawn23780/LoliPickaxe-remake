@@ -29,13 +29,13 @@ public final class MekanismGas {
     }
 
     /** 从相邻方块抽取气体到萝莉 NBT。 */
-    public static boolean pull(BlockEntity neighbor, Direction side, ItemStack loli) {
+    public static boolean pull(BlockEntity neighbor, Direction side, ItemStack loli, int amount) {
         IChemicalHandler handler = handler(neighbor, side);
         if (handler == null) return false;
         for (int tank = 0; tank < handler.getTanks(); tank++) {
             ChemicalStack stored = handler.getChemicalInTank(tank);
             if (stored == null || stored.isEmpty()) continue;
-            ChemicalStack simulated = handler.extractChemical(tank, stored.getAmount(), Action.SIMULATE);
+            ChemicalStack simulated = handler.extractChemical(tank, Math.min(stored.getAmount(), amount), Action.SIMULATE);
             if (simulated == null || simulated.isEmpty()) continue;
             long accepted = com.anotherstar.lolipickaxe.storage.LoliGasStorage.insert(loli, (GasStack) simulated);
             if (accepted <= 0L) continue;
@@ -46,10 +46,10 @@ public final class MekanismGas {
     }
 
     /** 把萝莉 NBT 里的气体推入相邻方块。 */
-    public static boolean push(BlockEntity neighbor, Direction side, ItemStack loli) {
+    public static boolean push(BlockEntity neighbor, Direction side, ItemStack loli, int amount) {
         IChemicalHandler handler = handler(neighbor, side);
         if (handler == null) return false;
-        GasStack stored = com.anotherstar.lolipickaxe.storage.LoliGasStorage.extractAny(loli, 1000);
+        GasStack stored = com.anotherstar.lolipickaxe.storage.LoliGasStorage.extractAny(loli, amount);
         if (stored.isEmpty()) return false;
         ChemicalStack leftover = handler.insertChemical(stored, Action.EXECUTE);
         if (leftover != null && !leftover.isEmpty()) {

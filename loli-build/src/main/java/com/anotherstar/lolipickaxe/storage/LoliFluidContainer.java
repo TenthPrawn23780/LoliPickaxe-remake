@@ -65,6 +65,8 @@ public class LoliFluidContainer implements Container {
         return slot >= 0 && slot < fluids.size() ? fluids.get(slot) : Fluids.EMPTY;
     }
 
+    public int size() { return fluids.size(); }
+
     public String[] ids() {
         String[] out = new String[fluids.size()];
         for (int i = 0; i < fluids.size(); i++) out[i] = BuiltInRegistries.FLUID.getKey(fluids.get(i)).toString();

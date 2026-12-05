@@ -72,13 +72,6 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 }
             });
         }
-        // 液体格：每种液体占一格，显示为对应桶，容量随堆叠上限配置放大。
-        for (int i = 0; i < FLUID_SLOTS; i++) {
-            addSlot(new Slot(fluids, i, 174 + (i % 3) * 18, 52 + (i / 3) * 18) {
-                @Override public boolean mayPlace(ItemStack stack) { return false; }
-                @Override public int getMaxStackSize() { return 1; }
-            });
-        }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
         addDataSlot(new net.minecraft.world.inventory.DataSlot() {
             @Override public int get() { return page; }
@@ -89,6 +82,21 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     public int page() { return page; }
 
     public LoliFluidContainer fluids() { return fluids; }
+
+    /** 液体与物品共用 81 格：按顺序占用空格显示；返回该格对应的液体下标，没有则 -1。 */
+    public int fluidIndexAt(int slot) {
+        if (slot < 0 || slot >= STORAGE_SLOTS) return -1;
+        int f = 0;
+        for (int i = 0; i < STORAGE_SLOTS; i++) {
+            if (!container.prototype(i).isEmpty()) continue;
+            if (f >= fluids.size()) return -1;
+            if (i == slot) return f;
+            f++;
+        }
+        return -1;
+    }
+
+    public int fluidSlotCount() { return fluids.size(); }
 
     public void refreshFluids() { fluids.reload(); }
 
@@ -171,8 +179,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
-        if (slotId >= STORAGE_SLOTS && slotId < STORAGE_SLOTS + FLUID_SLOTS) {
-            int index = slotId - STORAGE_SLOTS;
+        int fluidIndex = fluidIndexAt(slotId);
+        if (fluidIndex >= 0) {
+            int index = fluidIndex;
             ItemStack carried = getCarried();
             boolean changed = false;
             if (carried.getItem() == net.minecraft.world.item.Items.BUCKET) {
