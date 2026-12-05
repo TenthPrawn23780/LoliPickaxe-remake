@@ -7,6 +7,9 @@ import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import com.anotherstar.lolipickaxe.storage.LoliGasStorage;
 import com.anotherstar.lolipickaxe.storage.LoliHeatStorage;
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
+import com.anotherstar.lolipickaxe.storage.FluidSlotHandler;
+import net.minecraftforge.fluids.FluidUtil;
+import net.minecraftforge.fluids.FluidActionResult;
 import com.anotherstar.lolipickaxe.storage.LoliStorageContainer;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.server.level.ServerPlayer;
@@ -313,39 +316,46 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         StorageSpecial special = specialAt(slotId);
         if (special == null) return;
         ItemStack carried = getCarried();
+
         if (special.kind() == StorageSpecial.FLUID) {
-            if (carried.getItem() == net.minecraft.world.item.Items.BUCKET) {
-                var result = fluids.fillBucketResult(special.fluidIndex(), carried, player);
-                if (result.success()) {
-                    setCarried(result.carried());
-                    syncAll(player);
-                }
-                return;
+            var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
+            var handler = new FluidSlotHandler(pickaxe, fluid);
+
+            // 和 Sophisticated 一样：只通过物品的 IFluidHandlerItem 能力交互，不猜桶。
+            FluidActionResult result = FluidUtil.tryEmptyContainer(
+                    carried, handler, handler.getTankCapacity(0), player, true);
+            if (!result.isSuccess()) {
+                result = FluidUtil.tryFillContainer(
+                        carried, handler, handler.getTankCapacity(0), player, true);
             }
-            if (carried.getItem() instanceof net.minecraft.world.item.BucketItem) {
-                var result = fluids.drainBucketResult(special.fluidIndex(), carried, player);
-                if (result.success()) {
-                    setCarried(result.carried());
-                    syncAll(player);
-                }
+            if (result.isSuccess()) {
+                applyContainerResult(carried, result.getResult(), player);
+                syncAll(player);
                 return;
             }
         }
+
         if (button == 0 && carried.isEmpty()) {
             prioritizeSpecial(special.kind(), special.id());
         }
     }
 
-    private void syncAll(Player player) {
-        broadcastChanges();
-        if (player instanceof ServerPlayer sp) {
-            if (sp.connection != null) {
-                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                        containerId, 0, -1, getCarried()));
-            }
-            ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
-            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+    /** 容器数量 >1 时保留原堆叠，处理后的容器进背包或掉落；数量 =1 时直接替换光标。 */
+    private void applyContainerResult(ItemStack original, ItemStack result, Player player) {
+        if (result.isEmpty()) return;
+        if (original.getCount() <= 1) {
+            ItemStack single = result.copy();
+            single.setCount(1);
+            setCarried(single);
+            return;
         }
+        ItemStack remaining = original.copy();
+        remaining.shrink(1);
+        ItemStack produced = result.copy();
+        produced.setCount(1);
+        if (!player.getInventory().add(produced)) player.drop(produced, false);
+        setCarried(remaining);
     }
 
     @Override
