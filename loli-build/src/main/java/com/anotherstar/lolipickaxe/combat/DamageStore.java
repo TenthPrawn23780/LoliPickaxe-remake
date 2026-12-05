@@ -115,10 +115,9 @@ public final class DamageStore {
                 continue;
             }
             if (!target.isAlive()) {
-                // 假死实体：清掉储存并补一次死亡结算，避免一直挂在客户端、范围攻击打不到。
+                // 不强制判死/移除，交给原版死亡流程播放动画。
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
-                LoliCombat.finalizeDeath(target, target.damageSources().genericKill());
                 continue;
             }
             CompoundTag data = target.getPersistentData();
@@ -160,15 +159,6 @@ public final class DamageStore {
                 }
                 entry.putString(TAG_NORMAL, normal.toString());
                 entry.putString(TAG_TRUE, truth.toString());
-                if (entry.getBoolean(TAG_EXECUTE) && LoliConfig.rootAttack
-                        && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
-                    LoliCombat.forceKill(target, attacker != null
-                            ? attacker.damageSources().playerAttack(attacker)
-                            : target.damageSources().genericKill());
-                    stores.remove(i);
-                    changed = true;
-                    continue;
-                }
                 if (normal.signum() <= 0 && truth.signum() <= 0) {
                     stores.remove(i);
                     changed = true;

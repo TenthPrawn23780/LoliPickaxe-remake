@@ -81,6 +81,28 @@ public final class LoliFluidStorage {
         return FluidStack.EMPTY;
     }
 
+    /** 把指定液体移到列表最前，链接方块输出时优先取它。 */
+    public static void prioritize(ItemStack pickaxe, Fluid fluid) {
+        if (pickaxe == null || fluid == null) return;
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null) return;
+        ListTag list = tag.getList(TAG_FLUIDS, 10);
+        String id = key(fluid);
+        CompoundTag found = null;
+        for (int i = 0; i < list.size(); i++) {
+            if (id.equals(list.getCompound(i).getString("Fluid"))) {
+                found = list.getCompound(i).copy();
+                list.remove(i);
+                break;
+            }
+        }
+        if (found == null) return;
+        ListTag reordered = new ListTag();
+        reordered.add(found);
+        for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
+        tag.put(TAG_FLUIDS, reordered);
+    }
+
     /** 取出任意一种已存液体，最多 max mB。 */
     public static FluidStack extractAny(ItemStack pickaxe, int max) {
         if (pickaxe == null || max <= 0) return FluidStack.EMPTY;

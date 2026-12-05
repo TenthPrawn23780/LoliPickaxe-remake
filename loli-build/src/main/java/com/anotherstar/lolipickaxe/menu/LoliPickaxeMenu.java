@@ -102,7 +102,20 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     public java.util.List<StorageSpecial> specials() { return specials; }
 
-    public StorageSpecial selectedSpecial() { return selectedSpecial; }
+    /** 服务端把特殊条目置顶，链接方块输出时优先取它。 */
+    public void prioritizeSpecial(int kind, String id) {
+        if (kind == StorageSpecial.FLUID) {
+            var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(id);
+            com.anotherstar.lolipickaxe.storage.LoliFluidStorage.prioritize(pickaxe, fluid);
+            fluids.reload();
+        } else if (kind == StorageSpecial.GAS) {
+            com.anotherstar.lolipickaxe.storage.LoliGasStorage.prioritize(pickaxe, id);
+        }
+        broadcastChanges();
+        if (player instanceof ServerPlayer sp) {
+            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+        }
+    }
 
     /** 服务端把特殊条目移动到目标页/格，并写回 NBT。 */
     public void moveSpecial(int kind, String id, int page, int slot) {
@@ -240,7 +253,6 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     private String lastFluidSignature;
     private String lastSpecialSignature;
     private java.util.List<StorageSpecial> specials = new java.util.ArrayList<>();
-    private StorageSpecial selectedSpecial;
 
     /** 当前搜索词；非空时容器只保留匹配项并压缩排列，且禁止改动。 */
     private String search = "";
@@ -316,15 +328,10 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 return;
             }
             if (button == 0 && getCarried().isEmpty()) {
-                selectedSpecial = special;
+                // 点击特殊条目：置顶，链接方块优先输出它。
+                ModNetwork.sendPrioritizeSpecial(special.kind(), special.id());
                 return;
             }
-        }
-        if (selectedSpecial != null && slotId >= 0 && slotId < STORAGE_SLOTS
-                && container.prototype(slotId).isEmpty() && specialAt(slotId) == null) {
-            ModNetwork.sendMoveSpecial(selectedSpecial.kind(), selectedSpecial.id(), page, slotId);
-            selectedSpecial = null;
-            return;
         }
         super.clicked(slotId, button, clickType, player);
     }
