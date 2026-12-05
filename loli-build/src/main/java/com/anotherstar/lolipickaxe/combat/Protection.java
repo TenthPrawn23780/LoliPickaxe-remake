@@ -79,6 +79,7 @@ public final class Protection {
      */
     public static boolean isUltimateHolder(Player player) {
         if (player == null) return false;
+        if (UltimateStorage.hasUltimateLoli(player.getUUID())) return true;
         if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
