@@ -306,5 +306,6 @@
   "screen.lolipickaxe.select_dimension": "Click to select dimension",
   "message.lolipickaxe.kicked": "You were kicked by the Loli Pickaxe",
   "message.lolipickaxe.not_creator": "§cYou are not the creator of this loli; no bonuses are granted",
-  "message.lolipickaxe.not_creator_config": "§cOnly the creator can change the \"non-creator use\" setting"
+  "message.lolipickaxe.not_creator_config": "§cOnly the creator can change the \"non-creator use\" setting",
+  "gui.lolipickaxe.card_loading": "Loading image…"
 }

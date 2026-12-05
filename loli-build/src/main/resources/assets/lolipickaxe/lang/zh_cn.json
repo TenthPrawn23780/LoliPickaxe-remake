@@ -306,5 +306,6 @@
   "screen.lolipickaxe.select_dimension": "点击选择维度",
   "message.lolipickaxe.kicked": "你被氪金萝莉踢出了游戏",
   "message.lolipickaxe.not_creator": "§c你不是该萝莉的制作者，无法获得任何加成",
-  "message.lolipickaxe.not_creator_config": "§c只有制作者可以修改「非制作者使用」配置"
+  "message.lolipickaxe.not_creator_config": "§c只有制作者可以修改「非制作者使用」配置",
+  "gui.lolipickaxe.card_loading": "图片加载中…"
 }

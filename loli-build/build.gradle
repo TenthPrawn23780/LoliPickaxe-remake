@@ -69,6 +69,14 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(ProcessResources).configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // 大卡图不进入 jar，客户端从 GitHub 仓库按需下载。
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_3.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_4.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_5.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_6.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_7.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_8.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
 }
 
 jar {
