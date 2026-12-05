@@ -31,11 +31,22 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(BlockState state) { return true; }
 
+    /** 是否加载了任意升级；氪金萝莉视为全满。 */
+    public static boolean hasAnyUpgrade(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        for (UpgradeType type : UpgradeType.values()) {
+            if (LoliPickaxeLevels.get(stack, type) > 0) return true;
+        }
+        return false;
+    }
+
     /** 潜行右键兜底：即使 RightClickItem 事件被其他模组拦截，也能触发范围攻击。 */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
+            if (!hasAnyUpgrade(stack)) return InteractionResultHolder.pass(stack);
             if (!level.isClientSide()) {
                 LoliGameplayEvents.areaAttack(player, stack);
             }
@@ -60,7 +71,8 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) return Float.MAX_VALUE;
         int lv = LoliPickaxeLevels.get(stack, UpgradeType.IRON);
         if (lv > 0) return Float.MAX_VALUE;
-        return 64.0F;
+        // 没有任何升级：等同于空手，不提供挖掘速度加成。
+        return hasAnyUpgrade(stack) ? 64.0F : 1.0F;
     }
 
     /** 第一次获得带阶乘集合的物品的玩家即成为制作者。 */

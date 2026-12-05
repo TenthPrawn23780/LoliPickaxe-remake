@@ -47,6 +47,8 @@ public final class LegacyMiningEvents {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
+        // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
+        if (!(stack.getItem() instanceof LoliPickaxeItem) && !SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
 
         event.setCanceled(true);
         BlockPos center = event.getPos();
