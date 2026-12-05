@@ -1,4 +1,5 @@
 {
   "type": "lolipickaxe:storage_link",
-  "category": "misc"
+  "category": "misc",
+  "priority": 1000
 }

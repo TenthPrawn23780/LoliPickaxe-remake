@@ -10,6 +10,7 @@ import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
@@ -26,6 +27,16 @@ public class StorageLinkRecipe implements CraftingRecipe {
 
     @Override public ResourceLocation getId() { return id; }
     @Override public CraftingBookCategory category() { return category; }
+
+    /** 给配方书/JEI 提供可见的无序材料（实际档位仍由 matches 精确校验）。 */
+    @Override
+    public NonNullList<Ingredient> getIngredients() {
+        NonNullList<Ingredient> list = NonNullList.withSize(3, Ingredient.EMPTY);
+        list.set(0, Ingredient.of(UpgradeType.ENTITY_SOUL.item()));
+        list.set(1, Ingredient.of(UpgradeType.QUARTZ.item()));
+        list.set(2, Ingredient.of(UpgradeType.EMERALD.item()));
+        return list;
+    }
 
     @Override
     public boolean matches(CraftingContainer inv, Level level) {
