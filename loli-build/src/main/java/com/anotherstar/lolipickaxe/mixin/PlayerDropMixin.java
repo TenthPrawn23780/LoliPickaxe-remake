@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.Protection;
+import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -16,6 +17,6 @@ public abstract class PlayerDropMixin {
     @Inject(method = "drop", at = @At("HEAD"), cancellable = true)
     private void loli$blockDrop(ItemStack stack, boolean throwRandomly, CallbackInfoReturnable<ItemEntity> cir) {
         Player self = (Player) (Object) this;
-        if (Protection.isProtected(self)) cir.setReturnValue(null);
+        if (!LoliArbiter.allowDrop(self)) cir.setReturnValue(null);
     }
 }

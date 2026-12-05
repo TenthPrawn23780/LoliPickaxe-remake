@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.Protection;
+import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -18,11 +19,11 @@ public abstract class EntitySpawnDropMixin {
     @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDrop(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
         if (this instanceof Player player) {
-            if (Protection.isProtected(player)) cir.setReturnValue(null);
+            if (!LoliArbiter.allowDrop(player)) cir.setReturnValue(null);
             return;
         }
         if (this instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
-            if (Protection.isProtected(loli)) cir.setReturnValue(null);
+            if (!LoliArbiter.allowDrop(loli)) cir.setReturnValue(null);
         }
     }
 }

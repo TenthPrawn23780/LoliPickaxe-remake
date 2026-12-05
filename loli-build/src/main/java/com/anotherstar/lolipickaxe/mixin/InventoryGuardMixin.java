@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.Protection;
+import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import net.minecraft.world.entity.player.Inventory;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,12 +15,12 @@ public abstract class InventoryGuardMixin {
     @Inject(method = "dropAll", at = @At("HEAD"), cancellable = true)
     private void loli$blockDropAll(CallbackInfo ci) {
         Inventory self = (Inventory) (Object) this;
-        if (self.player != null && Protection.isProtected(self.player)) ci.cancel();
+        if (self.player != null && !LoliArbiter.allowInventoryClear(self.player)) ci.cancel();
     }
 
     @Inject(method = "clearContent", at = @At("HEAD"), cancellable = true)
     private void loli$blockClear(CallbackInfo ci) {
         Inventory self = (Inventory) (Object) this;
-        if (self.player != null && Protection.isProtected(self.player)) ci.cancel();
+        if (self.player != null && !LoliArbiter.allowInventoryClear(self.player)) ci.cancel();
     }
 }

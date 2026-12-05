@@ -1,0 +1,88 @@
+package com.anotherstar.lolipickaxe.combat;
+
+import com.anotherstar.lolipickaxe.entity.LoliEntity;
+import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 中枢仲裁层。
+ *
+ * 原则：只有“萝莉参与”时才启用过滤；没有萝莉参与的场景全部放行，
+ * 不对其他模组产生任何行为差异。所有血量/伤害/掉落/移除拦截都走这里，
+ * 便于集中审计，而不是散落在各个 mixin。
+ */
+public final class LoliArbiter {
+
+    private LoliArbiter() {}
+
+    /** 目标本身受萝莉绝对防御保护。 */
+    public static boolean isProtected(LivingEntity entity) {
+        return entity != null && Protection.isProtected(entity);
+    }
+
+    /** 攻击源是否来自萝莉（普通萝莉、氪金萝莉、实体萝莉）。 */
+    public static boolean isLoliSource(Entity source) {
+        if (source instanceof LoliEntity) return true;
+        if (!(source instanceof Player player)) return false;
+        if (player.getInventory() == null) return false;
+        for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
+            if (stack.getItem() instanceof SmallLoliPickaxeItem) return true;
+        }
+        return false;
+    }
+
+    /** 这次交互是否涉及萝莉；不涉及则所有仲裁直接放行。 */
+    public static boolean involved(LivingEntity target, DamageSource source) {
+        if (target != null && isProtected(target)) return true;
+        return source != null && isLoliSource(source.getEntity());
+    }
+
+    public static boolean allowHealthWrite(LivingEntity entity) {
+        // 本模组自己的写血放行，避免递归。
+        if (HealthGuard.isHealthWriteAllowed()) return true;
+        // 真伤结算期间，外部任何写血都被仲裁层拒绝。
+        if (DamageStore.hasActiveTrue(entity)) return false;
+        if (!isProtected(entity)) return true;
+        return false;
+    }
+
+    public static boolean allowHurt(LivingEntity entity, DamageSource source) {
+        if (HealthGuard.isForceKilling(entity)) return true;
+        if (HealthGuard.isHealthWriteAllowed()) return true;
+        // 真伤结算期间，外部任何写血都被仲裁层拒绝。
+        if (DamageStore.hasActiveTrue(entity)) return false;
+        if (!isProtected(entity)) return true;
+        return false;
+    }
+
+    public static boolean allowDie(LivingEntity entity) {
+        if (HealthGuard.isForceKilling(entity)) return true;
+        if (HealthGuard.isHealthWriteAllowed()) return true;
+        // 实体萝莉允许走自己的 die/remove 立即补生成。
+        if (entity instanceof LoliEntity) return true;
+        return !isProtected(entity);
+    }
+
+    public static boolean allowRemove(LivingEntity entity) {
+        if (HealthGuard.isForceKilling(entity)) return true;
+        if (entity instanceof LoliEntity) return true;
+        return !isProtected(entity);
+    }
+
+    public static boolean allowDrop(Player player) {
+        return player == null || !isProtected(player);
+    }
+
+    public static boolean allowDrop(LivingEntity entity) {
+        return entity == null || !isProtected(entity);
+    }
+
+    public static boolean allowInventoryClear(Player player) {
+        return player == null || !isProtected(player);
+    }
+}

@@ -185,6 +185,8 @@ public final class DamageStore {
     /** 目标是否还有未结算的真实伤害；用于真伤期间锁住外部血量写入。 */
     public static boolean hasActiveTrue(LivingEntity target) {
         if (target == null) return false;
+        // 快速路径：未登记过伤害储存的实体不读 NBT，避免影响普通生物/其他模组。
+        if (!INDEX.containsKey(target.getUUID())) return false;
         CompoundTag data = target.getPersistentData();
         ListTag stores = data.getList(TAG_STORES, 10);
         for (int i = 0; i < stores.size(); i++) {

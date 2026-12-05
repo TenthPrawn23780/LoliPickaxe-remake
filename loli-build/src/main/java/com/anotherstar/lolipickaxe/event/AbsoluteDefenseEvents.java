@@ -27,6 +27,8 @@ public final class AbsoluteDefenseEvents {
                 if (!Protection.isProtected(player)) continue;
                 revive(player);
                 player.setInvisible(false);
+                var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (maxHealth != null && maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
                 LoliCombat.keepAlive(player);
             }
         }
