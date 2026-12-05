@@ -26,8 +26,8 @@ public final class LoliCards {
 
     /** 体积较大的卡图不打包，运行时从 GitHub 仓库下载。 */
     public static final java.util.Set<String> REMOTE = java.util.Set.of(
-            "mo_daughter_3", "mo_daughter_4", "mo_daughter_5",
-            "mo_daughter_6", "mo_daughter_7", "mo_daughter_8",
+            "mo_daughter_1", "mo_daughter_2", "mo_daughter_3", "mo_daughter_4",
+            "mo_daughter_5", "mo_daughter_6", "mo_daughter_7", "mo_daughter_8",
             "gk_head_portrait"
     );
 

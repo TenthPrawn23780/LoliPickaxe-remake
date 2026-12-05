@@ -28,11 +28,10 @@ public final class CuriosSlotsEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
         if (player.level().isClientSide()) return;
-        if (player.tickCount % 5 != 0) return;
-
         int normalLevel = 0;
         boolean hasPickaxe = false;
-        for (ItemStack stack : ownedStacks(player)) {
+        // 与加成检测使用同一来源：主手/副手/背包/2x2 合成栏/光标/Curios。
+        for (ItemStack stack : LegacyLivingEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (!Factorial.canUse(stack, player)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem) {
@@ -42,22 +41,21 @@ public final class CuriosSlotsEvents {
             }
         }
 
+        boolean hasLoli = normalLevel > 0 || hasPickaxe;
         // 头部槽：有萝莉时提供 1 个；没有萝莉时回收，连带把头部饰品退回背包。
-        CuriosCompat.setSlotCount(player, "head", (normalLevel > 0 || hasPickaxe) ? 1 : 0);
-        // 通用槽：基础 1 个 + 普通萝莉每级 1 个 + 氪金萝莉额外 1 个。
-        // 实时增减：萝莉放进专属储物室/分页仓库后，额外槽立即回收。
-        int extra = normalLevel + (hasPickaxe ? 1 : 0);
-        CuriosCompat.setSlotCount(player, "curio", 1 + extra);
+        CuriosCompat.setSlotCount(player, "head", hasLoli ? 1 : 0);
+        // 通用槽：
+        // - 普通萝莉：每个阶乘等级 1 格；
+        // - 氪金萝莉：已占用格数 + 1，永远保留一个空位；填满后自动再加，无限提供。
+        int desired;
+        if (hasPickaxe) {
+            desired = Math.max(normalLevel, CuriosCompat.occupied(player, "curio") + 1);
+        } else {
+            desired = normalLevel;
+        }
+        CuriosCompat.setSlotCount(player, "curio", desired);
         // 同一时间只允许一个萝莉在饰品栏里。
         CuriosCompat.enforceSingleLoli(player);
     }
 
-    private static java.util.List<ItemStack> ownedStacks(Player player) {
-        java.util.List<ItemStack> stacks = new java.util.ArrayList<>();
-        stacks.add(player.getMainHandItem());
-        stacks.add(player.getOffhandItem());
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) stacks.add(player.getInventory().getItem(i));
-        stacks.addAll(CuriosCompat.stacks(player));
-        return stacks;
-    }
 }

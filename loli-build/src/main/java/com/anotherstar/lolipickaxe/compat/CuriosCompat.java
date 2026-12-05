@@ -109,6 +109,29 @@ public final class CuriosCompat {
         }
     }
 
+    public static int occupied(Player player, String type) {
+        if (player != null && ModList.get().isLoaded("curios")) return CuriosDirect.occupied(player, type);
+        if (player == null || unavailable) return 0;
+        try {
+            Object handler = handler(player);
+            if (handler == null) return 0;
+            @SuppressWarnings("unchecked")
+            Map<String, Object> curios = (Map<String, Object>) getCurios.invoke(handler);
+            Object stacksHandler = curios.get(type);
+            if (stacksHandler == null) return 0;
+            Object stacks = getStacks.invoke(stacksHandler);
+            int slots = (Integer) getSlots.invoke(stacks);
+            int occupied = 0;
+            for (int i = 0; i < slots; i++) {
+                Object stack = getStackInSlot.invoke(stacks, i);
+                if (stack instanceof ItemStack item && !item.isEmpty()) occupied++;
+            }
+            return occupied;
+        } catch (Throwable ignored) {
+            return 0;
+        }
+    }
+
     public static void setSlotCount(Player player, String type, int target) {
         if (player != null && ModList.get().isLoaded("curios")) {
             CuriosDirect.setSlotCount(player, type, target);

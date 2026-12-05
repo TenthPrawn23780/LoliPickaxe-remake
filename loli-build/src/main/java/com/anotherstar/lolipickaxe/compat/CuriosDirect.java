@@ -58,6 +58,19 @@ public final class CuriosDirect {
         handler.growSlotType(type, desired - current);
     }
 
+    public static int occupied(Player player, String type) {
+        ICuriosItemHandler handler = handler(player);
+        if (handler == null) return 0;
+        ICurioStacksHandler stacksHandler = handler.getCurios().get(type);
+        if (stacksHandler == null) return 0;
+        IDynamicStackHandler stacks = stacksHandler.getStacks();
+        int occupied = 0;
+        for (int i = 0; i < stacks.getSlots(); i++) {
+            if (!stacks.getStackInSlot(i).isEmpty()) occupied++;
+        }
+        return occupied;
+    }
+
     public static void setSlotCount(Player player, String type, int target) {
         ICuriosItemHandler handler = handler(player);
         if (handler == null) return;
