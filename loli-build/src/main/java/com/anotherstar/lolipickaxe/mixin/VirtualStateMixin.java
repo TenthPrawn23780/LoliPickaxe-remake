@@ -22,8 +22,9 @@ public abstract class VirtualStateMixin {
 
     @Inject(method = "isRemoved", at = @At("HEAD"), cancellable = true)
     private void loli$virtualRemoved(CallbackInfoReturnable<Boolean> cir) {
-        if (!(this instanceof Player) && !(this instanceof LoliEntity)) return;
-        if (!(this instanceof LivingEntity living)) return;
+        Object self = (Object) this;
+        if (!(self instanceof Player) && !(self instanceof LoliEntity)) return;
+        if (!(self instanceof LivingEntity living)) return;
         if (AbsoluteAttack.isCondemned(living.getUUID())) {
             cir.setReturnValue(false);
             return;
