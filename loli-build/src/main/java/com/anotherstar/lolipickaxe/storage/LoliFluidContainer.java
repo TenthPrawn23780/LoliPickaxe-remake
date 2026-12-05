@@ -118,44 +118,59 @@ public class LoliFluidContainer implements Container {
         tag.put(LoliFluidStorage.TAG_FLUIDS, list);
     }
 
-    /** 光标必须拿着空桶：消耗一个空桶，取出 1000 mB 装成对应液体桶。 */
-    public boolean fillBucket(int slot, ItemStack carried, Player player) {
-        if (carried.isEmpty() || carried.getItem() != Items.BUCKET) return false;
+    public record BucketResult(ItemStack carried, boolean success) {}
+
+    /** 空桶取液：消耗一个空桶；光标只剩一个时直接把光标换成液体桶。 */
+    public BucketResult fillBucketResult(int slot, ItemStack carried, Player player) {
+        if (carried.isEmpty() || carried.getItem() != Items.BUCKET) return new BucketResult(carried, false);
         BigInteger amount = amount(slot);
-        if (amount.compareTo(BigInteger.valueOf(1000)) < 0) return false;
+        if (amount.compareTo(BigInteger.valueOf(1000)) < 0) return new BucketResult(carried, false);
         Fluid fluid = fluid(slot);
         ItemStack filled = new ItemStack(fluid.getBucket());
-        if (filled.isEmpty() || filled.getItem() == Items.AIR) return false;
-        carried.shrink(1);
-        if (!player.getInventory().add(filled)) player.drop(filled, false);
+        if (filled.isEmpty() || filled.getItem() == Items.AIR) return new BucketResult(carried, false);
+
+        ItemStack result = carried.copy();
+        result.shrink(1);
+        if (result.isEmpty()) {
+            result = filled;
+        } else if (!player.getInventory().add(filled)) {
+            player.drop(filled, false);
+        }
         amounts.set(slot, amount.subtract(BigInteger.valueOf(1000)));
         flush();
         reload();
-        return true;
+        return new BucketResult(result, true);
     }
 
-    /** 用装液体的桶倒回 1000 mB。 */
-    public boolean drainBucket(int slot, ItemStack carried, Player player) {
-        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem bucketItem)) return false;
+    /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
+    public BucketResult drainBucketResult(int slot, ItemStack carried, Player player) {
+        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem bucketItem)) {
+            return new BucketResult(carried, false);
+        }
         Fluid fluid = bucketItem.getFluid();
-        if (fluid == Fluids.EMPTY) return false;
-        if (slot >= SLOTS) return false;
+        if (fluid == Fluids.EMPTY || slot >= SLOTS) return new BucketResult(carried, false);
         int index = fluids.indexOf(fluid);
         if (index < 0) {
-            if (fluids.size() >= SLOTS) return false;
+            if (fluids.size() >= SLOTS) return new BucketResult(carried, false);
             fluids.add(fluid);
             amounts.add(BigInteger.ZERO);
             index = fluids.size() - 1;
         }
         BigInteger space = BigInteger.valueOf(capacity()).subtract(amounts.get(index));
-        if (space.signum() < 1000) return false;
+        if (space.signum() < 1000) return new BucketResult(carried, false);
+
+        ItemStack result = carried.copy();
+        result.shrink(1);
+        ItemStack empty = new ItemStack(Items.BUCKET);
+        if (result.isEmpty()) {
+            result = empty;
+        } else if (!player.getInventory().add(empty)) {
+            player.drop(empty, false);
+        }
         amounts.set(index, amounts.get(index).add(BigInteger.valueOf(1000)));
         flush();
         reload();
-        carried.shrink(1);
-        ItemStack empty = new ItemStack(Items.BUCKET);
-        if (!player.getInventory().add(empty)) player.drop(empty, false);
-        return true;
+        return new BucketResult(result, true);
     }
 
     @Override public int getContainerSize() { return SLOTS; }

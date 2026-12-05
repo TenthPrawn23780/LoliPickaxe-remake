@@ -81,6 +81,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             @Override public int get() { return page; }
             @Override public void set(int value) { page = value; }
         });
+        if (!inventory.player.level().isClientSide()) {
+            specials = new java.util.ArrayList<>(java.util.List.of(buildSpecials()));
+        }
     }
 
     public int page() { return page; }
@@ -305,33 +308,52 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         this.syncedCounts = parsed;
     }
 
+    /** 服务端统一结算特殊格点击。 */
+    public void handleSpecialClick(int slotId, int button, Player player) {
+        StorageSpecial special = specialAt(slotId);
+        if (special == null) return;
+        ItemStack carried = getCarried();
+        if (special.kind() == StorageSpecial.FLUID) {
+            if (carried.getItem() == net.minecraft.world.item.Items.BUCKET) {
+                var result = fluids.fillBucketResult(special.fluidIndex(), carried, player);
+                if (result.success()) {
+                    setCarried(result.carried());
+                    syncAll(player);
+                }
+                return;
+            }
+            if (carried.getItem() instanceof net.minecraft.world.item.BucketItem) {
+                var result = fluids.drainBucketResult(special.fluidIndex(), carried, player);
+                if (result.success()) {
+                    setCarried(result.carried());
+                    syncAll(player);
+                }
+                return;
+            }
+        }
+        if (button == 0 && carried.isEmpty()) {
+            prioritizeSpecial(special.kind(), special.id());
+        }
+    }
+
+    private void syncAll(Player player) {
+        broadcastChanges();
+        if (player instanceof ServerPlayer sp) {
+            if (sp.connection != null) {
+                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
+                        -1, 0, getCarried()));
+            }
+            ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
+            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+        }
+    }
+
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
         StorageSpecial special = specialAt(slotId);
         if (special != null) {
-            if (special.kind() == StorageSpecial.FLUID && getCarried().getItem() == net.minecraft.world.item.Items.BUCKET) {
-                boolean changed = fluids.fillBucket(special.fluidIndex(), getCarried(), player);
-                if (changed && getCarried().isEmpty()) setCarried(ItemStack.EMPTY);
-                if (changed) {
-                    broadcastChanges();
-                    if (player instanceof ServerPlayer sp) {
-                        ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
-                    }
-                }
-                return;
-            }
-            if (special.kind() == StorageSpecial.FLUID
-                    && getCarried().getItem() instanceof net.minecraft.world.item.BucketItem) {
-                boolean changed = fluids.drainBucket(special.fluidIndex(), getCarried(), player);
-                if (changed && getCarried().isEmpty()) setCarried(ItemStack.EMPTY);
-                if (changed) broadcastChanges();
-                return;
-            }
-            if (button == 0 && getCarried().isEmpty()) {
-                // 点击特殊条目：置顶，链接方块优先输出它。
-                ModNetwork.sendPrioritizeSpecial(special.kind(), special.id());
-                return;
-            }
+            handleSpecialClick(slotId, button, player);
+            return;
         }
         super.clicked(slotId, button, clickType, player);
     }
@@ -354,6 +376,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 ModNetwork.sendFluidCounts(serverPlayer, containerId, ids, amounts);
             }
             StorageSpecial[] built = buildSpecials();
+            specials = new java.util.ArrayList<>(java.util.List.of(built));
             String specialSignature = signature(built);
             if (!specialSignature.equals(lastSpecialSignature)) {
                 lastSpecialSignature = specialSignature;
