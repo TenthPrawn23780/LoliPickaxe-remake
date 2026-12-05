@@ -597,6 +597,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         prototype.setCount(1);
         BigInteger remaining = BigInteger.valueOf(stack.getCount());
         for (int i = 0; i < STORAGE_SLOTS && remaining.signum() > 0; i++) {
+            if (isSpecialSlot(i)) continue;
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
             if (have.signum() > 0 && !ItemStack.isSameItemSameTags(existing, prototype)) continue;

@@ -1,0 +1,27 @@
+package com.anotherstar.lolipickaxe.client;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+/** 完全体左键：不依赖客户端准星是否选中实体，直接让服务端按视线结算。 */
+@Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
+public final class ClientUltimateAttack {
+
+    private ClientUltimateAttack() {}
+
+    @SubscribeEvent
+    public static void onMouse(InputEvent.MouseButton.Pre event) {
+        if (event.getButton() != 0 || event.getAction() != GLFW.GLFW_PRESS) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.screen != null) return;
+        if (!(mc.player.getMainHandItem().getItem() instanceof LoliPickaxeItem)) return;
+        ModNetwork.sendUltimateAttack();
+    }
+}

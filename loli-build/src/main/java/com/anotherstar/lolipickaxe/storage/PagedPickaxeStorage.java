@@ -28,6 +28,19 @@ public final class PagedPickaxeStorage {
 
     private PagedPickaxeStorage() {}
 
+    /** 该页该格是否被特殊条目（液体/气体/热量/能量）保留。 */
+    public static boolean isSpecialSlot(ItemStack pickaxe, int page, int slot) {
+        if (pickaxe == null) return false;
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null) return false;
+        ListTag layout = tag.getList("LoliSpecialLayout", 10);
+        for (int i = 0; i < layout.size(); i++) {
+            CompoundTag e = layout.getCompound(i);
+            if (e.getInt("Page") == page && e.getInt("Slot") == slot) return true;
+        }
+        return false;
+    }
+
     /** 是否按需无限开新页：氪金萝莉，或「储存室升级 + 阶乘集合」的普通萝莉。 */
     public static boolean unlimitedPages(ItemStack pickaxe) {
         if (isLoliPickaxe(pickaxe)) return true;
@@ -228,6 +241,7 @@ public final class PagedPickaxeStorage {
                 ItemStack[] slotProtos = protos.get(p);
                 BigInteger[] slotCounts = counts.get(p);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
+                    if (isSpecialSlot(pickaxe, p, i)) continue;
                     if (slotProtos[i].isEmpty() || !ItemStack.isSameItemSameTags(slotProtos[i], proto)) continue;
                     BigInteger space = MAX_COUNT.subtract(slotCounts[i]);
                     if (space.signum() <= 0) continue;
@@ -242,6 +256,7 @@ public final class PagedPickaxeStorage {
                 ItemStack[] slotProtos = protos.get(p);
                 BigInteger[] slotCounts = counts.get(p);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
+                    if (isSpecialSlot(pickaxe, p, i)) continue;
                     if (!slotProtos[i].isEmpty()) continue;
                     BigInteger move = left.min(MAX_COUNT);
                     slotProtos[i] = proto.copy();
@@ -257,6 +272,7 @@ public final class PagedPickaxeStorage {
                 BigInteger[] slotCounts = new BigInteger[SLOTS_PER_PAGE];
                 java.util.Arrays.fill(slotCounts, BigInteger.ZERO);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
+                    if (isSpecialSlot(pickaxe, protos.size(), i)) continue;
                     BigInteger move = left.min(MAX_COUNT);
                     slotProtos[i] = proto.copy();
                     slotCounts[i] = move;
