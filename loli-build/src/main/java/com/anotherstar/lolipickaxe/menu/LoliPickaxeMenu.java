@@ -92,6 +92,11 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     public void refreshFluids() { fluids.reload(); }
 
+    /** 客户端收到液体格数据。 */
+    public void setFluidCounts(String[] ids, String[] amounts) {
+        fluids.setFrom(ids, amounts);
+    }
+
     public void setRenderCountOne(boolean value) { this.renderCountOne = value; }
 
     /** 把当前页内容写回物品 NBT。 */
@@ -111,6 +116,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private String[] lastSentCounts;
+    private String lastFluidSignature;
 
     /** 当前搜索词；非空时容器只保留匹配项并压缩排列，且禁止改动。 */
     private String search = "";
@@ -169,11 +175,13 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             int index = slotId - STORAGE_SLOTS;
             ItemStack carried = getCarried();
             boolean changed = false;
-            if (carried.isEmpty() && button == 0) {
-                changed = fluids.fillBucket(index, player);
+            if (carried.getItem() == net.minecraft.world.item.Items.BUCKET) {
+                // 光标必须拿着空桶才取液；不给免费桶。
+                changed = fluids.fillBucket(index, carried, player);
+                if (changed && carried.isEmpty()) setCarried(ItemStack.EMPTY);
             } else if (carried.getItem() instanceof net.minecraft.world.item.BucketItem) {
                 changed = fluids.drainBucket(index, carried, player);
-                if (changed) setCarried(ItemStack.EMPTY);
+                if (changed && carried.isEmpty()) setCarried(ItemStack.EMPTY);
             }
             if (changed) {
                 broadcastChanges();
@@ -195,6 +203,13 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (!java.util.Arrays.equals(counts, lastSentCounts)) {
                 lastSentCounts = counts;
                 ModNetwork.sendStorageCounts(serverPlayer, containerId, page, counts);
+            }
+            String[] ids = fluids.ids();
+            String[] amounts = fluids.amounts();
+            String signature = String.join("|", ids) + "#" + String.join("|", amounts);
+            if (!signature.equals(lastFluidSignature)) {
+                lastFluidSignature = signature;
+                ModNetwork.sendFluidCounts(serverPlayer, containerId, ids, amounts);
             }
         }
     }

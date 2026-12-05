@@ -36,6 +36,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
 
     private UUID owner;
     private UUID linkId;
+    private String ownerName = "";
+    private String loliName = "";
     private final byte[] faces = new byte[6];
     private final byte[] types = new byte[6];
 
@@ -43,25 +45,36 @@ public class StorageLinkBlockEntity extends BlockEntity {
         super(ModBlockEntities.STORAGE_LINK.get(), pos, state);
     }
 
-    public void bind(UUID owner, UUID linkId) {
+    public void bind(UUID owner, UUID linkId, String ownerName, String loliName) {
         this.owner = owner;
         this.linkId = linkId;
+        this.ownerName = ownerName == null ? "" : ownerName;
+        this.loliName = loliName == null ? "" : loliName;
         setChanged();
+        // 立刻把绑定信息同步给客户端，否则打开界面时仍显示“未绑定”。
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
     }
+
+    public String ownerName() { return ownerName; }
+
+    public String loliName() { return loliName; }
 
     public UUID owner() { return owner; }
 
     public UUID linkId() { return linkId; }
 
-    /** 界面显示用：绑定者与萝莉名称，未绑定时返回空串。 */
+    /** 界面显示用：名称在绑定时写入 NBT，客户端也能读到。 */
     public String boundPlayerName(ServerLevel level) {
+        if (!ownerName.isEmpty()) return ownerName;
         if (owner == null) return "";
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
-        if (player != null) return player.getGameProfile().getName();
-        return owner.toString().substring(0, 8);
+        return player != null ? player.getGameProfile().getName() : owner.toString().substring(0, 8);
     }
 
     public String boundLoliName(ServerLevel level) {
+        if (!loliName.isEmpty()) return loliName;
         ItemStack loli = findLoli(level);
         return loli == null ? "" : loli.getHoverName().getString();
     }
@@ -230,6 +243,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
         super.saveAdditional(tag);
         if (owner != null) tag.putUUID("Owner", owner);
         if (linkId != null) tag.putUUID("LinkId", linkId);
+        tag.putString("OwnerName", ownerName);
+        tag.putString("LoliName", loliName);
         tag.putByteArray("Faces", faces);
         tag.putByteArray("Types", types);
     }
@@ -239,6 +254,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
         super.load(tag);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
+        ownerName = tag.getString("OwnerName");
+        loliName = tag.getString("LoliName");
         byte[] loaded = tag.getByteArray("Faces");
         for (int i = 0; i < 6; i++) faces[i] = i < loaded.length ? loaded[i] : FACE_NONE;
         byte[] loadedTypes = tag.getByteArray("Types");

@@ -166,13 +166,29 @@ public final class MiningEvents {
                 || LoliPickaxeLevels.get(stack, UpgradeType.DIAMOND) >= 3;
     }
 
-    /** 三级挖掘等级起：液体直接进入储物室；满仓时不再掉落，直接消失。 */
+    /**
+     * 三级挖掘等级起：只有完整液体源才计入 1000mB。
+     * 流动液体（不完整）直接移除，但不给任何 mB，避免把流动水刷成完整液体。
+     */
     private static void breakFluid(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack) {
         FluidState fluidState = state.getFluidState();
         if (fluidState.isEmpty()) return;
         net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
+        boolean source = fluidState.isSource();
         level.removeBlock(pos, false);
+        if (!source) return;
         LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));
+    }
+
+    /** 网络入口：客户端准星对准液体左键时调用。 */
+    public static void mineFluidAt(ServerPlayer player, BlockPos pos) {
+        if (player == null || pos == null) return;
+        ItemStack stack = player.getMainHandItem();
+        if (!canMineLiquid(stack)) return;
+        if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
+        BlockState state = player.serverLevel().getBlockState(pos);
+        if (!state.liquid()) return;
+        breakFluid(player.serverLevel(), pos, state, stack);
     }
 
     /** 黑名单：命中方块则不掉落。 */

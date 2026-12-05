@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 储物室的液体视图：每种液体占一格，对外显示为对应的桶物品，
+ * 储物室的液体视图：每种液体占一格，格子内显示液体本身（不显示桶），
  * 单格容量默认 10000 mB，并随堆叠上限配置放大。
  */
 public class LoliFluidContainer implements Container {
@@ -65,6 +65,37 @@ public class LoliFluidContainer implements Container {
         return slot >= 0 && slot < fluids.size() ? fluids.get(slot) : Fluids.EMPTY;
     }
 
+    public String[] ids() {
+        String[] out = new String[fluids.size()];
+        for (int i = 0; i < fluids.size(); i++) out[i] = BuiltInRegistries.FLUID.getKey(fluids.get(i)).toString();
+        return out;
+    }
+
+    public String[] amounts() {
+        String[] out = new String[amounts.size()];
+        for (int i = 0; i < amounts.size(); i++) out[i] = amounts.get(i).toString();
+        return out;
+    }
+
+    /** 客户端用：直接覆盖显示数据，不回写 NBT。 */
+    public void setFrom(String[] ids, String[] amounts) {
+        fluids.clear();
+        this.amounts.clear();
+        for (int i = 0; i < ids.length; i++) {
+            Fluid fluid = LoliFluidStorage.byKey(ids[i]);
+            if (fluid == Fluids.EMPTY) continue;
+            BigInteger amount;
+            try {
+                amount = i < amounts.length ? new BigInteger(amounts[i]) : BigInteger.ZERO;
+            } catch (Exception e) {
+                amount = BigInteger.ZERO;
+            }
+            if (amount.signum() <= 0) continue;
+            fluids.add(fluid);
+            this.amounts.add(amount);
+        }
+    }
+
     public BigInteger amount(int slot) {
         return slot >= 0 && slot < amounts.size() ? amounts.get(slot) : BigInteger.ZERO;
     }
@@ -85,14 +116,16 @@ public class LoliFluidContainer implements Container {
         tag.put(LoliFluidStorage.TAG_FLUIDS, list);
     }
 
-    /** 取出 1000 mB 装进桶；返回是否成功。 */
-    public boolean fillBucket(int slot, Player player) {
+    /** 光标必须拿着空桶：消耗一个空桶，取出 1000 mB 装成对应液体桶。 */
+    public boolean fillBucket(int slot, ItemStack carried, Player player) {
+        if (carried.isEmpty() || carried.getItem() != Items.BUCKET) return false;
         BigInteger amount = amount(slot);
         if (amount.compareTo(BigInteger.valueOf(1000)) < 0) return false;
         Fluid fluid = fluid(slot);
-        ItemStack bucket = new ItemStack(fluid.getBucket());
-        if (bucket.isEmpty() || bucket.getItem() == Items.AIR) return false;
-        if (!player.getInventory().add(bucket)) player.drop(bucket, false);
+        ItemStack filled = new ItemStack(fluid.getBucket());
+        if (filled.isEmpty() || filled.getItem() == Items.AIR) return false;
+        carried.shrink(1);
+        if (!player.getInventory().add(filled)) player.drop(filled, false);
         amounts.set(slot, amount.subtract(BigInteger.valueOf(1000)));
         flush();
         reload();
@@ -117,6 +150,7 @@ public class LoliFluidContainer implements Container {
         amounts.set(index, amounts.get(index).add(BigInteger.valueOf(1000)));
         flush();
         reload();
+        carried.shrink(1);
         ItemStack empty = new ItemStack(Items.BUCKET);
         if (!player.getInventory().add(empty)) player.drop(empty, false);
         return true;
@@ -128,9 +162,8 @@ public class LoliFluidContainer implements Container {
 
     @Override
     public ItemStack getItem(int slot) {
-        if (slot < 0 || slot >= fluids.size()) return ItemStack.EMPTY;
-        ItemStack bucket = new ItemStack(fluids.get(slot).getBucket());
-        return bucket.isEmpty() ? ItemStack.EMPTY : bucket;
+        // 液体格由界面单独绘制液体纹理，不返回桶物品，避免显示桶图标或误给桶。
+        return ItemStack.EMPTY;
     }
 
     @Override

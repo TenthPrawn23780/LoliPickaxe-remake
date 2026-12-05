@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class ClientOutlineEvents {
 
-    private static final double REACH = 128.0D;
+    /** 只描准星实际能够到的距离；不再固定 128 格。 */
 
     private ClientOutlineEvents() {}
 
@@ -34,9 +34,10 @@ public final class ClientOutlineEvents {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
 
+        double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.gameMode.getPickRange());
         Vec3 eye = mc.player.getEyePosition(event.getPartialTick());
         Vec3 look = mc.player.getViewVector(event.getPartialTick());
-        Vec3 end = eye.add(look.scale(REACH));
+        Vec3 end = eye.add(look.scale(reach));
         HitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(
                 eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
                 net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY, mc.player));

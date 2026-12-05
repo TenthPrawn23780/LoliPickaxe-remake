@@ -46,6 +46,8 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, SetPagePacket.class, SetPagePacket::encode, SetPagePacket::new, SetPagePacket::handle);
         CHANNEL.registerMessage(i++, SetLinkFacePacket.class, SetLinkFacePacket::encode, SetLinkFacePacket::new, SetLinkFacePacket::handle);
         CHANNEL.registerMessage(i++, SetSearchPacket.class, SetSearchPacket::encode, SetSearchPacket::new, SetSearchPacket::handle);
+        CHANNEL.registerMessage(i++, MineFluidPacket.class, MineFluidPacket::encode, MineFluidPacket::new, MineFluidPacket::handle);
+        CHANNEL.registerMessage(i++, FluidCountsPacket.class, FluidCountsPacket::encode, FluidCountsPacket::new, FluidCountsPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -73,6 +75,16 @@ public class ModNetwork {
     public static void sendSetPage(int page) { CHANNEL.sendToServer(new SetPagePacket(page)); }
 
     public static void sendSearch(String text) { CHANNEL.sendToServer(new SetSearchPacket(text)); }
+
+    public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
+        CHANNEL.sendToServer(new MineFluidPacket(pos));
+    }
+
+    public static void sendFluidCounts(ServerPlayer player, int containerId, String[] ids, String[] amounts) {
+        if (player == null || player.hasDisconnected()) return;
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                new FluidCountsPacket(containerId, ids, amounts));
+    }
 
     public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
         CHANNEL.sendToServer(new SetLinkFacePacket(pos, face, mode, type));

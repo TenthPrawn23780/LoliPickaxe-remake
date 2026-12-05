@@ -6,6 +6,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -95,8 +98,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         try {
             this.renderBackground(graphics);
             super.render(graphics, mouseX, mouseY, partialTick);
-            renderFluids(graphics);
-            renderFluidCounts(graphics);
+            renderFluidSlots(graphics);
             this.renderCounts(graphics);
             this.renderTooltip(graphics, mouseX, mouseY);
         } finally {
@@ -115,55 +117,36 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
     }
 
-    /** 液体格的数量与容量提示。 */
-    private void renderFluidCounts(GuiGraphics graphics) {
+    /** 液体格：在格子内绘制液体本身（水/岩浆等），不画桶图标，数量叠在格子底部。 */
+    private void renderFluidSlots(GuiGraphics graphics) {
         for (int i = 0; i < LoliPickaxeMenu.FLUID_SLOTS; i++) {
+            var fluid = menu.fluids().fluid(i);
             var amount = menu.fluids().amount(i);
-            if (amount.signum() <= 0) continue;
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amount.signum() <= 0) continue;
             Slot slot = menu.getSlot(LoliPickaxeMenu.STORAGE_SLOTS + i);
+            int x = leftPos + slot.x;
+            int y = topPos + slot.y;
+
+            IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
+            var still = ext.getStillTexture();
+            if (still != null) {
+                int tint = ext.getTintColor();
+                float a = ((tint >> 24) & 0xFF) / 255.0F;
+                if (a <= 0.0F) a = 1.0F;
+                RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
+                        ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
+                graphics.blit(still, x, y, 0, 0, 16, 16, 16, 16);
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+
             String text = format(amount) + "mB";
+            float scale = 0.5F;
             graphics.pose().pushPose();
-            graphics.pose().translate(leftPos + slot.x - 2, topPos + slot.y + 10, 300.0F);
-            graphics.pose().scale(0.6F, 0.6F, 1.0F);
-            graphics.drawString(this.font, text, 0, 0, 0xFF80D0FF, true);
+            graphics.pose().translate(x + 1, y + 11, 300.0F);
+            graphics.pose().scale(scale, scale, 1.0F);
+            graphics.drawString(this.font, text, 0, 0, 0xFFFFFFFF, true);
             graphics.pose().popPose();
         }
-    }
-
-    /** 储物室已存液体：显示在左侧空白区，数量超过 int 用科学记数法。 */
-    private void renderFluids(GuiGraphics graphics) {
-        List<String> lines = storedFluids();
-        if (lines.isEmpty()) return;
-        int x = leftPos + 4;
-        int y = topPos + 100;
-        graphics.drawString(this.font, "液体", x, y, 0xFF80C0FF, false);
-        for (int i = 0; i < lines.size() && i < 12; i++) {
-            graphics.drawString(this.font, lines.get(i), x, y + 12 + i * 10, 0xFFCCE8FF, false);
-        }
-    }
-
-    private List<String> storedFluids() {
-        List<String> lines = new ArrayList<>();
-        ItemStack held = menu.pickaxe();
-        if (held.isEmpty()) return lines;
-        net.minecraft.nbt.CompoundTag tag = held.getTag();
-        if (tag == null) return lines;
-        net.minecraft.nbt.ListTag list = tag.getList(
-                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.TAG_FLUIDS, 10);
-        for (int i = 0; i < list.size() && i < 12; i++) {
-            net.minecraft.nbt.CompoundTag entry = list.getCompound(i);
-            String id = entry.getString("Fluid");
-            java.math.BigInteger amount;
-            try {
-                amount = new java.math.BigInteger(entry.getString("Amount"));
-            } catch (Exception e) {
-                continue;
-            }
-            if (amount.signum() <= 0) continue;
-            String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
-            lines.add(name + " " + format(amount));
-        }
-        return lines;
     }
 
     /** 直接在储藏格右下角绘制真实数量，长数字自动缩小以保持在格子内。 */
