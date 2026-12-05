@@ -6,7 +6,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -131,12 +132,14 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
             IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
             var still = ext.getStillTexture();
             if (still != null) {
+                TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
+                        .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
                 int tint = ext.getTintColor();
                 float a = ((tint >> 24) & 0xFF) / 255.0F;
                 if (a <= 0.0F) a = 1.0F;
                 RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
                         ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
-                graphics.blit(still, x, y, 0, 0, 16, 16, 16, 16);
+                graphics.blit(x, y, 0, 16, 16, sprite);
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
@@ -180,8 +183,9 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 return List.of(Component.translatable("tooltip.lolipickaxe.fluid_empty"));
             }
             return List.of(
-                    Component.literal(fluid.getBucket().getDescription().getString()),
-                    Component.literal(amount + " / " + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
+                    new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
+                    Component.literal("储量：" + amount + " / "
+                            + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
                     Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
         }
         if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {

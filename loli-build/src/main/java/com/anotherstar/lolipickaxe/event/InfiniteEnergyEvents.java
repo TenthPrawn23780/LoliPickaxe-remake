@@ -21,7 +21,7 @@ public final class InfiniteEnergyEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
         if (player.level().isClientSide()) return;
-        if ((player.tickCount & 3) != 0) return;
+        if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeInfiniteBattery) return;
         if (!holdsLoliPickaxe(player)) return;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             charge(player.getInventory().getItem(i));
@@ -49,8 +49,14 @@ public final class InfiniteEnergyEvents {
         if (stack.isEmpty()) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
         stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(energy -> {
-            int needed = energy.getMaxEnergyStored() - energy.getEnergyStored();
-            if (needed > 0 && energy.canReceive()) energy.receiveEnergy(needed, false);
+            if (!energy.canReceive()) return;
+            // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。
+            for (int i = 0; i < 64; i++) {
+                int needed = energy.getMaxEnergyStored() - energy.getEnergyStored();
+                if (needed <= 0) break;
+                int accepted = energy.receiveEnergy(needed, false);
+                if (accepted <= 0) break;
+            }
         });
     }
 }

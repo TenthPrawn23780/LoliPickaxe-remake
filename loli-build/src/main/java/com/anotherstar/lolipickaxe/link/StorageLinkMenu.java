@@ -23,8 +23,6 @@ public class StorageLinkMenu extends AbstractContainerMenu {
         super(ModMenus.STORAGE_LINK.get(), id);
         this.pos = pos;
         this.player = inventory.player;
-        // 底部玩家背包，模仿 Mekanism 机器界面。
-        com.anotherstar.lolipickaxe.menu.ModMenus.addPlayerSlots(this::addSlot, inventory, 168);
         if (inventory.player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) {
             for (int i = 0; i < 6; i++) {
                 faces[i] = link.face(i);

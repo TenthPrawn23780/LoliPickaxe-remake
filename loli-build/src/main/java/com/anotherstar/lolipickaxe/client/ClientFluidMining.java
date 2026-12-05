@@ -24,6 +24,15 @@ public final class ClientFluidMining {
 
     private ClientFluidMining() {}
 
+    /** 左键按下时先拦截：液体优先于攻击代码。 */
+    @SubscribeEvent
+    public static void onMousePress(InputEvent.MouseButton.Pre event) {
+        if (event.getButton() != 0 || event.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.screen != null || mc.gameMode == null) return;
+        if (tryMineFluid(mc)) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
@@ -31,20 +40,24 @@ public final class ClientFluidMining {
         if (mc.player == null || mc.level == null || mc.screen != null || mc.gameMode == null) return;
         if (!mc.options.keyAttack.isDown()) return;
         if ((mc.player.tickCount & 3) != 0) return;
+        tryMineFluid(mc);
+    }
 
+    private static boolean tryMineFluid(Minecraft mc) {
         ItemStack held = mc.player.getMainHandItem();
         boolean canMine = held.getItem() instanceof LoliPickaxeItem
                 || LoliPickaxeLevels.get(held, UpgradeType.DIAMOND) >= 3;
-        if (!canMine) return;
+        if (!canMine) return false;
 
         double reach = Math.max(1.0D, mc.gameMode.getPickRange());
         Vec3 eye = mc.player.getEyePosition();
         Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(reach));
         BlockHitResult hit = mc.level.clip(new ClipContext(eye, end,
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, mc.player));
-        if (hit.getType() != HitResult.Type.BLOCK) return;
+        if (hit.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = hit.getBlockPos();
-        if (!mc.level.getBlockState(pos).liquid()) return;
+        if (!mc.level.getBlockState(pos).liquid()) return false;
         ModNetwork.sendMineFluid(pos);
+        return true;
     }
 }
