@@ -27,9 +27,11 @@ public class StorageLinkMenu extends AbstractContainerMenu {
                 types[i] = link.type(i);
             }
             bound = link.isBound();
+            ownerName = link.ownerName();
+            loliName = link.loliName();
             if (inventory.player.level() instanceof net.minecraft.server.level.ServerLevel server) {
-                ownerName = link.boundPlayerName(server);
-                loliName = link.boundLoliName(server);
+                if (ownerName.isEmpty()) ownerName = link.boundPlayerName(server);
+                if (loliName.isEmpty()) loliName = link.boundLoliName(server);
             }
         }
     }

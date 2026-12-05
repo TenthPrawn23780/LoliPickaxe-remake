@@ -66,18 +66,19 @@ public class StorageLinkBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
 
-        // 手持带储物升级的萝莉右键：直接绑定，并提示。
-        if (!player.isShiftKeyDown() && held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
+        // 手持带储物升级的萝莉右键：直接绑定，并提示（不需要潜行）。
+        if (held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
             UUID id = UUID.randomUUID();
             CompoundTag tag = held.getOrCreateTag();
             tag.putUUID(TAG_LINK_ID, id);
-            link.bind(player.getUUID(), id);
+            link.bind(player.getUUID(), id, player.getGameProfile().getName(), held.getHoverName().getString());
             player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound",
                     held.getHoverName()), true);
             return InteractionResult.CONSUME;
         }
 
-        if (player.isShiftKeyDown()) {
+        // 空手右键或潜行右键都打开六面配置界面。
+        if (held.isEmpty() || player.isShiftKeyDown()) {
             if (player instanceof ServerPlayer serverPlayer) {
                 net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
                         new SimpleMenuProvider(

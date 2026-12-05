@@ -316,5 +316,6 @@
   "message.lolipickaxe.link_bound": "Storage linked: %s",
   "tooltip.lolipickaxe.storage_link": "Sneak + loli with storage upgrade to bind; sneak empty to configure six faces",
   "tooltip.lolipickaxe.fluid_empty": "Empty fluid slot",
-  "tooltip.lolipickaxe.fluid_bucket": "Click with a bucket to fill"
+  "tooltip.lolipickaxe.fluid_bucket": "Click with a bucket to fill",
+  "config.lolipickaxe.desc.objectOutline": "Object outline: white outline on the block/fluid you look at"
 }
