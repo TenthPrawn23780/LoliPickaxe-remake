@@ -101,10 +101,49 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
             super.render(graphics, mouseX, mouseY, partialTick);
             renderFluidSlots(graphics);
             this.renderCounts(graphics);
-            this.renderTooltip(graphics, mouseX, mouseY);
+            var hovered = specialUnderMouse(mouseX, mouseY);
+            if (hovered != null) {
+                graphics.renderComponentTooltip(this.font, specialTooltip(hovered), mouseX, mouseY);
+            } else {
+                this.renderTooltip(graphics, mouseX, mouseY);
+            }
         } finally {
             menu.setRenderCountOne(false);
         }
+    }
+
+    private com.anotherstar.lolipickaxe.storage.StorageSpecial specialUnderMouse(int mouseX, int mouseY) {
+        for (var special : menu.specials()) {
+            int index = special.slot();
+            if (index < 0 || index >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
+            Slot slot = menu.getSlot(index);
+            int x = leftPos + slot.x;
+            int y = topPos + slot.y;
+            if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) return special;
+        }
+        return null;
+    }
+
+    private java.util.List<Component> specialTooltip(com.anotherstar.lolipickaxe.storage.StorageSpecial special) {
+        if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
+            var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+            if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
+                return java.util.List.of(
+                        new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
+                        fluid.getFluidType().getDescription(),
+                        Component.literal("储量：" + special.amount() + " / "
+                                + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
+                        Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
+            }
+        }
+        String unit = switch (special.kind()) {
+            case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS -> " mB";
+            case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT -> " J";
+            default -> "";
+        };
+        return java.util.List.of(
+                Component.literal(special.name()),
+                Component.literal("含量：" + special.amount() + unit));
     }
 
     private void renderSearchMask(GuiGraphics graphics) {
@@ -200,7 +239,11 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                                 Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
                     }
                 }
-                String unit = special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.ENERGY ? "" : " mB";
+                String unit = switch (special.kind()) {
+            case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS -> " mB";
+            case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT -> " J";
+            default -> "";
+        };
                 return List.of(
                         Component.literal(special.name()),
                         Component.literal("含量：" + amount + unit));

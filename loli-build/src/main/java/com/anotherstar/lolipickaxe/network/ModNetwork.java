@@ -50,6 +50,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, FluidCountsPacket.class, FluidCountsPacket::encode, FluidCountsPacket::new, FluidCountsPacket::handle);
         CHANNEL.registerMessage(i++, UnbindLinkPacket.class, UnbindLinkPacket::encode, UnbindLinkPacket::new, UnbindLinkPacket::handle);
         CHANNEL.registerMessage(i++, SpecialEntriesPacket.class, SpecialEntriesPacket::encode, SpecialEntriesPacket::new, SpecialEntriesPacket::handle);
+        CHANNEL.registerMessage(i++, MoveSpecialPacket.class, MoveSpecialPacket::encode, MoveSpecialPacket::new, MoveSpecialPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -80,6 +81,10 @@ public class ModNetwork {
 
     public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
         CHANNEL.sendToServer(new MineFluidPacket(pos));
+    }
+
+    public static void sendMoveSpecial(int kind, String id, int page, int slot) {
+        CHANNEL.sendToServer(new MoveSpecialPacket(kind, id, page, slot));
     }
 
     public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {

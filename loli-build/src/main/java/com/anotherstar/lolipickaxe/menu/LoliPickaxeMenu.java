@@ -102,48 +102,102 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     public java.util.List<StorageSpecial> specials() { return specials; }
 
+    public StorageSpecial selectedSpecial() { return selectedSpecial; }
+
+    /** 服务端把特殊条目移动到目标页/格，并写回 NBT。 */
+    public void moveSpecial(int kind, String id, int page, int slot) {
+        if (slot < 0 || slot >= STORAGE_SLOTS) return;
+        net.minecraft.nbt.ListTag layout = layout();
+        net.minecraft.nbt.CompoundTag target = null;
+        net.minecraft.nbt.CompoundTag moving = null;
+        for (int i = 0; i < layout.size(); i++) {
+            net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
+            if (e.getInt("Kind") == kind && e.getString("Id").equals(id)) moving = e;
+            if (e.getInt("Page") == page && e.getInt("Slot") == slot) target = e;
+        }
+        if (moving == null || target != null) return;
+        moving.putInt("Page", page);
+        moving.putInt("Slot", slot);
+        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
+        broadcastChanges();
+        if (player instanceof ServerPlayer sp) {
+            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+        }
+    }
+
     /** 服务端生成条目并分配到空格；液体优先，其次气体、热量、能量。 */
+    /** 特殊条目在 NBT 中固定页/格；首次出现时分配，之后换页不再重复出现。 */
     public StorageSpecial[] buildSpecials() {
+        net.minecraft.nbt.ListTag layout = layout();
         java.util.List<StorageSpecial> out = new java.util.ArrayList<>();
-        boolean[] used = new boolean[STORAGE_SLOTS];
         int f = 0;
-        for (int i = 0; i < STORAGE_SLOTS && f < fluids.size(); i++) {
-            if (!container.prototype(i).isEmpty() || used[i]) continue;
-            var fluid = fluids.fluid(f);
+        for (int i = 0; i < fluids.size(); i++) {
+            var fluid = fluids.fluid(i);
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+            String id = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString();
             String name = new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName().getString();
-            out.add(new StorageSpecial(StorageSpecial.FLUID, i, f,
-                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString(),
-                    name, fluids.amount(f).toString()));
-            used[i] = true;
+            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.FLUID, id);
+            if (entry != null && entry.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.FLUID, entry.getInt("Slot"), page, f,
+                        id, name, fluids.amount(i).toString()));
+            }
             f++;
         }
         for (var gas : LoliGasStorage.list(pickaxe)) {
-            int slot = firstEmpty(used);
-            if (slot < 0) break;
-            out.add(new StorageSpecial(StorageSpecial.GAS, slot, -1,
-                    gas.getTypeRegistryName().toString(), gas.getTextComponent().getString(),
-                    String.valueOf(gas.getAmount())));
-            used[slot] = true;
+            String id = gas.getTypeRegistryName().toString();
+            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.GAS, id);
+            if (entry != null && entry.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.GAS, entry.getInt("Slot"), page, -1,
+                        id, gas.getTextComponent().getString(), String.valueOf(gas.getAmount())));
+            }
         }
         var heat = LoliHeatStorage.amount(pickaxe);
         if (heat.signum() > 0) {
-            int slot = firstEmpty(used);
-            if (slot >= 0) {
-                out.add(new StorageSpecial(StorageSpecial.HEAT, slot, -1, "", "热量", heat.toString()));
-                used[slot] = true;
+            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.HEAT, "heat");
+            if (entry != null && entry.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.HEAT, entry.getInt("Slot"), page, -1,
+                        "", "热量", heat.toString()));
             }
         }
-        int slot = firstEmpty(used);
-        if (slot >= 0) {
-            out.add(new StorageSpecial(StorageSpecial.ENERGY, slot, -1, "", "能量", "∞ FE"));
+        net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.ENERGY, "energy");
+        if (entry != null && entry.getInt("Page") == page) {
+            out.add(new StorageSpecial(StorageSpecial.ENERGY, entry.getInt("Slot"), page, -1,
+                    "", "能量", "∞ FE"));
         }
+        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
         return out.toArray(new StorageSpecial[0]);
     }
 
-    private int firstEmpty(boolean[] used) {
-        for (int i = 0; i < STORAGE_SLOTS; i++) {
-            if (!used[i] && container.prototype(i).isEmpty()) return i;
+    private net.minecraft.nbt.ListTag layout() {
+        net.minecraft.nbt.CompoundTag tag = pickaxe.getOrCreateTag();
+        return tag.getList("LoliSpecialLayout", 10);
+    }
+
+    private net.minecraft.nbt.CompoundTag assign(net.minecraft.nbt.ListTag layout, int kind, String id) {
+        for (int i = 0; i < layout.size(); i++) {
+            net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
+            if (e.getInt("Kind") == kind && e.getString("Id").equals(id)) return e;
+        }
+        int slot = firstEmpty(layout);
+        if (slot < 0) return null;
+        net.minecraft.nbt.CompoundTag e = new net.minecraft.nbt.CompoundTag();
+        e.putInt("Kind", kind);
+        e.putString("Id", id);
+        e.putInt("Page", page);
+        e.putInt("Slot", slot);
+        layout.add(e);
+        return e;
+    }
+
+    private int firstEmpty(net.minecraft.nbt.ListTag layout) {
+        for (int slot = 0; slot < STORAGE_SLOTS; slot++) {
+            if (!container.prototype(slot).isEmpty()) continue;
+            boolean used = false;
+            for (int i = 0; i < layout.size(); i++) {
+                net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
+                if (e.getInt("Page") == page && e.getInt("Slot") == slot) { used = true; break; }
+            }
+            if (!used) return slot;
         }
         return -1;
     }
@@ -186,6 +240,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     private String lastFluidSignature;
     private String lastSpecialSignature;
     private java.util.List<StorageSpecial> specials = new java.util.ArrayList<>();
+    private StorageSpecial selectedSpecial;
 
     /** 当前搜索词；非空时容器只保留匹配项并压缩排列，且禁止改动。 */
     private String search = "";
@@ -241,24 +296,34 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
         StorageSpecial special = specialAt(slotId);
-        if (special != null && special.kind() == StorageSpecial.FLUID) {
-            int index = special.fluidIndex();
-            ItemStack carried = getCarried();
-            boolean changed = false;
-            if (carried.getItem() == net.minecraft.world.item.Items.BUCKET) {
-                // 光标必须拿着空桶才取液；不给免费桶。
-                changed = fluids.fillBucket(index, carried, player);
-                if (changed && carried.isEmpty()) setCarried(ItemStack.EMPTY);
-            } else if (carried.getItem() instanceof net.minecraft.world.item.BucketItem) {
-                changed = fluids.drainBucket(index, carried, player);
-                if (changed && carried.isEmpty()) setCarried(ItemStack.EMPTY);
-            }
-            if (changed) {
-                broadcastChanges();
-                if (player instanceof ServerPlayer sp) {
-                    ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
+        if (special != null) {
+            if (special.kind() == StorageSpecial.FLUID && getCarried().getItem() == net.minecraft.world.item.Items.BUCKET) {
+                boolean changed = fluids.fillBucket(special.fluidIndex(), getCarried(), player);
+                if (changed && getCarried().isEmpty()) setCarried(ItemStack.EMPTY);
+                if (changed) {
+                    broadcastChanges();
+                    if (player instanceof ServerPlayer sp) {
+                        ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
+                    }
                 }
+                return;
             }
+            if (special.kind() == StorageSpecial.FLUID
+                    && getCarried().getItem() instanceof net.minecraft.world.item.BucketItem) {
+                boolean changed = fluids.drainBucket(special.fluidIndex(), getCarried(), player);
+                if (changed && getCarried().isEmpty()) setCarried(ItemStack.EMPTY);
+                if (changed) broadcastChanges();
+                return;
+            }
+            if (button == 0 && getCarried().isEmpty()) {
+                selectedSpecial = special;
+                return;
+            }
+        }
+        if (selectedSpecial != null && slotId >= 0 && slotId < STORAGE_SLOTS
+                && container.prototype(slotId).isEmpty() && specialAt(slotId) == null) {
+            ModNetwork.sendMoveSpecial(selectedSpecial.kind(), selectedSpecial.id(), page, slotId);
+            selectedSpecial = null;
             return;
         }
         super.clicked(slotId, button, clickType, player);
