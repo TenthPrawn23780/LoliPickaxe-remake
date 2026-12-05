@@ -341,7 +341,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (player instanceof ServerPlayer sp) {
             if (sp.connection != null) {
                 sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                        -1, 0, getCarried()));
+                        containerId, 0, -1, getCarried()));
             }
             ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
             ModNetwork.sendSpecials(sp, containerId, buildSpecials());
