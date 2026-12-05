@@ -119,7 +119,8 @@ public class ModNetwork {
                 new StorageCountsPacket(containerId, page, counts));
     }
 
-    public static void work(Supplier<NetworkEvent.Context> ctx, java.util.function.Consumer<ServerPlayer> action) {        NetworkEvent.Context c = ctx.get();
+    public static void work(Supplier<NetworkEvent.Context> ctx, java.util.function.Consumer<ServerPlayer> action) {
+        NetworkEvent.Context c = ctx.get();
         c.enqueueWork(() -> {
             ServerPlayer player = c.getSender();
             if (player != null) action.accept(player);
