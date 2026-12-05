@@ -49,6 +49,8 @@ public final class CuriosDirect {
     }
 
     public static int slotCount(Player player, String type) {
+        var helper = CuriosApi.getSlotHelper();
+        if (helper != null) return helper.getSlotsForType(player, type);
         ICuriosItemHandler handler = handler(player);
         if (handler == null) return 0;
         return handler.getStacksHandler(type).map(ICurioStacksHandler::getSlots).orElse(0);
@@ -79,13 +81,21 @@ public final class CuriosDirect {
     }
 
     public static void setSlotCount(Player player, String type, int target) {
+        if (player == null || target < 0) return;
+        // Curios 的 handler 只有在槽位类型已存在时才 grow；直接走 SlotHelper 可以在
+        // 类型初始为 0（甚至还没有 handler）时创建/设置槽位。
+        var helper = CuriosApi.getSlotHelper();
+        if (helper != null) {
+            helper.setSlotsForType(type, player, target);
+            var handler = handler(player);
+            if (handler != null) handler.processSlots();
+            return;
+        }
         ICuriosItemHandler handler = handler(player);
         if (handler == null) return;
         int current = handler.getStacksHandler(type).map(ICurioStacksHandler::getSlots).orElse(0);
-        if (target < 0) target = 0;
         if (current == target) return;
         if (target > current) {
-            // 槽位类型初始为 0 时 growSlotType 不会自动解锁，必须先 unlock。
             if (current == 0) {
                 handler.unlockSlotType(type, 1, true, false);
                 current = 1;
