@@ -5,7 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.CapabilityEnergy;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.energy.IEnergyStorage;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,7 +26,7 @@ public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        return capability == CapabilityEnergy.ENERGY ? OPTIONAL.cast() : LazyOptional.empty();
+        return capability == ForgeCapabilities.ENERGY ? OPTIONAL.cast() : LazyOptional.empty();
     }
 
     public static ICapabilityProvider provider() {

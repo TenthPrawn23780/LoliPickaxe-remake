@@ -147,6 +147,9 @@ public final class DamageOverflow {
                     LoliCombat.dealTrue(target, attacker, chunk);
                     truth = truth.subtract(chunk);
                     changed = true;
+                    com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
+                            "[LoliPickaxe] 结算真实伤害 {} 于 {}，剩余 {}", chunk,
+                            target.getName().getString(), truth);
                 }
                 entry.putString(TAG_NORMAL, normal.toString());
                 entry.putString(TAG_TRUE, truth.toString());
