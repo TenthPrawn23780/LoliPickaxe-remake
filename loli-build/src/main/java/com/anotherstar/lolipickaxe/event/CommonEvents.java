@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
 
 /** 主总线：自动熔炼与周期任务。 */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -39,8 +40,8 @@ public final class CommonEvents {
         if (event.phase != TickEvent.Phase.END) return;
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
-        com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
-        com.anotherstar.lolipickaxe.event.DamageOverflow.tick(server);
+        com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
         for (var level : server.getAllLevels()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
         }
@@ -51,7 +52,7 @@ public final class CommonEvents {
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
-            com.anotherstar.lolipickaxe.event.DamageOverflow.register(living);
+            com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
     }
 
@@ -61,7 +62,7 @@ public final class CommonEvents {
         for (var level : event.getServer().getAllLevels()) {
             for (var entity : level.getAllEntities()) {
                 if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
-                    com.anotherstar.lolipickaxe.event.DamageOverflow.register(living);
+                    com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
                 }
             }
         }

@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
-import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;

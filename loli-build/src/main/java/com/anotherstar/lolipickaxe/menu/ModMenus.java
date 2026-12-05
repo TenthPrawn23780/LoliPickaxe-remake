@@ -8,6 +8,7 @@ import net.minecraftforge.common.extensions.IForgeMenuType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraftforge.registries.RegistryObject;
+import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
 
 public class ModMenus {
 

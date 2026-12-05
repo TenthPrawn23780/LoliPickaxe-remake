@@ -1,4 +1,4 @@
-package com.anotherstar.lolipickaxe.ability;
+package com.anotherstar.lolipickaxe.core;
 
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 

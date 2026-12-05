@@ -1,5 +1,6 @@
-package com.anotherstar.lolipickaxe.item;
+package com.anotherstar.lolipickaxe.core;
 
+import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 

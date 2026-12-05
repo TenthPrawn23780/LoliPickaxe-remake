@@ -11,6 +11,7 @@ import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
 
 /**
  * 绝对防御：萝莉实体、氪金萝莉、以及「勇气之霎」满级的普通萝莉。
@@ -63,7 +64,7 @@ public final class LoliDefenseEvents {
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
         if (entity instanceof Player player) {
-            com.anotherstar.lolipickaxe.util.Compat.reviveCaps(player);
+            player.reviveCaps();
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);
         }

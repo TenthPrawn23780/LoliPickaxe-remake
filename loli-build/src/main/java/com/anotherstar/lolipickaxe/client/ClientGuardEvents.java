@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.compat.CuriosCompat;
+import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;

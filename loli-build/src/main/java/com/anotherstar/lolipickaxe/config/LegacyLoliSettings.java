@@ -2,6 +2,9 @@ package com.anotherstar.lolipickaxe.config;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 
 /**
  * 单把「普通萝莉」的独立配置，存在物品 NBT 的 LoliSettings 下。
@@ -24,7 +27,7 @@ public final class LegacyLoliSettings {
     public static LegacyLoliSettings read(ItemStack stack) {
         LegacyLoliSettings s = new LegacyLoliSettings();
         // 没有储存室升级（下界之星）时，自动存入默认关闭，避免把掉落塞进看不见的页。
-        boolean hasStorage = com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
+        boolean hasStorage = com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                 stack, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         s.autoStore = hasStorage;
         CompoundTag tag = stack.getTag();
@@ -67,14 +70,14 @@ public final class LegacyLoliSettings {
                 // 挖掘范围直接写物品当前半径，并钳制到该萝莉当前可达到的上限。
                 case "diggingRange" -> {
                     int v = Math.max(0, Math.min(
-                            com.anotherstar.lolipickaxe.event.LegacyMiningEvents.maxRangeOf(stack),
+                            com.anotherstar.lolipickaxe.event.MiningEvents.maxRangeOf(stack),
                             Integer.parseInt(value.trim())));
-                    stack.getOrCreateTag().putInt(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.TAG_RANGE, v);
+                    stack.getOrCreateTag().putInt(com.anotherstar.lolipickaxe.event.MiningEvents.TAG_RANGE, v);
                     return true;
                 }
                 // 专属性开关存在物品根 NBT。
                 case "creatorOnly" -> {
-                    com.anotherstar.lolipickaxe.ability.Factorial.setCreatorOnly(stack, Boolean.parseBoolean(value.trim()));
+                    com.anotherstar.lolipickaxe.core.Factorial.setCreatorOnly(stack, Boolean.parseBoolean(value.trim()));
                     return true;
                 }
                 default -> { return false; }
@@ -90,12 +93,12 @@ public final class LegacyLoliSettings {
     private static int clampRange(ItemStack stack, String value) {
         int v = Math.max(0, Integer.parseInt(value.trim()));
         int max;
-        if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) {
-            max = com.anotherstar.lolipickaxe.ability.Factorial.toInt(
-                    com.anotherstar.lolipickaxe.ability.Factorial.hitRange(stack));
+        if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) {
+            max = com.anotherstar.lolipickaxe.core.Factorial.toInt(
+                    com.anotherstar.lolipickaxe.core.Factorial.hitRange(stack));
         } else {
-            max = com.anotherstar.lolipickaxe.ability.LoliValues.hitRange(
-                    com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
+            max = com.anotherstar.lolipickaxe.core.LoliValues.hitRange(
+                    com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                             stack, com.anotherstar.lolipickaxe.item.UpgradeType.QUARTZ));
         }
         return Math.min(v, Math.max(0, max));
@@ -111,8 +114,8 @@ public final class LegacyLoliSettings {
             case "autoFurnace" -> String.valueOf(s.autoFurnace);
             case "debuffImmunity" -> String.valueOf(s.debuffImmunity);
             case "attackAllEntities" -> String.valueOf(s.attackAllEntities);
-            case "diggingRange" -> String.valueOf(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.rangeOf(stack));
-            case "creatorOnly" -> String.valueOf(com.anotherstar.lolipickaxe.ability.Factorial.creatorOnly(stack));
+            case "diggingRange" -> String.valueOf(com.anotherstar.lolipickaxe.event.MiningEvents.rangeOf(stack));
+            case "creatorOnly" -> String.valueOf(com.anotherstar.lolipickaxe.core.Factorial.creatorOnly(stack));
             default -> "";
         };
     }

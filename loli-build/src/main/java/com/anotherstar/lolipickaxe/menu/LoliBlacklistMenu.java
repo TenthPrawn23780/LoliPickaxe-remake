@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.menu;
 
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -46,7 +46,7 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
 
     private static ItemStack findPickaxe(Player player) {
         // 与加成检测一致：主手、副手、背包、光标、Curios；非制作者不计入。
-        for (ItemStack stack : com.anotherstar.lolipickaxe.event.LegacyLivingEvents.findUsablePickaxes(player)) {
+        for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
             return stack;
         }
         return ItemStack.EMPTY;

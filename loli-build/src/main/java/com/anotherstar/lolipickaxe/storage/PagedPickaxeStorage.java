@@ -1,13 +1,14 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import com.anotherstar.lolipickaxe.ability.LoliValues;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.item.ItemStack;
 
 import java.math.BigInteger;
+import com.anotherstar.lolipickaxe.core.Factorial;
 
 /** 分页 NBT 读写：tag.Pages.CurPage / tag.Pages.PageList[].Items[] / tag.Blacklist[]。 */
 public final class PagedPickaxeStorage {
@@ -31,7 +32,7 @@ public final class PagedPickaxeStorage {
     public static boolean unlimitedPages(ItemStack pickaxe) {
         if (isLoliPickaxe(pickaxe)) return true;
         return LoliPickaxeLevels.get(pickaxe, UpgradeType.NETHER_STAR) > 0
-                && com.anotherstar.lolipickaxe.ability.Factorial.level(pickaxe) > 0;
+                && com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe) > 0;
     }
 
     public static CompoundTag pages(ItemStack pickaxe) {
@@ -133,7 +134,7 @@ public final class PagedPickaxeStorage {
         if (isLoliPickaxe(pickaxe)) return existingPageCount(pickaxe) + 1;
         // 阶乘集合：仅在已安装储存室升级（下界之星）时才把逻辑页数视为无限。
         int star = LoliPickaxeLevels.get(pickaxe, UpgradeType.NETHER_STAR);
-        if (star > 0 && com.anotherstar.lolipickaxe.ability.Factorial.level(pickaxe) > 0) {
+        if (star > 0 && com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe) > 0) {
             return LOGICAL_UNLIMITED;
         }
         // 原版 getTransformValue：LoliBackpackPage = 2 << lv，即 2/4/8/16/32 页。

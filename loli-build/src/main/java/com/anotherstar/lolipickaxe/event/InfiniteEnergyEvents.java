@@ -8,6 +8,7 @@ import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
 /** 氪金萝莉：给持有者背包与饰品栏里的用电器无限充能。 */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -27,7 +28,7 @@ public final class InfiniteEnergyEvents {
         }
         charge(player.getMainHandItem());
         charge(player.getOffhandItem());
-        for (ItemStack stack : com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player)) {
+        for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             charge(stack);
         }
     }
@@ -38,7 +39,7 @@ public final class InfiniteEnergyEvents {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             if (player.getInventory().getItem(i).getItem() instanceof LoliPickaxeItem) return true;
         }
-        for (ItemStack stack : com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player)) {
+        for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
         return false;

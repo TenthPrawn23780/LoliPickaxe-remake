@@ -2,8 +2,8 @@ package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import com.anotherstar.lolipickaxe.event.LegacyLivingEvents;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.client.Minecraft;
@@ -65,7 +65,7 @@ public final class ClientFlightSync {
 
     /** 身上任意一把萝莉带飞行升级即视为拥有飞行。 */
     private static boolean hasFlightUpgrade(net.minecraft.world.entity.player.Player player) {
-        for (ItemStack bag : LegacyLivingEvents.findPickaxes(player)) {
+        for (ItemStack bag : HeldLoliEvents.findPickaxes(player)) {
             if (LoliPickaxeLevels.get(bag, UpgradeType.FLY) > 0) return true;
         }
         return false;

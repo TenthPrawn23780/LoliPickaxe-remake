@@ -12,6 +12,7 @@ import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 
 /** 按键与原版一致：N 配置、M 附魔、P 药水、K 空间折叠、B 储藏室、U 黑名单。 */
 public final class ClientKeybinds {
@@ -99,7 +100,7 @@ public final class ClientKeybinds {
             net.minecraft.world.item.ItemStack held = mc.player.getMainHandItem();
             if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
             if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
-            return com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
+            return com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                     held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         }
         private static boolean holdsAnyLoli(Minecraft mc) {

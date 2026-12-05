@@ -1,10 +1,10 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.ability.LoliValues;
+import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
@@ -25,17 +25,18 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.anotherstar.lolipickaxe.core.Factorial;
 
 /** 挖掘拦截与范围破坏（对齐原版 DestroyBedrockEvent：瞬时破坏、自动收纳、黑名单、自动熔炼）。 */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
-public final class LegacyMiningEvents {
+public final class MiningEvents {
 
     public static final String AREA_BREAK = "LoliAreaBreak";
     public static final String TAG_RANGE = "LoliCurrentDiggingRange";
     /** 范围破坏半径上限：按需求放宽到 512（实际扫描另行限次，避免卡死）。 */
     public static final int MAX_SAFE_RANGE = 512;
 
-    private LegacyMiningEvents() {}
+    private MiningEvents() {}
 
     /** 挖掘半径：原版默认 1（3×3×3），右键在 0..maxRange 间循环。 */
     public static int rangeOf(ItemStack stack) {
@@ -204,9 +205,9 @@ public final class LegacyMiningEvents {
      */
     public static int bonusRangeOf(ItemStack stack) {
         int base;
-        if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) {
-            double value = (com.anotherstar.lolipickaxe.ability.Factorial.digRange(stack) - 1.0D) / 2.0D;
-            base = com.anotherstar.lolipickaxe.ability.Factorial.toInt(value);
+        if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) {
+            double value = (com.anotherstar.lolipickaxe.core.Factorial.digRange(stack) - 1.0D) / 2.0D;
+            base = com.anotherstar.lolipickaxe.core.Factorial.toInt(value);
         } else {
             base = LoliValues.maxRange(LoliPickaxeLevels.get(stack, UpgradeType.EMERALD));
         }

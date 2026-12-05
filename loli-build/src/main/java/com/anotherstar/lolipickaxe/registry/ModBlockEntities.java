@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.block.StorageLinkBlockEntity;
+import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;

@@ -13,6 +13,9 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import com.anotherstar.lolipickaxe.combat.DamageStore;
 
 /**
  * 氪金萝莉攻击：命中即由服务端判定死亡，并向目标客户端发送对应的“恶搞”画面。
@@ -108,7 +111,7 @@ public final class LoliAttackEvents {
         if (event.getSource().getDirectEntity() != attacker) return;
         ItemStack weapon = attacker.getMainHandItem();
         if (!(weapon.getItem() instanceof LoliPickaxeItem)) return;
-        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(weapon, attacker)) return;
+        if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
 
         LivingEntity target = event.getEntity();
         if (target == attacker || LoliCombat.isProtected(target)) return;
@@ -146,12 +149,12 @@ public final class LoliAttackEvents {
         ItemStack weapon = attacker.getMainHandItem();
         if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (weapon.getItem() instanceof LoliPickaxeItem) return;
-        if (!com.anotherstar.lolipickaxe.ability.Factorial.bonusesActive(weapon, attacker)) return;
-        if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(weapon, attacker)) return;
-        java.math.BigDecimal extra = com.anotherstar.lolipickaxe.ability.Factorial.trueDamageBig(weapon);
+        if (!com.anotherstar.lolipickaxe.core.Factorial.bonusesActive(weapon, attacker)) return;
+        if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
+        java.math.BigDecimal extra = com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(weapon);
         if (extra.signum() <= 0) return;
         LivingEntity target = event.getEntity();
         if (target == attacker || LoliCombat.isProtected(target)) return;
-        DamageOverflow.submit(attacker, target, java.math.BigDecimal.ZERO, extra);
+        DamageStore.submit(attacker, target, java.math.BigDecimal.ZERO, extra);
     }
 }

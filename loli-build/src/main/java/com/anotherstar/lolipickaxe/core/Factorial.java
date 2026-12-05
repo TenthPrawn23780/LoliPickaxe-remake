@@ -1,8 +1,8 @@
-package com.anotherstar.lolipickaxe.ability;
+package com.anotherstar.lolipickaxe.core;
 
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import java.math.BigDecimal;
 import java.math.MathContext;
 import java.util.UUID;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
 
 /**
  * 「阶乘集合」升级的数值与制作者逻辑。
@@ -161,8 +162,8 @@ public final class Factorial {
     public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, BigDecimal amount) {
         if (target == null || player == null || amount == null || amount.signum() <= 0) return;
         if (target.level().isClientSide() || target.isRemoved()) return;
-        if (com.anotherstar.lolipickaxe.event.LoliCombat.isProtected(target)) return;
-        com.anotherstar.lolipickaxe.event.DamageOverflow.submit(player, target, BigDecimal.ZERO, amount);
+        if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(target)) return;
+        com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target, BigDecimal.ZERO, amount);
     }
 
     /* ---------------- 制作者 ---------------- */
