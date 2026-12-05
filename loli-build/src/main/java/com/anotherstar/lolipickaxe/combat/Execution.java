@@ -15,6 +15,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 public final class Execution {
 
@@ -171,6 +172,19 @@ public final class Execution {
      * 直接写入血量（同步数据 + 客户端包），绕过目标对 setHealth 的重写。
      * 用于真伤、判死与血量锁，确保任何目标都无法“假死/锁血”。
      */
+    /** 跨包调用 Entity#unsetRemoved；运行时方法名会被 Forge 映射。 */
+    public static void unsetRemoved(Entity entity) {
+        if (entity == null) return;
+        try {
+            java.lang.reflect.Method method = ObfuscationReflectionHelper.findMethod(
+                    Entity.class, "unsetRemoved");
+            method.setAccessible(true);
+            method.invoke(entity);
+        } catch (Throwable ignored) {
+            // 失败时交给每 tick 的 isRemoved 虚拟状态兜底。
+        }
+    }
+
     public static void setHealthRaw(LivingEntity target, float health) {
         if (target == null || target.level().isClientSide()) return;
         float before = target.getHealth();

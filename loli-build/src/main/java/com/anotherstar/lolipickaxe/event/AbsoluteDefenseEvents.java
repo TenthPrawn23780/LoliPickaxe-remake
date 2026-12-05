@@ -36,10 +36,7 @@ public final class AbsoluteDefenseEvents {
 
     private static void revive(Entity entity) {
         if (entity.isRemoved()) {
-            try {
-                entity.unsetRemoved();
-            } catch (Throwable ignored) {
-            }
+            com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
         if (entity instanceof ServerPlayer player && player.isDeadOrDying()) {
             player.reviveCaps();
