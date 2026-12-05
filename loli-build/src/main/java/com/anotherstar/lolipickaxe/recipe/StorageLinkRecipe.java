@@ -24,6 +24,7 @@ public class StorageLinkRecipe implements CraftingRecipe {
         this.category = category;
     }
 
+    @Override public ResourceLocation getId() { return id; }
     @Override public CraftingBookCategory category() { return category; }
 
     @Override
