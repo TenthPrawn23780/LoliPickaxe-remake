@@ -395,6 +395,10 @@ public final class LoliGameplayEvents {
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (level.isClientSide()) return;
+        if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) {
+            // 没有任何升级：不提供范围/右键功能，等同于空手。
+            return;
+        }
         if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) {
             // 非制作者不享受萝莉特效，但仍允许普通攻击，避免整个交互被吞掉。
             return;
@@ -471,6 +475,7 @@ public final class LoliGameplayEvents {
     }
 
     private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
+        if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return 0;
         boolean allowed = com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player);
         int cooldown = player.swingTime;
         int count = 0;
