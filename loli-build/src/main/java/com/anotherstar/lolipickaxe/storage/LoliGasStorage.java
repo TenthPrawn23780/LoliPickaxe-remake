@@ -53,6 +53,24 @@ public final class LoliGasStorage {
         return GasStack.EMPTY;
     }
 
+    /** 读取全部气体条目，用于储物室界面显示。 */
+    public static java.util.List<GasStack> list(net.minecraft.world.item.ItemStack pickaxe) {
+        java.util.List<GasStack> out = new java.util.ArrayList<>();
+        if (pickaxe == null) return out;
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null) return out;
+        ListTag list = tag.getList(TAG_GASES, 10);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            Gas gas = byKey(entry.getString("Gas"));
+            if (gas == null) continue;
+            BigInteger amount = read(entry);
+            if (amount.signum() <= 0) continue;
+            out.add(new GasStack(gas, amount.min(BigInteger.valueOf(Long.MAX_VALUE)).longValue()));
+        }
+        return out;
+    }
+
     private static BigInteger read(CompoundTag entry) {
         try {
             return new BigInteger(entry.getString("Amount")).max(BigInteger.ZERO).min(MAX);

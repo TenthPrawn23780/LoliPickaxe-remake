@@ -43,6 +43,8 @@ public class ModRecipes {
             SERIALIZERS.register("loli_pickaxe", () -> new SimpleCraftingRecipeSerializer<>(LoliPickaxeUpgradeRecipe::new));
     public static final RegistryObject<RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
             SERIALIZERS.register("loli_superposition", () -> new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
+    public static final RegistryObject<RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
+            SERIALIZERS.register("storage_link", () -> new SimpleCraftingRecipeSerializer<>(StorageLinkRecipe::new));
 
     private ModRecipes() {}
 
