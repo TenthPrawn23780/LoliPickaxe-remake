@@ -162,9 +162,9 @@ public final class DamageStore {
                 // 完全体攻击：允许清除/强制移除；普通真伤仍然只走原版 die。
                 if (entry.getBoolean(TAG_EXECUTE) && LoliConfig.rootAttack
                         && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
-                    LoliCombat.forceKill(target, attacker != null
-                            ? attacker.damageSources().playerAttack(attacker)
-                            : target.damageSources().genericKill());
+                    // 完全体：进入绝对攻击账本，重复结算直到目标真正死亡。
+                    if (attacker != null) AbsoluteAttack.start(target, attacker);
+                    else LoliCombat.forceKill(target, target.damageSources().genericKill());
                     stores.remove(i);
                     changed = true;
                     continue;

@@ -55,6 +55,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, SpecialClickPacket.class, SpecialClickPacket::encode, SpecialClickPacket::new, SpecialClickPacket::handle);
         CHANNEL.registerMessage(i++, StorageDeltaPacket.class, StorageDeltaPacket::encode, StorageDeltaPacket::new, StorageDeltaPacket::handle);
         CHANNEL.registerMessage(i++, SpecialDeltaPacket.class, SpecialDeltaPacket::encode, SpecialDeltaPacket::new, SpecialDeltaPacket::handle);
+        CHANNEL.registerMessage(i++, UltimateAttackPacket.class, UltimateAttackPacket::encode, UltimateAttackPacket::new, UltimateAttackPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -97,6 +98,10 @@ public class ModNetwork {
 
     public static void sendMoveSpecial(int kind, String id, int page, int slot) {
         CHANNEL.sendToServer(new MoveSpecialPacket(kind, id, page, slot));
+    }
+
+    public static void sendUltimateAttack() {
+        CHANNEL.sendToServer(new UltimateAttackPacket());
     }
 
     public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,

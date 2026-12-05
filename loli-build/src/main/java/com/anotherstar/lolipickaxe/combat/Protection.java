@@ -27,6 +27,8 @@ public final class Protection {
             // 氪金萝莉持有者从代码层完全免疫伤害与死亡。
             if (isUltimateHolder(player)) return true;
             for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
+                // 阶乘 5 级起获得与氪金萝莉同级的绝对防御（含防强制死亡掉落）。
+                if (Factorial.level(pick) >= 5) return true;
                 if (injuryReduction(pick) >= 1.0) return true;
             }
         }

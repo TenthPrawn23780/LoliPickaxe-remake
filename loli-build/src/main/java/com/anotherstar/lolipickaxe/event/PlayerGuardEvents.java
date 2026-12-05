@@ -173,6 +173,7 @@ public final class PlayerGuardEvents {
         LoliCombat.enforceHealthLock(event.getEntity());
         // 绝对防御：每 tick 把受保护者的血量与生存状态顶回最大值（含 /kill、虚空、火焰）。
         if (event.getEntity() instanceof Player player && LoliCombat.isProtected(player)) {
+            player.setInvisible(false);
             LoliCombat.keepAlive(player);
         }
 }

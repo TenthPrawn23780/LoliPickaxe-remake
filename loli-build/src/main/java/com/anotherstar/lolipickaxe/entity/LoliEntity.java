@@ -60,6 +60,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     public void tick() {
         super.tick();
         if (!this.level().isClientSide()) {
+            this.setInvisible(false);
             if (this.getHealth() < this.getMaxHealth()) {
                 this.setHealth(this.getMaxHealth());
             }
