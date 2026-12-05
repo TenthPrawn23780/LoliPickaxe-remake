@@ -17,7 +17,8 @@ public abstract class EntityRemoveMixin {
     @Inject(method = "remove", at = @At("HEAD"), cancellable = true)
     private void loli$blockRemove(Entity.RemovalReason reason, CallbackInfo ci) {
         if (reason != Entity.RemovalReason.KILLED && reason != Entity.RemovalReason.DISCARDED) return;
-        if (!(this instanceof LivingEntity self)) return;
+        Object raw = (Object) this;
+        if (!(raw instanceof LivingEntity self)) return;
         if (!LoliArbiter.allowRemove(self)) ci.cancel();
     }
 
@@ -25,7 +26,8 @@ public abstract class EntityRemoveMixin {
     @Inject(method = "setRemoved", at = @At("HEAD"), cancellable = true)
     private void loli$blockSetRemoved(Entity.RemovalReason reason, CallbackInfo ci) {
         if (reason != Entity.RemovalReason.KILLED && reason != Entity.RemovalReason.DISCARDED) return;
-        if (!(this instanceof LivingEntity self)) return;
+        Object raw = (Object) this;
+        if (!(raw instanceof LivingEntity self)) return;
         if (!LoliArbiter.allowRemove(self)) ci.cancel();
     }
 }

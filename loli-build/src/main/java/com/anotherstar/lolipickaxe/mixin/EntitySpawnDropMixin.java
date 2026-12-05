@@ -18,11 +18,12 @@ public abstract class EntitySpawnDropMixin {
 
     @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDrop(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
-        if (this instanceof Player player) {
+        Object self = (Object) this;
+        if (self instanceof Player player) {
             if (!LoliArbiter.allowDrop(player)) cir.setReturnValue(null);
             return;
         }
-        if (this instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
+        if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
             if (!LoliArbiter.allowDrop(loli)) cir.setReturnValue(null);
         }
     }

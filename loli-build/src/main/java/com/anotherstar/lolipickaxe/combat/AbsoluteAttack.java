@@ -28,7 +28,15 @@ import java.util.UUID;
 public final class AbsoluteAttack {
 
     private static final int MAX_TICKS = 200;
-    private record Task(UUID target, ResourceKey<Level> dimension, UUID attacker, int ticks) {}
+    private static final class Task {
+        final UUID target;
+        final ResourceKey<Level> dimension;
+        final UUID attacker;
+        int ticks;
+        Task(UUID target, ResourceKey<Level> dimension, UUID attacker, int ticks) {
+            this.target = target; this.dimension = dimension; this.attacker = attacker; this.ticks = ticks;
+        }
+    }
     private static final Map<UUID, Task> TASKS = new HashMap<>();
 
     private AbsoluteAttack() {}
@@ -53,17 +61,17 @@ public final class AbsoluteAttack {
         Iterator<Map.Entry<UUID, Task>> it = TASKS.entrySet().iterator();
         while (it.hasNext()) {
             Task task = it.next().getValue();
-            ServerLevel level = server.getLevel(task.dimension());
-            Entity entity = level == null ? null : level.getEntity(task.target());
+            ServerLevel level = server.getLevel(task.dimension);
+            Entity entity = level == null ? null : level.getEntity(task.target);
             if (entity == null) {
                 for (ServerLevel candidate : server.getAllLevels()) {
-                    Entity found = candidate.getEntity(task.target());
+                    Entity found = candidate.getEntity(task.target);
                     if (found != null) { entity = found; level = candidate; break; }
                 }
             }
             if (!(entity instanceof LivingEntity target)) {
                 // 目标暂时被移除也不立刻放弃账本：外部模组可能在同 tick 复活/重建。
-                if (--task.ticks() <= 0) it.remove();
+                if (--task.ticks <= 0) it.remove();
                 continue;
             }
             if (target == null) { it.remove(); continue; }
@@ -77,7 +85,7 @@ public final class AbsoluteAttack {
             Execution.setHealthRaw(target, 0.0F);
             Execution.forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
             Execution.forceDeathFields(target);
-            if (--task.ticks() <= 0) it.remove();
+            if (--task.ticks <= 0) it.remove();
         }
     }
 }
