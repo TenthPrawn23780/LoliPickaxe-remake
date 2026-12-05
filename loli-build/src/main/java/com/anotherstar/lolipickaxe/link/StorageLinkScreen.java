@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -17,21 +18,21 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
 
     /** 与 Direction.values() 顺序一致：下、上、北、南、西、东。 */
     private static final String[] FACE_NAMES = {"下", "上", "北", "南", "西", "东"};
-    private static final String[] TYPES = {"物品", "液体", "气体", "能量"};
+    private static final String[] TYPES = {"物品", "液体", "气体", "能量", "热量"};
     private static final int[] MODE_COLORS = {0xFF777777, 0xFF2E7D32, 0xFF1565C0};
-    private static final int[] TYPE_COLORS = {0xFFE0A040, 0xFF40A0E0, 0xFFA040E0, 0xFFE04040};
+    private static final int[] TYPE_COLORS = {0xFFE0A040, 0xFF40A0E0, 0xFFA040E0, 0xFFE04040, 0xFFFF7043};
 
-    private static final int CARD_W = 44;
-    private static final int CARD_H = 30;
+    private static final int CARD_W = 52;
+    private static final int CARD_H = 38;
     private static final int[][] CARDS = {
-            {8, 40}, {66, 40}, {124, 40},
-            {8, 76}, {66, 76}, {124, 76}
+            {8, 40}, {62, 40}, {116, 40},
+            {8, 82}, {62, 82}, {116, 82}
     };
 
     public StorageLinkScreen(StorageLinkMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 122;
+        this.imageHeight = 138;
     }
 
     @Override
@@ -57,16 +58,19 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             graphics.fill(bx + 1, by + 1, bx + CARD_W - 1, by + CARD_H - 1, 0xFF3C3C3C);
             graphics.fill(bx + 1, by + 1, bx + CARD_W - 1, by + 4, TYPE_COLORS[type]);
             graphics.fill(bx + 1, by + 4, bx + 4, by + CARD_H - 1, MODE_COLORS[mode]);
-            graphics.drawString(this.font, FACE_NAMES[i] + " " + TYPES[type],
-                    bx + 6, by + 6, 0xFFE8E8E8, false);
-            graphics.drawString(this.font, modeName(mode), bx + 6, by + 17,
-                    mode == 0 ? 0xFF9A9A9A : (mode == 1 ? 0xFF7EE787 : 0xFF79C0FF), false);
+            String blockName = neighborName(i);
+            ItemStack icon = neighborIcon(i);
+            if (!icon.isEmpty()) graphics.renderItem(icon, bx + 4, by + 5);
+            graphics.drawString(this.font, FACE_NAMES[i] + " " + blockName,
+                    bx + 22, by + 5, 0xFFE8E8E8, false);
+            graphics.drawString(this.font, TYPES[type] + " " + modeName(mode),
+                    bx + 22, by + 17, mode == 0 ? 0xFF9A9A9A : (mode == 1 ? 0xFF7EE787 : 0xFF79C0FF), false);
         }
 
         String bind = menu.bound()
                 ? menu.ownerName() + (menu.loliName().isEmpty() ? "" : " / " + menu.loliName())
                 : "手持带储物升级的萝莉右键绑定";
-        graphics.drawString(this.font, bind, x + 6, y + 110, 0xFF404040, false);
+        graphics.drawString(this.font, bind, x + 6, y + 128, 0xFF404040, false);
     }
 
     @Override
@@ -93,10 +97,27 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
                     Component.literal(FACE_NAMES[i] + " 面").withStyle(ChatFormatting.WHITE),
                     Component.literal("模式：" + modeName(menu.face(i))).withStyle(ChatFormatting.GRAY),
                     Component.literal("类型：" + TYPES[menu.type(i)]).withStyle(ChatFormatting.GRAY),
+                    Component.literal("相邻方块：" + neighborName(i)).withStyle(ChatFormatting.GRAY),
                     Component.literal("左键模式 / 右键类型").withStyle(ChatFormatting.DARK_GRAY)
             ), mouseX, mouseY);
             return;
         }
+    }
+
+    private ItemStack neighborIcon(int index) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return ItemStack.EMPTY;
+        var state = level.getBlockState(menu.pos().relative(net.minecraft.core.Direction.values()[index]));
+        return state.isAir() ? ItemStack.EMPTY : new ItemStack(state.getBlock().asItem());
+    }
+
+    private String neighborName(int index) {
+        var level = net.minecraft.client.Minecraft.getInstance().level;
+        if (level == null) return "";
+        var state = level.getBlockState(menu.pos().relative(net.minecraft.core.Direction.values()[index]));
+        if (state.isAir()) return "空气";
+        String name = state.getBlock().getName().getString();
+        return name.length() > 4 ? name.substring(0, 4) : name;
     }
 
     private static String modeName(int mode) {
@@ -120,7 +141,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
                 menu.setFaceLocal(i, next);
                 ModNetwork.sendLinkFace(menu.pos(), i, next, menu.type(i));
             } else if (button == 1) {
-                int next = (menu.type(i) + 1) % 4;
+                int next = (menu.type(i) + 1) % 5;
                 menu.setTypeLocal(i, next);
                 ModNetwork.sendLinkFace(menu.pos(), i, menu.face(i), next);
             }
