@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.resources.ResourceKey;
 import net.minecraftforge.event.TickEvent;
@@ -36,7 +35,7 @@ public final class AbsoluteAttack {
 
     public static void start(LivingEntity target, Player attacker) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (attacker == null || attacker.level().isClientSide()) return;
+        if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
                 target.level().dimension(), attacker.getUUID(), MAX_TICKS));
     }
@@ -50,18 +49,13 @@ public final class AbsoluteAttack {
             Task task = it.next().getValue();
             ServerLevel level = server.getLevel(task.dimension());
             Entity entity = level == null ? null : level.getEntity(task.target());
-            if (!(entity instanceof LivingEntity target) || target.isRemoved()) {
-                it.remove();
+            if (!(entity instanceof LivingEntity target)) {
+                // 目标暂时被移除也不立刻放弃账本：外部模组可能在同 tick 复活/重建。
+                if (--task.ticks() <= 0) it.remove();
                 continue;
             }
-            if (Protection.isProtected(target)) {
-                it.remove();
-                continue;
-            }
-            // 创造模式：临时切生存，保证原版 die 流程真的执行。
-            if (target instanceof ServerPlayer sp && sp.gameMode.getGameModeForPlayer() == GameType.CREATIVE) {
-                sp.setGameMode(GameType.SURVIVAL);
-            }
+            if (target == null) { it.remove(); continue; }
+            // 不改创造模式：直接走原版 die/血量写入，创造模式也不能免疫。
             target.setInvulnerable(false);
             target.setInvisible(false);
             target.invulnerableTime = 0;

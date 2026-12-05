@@ -29,6 +29,9 @@ public final class Protection {
             for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
                 // 阶乘 5 级起获得与氪金萝莉同级的绝对防御（含防强制死亡掉落）。
                 if (Factorial.level(pick) >= 5) return true;
+                // 勇气之霎满级 / 回到过去满级，同样是绝对防御。
+                if (LoliPickaxeLevels.get(pick, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel) return true;
+                if (LoliPickaxeLevels.get(pick, UpgradeType.COAL) >= UpgradeType.COAL.maxLevel) return true;
                 if (injuryReduction(pick) >= 1.0) return true;
             }
         }
