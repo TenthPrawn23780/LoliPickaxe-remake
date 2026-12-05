@@ -23,6 +23,10 @@ public class ModMenus {
     public static final RegistryObject<MenuType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
             MENUS.register("password_workbench", () -> IForgeMenuType.create((id, inv, buf) -> new PasswordWorkbenchMenu(id, inv)));
 
+    public static final RegistryObject<MenuType<StorageLinkMenu>> STORAGE_LINK =
+            MENUS.register("storage_link", () -> IForgeMenuType.create((id, inv, buf) ->
+                    new StorageLinkMenu(id, inv, buf.readBlockPos())));
+
     public static final RegistryObject<MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE =
             MENUS.register("ultimate_storage", () -> IForgeMenuType.create((id, inv, buf) -> new UltimateStorageMenu(id, inv)));
 

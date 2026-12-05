@@ -1,0 +1,214 @@
+package com.anotherstar.lolipickaxe.block;
+
+import com.anotherstar.lolipickaxe.event.LegacyLivingEvents;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
+import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.items.IItemHandler;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
+
+/** 链接方块数据：所有者 + 萝莉链接 ID + 六面端口模式。 */
+public class StorageLinkBlockEntity extends BlockEntity {
+
+    public static final int FACE_NONE = 0;
+    public static final int FACE_INPUT = 1;
+    public static final int FACE_OUTPUT = 2;
+
+    public static final int TYPE_ITEM = 0;
+    public static final int TYPE_LIQUID = 1;
+    public static final int TYPE_GAS = 2;
+    public static final int TYPE_ENERGY = 3;
+
+    private UUID owner;
+    private UUID linkId;
+    private final byte[] faces = new byte[6];
+    private final byte[] types = new byte[6];
+
+    public StorageLinkBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.STORAGE_LINK.get(), pos, state);
+    }
+
+    public void bind(UUID owner, UUID linkId) {
+        this.owner = owner;
+        this.linkId = linkId;
+        setChanged();
+    }
+
+    public byte face(int index) {
+        return index >= 0 && index < 6 ? faces[index] : FACE_NONE;
+    }
+
+    public void setFace(int index, int mode) {
+        if (index < 0 || index >= 6) return;
+        faces[index] = (byte) Math.max(FACE_NONE, Math.min(FACE_OUTPUT, mode));
+        setChanged();
+    }
+
+    public byte type(int index) {
+        return index >= 0 && index < 6 ? types[index] : TYPE_ITEM;
+    }
+
+    public void setType(int index, int type) {
+        if (index < 0 || index >= 6) return;
+        types[index] = (byte) Math.max(TYPE_ITEM, Math.min(TYPE_ENERGY, type));
+        setChanged();
+    }
+
+    public boolean isActive(ServerLevel level) {
+        return findLoli(level) != null;
+    }
+
+    @Nullable
+    public ItemStack findLoli(ServerLevel level) {
+        if (owner == null || linkId == null) return null;
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+        if (player == null) return null;
+        for (ItemStack stack : LegacyLivingEvents.findUsablePickaxes(player)) {
+            if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
+            CompoundTag tag = stack.getTag();
+            if (tag != null && tag.hasUUID(StorageLinkBlock.TAG_LINK_ID)
+                    && linkId.equals(tag.getUUID(StorageLinkBlock.TAG_LINK_ID))) {
+                return stack;
+            }
+        }
+        return null;
+    }
+
+    public static void tick(ServerLevel level, BlockPos pos, BlockState state, StorageLinkBlockEntity link) {
+        ItemStack loli = link.findLoli(level);
+        if (loli == null) return;
+        for (int i = 0; i < 6; i++) {
+            int mode = link.faces[i];
+            int type = link.types[i];
+            if (mode == FACE_NONE) continue;
+            Direction direction = Direction.values()[i];
+            var neighbor = level.getBlockEntity(pos.relative(direction));
+            if (neighbor == null) continue;
+            if (type == TYPE_ENERGY) {
+                if (mode != FACE_OUTPUT) continue;
+                neighbor.getCapability(ForgeCapabilities.ENERGY, direction.getOpposite()).ifPresent(energy ->
+                        energy.receiveEnergy(Integer.MAX_VALUE, false));
+            } else if (type == TYPE_ITEM) {
+                if (mode == FACE_INPUT) pullItem(level, pos, neighbor, direction, loli);
+                else pushItem(level, pos, neighbor, direction, loli);
+            } else if (type == TYPE_LIQUID) {
+                if (mode == FACE_INPUT) pullFluid(level, pos, neighbor, direction, loli);
+                else pushFluid(level, pos, neighbor, direction, loli);
+            }
+        }
+    }
+
+    private static void pullItem(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                 Direction direction, ItemStack loli) {
+        neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, direction.getOpposite()).ifPresent(handler -> {
+            ItemStack stack = extractOne(handler);
+            if (stack.isEmpty()) return;
+            var left = PagedPickaxeStorage.insert(loli, java.util.List.of(stack));
+            for (ItemStack rest : left) net.minecraft.world.level.block.Block.popResource(level, pos, rest);
+        });
+    }
+
+    private static void pushItem(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                 Direction direction, ItemStack loli) {
+        neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, direction.getOpposite()).ifPresent(handler -> {
+            ItemStack stack = PagedPickaxeStorage.extractAny(loli, 64);
+            if (stack.isEmpty()) return;
+            ItemStack rest = insertItem(handler, stack);
+            if (!rest.isEmpty()) {
+                var left = PagedPickaxeStorage.insert(loli, java.util.List.of(rest));
+                for (ItemStack overflow : left) net.minecraft.world.level.block.Block.popResource(level, pos, overflow);
+            }
+        });
+    }
+
+    private static ItemStack extractOne(IItemHandler handler) {
+        for (int slot = 0; slot < handler.getSlots(); slot++) {
+            ItemStack simulated = handler.extractItem(slot, 64, true);
+            if (!simulated.isEmpty()) return handler.extractItem(slot, simulated.getCount(), false);
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static ItemStack insertItem(IItemHandler handler, ItemStack stack) {
+        ItemStack rest = stack.copy();
+        for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
+            rest = handler.insertItem(slot, rest, false);
+        }
+        return rest;
+    }
+
+    private static void pullFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                  Direction direction, ItemStack loli) {
+        neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite()).ifPresent(handler -> {
+            FluidStack simulated = handler.drain(1000, IFluidHandler.FluidAction.SIMULATE);
+            if (simulated.isEmpty()) return;
+            java.math.BigInteger moved = LoliFluidStorage.insert(loli, simulated, java.math.BigInteger.valueOf(simulated.getAmount()));
+            if (moved.signum() > 0) handler.drain(moved.intValue(), IFluidHandler.FluidAction.EXECUTE);
+        });
+    }
+
+    private static void pushFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
+                                  Direction direction, ItemStack loli) {
+        neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite()).ifPresent(handler -> {
+            FluidStack stored = LoliFluidStorage.extractAny(loli, 1000);
+            if (stored.isEmpty()) return;
+            int accepted = handler.fill(stored, IFluidHandler.FluidAction.SIMULATE);
+            if (accepted > 0) {
+                FluidStack one = stored.copy();
+                one.setAmount(accepted);
+                handler.fill(one, IFluidHandler.FluidAction.EXECUTE);
+            }
+            // 未接收的部分补回储物室，避免丢失。
+            if (accepted < stored.getAmount()) {
+                FluidStack back = stored.copy();
+                back.setAmount(stored.getAmount() - accepted);
+                LoliFluidStorage.insert(loli, back, java.math.BigInteger.valueOf(back.getAmount()));
+            }
+        });
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        if (owner != null) tag.putUUID("Owner", owner);
+        if (linkId != null) tag.putUUID("LinkId", linkId);
+        tag.putByteArray("Faces", faces);
+        tag.putByteArray("Types", types);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
+        byte[] loaded = tag.getByteArray("Faces");
+        for (int i = 0; i < 6; i++) faces[i] = i < loaded.length ? loaded[i] : FACE_NONE;
+        byte[] loadedTypes = tag.getByteArray("Types");
+        for (int i = 0; i < 6; i++) types[i] = i < loadedTypes.length ? loadedTypes[i] : TYPE_ITEM;
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return saveWithoutMetadata();
+    }
+
+    @Override
+    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    }
+}

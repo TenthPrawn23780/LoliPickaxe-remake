@@ -54,8 +54,12 @@ public final class LoliCombat {
     public static boolean isLoliAttackExempt(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
         if (entity instanceof Player player) {
-            if (isUltimateHolder(player)) return true;
-            if (injuryReduction(player) >= 1.0) return true;
+            // 拥有“氪金萝莉/普通萝莉储藏室”的玩家，即使里面是空的，也不会被实体萝莉攻击。
+            if (UltimateStorage.isUnlocked(player.getUUID())) return true;
+            // 阶乘集合 3 级及以上持有者不会被实体萝莉攻击。
+            for (ItemStack stack : LegacyLivingEvents.findUsablePickaxes(player)) {
+                if (Factorial.level(stack) >= 3) return true;
+            }
             return false;
         }
         return false;
@@ -137,6 +141,13 @@ public final class LoliCombat {
 
     public static boolean isForceKilling(LivingEntity entity) {
         return KILLING.contains(entity.getUUID());
+    }
+
+    /** 本模组写血时放行；其余模组在真伤储存存在时会被 LivingEntityHealthMixin 拦截。 */
+    private static final ThreadLocal<Boolean> HEALTH_WRITE = ThreadLocal.withInitial(() -> false);
+
+    public static boolean isHealthWriteAllowed() {
+        return HEALTH_WRITE.get();
     }
 
     /** 防止 hitWithLoli 内的原版 hurt 再次进入 onHurt，造成递归。 */
@@ -242,9 +253,10 @@ public final class LoliCombat {
                     : target.damageSources().genericKill();
             // 已先写入 0 血，isAlive() 会变成 false；此时必须依据写入前的状态触发死亡。
             target.die(source);
-            // 部分锁血怪会在 die 后把血量顶回来；对致死真伤再强制清零一次，但不做移除。
-            if (!target.isRemoved() && readHealthBig(target).signum() > 0) {
+            // 部分锁血/免死实体在 die 后仍存活：写死亡字段并再次判死，仍不做无掉落移除。
+            if (!target.isRemoved() && (target.isAlive() || readHealthBig(target).signum() > 0)) {
                 setHealthRaw(target, 0.0F);
+                forceDeathFields(target);
                 target.die(source);
             }
         }
@@ -253,8 +265,7 @@ public final class LoliCombat {
     /** 读取权威血量；自定义 double 血量超出 float 范围时从字段读取。 */
     public static BigDecimal readHealthBig(LivingEntity target) {
         float health = target.getHealth();
-        if (Float.isFinite(health) && health >= 0.0F) return BigDecimal.valueOf(health);
-        BigDecimal best = null;
+        BigDecimal best = Float.isFinite(health) && health >= 0.0F ? BigDecimal.valueOf(health) : null;
         Class<?> type = target.getClass();
         while (type != null && type != Object.class) {
             for (Field field : type.getDeclaredFields()) {
@@ -286,11 +297,14 @@ public final class LoliCombat {
      * 因此原版/同步数据最多写 Float.MAX_VALUE；更大余额由溢出池继续结算。
      */
     public static void writeHealthBig(LivingEntity target, BigDecimal value) {
-        if (value.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0) {
+        BigDecimal safe = value.max(BigDecimal.ZERO);
+        if (safe.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0) {
+            // 原版 float 只能到 Float.MAX；真实数值继续写入自定义 double 字段，不做上限截断。
             setHealthRaw(target, Float.MAX_VALUE);
+            forceCustomHealthBig(target, safe);
             return;
         }
-        setHealthRaw(target, Math.max(0.0F, value.floatValue()));
+        setHealthRaw(target, safe.floatValue());
     }
 
     /** 氪金萝莉攻击：真伤总是生效；完全体只决定死亡后是否处决。 */
@@ -315,21 +329,8 @@ public final class LoliCombat {
             base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         }
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
-        boolean previous = RESOLVING.get();
-        RESOLVING.set(true);
-        try {
-            // 保底一次原版攻击：即使真伤写血被某个模组完全吞掉，也一定会产生伤害事件。
-            dealNormal(target, attacker, BigDecimal.valueOf(Float.MAX_VALUE));
-            if (!target.isRemoved()) {
-                DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
-            }
-            // 完全体：即使目标靠“锁血/免死”把血量顶回来，也直接进入处决流程。
-            if (ultimate && LoliConfig.rootAttack && !target.isRemoved()) {
-                forceKill(target, attacker.damageSources().playerAttack(attacker));
-            }
-        } finally {
-            RESOLVING.set(previous);
-        }
+        // 只写入目标 NBT 储存，由 DamageOverflow 每 tick 结算；完全体标记为死亡后处决。
+        DamageOverflow.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
     }
 
     /* ---------------- 通用强杀（专治吞伤害 / 锁血 / 假死不死的假人类实体） ---------------- */
@@ -449,9 +450,13 @@ public final class LoliCombat {
     public static void setHealthRaw(LivingEntity target, float health) {
         if (target == null || target.level().isClientSide()) return;
         float before = target.getHealth();
+        boolean previous = HEALTH_WRITE.get();
+        HEALTH_WRITE.set(true);
         try {
             target.setHealth(health);
         } catch (Throwable ignored) {
+        } finally {
+            HEALTH_WRITE.set(previous);
         }
         setHealthData(target, health);
         // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
@@ -462,6 +467,59 @@ public final class LoliCombat {
      * 处理把血量存在自建字段里的实体：只改名字像血量的 float/double 字段，
      * 并调用常见的自定义 setter；不碰 max/其他数值字段。
      */
+    private static void forceCustomHealthBig(LivingEntity target, BigDecimal value) {
+        clearDamageInvulnerability(target);
+        int changed = 0;
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class && changed < 4) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
+                if (field.getType() != float.class && field.getType() != double.class) continue;
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.contains("max")) continue;
+                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
+                        || name.contains("life") || name.contains("current"))) continue;
+                try {
+                    field.setAccessible(true);
+                    if (field.getType() == double.class) {
+                        double d = value.doubleValue();
+                        if (Double.isFinite(d)) field.setDouble(target, d);
+                    } else {
+                        field.setFloat(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
+                    }
+                    changed++;
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue"}) {
+            try {
+                Method method = target.getClass().getMethod(name, double.class);
+                method.invoke(target, value.doubleValue());
+                changed++;
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void clearDamageInvulnerability(LivingEntity target) {
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : type.getDeclaredFields()) {
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!name.contains("damageinv")) continue;
+                try {
+                    field.setAccessible(true);
+                    if (field.getType() == int.class) field.setInt(target, 0);
+                    else if (field.getType() == float.class) field.setFloat(target, 0.0F);
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+    }
+
     private static void forceCustomHealth(LivingEntity target, float before, float value) {
         // 自定义免伤计时器：写血前清掉，否则很多 Boss 会忽略这次写入。
         Class<?> type2 = target.getClass();

@@ -1,0 +1,95 @@
+package com.anotherstar.lolipickaxe.block;
+
+import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import com.anotherstar.lolipickaxe.menu.StorageLinkMenu;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseEntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.RenderShape;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.UUID;
+
+/** 储物室链接方块：绑定一把萝莉的储物室，并提供六面物品/液体/能量端口。 */
+public class StorageLinkBlock extends BaseEntityBlock {
+
+    public static final String TAG_LINK_ID = "LoliLinkId";
+
+    public StorageLinkBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public RenderShape getRenderShape(BlockState state) {
+        return RenderShape.MODEL;
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new StorageLinkBlockEntity(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide()) return null;
+        return (lvl, pos, st, be) -> {
+            if (be instanceof StorageLinkBlockEntity link && lvl instanceof net.minecraft.server.level.ServerLevel server) {
+                StorageLinkBlockEntity.tick(server, pos, st, link);
+            }
+        };
+    }
+
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
+                                 InteractionHand hand, BlockHitResult hit) {
+        if (level.isClientSide()) return InteractionResult.SUCCESS;
+        if (!(level.getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return InteractionResult.PASS;
+        ItemStack held = player.getItemInHand(hand);
+
+        if (player.isShiftKeyDown() && held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
+            UUID id = UUID.randomUUID();
+            CompoundTag tag = held.getOrCreateTag();
+            tag.putUUID(TAG_LINK_ID, id);
+            link.bind(player.getUUID(), id);
+            player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound"), true);
+            return InteractionResult.CONSUME;
+        }
+
+        if (player.isShiftKeyDown()) {
+            if (player instanceof ServerPlayer serverPlayer) {
+                net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
+                        new SimpleMenuProvider(
+                                (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
+                                Component.translatable("container.lolipickaxe.storage_link")), pos);
+            }
+            return InteractionResult.CONSUME;
+        }
+        return InteractionResult.PASS;
+    }
+
+    private static boolean hasStorageUpgrade(ItemStack stack) {
+        return stack.getItem() instanceof LoliPickaxeItem
+                || (LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) > 0
+                    && Factorial.level(stack) > 0);
+    }
+}

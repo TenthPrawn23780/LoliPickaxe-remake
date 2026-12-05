@@ -203,7 +203,7 @@ public final class Factorial {
     public static boolean canUse(ItemStack stack, Player player) {
         if (!isLoli(stack) || player == null) return false;
         if (stack.getItem() instanceof LoliPickaxeItem) return true;
-        if (level(stack) < 4) return true;
+        if (level(stack) < 5) return true;
         if (!creatorOnly(stack)) return true;
         UUID creator = creator(stack);
         if (creator == null) return true;
@@ -215,7 +215,7 @@ public final class Factorial {
     public static boolean bonusesActive(ItemStack stack, Player player) {
         if (!isLoli(stack)) return false;
         if (level(stack) <= 0) return false;
-        if (level(stack) < 4) return true;
+        if (level(stack) < 5) return true;
         return canUse(stack, player);
     }
 }

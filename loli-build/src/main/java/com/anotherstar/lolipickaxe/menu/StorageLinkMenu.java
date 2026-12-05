@@ -1,0 +1,53 @@
+package com.anotherstar.lolipickaxe.menu;
+
+import com.anotherstar.lolipickaxe.block.StorageLinkBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+
+/** 储物室链接方块的六面 I/O 配置菜单。 */
+public class StorageLinkMenu extends AbstractContainerMenu {
+
+    private final BlockPos pos;
+    private final int[] faces = new int[6];
+    private final int[] types = new int[6];
+
+    public StorageLinkMenu(int id, Inventory inventory, BlockPos pos) {
+        super(ModMenus.STORAGE_LINK.get(), id);
+        this.pos = pos;
+        if (inventory.player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) {
+            for (int i = 0; i < 6; i++) {
+                faces[i] = link.face(i);
+                types[i] = link.type(i);
+            }
+        }
+    }
+
+    public BlockPos pos() { return pos; }
+
+    public int face(int index) {
+        return index >= 0 && index < 6 ? faces[index] : StorageLinkBlockEntity.FACE_NONE;
+    }
+
+    public void setFaceLocal(int index, int mode) {
+        if (index >= 0 && index < 6) faces[index] = mode;
+    }
+
+    public int type(int index) {
+        return index >= 0 && index < 6 ? types[index] : StorageLinkBlockEntity.TYPE_ITEM;
+    }
+
+    public void setTypeLocal(int index, int type) {
+        if (index >= 0 && index < 6) types[index] = type;
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+}

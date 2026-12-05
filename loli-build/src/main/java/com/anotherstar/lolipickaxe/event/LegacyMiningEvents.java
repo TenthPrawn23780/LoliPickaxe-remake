@@ -15,6 +15,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -96,7 +99,13 @@ public final class LegacyMiningEvents {
                     if (dx == 0 && dy == 0 && dz == 0) continue;
                     BlockPos pos = center.offset(dx, dy, dz);
                     BlockState state = level.getBlockState(pos);
-                    if (state.isAir() || state.liquid()) continue;
+                    if (state.isAir()) continue;
+                    if (state.liquid()) {
+                        if (!canMineLiquid(stack)) continue;
+                        if (++broken > limit) return;
+                        breakFluid(level, pos, state, stack);
+                        continue;
+                    }
                     if (state.getDestroySpeed(level, pos) < 0 && !loli) continue;
                     // 只统计真正要破坏的方块；空气不计入上限，避免大范围时提前退出。
                     if (++broken > limit) return;
@@ -109,6 +118,10 @@ public final class LegacyMiningEvents {
     /** 单格结算：原版顺序为 掉落 → 黑名单 → 自动熔炼 → 自动收纳，收纳失败才掉出。 */
     public static void breakBlock(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, BlockState state) {
         if (state.isAir()) return;
+        if (state.liquid()) {
+            if (canMineLiquid(stack)) breakFluid(level, pos, state, stack);
+            return;
+        }
         BlockEntity be = level.getBlockEntity(pos);
         List<ItemStack> drops = new ArrayList<>(net.minecraft.world.level.block.Block.getDrops(
                 state, level, pos, be, player, stack.copy()));
@@ -144,6 +157,20 @@ public final class LegacyMiningEvents {
                 net.minecraft.world.level.block.Block.popResource(level, pos, drop);
             }
         }
+    }
+
+    private static boolean canMineLiquid(ItemStack stack) {
+        return stack.getItem() instanceof LoliPickaxeItem
+                || LoliPickaxeLevels.get(stack, UpgradeType.DIAMOND) >= 3;
+    }
+
+    /** 三级挖掘等级起：液体直接进入储物室；满仓时不再掉落，直接消失。 */
+    private static void breakFluid(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack) {
+        FluidState fluidState = state.getFluidState();
+        if (fluidState.isEmpty()) return;
+        net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
+        level.removeBlock(pos, false);
+        LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));
     }
 
     /** 黑名单：命中方块则不掉落。 */

@@ -307,5 +307,12 @@
   "message.lolipickaxe.kicked": "You were kicked by the Loli Pickaxe",
   "message.lolipickaxe.not_creator": "§cYou are not the creator of this loli; no bonuses are granted",
   "message.lolipickaxe.not_creator_config": "§cOnly the creator can change the \"non-creator use\" setting",
-  "gui.lolipickaxe.card_loading": "Loading image…"
+  "gui.lolipickaxe.card_loading": "Loading image…",
+  "gui.lolipickaxe.search": "Search",
+  "gui.lolipickaxe.page": "Page",
+  "gui.lolipickaxe.go": "Go",
+  "block.lolipickaxe.storage_link_block": "Storage Link Block",
+  "container.lolipickaxe.storage_link": "Storage Link Block",
+  "message.lolipickaxe.link_bound": "Linked to this loli storage",
+  "tooltip.lolipickaxe.storage_link": "Sneak + loli with storage upgrade to bind; sneak empty to configure six faces"
 }

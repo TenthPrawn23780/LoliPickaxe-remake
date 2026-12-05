@@ -24,7 +24,7 @@ public class ContainerHelperMixin {
                                             boolean countOnly, CallbackInfoReturnable<Integer> cir) {
         if (stack != null && !stack.isEmpty()
                 && stack.getItem() instanceof SmallLoliPickaxeItem
-                && Factorial.level(stack) >= 6) {
+                && Factorial.level(stack) >= 4) {
             cir.setReturnValue(0);
         }
     }

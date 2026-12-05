@@ -152,6 +152,31 @@ public final class PagedPickaxeStorage {
         pickaxe.getOrCreateTag().put(TAG_PAGES, pages);
     }
 
+    /** 从任意已存在的页中取出最多 max 个物品；用于链接方块输出。 */
+    public static ItemStack extractAny(ItemStack pickaxe, int max) {
+        if (max <= 0 || pickaxe == null || pickaxe.isEmpty()) return ItemStack.EMPTY;
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null || !tag.contains(TAG_PAGES)) return ItemStack.EMPTY;
+        CompoundTag pages = tag.getCompound(TAG_PAGES);
+        ListTag list = pages.getList(TAG_PAGE_LIST, 10);
+        for (int p = 0; p < list.size(); p++) {
+            LoliStorageContainer container = new LoliStorageContainer();
+            loadVirtual(pickaxe, p, container);
+            for (int i = 0; i < SLOTS_PER_PAGE; i++) {
+                ItemStack proto = container.prototype(i);
+                BigInteger count = container.count(i);
+                if (proto.isEmpty() || count.signum() <= 0) continue;
+                int take = count.min(BigInteger.valueOf(max)).intValue();
+                container.setRaw(i, proto, count.subtract(BigInteger.valueOf(take)));
+                saveVirtual(pickaxe, p, container);
+                ItemStack out = proto.copy();
+                out.setCount(take);
+                return out;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     /** 自动收纳：真实数量用 BigInteger 叠放；氪金萝莉会自动开新页。 */
     public static java.util.List<ItemStack> insert(ItemStack pickaxe, java.util.List<ItemStack> drops) {
         CompoundTag tag = pickaxe.getOrCreateTag();

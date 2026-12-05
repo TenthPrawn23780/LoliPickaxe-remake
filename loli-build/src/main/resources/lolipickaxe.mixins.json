@@ -7,7 +7,9 @@
   "mixins": [
     "ContainerHelperMixin",
     "EntityLavaMixin",
-    "ItemEntityHurtMixin"
+    "ItemEntityHurtMixin",
+    "LivingEntityHealthMixin",
+    "HopperBlockEntityMixin"
   ],
   "injectors": {
     "defaultRequire": 1

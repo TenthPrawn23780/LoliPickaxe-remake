@@ -39,7 +39,7 @@ public final class CurseImmunityEvents {
         int level = heldFactorialLevel(player);
         if (level <= 0) return;
 
-        boolean allCurses = level >= 4;
+        boolean allCurses = level >= 3;
         List<ItemStack> stacks = new ArrayList<>();
         stacks.add(player.getMainHandItem());
         stacks.add(player.getOffhandItem());

@@ -5,6 +5,7 @@ import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.lang.reflect.Method;
 import java.math.BigInteger;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -22,6 +24,10 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
 
     private static final ResourceLocation TEXTURE =
             new ResourceLocation("lolipickaxe", "textures/gui/container/loli_pickaxe_container.png");
+
+    private EditBox searchField;
+    private EditBox pageField;
+    private String search = "";
 
     public LoliPickaxeScreen(LoliPickaxeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -37,7 +43,34 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 .bounds(leftPos + 173, topPos + 22, 20, 20).build());
         addRenderableWidget(Button.builder(Component.literal(">"), b -> ModNetwork.sendChangePage(1))
                 .bounds(leftPos + 213, topPos + 22, 20, 20).build());
+
+        searchField = new EditBox(this.font, leftPos + 8, topPos - 18, 110, 16,
+                Component.translatable("gui.lolipickaxe.search"));
+        searchField.setMaxLength(48);
+        searchField.setResponder(text -> search = text == null ? "" : text.toLowerCase(Locale.ROOT));
+        addRenderableWidget(searchField);
+
+        pageField = new EditBox(this.font, leftPos + 148, topPos - 18, 38, 16,
+                Component.translatable("gui.lolipickaxe.page"));
+        pageField.setMaxLength(6);
+        pageField.setValue(String.valueOf(menu.page() + 1));
+        addRenderableWidget(pageField);
+        addRenderableWidget(Button.builder(Component.translatable("gui.lolipickaxe.go"), b -> {
+            try {
+                ModNetwork.sendSetPage(Math.max(0, Integer.parseInt(pageField.getValue().trim()) - 1));
+            } catch (NumberFormatException ignored) {
+            }
+        }).bounds(leftPos + 190, topPos - 20, 42, 18).build());
     }
+
+    private boolean matches(Slot slot) {
+        if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS) return true;
+        if (search.isEmpty()) return true;
+        ItemStack stack = slot.getItem();
+        if (stack.isEmpty()) return false;
+        return stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(search);
+    }
+
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -58,6 +91,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         try {
             this.renderBackground(graphics);
             super.render(graphics, mouseX, mouseY, partialTick);
+            renderSearchMask(graphics);
+            renderFluids(graphics);
             this.renderCounts(graphics);
             this.renderTooltip(graphics, mouseX, mouseY);
         } finally {
@@ -65,11 +100,58 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
     }
 
+    private void renderSearchMask(GuiGraphics graphics) {
+        if (search.isEmpty()) return;
+        for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
+            Slot slot = menu.getSlot(i);
+            if (!slot.getItem().isEmpty() && !matches(slot)) {
+                graphics.fill(leftPos + slot.x, topPos + slot.y,
+                        leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
+            }
+        }
+    }
+
+    /** 储物室已存液体：显示在左侧空白区，数量超过 int 用科学记数法。 */
+    private void renderFluids(GuiGraphics graphics) {
+        List<String> lines = storedFluids();
+        if (lines.isEmpty()) return;
+        int x = leftPos + 4;
+        int y = topPos + 100;
+        graphics.drawString(this.font, "液体", x, y, 0xFF80C0FF, false);
+        for (int i = 0; i < lines.size() && i < 12; i++) {
+            graphics.drawString(this.font, lines.get(i), x, y + 12 + i * 10, 0xFFCCE8FF, false);
+        }
+    }
+
+    private List<String> storedFluids() {
+        List<String> lines = new ArrayList<>();
+        ItemStack held = menu.pickaxe();
+        if (held.isEmpty()) return lines;
+        net.minecraft.nbt.CompoundTag tag = held.getTag();
+        if (tag == null) return lines;
+        net.minecraft.nbt.ListTag list = tag.getList(
+                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.TAG_FLUIDS, 10);
+        for (int i = 0; i < list.size() && i < 12; i++) {
+            net.minecraft.nbt.CompoundTag entry = list.getCompound(i);
+            String id = entry.getString("Fluid");
+            java.math.BigInteger amount;
+            try {
+                amount = new java.math.BigInteger(entry.getString("Amount"));
+            } catch (Exception e) {
+                continue;
+            }
+            if (amount.signum() <= 0) continue;
+            String name = id.contains(":") ? id.substring(id.indexOf(':') + 1) : id;
+            lines.add(name + " " + format(amount));
+        }
+        return lines;
+    }
+
     /** 直接在储藏格右下角绘制真实数量，长数字自动缩小以保持在格子内。 */
     private void renderCounts(GuiGraphics graphics) {
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
-            if (slot.getItem().isEmpty()) continue;
+            if (slot.getItem().isEmpty() || !matches(slot)) continue;
             BigInteger count = menu.virtualCount(i);
             if (count.compareTo(BigInteger.ONE) <= 0) continue;
 
@@ -98,6 +180,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromContainerItem(stack);
         }
+        if (!matches(slot)) return List.of();
         BigInteger real = menu.virtualCount(slot.index);
         if (real.compareTo(BigInteger.valueOf(stack.getCount())) <= 0) {
             return super.getTooltipFromContainerItem(stack);

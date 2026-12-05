@@ -6,6 +6,7 @@ import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.recipe.ModRecipes;
 import com.anotherstar.lolipickaxe.registry.ModBlocks;
+import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
 import com.anotherstar.lolipickaxe.registry.ModCreativeTabs;
 import com.anotherstar.lolipickaxe.registry.ModEnchantments;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
@@ -35,6 +36,7 @@ public class LoliPickaxe {
         ModItems.ITEMS.register(bus);
         ModBlocks.BLOCKS.register(bus);
         ModBlocks.BLOCK_ITEMS.register(bus);
+        ModBlockEntities.BLOCK_ENTITIES.register(bus);
         ModEntities.ENTITIES.register(bus);
         ModMenus.MENUS.register(bus);
 

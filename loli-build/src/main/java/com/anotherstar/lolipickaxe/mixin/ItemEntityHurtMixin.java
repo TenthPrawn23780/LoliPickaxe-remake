@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** 掉落物保护：一级防火，五级免疫任何伤害（含 /kill 之外的伤害来源）。 */
+/** 掉落物保护：一级防火，二级起免疫任何伤害（/kill 由 LoliGuardEvents 补回）。 */
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityHurtMixin {
 
@@ -17,7 +17,7 @@ public abstract class ItemEntityHurtMixin {
     private void loli$hurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         ItemEntity self = (ItemEntity) (Object) this;
         int level = Factorial.level(self.getItem());
-        if (level >= 5) {
+        if (level >= 2) {
             cir.setReturnValue(false);
             return;
         }

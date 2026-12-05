@@ -404,13 +404,20 @@ public final class LoliGameplayEvents {
             return;
         }
 
+        int max = LegacyMiningEvents.maxRangeOf(stack);
+        boolean hasRangeAttack = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                || LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ) > 0
+                || com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0;
+
         if (player.isSecondaryUseActive()) {
+            if (!hasRangeAttack) return;
             areaAttack(player, stack);
             event.setCanceled(true);
             return;
         }
 
-        int max = Math.max(0, LoliConfig.maxRange);
+        // 没有范围挖掘升级/阶乘增幅时不能调整范围。
+        if (max <= 0) return;
         var tag = stack.getTag();
         boolean has = tag != null && tag.contains(LegacyMiningEvents.TAG_RANGE);
         int cur = LegacyMiningEvents.rangeOf(stack);
@@ -435,6 +442,11 @@ public final class LoliGameplayEvents {
      * 即使范围内没有目标也会播放动作、音效并提示（空挥也触发）。
      */
     public static void areaAttack(Player player, ItemStack stack) {
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
+                && LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ) <= 0
+                && com.anotherstar.lolipickaxe.ability.Factorial.level(stack) <= 0) {
+            return;
+        }
         areaAttack(player, stack, false);
     }
 
