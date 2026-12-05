@@ -25,15 +25,17 @@ public final class UltimateAttackPacket {
             Vec3 eye = player.getEyePosition();
             Vec3 end = eye.add(player.getViewVector(1.0F).scale(64.0D));
             AABB box = new AABB(eye, end).inflate(2.0D);
-            LivingEntity best = null;
-            double bestDist = Double.MAX_VALUE;
+            java.util.List<LivingEntity> hits = new java.util.ArrayList<>();
             for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, box)) {
                 if (target == player || target.isRemoved() || !target.isAlive()) continue;
                 if (target.getBoundingBox().inflate(0.3D).clip(eye, end).isEmpty()) continue;
-                double d = target.distanceToSqr(player);
-                if (d < bestDist) { bestDist = d; best = target; }
+                hits.add(target);
             }
-            if (best != null) LoliCombat.hitWithLoli(best, player, true);
+            hits.sort(java.util.Comparator.comparingDouble(player::distanceToSqr));
+            // 范围完全体：视线锥体内的目标一起进入击杀账本，最多 8 个，避免卡顿。
+            for (int i = 0; i < Math.min(8, hits.size()); i++) {
+                LoliCombat.hitWithLoli(hits.get(i), player, true);
+            }
         });
     }
 }

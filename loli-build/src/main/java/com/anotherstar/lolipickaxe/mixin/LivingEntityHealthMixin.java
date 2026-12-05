@@ -48,6 +48,8 @@ public abstract class LivingEntityHealthMixin {
         LivingEntity self = (LivingEntity) (Object) this;
         if (HealthGuard.isForceKilling(self) || LoliCombat.isHealthWriteAllowed()) return;
         if (Protection.isProtected(self)) {
+            // 实体萝莉允许走自己的 die，以便立刻补生成；玩家死亡仍拦截。
+            if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) return;
             LoliCombat.keepAlive(self);
             ci.cancel();
         }
