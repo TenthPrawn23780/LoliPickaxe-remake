@@ -33,6 +33,11 @@ public final class AbsoluteAttack {
 
     private AbsoluteAttack() {}
 
+    /** 该目标正在被绝对攻击：读状态也强制为“正在死亡”。 */
+    public static boolean isCondemned(java.util.UUID id) {
+        return id != null && TASKS.containsKey(id);
+    }
+
     public static void start(LivingEntity target, Player attacker) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
         if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
