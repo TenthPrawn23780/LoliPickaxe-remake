@@ -13,6 +13,9 @@ public class StorageLinkMenu extends AbstractContainerMenu {
     private final BlockPos pos;
     private final int[] faces = new int[6];
     private final int[] types = new int[6];
+    private String ownerName = "";
+    private String loliName = "";
+    private boolean bound;
 
     public StorageLinkMenu(int id, Inventory inventory, BlockPos pos) {
         super(ModMenus.STORAGE_LINK.get(), id);
@@ -22,10 +25,21 @@ public class StorageLinkMenu extends AbstractContainerMenu {
                 faces[i] = link.face(i);
                 types[i] = link.type(i);
             }
+            bound = link.isBound();
+            if (inventory.player.level() instanceof net.minecraft.server.level.ServerLevel server) {
+                ownerName = link.boundPlayerName(server);
+                loliName = link.boundLoliName(server);
+            }
         }
     }
 
     public BlockPos pos() { return pos; }
+
+    public String ownerName() { return ownerName; }
+
+    public String loliName() { return loliName; }
+
+    public boolean bound() { return bound; }
 
     public int face(int index) {
         return index >= 0 && index < 6 ? faces[index] : StorageLinkBlockEntity.FACE_NONE;

@@ -70,7 +70,8 @@ public final class LegacyMiningEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof LoliPickaxeItem)) return;
+        // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
+        if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
         BlockPos center = event.getPos();
         BlockState state = level.getBlockState(center);
         if (state.isAir()) return;
@@ -196,7 +197,12 @@ public final class LegacyMiningEvents {
         return false;
     }
 
-    public static int maxRangeOf(ItemStack stack) {
+    /**
+     * 升级/阶乘提供的半径。
+     * 配置项 maxRange 按“边长”理解：23 表示 23×23×23，即半径 11。
+     * 配置为 1 时半径为 0，也就是 1×1×1，用于在加成之后再做一次限制。
+     */
+    public static int bonusRangeOf(ItemStack stack) {
         int base;
         if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) {
             double value = (com.anotherstar.lolipickaxe.ability.Factorial.digRange(stack) - 1.0D) / 2.0D;
@@ -205,5 +211,17 @@ public final class LegacyMiningEvents {
             base = LoliValues.maxRange(LoliPickaxeLevels.get(stack, UpgradeType.EMERALD));
         }
         return Math.max(0, Math.min(base, MAX_SAFE_RANGE));
+    }
+
+    /** 配置的半径上限：按边长换算，最小 0，最大 11（23×23×23）。 */
+    public static int configRangeCap() {
+        int side = Math.max(1, LoliConfig.maxRange);
+        int radius = (side - 1) / 2;
+        return Math.max(0, Math.min(radius, 11));
+    }
+
+    /** 最终可用半径：加成后的范围再受配置限制。 */
+    public static int maxRangeOf(ItemStack stack) {
+        return Math.min(bonusRangeOf(stack), configRangeCap());
     }
 }

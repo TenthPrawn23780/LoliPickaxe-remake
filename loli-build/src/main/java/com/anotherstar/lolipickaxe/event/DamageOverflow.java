@@ -109,9 +109,16 @@ public final class DamageOverflow {
                 // 区块未加载：保留索引和 NBT，等实体重新加载。
                 continue;
             }
-            if (target.isRemoved() || !target.isAlive()) {
+            if (target.isRemoved()) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
+                continue;
+            }
+            if (!target.isAlive()) {
+                // 假死实体：清掉储存并补一次死亡结算，避免一直挂在客户端、范围攻击打不到。
+                target.getPersistentData().remove(TAG_STORES);
+                iterator.remove();
+                LoliCombat.finalizeDeath(target, target.damageSources().genericKill());
                 continue;
             }
             CompoundTag data = target.getPersistentData();

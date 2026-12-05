@@ -26,7 +26,7 @@ public final class LoliConfig {
     @Option(name = "EFFECT_DURATION", category = "pickaxe") public static int EFFECT_DURATION = 400;
 
     /* ---- 攻击 / 范围 ---- */
-    @Option(name = "maxRange", category = "combat") public static int maxRange = 11;
+    @Option(name = "maxRange", category = "combat") public static int maxRange = 23;
     @Option(name = "killRange", category = "combat") public static int killRange = 128;
     @Option(name = "leftKillRange", category = "combat") public static int leftKillRange = 64;
     /** 攻击强度升级（默认开启）：开启时使用完全体判死（即时移除尸体、无死亡动画、通用强杀假人）；关闭后降低攻击力度并保留尸体/死亡动画。 */

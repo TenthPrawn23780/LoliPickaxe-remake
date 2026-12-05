@@ -313,6 +313,8 @@
   "gui.lolipickaxe.go": "Go",
   "block.lolipickaxe.storage_link_block": "Storage Link Block",
   "container.lolipickaxe.storage_link": "Storage Link Block",
-  "message.lolipickaxe.link_bound": "Linked to this loli storage",
-  "tooltip.lolipickaxe.storage_link": "Sneak + loli with storage upgrade to bind; sneak empty to configure six faces"
+  "message.lolipickaxe.link_bound": "Storage linked: %s",
+  "tooltip.lolipickaxe.storage_link": "Sneak + loli with storage upgrade to bind; sneak empty to configure six faces",
+  "tooltip.lolipickaxe.fluid_empty": "Empty fluid slot",
+  "tooltip.lolipickaxe.fluid_bucket": "Click with a bucket to fill"
 }

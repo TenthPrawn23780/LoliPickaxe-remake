@@ -47,7 +47,11 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         searchField = new EditBox(this.font, leftPos + 8, topPos - 18, 110, 16,
                 Component.translatable("gui.lolipickaxe.search"));
         searchField.setMaxLength(48);
-        searchField.setResponder(text -> search = text == null ? "" : text.toLowerCase(Locale.ROOT));
+        searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
+        searchField.setResponder(text -> {
+            search = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
+            ModNetwork.sendSearch(text == null ? "" : text);
+        });
         addRenderableWidget(searchField);
 
         pageField = new EditBox(this.font, leftPos + 148, topPos - 18, 38, 16,
@@ -91,8 +95,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         try {
             this.renderBackground(graphics);
             super.render(graphics, mouseX, mouseY, partialTick);
-            renderSearchMask(graphics);
             renderFluids(graphics);
+            renderFluidCounts(graphics);
             this.renderCounts(graphics);
             this.renderTooltip(graphics, mouseX, mouseY);
         } finally {
@@ -108,6 +112,21 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 graphics.fill(leftPos + slot.x, topPos + slot.y,
                         leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
             }
+        }
+    }
+
+    /** 液体格的数量与容量提示。 */
+    private void renderFluidCounts(GuiGraphics graphics) {
+        for (int i = 0; i < LoliPickaxeMenu.FLUID_SLOTS; i++) {
+            var amount = menu.fluids().amount(i);
+            if (amount.signum() <= 0) continue;
+            Slot slot = menu.getSlot(LoliPickaxeMenu.STORAGE_SLOTS + i);
+            String text = format(amount) + "mB";
+            graphics.pose().pushPose();
+            graphics.pose().translate(leftPos + slot.x - 2, topPos + slot.y + 10, 300.0F);
+            graphics.pose().scale(0.6F, 0.6F, 1.0F);
+            graphics.drawString(this.font, text, 0, 0, 0xFF80D0FF, true);
+            graphics.pose().popPose();
         }
     }
 
@@ -177,6 +196,19 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
+        if (slot != null && slot.index >= LoliPickaxeMenu.STORAGE_SLOTS
+                && slot.index < LoliPickaxeMenu.STORAGE_SLOTS + LoliPickaxeMenu.FLUID_SLOTS) {
+            int index = slot.index - LoliPickaxeMenu.STORAGE_SLOTS;
+            var fluid = menu.fluids().fluid(index);
+            var amount = menu.fluids().amount(index);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amount.signum() <= 0) {
+                return List.of(Component.translatable("tooltip.lolipickaxe.fluid_empty"));
+            }
+            return List.of(
+                    Component.literal(fluid.getBucket().getDescription().getString()),
+                    Component.literal(amount + " / " + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
+                    Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
+        }
         if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromContainerItem(stack);
         }

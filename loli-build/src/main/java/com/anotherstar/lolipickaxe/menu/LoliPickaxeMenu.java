@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.menu;
 
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import com.anotherstar.lolipickaxe.storage.LoliFluidContainer;
 import com.anotherstar.lolipickaxe.storage.LoliStorageContainer;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,7 +19,10 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     public static final int STORAGE_SLOTS = PagedPickaxeStorage.SLOTS_PER_PAGE;
 
+    public static final int FLUID_SLOTS = LoliFluidContainer.SLOTS;
+
     private final LoliStorageContainer container;
+    private final LoliFluidContainer fluids = new LoliFluidContainer();
     private final ItemStack pickaxe;
     private final Player player;
     private int page;
@@ -37,11 +41,13 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         this.page = PagedPickaxeStorage.curPage(pickaxe);
         this.container = new LoliStorageContainer();
         PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        this.fluids.bind(pickaxe);
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 /** 不允许放入自己；四级（终极）防遗失，任何普通仓库都不接收。 */
                 @Override public boolean mayPlace(ItemStack stack) {
+                    if (isFiltered()) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
@@ -65,6 +71,13 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 }
             });
         }
+        // 液体格：每种液体占一格，显示为对应桶，容量随堆叠上限配置放大。
+        for (int i = 0; i < FLUID_SLOTS; i++) {
+            addSlot(new Slot(fluids, i, 174 + (i % 3) * 18, 52 + (i / 3) * 18) {
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
+                @Override public int getMaxStackSize() { return 1; }
+            });
+        }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
         addDataSlot(new net.minecraft.world.inventory.DataSlot() {
             @Override public int get() { return page; }
@@ -74,10 +87,15 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     public int page() { return page; }
 
+    public LoliFluidContainer fluids() { return fluids; }
+
+    public void refreshFluids() { fluids.reload(); }
+
     public void setRenderCountOne(boolean value) { this.renderCountOne = value; }
 
     /** 把当前页内容写回物品 NBT。 */
     public void savePage() {
+        if (isFiltered()) return;
         if (!pickaxe.isEmpty()) PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
     }
 
@@ -92,6 +110,38 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private String[] lastSentCounts;
+
+    /** 当前搜索词；非空时容器只保留匹配项并压缩排列，且禁止改动。 */
+    private String search = "";
+
+    public boolean isFiltered() { return !search.isEmpty(); }
+
+    public String search() { return search; }
+
+    /** 服务端设置搜索：先把当前页写回，再按名称过滤并压缩显示。 */
+    public void setSearch(String text) {
+        String next = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
+        if (next.equals(search)) return;
+        if (search.isEmpty() && !next.isEmpty()) savePage();
+        search = next;
+        container.clearContent();
+        if (search.isEmpty()) {
+            PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        } else {
+            LoliStorageContainer source = new LoliStorageContainer();
+            PagedPickaxeStorage.loadVirtual(pickaxe, page, source);
+            int target = 0;
+            for (int i = 0; i < STORAGE_SLOTS && target < STORAGE_SLOTS; i++) {
+                ItemStack proto = source.prototype(i);
+                if (proto.isEmpty()) continue;
+                if (!proto.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(search)) continue;
+                container.setRaw(target++, proto, source.count(i));
+            }
+        }
+        syncedCounts = null;
+        lastSentCounts = null;
+        broadcastChanges();
+    }
 
     /** 客户端收到的高精度数量；未收到时退回容器里的真实值。 */
     public BigInteger virtualCount(int slot) {
@@ -110,6 +160,29 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             }
         }
         this.syncedCounts = parsed;
+    }
+
+    @Override
+    public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
+        if (slotId >= STORAGE_SLOTS && slotId < STORAGE_SLOTS + FLUID_SLOTS) {
+            int index = slotId - STORAGE_SLOTS;
+            ItemStack carried = getCarried();
+            boolean changed = false;
+            if (carried.isEmpty() && button == 0) {
+                changed = fluids.fillBucket(index, player);
+            } else if (carried.getItem() instanceof net.minecraft.world.item.BucketItem) {
+                changed = fluids.drainBucket(index, carried, player);
+                if (changed) setCarried(ItemStack.EMPTY);
+            }
+            if (changed) {
+                broadcastChanges();
+                if (player instanceof ServerPlayer sp) {
+                    ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
+                }
+            }
+            return;
+        }
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
@@ -137,7 +210,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (!player.level().isClientSide() && !pickaxe.isEmpty()) {
+        if (!player.level().isClientSide() && !pickaxe.isEmpty() && !isFiltered()) {
             PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
         }
     }

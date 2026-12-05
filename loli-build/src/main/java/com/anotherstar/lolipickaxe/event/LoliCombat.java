@@ -259,6 +259,11 @@ public final class LoliCombat {
                 forceDeathFields(target);
                 target.die(source);
             }
+            // 假死实体：已经死了但迟迟不被移除，会一直留在客户端显示，并让范围攻击“打不到”。
+            // 这里直接补一次正常死亡结算（保留掉落），把它彻底结束掉。
+            if (!target.isRemoved() && !target.isAlive()) {
+                finalizeDeath(target, source);
+            }
         }
     }
 
@@ -570,6 +575,22 @@ public final class LoliCombat {
                 } catch (Throwable ignored) {
                 }
             }
+        }
+    }
+
+    /**
+     * 结束“假死”状态：实体血量归零、死亡动画走完但仍未被移除时，
+     * 直接按正常死亡结算（掉落照常），避免它一直挂在客户端。
+     */
+    public static void finalizeDeath(LivingEntity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        try {
+            if (target instanceof net.minecraft.world.entity.player.Player) return;
+            target.die(source);
+        } catch (Throwable ignored) {
+        }
+        if (!target.isRemoved() && !target.isAlive()) {
+            target.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
         }
     }
 
