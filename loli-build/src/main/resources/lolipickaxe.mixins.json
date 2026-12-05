@@ -20,5 +20,5 @@
   "injectors": {
     "defaultRequire": 1
   },
-  "priority": 2000
+  "priority": 3000
 }
