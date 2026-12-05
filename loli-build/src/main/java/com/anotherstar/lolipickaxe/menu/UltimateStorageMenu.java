@@ -26,7 +26,9 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 @Override public boolean mayPlace(ItemStack stack) {
-                    return stack.getItem() instanceof SmallLoliPickaxeItem;
+                    if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
+                    // 别人绑定的萝莉不能放进自己的专属储物室。
+                    return !Factorial.belongsToOther(stack, player);
                 }
                 @Override public int getMaxStackSize() { return 1; }
             });
