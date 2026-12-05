@@ -53,6 +53,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, MoveSpecialPacket.class, MoveSpecialPacket::encode, MoveSpecialPacket::new, MoveSpecialPacket::handle);
         CHANNEL.registerMessage(i++, PrioritizeSpecialPacket.class, PrioritizeSpecialPacket::encode, PrioritizeSpecialPacket::new, PrioritizeSpecialPacket::handle);
         CHANNEL.registerMessage(i++, SpecialClickPacket.class, SpecialClickPacket::encode, SpecialClickPacket::new, SpecialClickPacket::handle);
+        CHANNEL.registerMessage(i++, StorageDeltaPacket.class, StorageDeltaPacket::encode, StorageDeltaPacket::new, StorageDeltaPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -152,6 +153,12 @@ public class ModNetwork {
     }
 
     /** 同步储藏室每格的真实大数量（字符串形式，支持超过 long）。 */
+    public static void sendStorageDelta(ServerPlayer player, int containerId, int[] slots, String[] counts) {
+        if (player == null || player.hasDisconnected()) return;
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                new StorageDeltaPacket(containerId, slots, counts));
+    }
+
     public static void sendStorageCounts(ServerPlayer player, int containerId, int page, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
         CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),

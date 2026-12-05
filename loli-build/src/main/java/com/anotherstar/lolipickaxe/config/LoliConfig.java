@@ -44,6 +44,14 @@ public final class LoliConfig {
     @Option(name = "areaBreakEnabled", type = Type.BOOLEAN, category = "feature") public static boolean areaBreakEnabled = true;
     @Option(name = "areaBreakLimit", category = "feature") public static int areaBreakLimit = 20000;
     @Option(name = "blacklistEnabled", type = Type.BOOLEAN, category = "feature") public static boolean blacklistEnabled = true;
+    /* ---- 储物室链接方块 ---- */
+    @Option(name = "linkItemPerTick", category = "feature") public static int linkItemPerTick = 3;
+    @Option(name = "linkFluidPerTick", category = "feature") public static int linkFluidPerTick = 50;
+    @Option(name = "linkGasPerTick", category = "feature") public static int linkGasPerTick = 50;
+    @Option(name = "linkEnergyPerTick", category = "feature") public static int linkEnergyPerTick = 50;
+    @Option(name = "linkHeatPerTick", category = "feature") public static int linkHeatPerTick = 50;
+    @Option(name = "linkAttackSpeedExponent", category = "feature") public static int linkAttackSpeedExponent = 3;
+    @Option(name = "linkFactorialDivisor", category = "feature") public static int linkFactorialDivisor = 2;
     @Option(name = "objectOutline", type = Type.BOOLEAN, category = "client") public static boolean objectOutline = true;
     @Option(name = "passwordEnabled", type = Type.BOOLEAN, category = "feature") public static boolean passwordEnabled = true;
     @Option(name = "passwordValue", type = Type.STRING, category = "feature") public static String passwordValue = "";
@@ -175,7 +183,9 @@ public final class LoliConfig {
                 "debuffImmunity",
                 "clearAllLolis",
                 "loliPickaxeInfiniteBattery",
-                "objectOutline");
+                "objectOutline",
+                "linkItemPerTick", "linkFluidPerTick", "linkGasPerTick", "linkEnergyPerTick",
+                "linkHeatPerTick", "linkAttackSpeedExponent", "linkFactorialDivisor");
     }
 
     public static Type optionType(String name) {

@@ -317,5 +317,12 @@
   "tooltip.lolipickaxe.storage_link": "蹲下手持带储物升级的萝莉右键绑定；蹲下空手右键配置六面 I/O",
   "tooltip.lolipickaxe.fluid_empty": "空液体格",
   "tooltip.lolipickaxe.fluid_bucket": "空桶点击取出一桶",
-  "config.lolipickaxe.desc.objectOutline": "物体描边：准星指向的方块/液体显示白色描边"
+  "config.lolipickaxe.desc.objectOutline": "物体描边：准星指向的方块/液体显示白色描边",
+  "config.lolipickaxe.desc.linkItemPerTick": "链接方块每 tick 基础物品传输数量",
+  "config.lolipickaxe.desc.linkFluidPerTick": "链接方块每 tick 基础液体传输量（mB）",
+  "config.lolipickaxe.desc.linkGasPerTick": "链接方块每 tick 基础气体传输量（mB）",
+  "config.lolipickaxe.desc.linkEnergyPerTick": "链接方块每 tick 基础能量传输量（FE）",
+  "config.lolipickaxe.desc.linkHeatPerTick": "链接方块每 tick 基础热量传输量（J）",
+  "config.lolipickaxe.desc.linkAttackSpeedExponent": "链接方块攻速加成指数（默认 3，即 n³）",
+  "config.lolipickaxe.desc.linkFactorialDivisor": "链接方块阶乘平方后的除数（默认 2）"
 }

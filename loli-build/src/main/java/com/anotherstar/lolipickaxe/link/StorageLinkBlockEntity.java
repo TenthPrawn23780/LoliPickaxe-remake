@@ -46,11 +46,11 @@ public class StorageLinkBlockEntity extends BlockEntity {
     private UUID linkId;
     private String ownerName = "";
     private String loliName = "";
-    private final byte[] faces = new byte[6];
-    private final byte[] types = new byte[6];
+    private final LinkSideConfig[] sides = new LinkSideConfig[6];
 
     public StorageLinkBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.STORAGE_LINK.get(), pos, state);
+        for (int i = 0; i < sides.length; i++) sides[i] = new LinkSideConfig();
     }
 
     public void bind(UUID owner, UUID linkId, String ownerName, String loliName) {
@@ -99,23 +99,34 @@ public class StorageLinkBlockEntity extends BlockEntity {
     public boolean isBound() { return owner != null && linkId != null; }
 
     public byte face(int index) {
-        return index >= 0 && index < 6 ? faces[index] : FACE_NONE;
+        return index >= 0 && index < 6 ? (byte) sides[index].activeMode() : FACE_NONE;
     }
 
     public void setFace(int index, int mode) {
         if (index < 0 || index >= 6) return;
-        faces[index] = (byte) Math.max(FACE_NONE, Math.min(FACE_OUTPUT, mode));
+        sides[index].setActiveMode(mode);
         setChanged();
         sync();
     }
 
     public byte type(int index) {
-        return index >= 0 && index < 6 ? types[index] : TYPE_ITEM;
+        return index >= 0 && index < 6 ? (byte) sides[index].activeType() : TYPE_ITEM;
     }
 
     public void setType(int index, int type) {
         if (index < 0 || index >= 6) return;
-        types[index] = (byte) Math.max(TYPE_ITEM, Math.min(TYPE_HEAT, type));
+        sides[index].setActiveType(type);
+        setChanged();
+        sync();
+    }
+
+    public int mode(int index, int type) {
+        return index >= 0 && index < 6 ? sides[index].mode(type) : FACE_NONE;
+    }
+
+    public void setMode(int index, int type, int mode) {
+        if (index < 0 || index >= 6) return;
+        sides[index].setMode(type, mode);
         setChanged();
         sync();
     }
@@ -153,11 +164,13 @@ public class StorageLinkBlockEntity extends BlockEntity {
     public static int rate(ItemStack loli, int base) {
         int n = com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(loli,
                 com.anotherstar.lolipickaxe.item.UpgradeType.REDSTONE);
-        double speed = n <= 0 ? 1.0D : (double) n * n * n;
+        int exponent = Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkAttackSpeedExponent);
+        double speed = n <= 0 ? 1.0D : Math.pow(n, exponent);
         double value = base * speed;
         int m = com.anotherstar.lolipickaxe.core.Factorial.level(loli);
+        double divisor = Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkFactorialDivisor);
         for (int i = 0; i < m; i++) {
-            value = value * value / 2.0D;
+            value = value * value / divisor;
             if (!Double.isFinite(value) || value >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
         }
         return Math.max(1, (int) value);
@@ -166,14 +179,14 @@ public class StorageLinkBlockEntity extends BlockEntity {
     public static void tick(ServerLevel level, BlockPos pos, BlockState state, StorageLinkBlockEntity link) {
         ItemStack loli = link.findLoli(level);
         if (loli == null) return;
-        int itemRate = rate(loli, BASE_ITEM);
-        int fluidRate = rate(loli, BASE_FLUID);
-        int gasRate = rate(loli, BASE_GAS);
-        int energyRate = rate(loli, BASE_ENERGY);
-        int heatRate = rate(loli, BASE_HEAT);
+        int itemRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkItemPerTick));
+        int fluidRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkFluidPerTick));
+        int gasRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkGasPerTick));
+        int energyRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkEnergyPerTick));
+        int heatRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkHeatPerTick));
         for (int i = 0; i < 6; i++) {
-            int mode = link.faces[i];
-            int type = link.types[i];
+            int type = link.sides[i].activeType();
+            int mode = link.sides[i].mode(type);
             if (mode == FACE_NONE) continue;
             Direction direction = Direction.values()[i];
             var neighbor = level.getBlockEntity(pos.relative(direction));
@@ -313,8 +326,14 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (linkId != null) tag.putUUID("LinkId", linkId);
         tag.putString("OwnerName", ownerName);
         tag.putString("LoliName", loliName);
-        tag.putByteArray("Faces", faces);
-        tag.putByteArray("Types", types);
+        net.minecraft.nbt.ListTag sideList = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 6; i++) {
+            CompoundTag side = new CompoundTag();
+            side.putInt("Side", i);
+            sides[i].write(side);
+            sideList.add(side);
+        }
+        tag.put("Sides", sideList);
     }
 
     @Override
@@ -324,10 +343,23 @@ public class StorageLinkBlockEntity extends BlockEntity {
         linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
         ownerName = tag.getString("OwnerName");
         loliName = tag.getString("LoliName");
-        byte[] loaded = tag.getByteArray("Faces");
-        for (int i = 0; i < 6; i++) faces[i] = i < loaded.length ? loaded[i] : FACE_NONE;
-        byte[] loadedTypes = tag.getByteArray("Types");
-        for (int i = 0; i < 6; i++) types[i] = i < loadedTypes.length ? loadedTypes[i] : TYPE_ITEM;
+        net.minecraft.nbt.ListTag sideList = tag.getList("Sides", 10);
+        if (!sideList.isEmpty()) {
+            for (int i = 0; i < sideList.size(); i++) {
+                CompoundTag side = sideList.getCompound(i);
+                int index = side.getInt("Side");
+                if (index >= 0 && index < 6) sides[index].read(side);
+            }
+        } else {
+            // 旧存档兼容：Faces/Types 数组映射到 activeType 的模式。
+            byte[] loaded = tag.getByteArray("Faces");
+            byte[] loadedTypes = tag.getByteArray("Types");
+            for (int i = 0; i < 6; i++) {
+                int type = i < loadedTypes.length ? loadedTypes[i] : TYPE_ITEM;
+                sides[i].setActiveType(type);
+                sides[i].setActiveMode(i < loaded.length ? loaded[i] : FACE_NONE);
+            }
+        }
     }
 
     @Override

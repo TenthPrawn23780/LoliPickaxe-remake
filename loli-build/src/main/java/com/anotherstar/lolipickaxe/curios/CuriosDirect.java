@@ -4,6 +4,7 @@ import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
+import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
 import top.theillusivec4.curios.api.type.capability.ICuriosItemHandler;
 import top.theillusivec4.curios.api.type.inventory.ICurioStacksHandler;
@@ -18,7 +19,13 @@ public final class CuriosDirect {
     private CuriosDirect() {}
 
     public static void registerItems() {
-        ICurioItem curio = new ICurioItem() { };
+        ICurioItem curio = new ICurioItem() {
+            @Override
+            public boolean canEquip(SlotContext slotContext, ItemStack stack) {
+                String id = slotContext.identifier();
+                return "head".equals(id) || "curio".equals(id) || "charm".equals(id) || "necklace".equals(id);
+            }
+        };
         CuriosApi.registerCurio(ModItems.SMALL_LOLI_PICKAXE.get(), curio);
         CuriosApi.registerCurio(ModItems.LOLI_PICKAXE.get(), curio);
     }
