@@ -118,29 +118,39 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
     }
 
-    /** 液体与物品共用 81 格：在空格内绘制液体本身，不画桶图标，数量放在 tooltip 里。 */
+    /** 特殊条目与物品共用 81 格：液体画纹理，气体/热量/能量画字母符号。 */
     private void renderFluidSlots(GuiGraphics graphics) {
-        for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
-            int index = menu.fluidIndexAt(i);
-            if (index < 0) continue;
-            var fluid = menu.fluids().fluid(index);
-            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-            Slot slot = menu.getSlot(i);
+        for (var special : menu.specials()) {
+            int slotIndex = special.slot();
+            if (slotIndex < 0 || slotIndex >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
+            Slot slot = menu.getSlot(slotIndex);
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
 
-            IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
-            var still = ext.getStillTexture();
-            if (still != null) {
-                TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
-                        .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
-                int tint = ext.getTintColor();
-                float a = ((tint >> 24) & 0xFF) / 255.0F;
-                if (a <= 0.0F) a = 1.0F;
-                RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
-                        ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
-                graphics.blit(x, y, 0, 16, 16, sprite);
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
+                var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+                if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+                IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
+                var still = ext.getStillTexture();
+                if (still != null) {
+                    TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
+                            .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
+                    int tint = ext.getTintColor();
+                    float a = ((tint >> 24) & 0xFF) / 255.0F;
+                    if (a <= 0.0F) a = 1.0F;
+                    RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
+                            ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
+                    graphics.blit(x, y, 0, 16, 16, sprite);
+                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                }
+            } else {
+                String symbol = switch (special.kind()) {
+                    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS -> "气";
+                    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT -> "热";
+                    default -> "FE";
+                };
+                graphics.fill(x, y, x + 16, y + 16, 0xFF2A2A2A);
+                graphics.drawCenteredString(this.font, symbol, x + 8, y + 4, 0xFFB0E0FF);
             }
         }
     }
@@ -175,18 +185,26 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
-        if (slot != null && slot.index < LoliPickaxeMenu.STORAGE_SLOTS && menu.fluidIndexAt(slot.index) >= 0) {
-            int index = menu.fluidIndexAt(slot.index);
-            var fluid = menu.fluids().fluid(index);
-            var amount = menu.fluids().amount(index);
-            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amount.signum() <= 0) {
-                return List.of(Component.translatable("tooltip.lolipickaxe.fluid_empty"));
+        if (slot != null && slot.index < LoliPickaxeMenu.STORAGE_SLOTS) {
+            var special = menu.specialAt(slot.index);
+            if (special != null) {
+                String amount = special.amount();
+                if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
+                    var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+                    if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
+                        return List.of(
+                                new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
+                                fluid.getFluidType().getDescription(),
+                                Component.literal("储量：" + amount + " / "
+                                        + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
+                                Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
+                    }
+                }
+                String unit = special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.ENERGY ? "" : " mB";
+                return List.of(
+                        Component.literal(special.name()),
+                        Component.literal("含量：" + amount + unit));
             }
-            return List.of(
-                    new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
-                    Component.literal("储量：" + amount + " / "
-                            + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
-                    Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
         }
         if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromContainerItem(stack);

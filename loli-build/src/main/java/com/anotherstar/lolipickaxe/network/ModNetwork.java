@@ -49,6 +49,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, MineFluidPacket.class, MineFluidPacket::encode, MineFluidPacket::new, MineFluidPacket::handle);
         CHANNEL.registerMessage(i++, FluidCountsPacket.class, FluidCountsPacket::encode, FluidCountsPacket::new, FluidCountsPacket::handle);
         CHANNEL.registerMessage(i++, UnbindLinkPacket.class, UnbindLinkPacket::encode, UnbindLinkPacket::new, UnbindLinkPacket::handle);
+        CHANNEL.registerMessage(i++, SpecialEntriesPacket.class, SpecialEntriesPacket::encode, SpecialEntriesPacket::new, SpecialEntriesPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -79,6 +80,12 @@ public class ModNetwork {
 
     public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
         CHANNEL.sendToServer(new MineFluidPacket(pos));
+    }
+
+    public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
+        if (player == null || player.hasDisconnected()) return;
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                new SpecialEntriesPacket(containerId, entries));
     }
 
     public static void sendFluidCounts(ServerPlayer player, int containerId, String[] ids, String[] amounts) {

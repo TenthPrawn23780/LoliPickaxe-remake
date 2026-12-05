@@ -3,6 +3,10 @@ package com.anotherstar.lolipickaxe.menu;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.storage.LoliFluidContainer;
+import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
+import com.anotherstar.lolipickaxe.storage.LoliGasStorage;
+import com.anotherstar.lolipickaxe.storage.LoliHeatStorage;
+import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import com.anotherstar.lolipickaxe.storage.LoliStorageContainer;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,20 +87,75 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     public LoliFluidContainer fluids() { return fluids; }
 
-    /** 液体与物品共用 81 格：按顺序占用空格显示；返回该格对应的液体下标，没有则 -1。 */
-    public int fluidIndexAt(int slot) {
-        if (slot < 0 || slot >= STORAGE_SLOTS) return -1;
+    /** 该格显示的特殊条目（液体/气体/热量/能量），没有则 null。 */
+    public StorageSpecial specialAt(int slot) {
+        for (StorageSpecial special : specials) {
+            if (special.slot() == slot) return special;
+        }
+        return null;
+    }
+
+    public void setSpecials(StorageSpecial[] entries) {
+        this.specials = new java.util.ArrayList<>(java.util.List.of(entries));
+        this.lastSpecialSignature = signature(entries);
+    }
+
+    public java.util.List<StorageSpecial> specials() { return specials; }
+
+    /** 服务端生成条目并分配到空格；液体优先，其次气体、热量、能量。 */
+    public StorageSpecial[] buildSpecials() {
+        java.util.List<StorageSpecial> out = new java.util.ArrayList<>();
+        boolean[] used = new boolean[STORAGE_SLOTS];
         int f = 0;
-        for (int i = 0; i < STORAGE_SLOTS; i++) {
-            if (!container.prototype(i).isEmpty()) continue;
-            if (f >= fluids.size()) return -1;
-            if (i == slot) return f;
+        for (int i = 0; i < STORAGE_SLOTS && f < fluids.size(); i++) {
+            if (!container.prototype(i).isEmpty() || used[i]) continue;
+            var fluid = fluids.fluid(f);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+            String name = new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName().getString();
+            out.add(new StorageSpecial(StorageSpecial.FLUID, i, f,
+                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString(),
+                    name, fluids.amount(f).toString()));
+            used[i] = true;
             f++;
+        }
+        for (var gas : LoliGasStorage.list(pickaxe)) {
+            int slot = firstEmpty(used);
+            if (slot < 0) break;
+            out.add(new StorageSpecial(StorageSpecial.GAS, slot, -1,
+                    gas.getTypeRegistryName().toString(), gas.getTextComponent().getString(),
+                    String.valueOf(gas.getAmount())));
+            used[slot] = true;
+        }
+        var heat = LoliHeatStorage.amount(pickaxe);
+        if (heat.signum() > 0) {
+            int slot = firstEmpty(used);
+            if (slot >= 0) {
+                out.add(new StorageSpecial(StorageSpecial.HEAT, slot, -1, "", "热量", heat.toString()));
+                used[slot] = true;
+            }
+        }
+        int slot = firstEmpty(used);
+        if (slot >= 0) {
+            out.add(new StorageSpecial(StorageSpecial.ENERGY, slot, -1, "", "能量", "∞ FE"));
+        }
+        return out.toArray(new StorageSpecial[0]);
+    }
+
+    private int firstEmpty(boolean[] used) {
+        for (int i = 0; i < STORAGE_SLOTS; i++) {
+            if (!used[i] && container.prototype(i).isEmpty()) return i;
         }
         return -1;
     }
 
-    public int fluidSlotCount() { return fluids.size(); }
+    private static String signature(StorageSpecial[] entries) {
+        StringBuilder sb = new StringBuilder();
+        for (StorageSpecial e : entries) {
+            sb.append(e.kind()).append(':').append(e.slot()).append(':').append(e.id())
+              .append(':').append(e.amount()).append('|');
+        }
+        return sb.toString();
+    }
 
     public void refreshFluids() { fluids.reload(); }
 
@@ -125,6 +184,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     private String[] lastSentCounts;
     private String lastFluidSignature;
+    private String lastSpecialSignature;
+    private java.util.List<StorageSpecial> specials = new java.util.ArrayList<>();
 
     /** 当前搜索词；非空时容器只保留匹配项并压缩排列，且禁止改动。 */
     private String search = "";
@@ -179,9 +240,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
-        int fluidIndex = fluidIndexAt(slotId);
-        if (fluidIndex >= 0) {
-            int index = fluidIndex;
+        StorageSpecial special = specialAt(slotId);
+        if (special != null && special.kind() == StorageSpecial.FLUID) {
+            int index = special.fluidIndex();
             ItemStack carried = getCarried();
             boolean changed = false;
             if (carried.getItem() == net.minecraft.world.item.Items.BUCKET) {
@@ -219,6 +280,12 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (!signature.equals(lastFluidSignature)) {
                 lastFluidSignature = signature;
                 ModNetwork.sendFluidCounts(serverPlayer, containerId, ids, amounts);
+            }
+            StorageSpecial[] built = buildSpecials();
+            String specialSignature = signature(built);
+            if (!specialSignature.equals(lastSpecialSignature)) {
+                lastSpecialSignature = specialSignature;
+                ModNetwork.sendSpecials(serverPlayer, containerId, built);
             }
         }
     }
