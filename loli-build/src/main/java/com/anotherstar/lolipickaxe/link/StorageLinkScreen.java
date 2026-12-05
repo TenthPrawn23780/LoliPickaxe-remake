@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.link;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -29,10 +30,34 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             {8, 82}, {62, 82}, {116, 82}
     };
 
+    private boolean sideView;
+    private Button sideButton;
+    private Button backButton;
+
     public StorageLinkScreen(StorageLinkMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
-        this.imageHeight = 138;
+        this.imageHeight = 150;
+    }
+
+    @Override
+    protected void init() {
+        super.init();
+        clearWidgets();
+        sideButton = addRenderableWidget(Button.builder(Component.literal("侧配置"), b -> {
+            sideView = true;
+            updateButtons();
+        }).bounds(leftPos + 58, topPos + 92, 60, 18).build());
+        backButton = addRenderableWidget(Button.builder(Component.literal("返回"), b -> {
+            sideView = false;
+            updateButtons();
+        }).bounds(leftPos + 58, topPos + 126, 60, 18).build());
+        updateButtons();
+    }
+
+    private void updateButtons() {
+        if (sideButton != null) sideButton.visible = !sideView;
+        if (backButton != null) backButton.visible = sideView;
     }
 
     @Override
@@ -45,10 +70,26 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
         graphics.fill(x + imageWidth - 1, y, x + imageWidth, y + imageHeight, 0xFF555555);
         graphics.fill(x, y + imageHeight - 1, x + imageWidth, y + imageHeight, 0xFF555555);
 
+        if (sideView) {
+            drawCards(graphics, x, y);
+        } else {
+            drawMain(graphics, x, y);
+        }
+    }
+
+    private void drawMain(GuiGraphics graphics, int x, int y) {
         graphics.fill(x + 4, y + 20, x + imageWidth - 4, y + 32, 0xFF3F3F3F);
         graphics.drawCenteredString(this.font, menu.bound() ? "已绑定" : "未绑定",
                 x + imageWidth / 2, y + 24, menu.bound() ? 0xFF9CFF9C : 0xFFFF9C9C);
+        String bind = menu.bound()
+                ? menu.ownerName() + (menu.loliName().isEmpty() ? "" : " / " + menu.loliName())
+                : "手持带储物升级的萝莉右键绑定";
+        graphics.drawString(this.font, bind, x + 8, y + 44, 0xFF404040, false);
+        graphics.drawString(this.font, "六面传输配置：物品 / 液体 / 气体 / 能量 / 热量",
+                x + 8, y + 62, 0xFF555555, false);
+    }
 
+    private void drawCards(GuiGraphics graphics, int x, int y) {
         for (int i = 0; i < 6; i++) {
             int bx = x + CARDS[i][0];
             int by = y + CARDS[i][1];
@@ -66,11 +107,6 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             graphics.drawString(this.font, TYPES[type] + " " + modeName(mode),
                     bx + 22, by + 17, mode == 0 ? 0xFF9A9A9A : (mode == 1 ? 0xFF7EE787 : 0xFF79C0FF), false);
         }
-
-        String bind = menu.bound()
-                ? menu.ownerName() + (menu.loliName().isEmpty() ? "" : " / " + menu.loliName())
-                : "手持带储物升级的萝莉右键绑定";
-        graphics.drawString(this.font, bind, x + 6, y + 128, 0xFF404040, false);
     }
 
     @Override
@@ -83,7 +119,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
         menu.refresh();
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderCardTooltip(graphics, mouseX, mouseY);
+        if (sideView) renderCardTooltip(graphics, mouseX, mouseY);
     }
 
     private void renderCardTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -130,6 +166,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!sideView) return super.mouseClicked(mouseX, mouseY, button);
         int rx = (int) (mouseX - leftPos);
         int ry = (int) (mouseY - topPos);
         for (int i = 0; i < 6; i++) {

@@ -7,4 +7,9 @@ public record StorageSpecial(int kind, int slot, int page, int fluidIndex,
     public static final int GAS = 1;
     public static final int HEAT = 2;
     public static final int ENERGY = 3;
+
+    /** 稳定 serial（kind + id）；用于增量同步，不参与 NBT 持久化。 */
+    public int serial() {
+        return kind * 1_000_003 + (id == null ? 0 : id.hashCode());
+    }
 }

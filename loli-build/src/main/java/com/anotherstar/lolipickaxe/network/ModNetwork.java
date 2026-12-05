@@ -54,6 +54,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, PrioritizeSpecialPacket.class, PrioritizeSpecialPacket::encode, PrioritizeSpecialPacket::new, PrioritizeSpecialPacket::handle);
         CHANNEL.registerMessage(i++, SpecialClickPacket.class, SpecialClickPacket::encode, SpecialClickPacket::new, SpecialClickPacket::handle);
         CHANNEL.registerMessage(i++, StorageDeltaPacket.class, StorageDeltaPacket::encode, StorageDeltaPacket::new, StorageDeltaPacket::handle);
+        CHANNEL.registerMessage(i++, SpecialDeltaPacket.class, SpecialDeltaPacket::encode, SpecialDeltaPacket::new, SpecialDeltaPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -96,6 +97,13 @@ public class ModNetwork {
 
     public static void sendMoveSpecial(int kind, String id, int page, int slot) {
         CHANNEL.sendToServer(new MoveSpecialPacket(kind, id, page, slot));
+    }
+
+    public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
+                                        com.anotherstar.lolipickaxe.storage.StorageSpecial[] changed) {
+        if (player == null || player.hasDisconnected()) return;
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+                new SpecialDeltaPacket(containerId, removed, changed));
     }
 
     public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
