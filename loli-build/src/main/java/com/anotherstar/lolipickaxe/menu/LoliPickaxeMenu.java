@@ -358,6 +358,18 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         setCarried(remaining);
     }
 
+    private void syncAll(Player player) {
+        broadcastChanges();
+        if (player instanceof ServerPlayer sp) {
+            if (sp.connection != null) {
+                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
+                        containerId, 0, -1, getCarried()));
+            }
+            ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
+            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+        }
+    }
+
     @Override
     public void clicked(int slotId, int button, net.minecraft.world.inventory.ClickType clickType, Player player) {
         StorageSpecial special = specialAt(slotId);
