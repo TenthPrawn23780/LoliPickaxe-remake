@@ -13,7 +13,8 @@
     "PlayerDropMixin",
     "EntityRemoveMixin",
     "EntitySpawnDropMixin",
-    "InventoryGuardMixin"
+    "InventoryGuardMixin",
+    "VirtualHealthMixin"
   ],
   "injectors": {
     "defaultRequire": 1

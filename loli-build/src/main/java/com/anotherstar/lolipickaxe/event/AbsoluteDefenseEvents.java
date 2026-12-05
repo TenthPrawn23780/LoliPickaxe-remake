@@ -63,14 +63,6 @@ public final class AbsoluteDefenseEvents {
                 if (maxHealth != null && maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
                 LoliCombat.keepAlive(player);
             }
-            for (LoliEntity loli : level.getEntitiesOfClass(LoliEntity.class, new net.minecraft.world.phys.AABB(
-                    -3.0E7D, level.getMinBuildHeight() - 64, -3.0E7D,
-                    3.0E7D, level.getMaxBuildHeight() + 64, 3.0E7D))) {
-                WATCHED.put(loli.getUUID(), new Watch(level.dimension(),
-                        loli.getX(), loli.getY(), loli.getZ(), loli.getYRot(), loli.getXRot(), false));
-                revive(loli);
-                loli.setInvisible(false);
-            }
         }
 
         // 只保留当前仍受萝莉保护的玩家；失去萝莉后立即退出看门狗，避免影响普通玩家。
@@ -89,21 +81,6 @@ public final class AbsoluteDefenseEvents {
                 ServerPlayer player = event.getServer().getPlayerList().getPlayer(id);
                 if (player == null) { it.remove(); continue; }
                 if (player.isRemoved()) com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(player);
-                if (player.connection != null && player.level().getEntity(player.getId()) == null) {
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
-                }
-            } else {
-                if (!level.isLoaded(net.minecraft.core.BlockPos.containing(watch.x(), watch.y(), watch.z()))) continue;
-                if (level.getEntity(id) != null) continue;
-                LoliEntity reborn = ModEntities.LOLI.get().create(level);
-                if (reborn == null) continue;
-                reborn.moveTo(watch.x(), watch.y(), watch.z(), watch.yaw(), watch.pitch());
-                reborn.setYHeadRot(watch.yaw());
-                reborn.setPersistenceRequired();
-                level.addFreshEntity(reborn);
-                WATCHED.put(reborn.getUUID(), new Watch(level.dimension(),
-                        watch.x(), watch.y(), watch.z(), watch.yaw(), watch.pitch(), false));
-                it.remove();
             }
         }
     }

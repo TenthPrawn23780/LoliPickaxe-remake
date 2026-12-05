@@ -21,6 +21,9 @@ import net.minecraft.world.level.Level;
 /** 萝莉实体与近战 AI。 */
 public class LoliEntity extends Monster implements DispersibleLoli {
 
+    /** 防止外部模组连续移除导致同一位置瞬间刷出大量萝莉。 */
+    private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<>();
+
     private boolean respawned;
 
     public LoliEntity(EntityType<? extends Monster> type, Level level) {
@@ -91,6 +94,11 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         if (this.respawned) return;
         this.respawned = true;
         if (!(this.level() instanceof ServerLevel level)) return;
+        long key = net.minecraft.core.BlockPos.asLong(this.blockPosition());
+        long now = level.getGameTime();
+        Long last = LAST_REPLACEMENT.get(key);
+        if (last != null && now - last < 20L) return;
+        LAST_REPLACEMENT.put(key, now);
         double x = this.getX();
         double y = this.getY();
         double z = this.getZ();
