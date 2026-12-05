@@ -55,6 +55,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 /** 不允许放入自己；四级（终极）防遗失，任何普通仓库都不接收。 */
                 @Override public boolean mayPlace(ItemStack stack) {
+                    if (isSpecialSlot(i)) return false;
                     if (isFiltered()) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
@@ -85,7 +86,12 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             @Override public void set(int value) { page = value; }
         });
         if (!inventory.player.level().isClientSide()) {
-            specials = new java.util.ArrayList<>(java.util.List.of(buildSpecials()));
+            try {
+                specials = new java.util.ArrayList<>(java.util.List.of(buildSpecials()));
+            } catch (Throwable error) {
+                specials = new java.util.ArrayList<>();
+                com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliPickaxe] 特殊储物初始化失败", error);
+            }
         }
     }
 
@@ -95,10 +101,20 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     /** 该格显示的特殊条目（液体/气体/热量/能量），没有则 null。 */
     public StorageSpecial specialAt(int slot) {
+        // 格子里已经有物品时按普通物品格处理，避免物品卡死拿不出来。
+        if (slot < 0 || slot >= STORAGE_SLOTS || !container.prototype(slot).isEmpty()) return null;
         for (StorageSpecial special : specials) {
             if (special.slot() == slot) return special;
         }
         return null;
+    }
+
+    /** 是否是特殊条目保留格（即使当前被物品占用，也不允许再放入物品）。 */
+    public boolean isSpecialSlot(int slot) {
+        for (StorageSpecial special : specials) {
+            if (special.slot() == slot) return true;
+        }
+        return false;
     }
 
     public void setSpecials(StorageSpecial[] entries) {
@@ -162,12 +178,14 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             }
             f++;
         }
-        for (var gas : LoliGasStorage.list(pickaxe)) {
+        if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) {
+            for (var gas : LoliGasStorage.list(pickaxe)) {
             String id = gas.getTypeRegistryName().toString();
             net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.GAS, id);
             if (entry != null && entry.getInt("Page") == page) {
                 out.add(new StorageSpecial(StorageSpecial.GAS, entry.getInt("Slot"), page, -1,
                         id, gas.getTextComponent().getString(), String.valueOf(gas.getAmount())));
+                }
             }
         }
         var heat = LoliHeatStorage.amount(pickaxe);

@@ -80,7 +80,7 @@ public final class CuriosDirect {
         if (target > current) {
             // 槽位类型初始为 0 时 growSlotType 不会自动解锁，必须先 unlock。
             if (current == 0) {
-                handler.unlockSlotType(type, 1, true, true);
+                handler.unlockSlotType(type, 1, true, false);
                 current = 1;
             }
             if (target > current) handler.growSlotType(type, target - current);
