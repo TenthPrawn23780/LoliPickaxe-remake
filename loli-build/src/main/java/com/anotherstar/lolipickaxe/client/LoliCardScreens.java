@@ -8,18 +8,28 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
+import net.minecraftforge.fml.loading.FMLPaths;
+
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CompletableFuture;
 
 /** 萝莉卡 / 卡册的图片查看界面。 */
 public final class LoliCardScreens {
@@ -36,14 +46,92 @@ public final class LoliCardScreens {
 
     private static final Map<String, int[]> SIZE_CACHE = new HashMap<>();
     private static final Set<String> REGISTERED = new HashSet<>();
+    private static final Set<String> REMOTE_READY = ConcurrentHashMap.newKeySet();
+    private static final Set<String> REMOTE_LOADING = ConcurrentHashMap.newKeySet();
+    private static final Map<String, int[]> REMOTE_SIZE = new ConcurrentHashMap<>();
 
     private static void ensureTexture(String id) {
+        if (LoliCards.isRemote(id)) {
+            requestRemote(id);
+            return;
+        }
         if (!REGISTERED.add(id)) return;
         ResourceLocation rl = LoliCards.texture(id);
         Minecraft.getInstance().getTextureManager().register(rl, new SimpleTexture(rl));
     }
 
+    private static void requestRemote(String id) {
+        if (REMOTE_READY.contains(id) || !REMOTE_LOADING.add(id)) return;
+        CompletableFuture.runAsync(() -> {
+            try {
+                Path cacheDir = FMLPaths.GAMEDIR.get().resolve("lolipickaxe_card_cache");
+                Path cache = cacheDir.resolve(id + ".png");
+                byte[] bytes;
+                if (Files.isRegularFile(cache)) {
+                    bytes = Files.readAllBytes(cache);
+                } else {
+                    bytes = download(id);
+                    if (bytes == null) return;
+                    Files.createDirectories(cacheDir);
+                    Files.write(cache, bytes);
+                }
+                byte[] data = bytes;
+                Minecraft.getInstance().execute(() -> {
+                    try {
+                        NativeImage image = NativeImage.read(new ByteArrayInputStream(data));
+                        int width = image.getWidth();
+                        int height = image.getHeight();
+                        // 不主动 close：DynamicTexture 持有这张图，由纹理管理器负责释放。
+                        DynamicTexture texture = new DynamicTexture(image);
+                        texture.upload();
+                        Minecraft.getInstance().getTextureManager().register(LoliCards.texture(id), texture);
+                        REMOTE_SIZE.put(id, new int[]{width, height});
+                        REMOTE_READY.add(id);
+                    } catch (Throwable ignored) {
+                    } finally {
+                        REMOTE_LOADING.remove(id);
+                    }
+                });
+            } catch (Throwable ignored) {
+                REMOTE_LOADING.remove(id);
+            }
+        });
+    }
+
+    /** 从 GitHub 仓库按需下载大卡图；raw 失败时走加速镜像/ jsDelivr。 */
+    private static byte[] download(String id) {
+        String path = "loli-build/src/main/resources/assets/lolipickaxe/lolicards/" + id + ".png";
+        String repo = "https://raw.githubusercontent.com/TenthPrawn23780/LoliPickaxe-remake/main/";
+        String[] urls = {
+                repo + path,
+                "https://ghfast.top/" + repo + path,
+                "https://cdn.jsdelivr.net/gh/TenthPrawn23780/LoliPickaxe-remake@main/" + path
+        };
+        for (String url : urls) {
+            HttpURLConnection connection = null;
+            try {
+                connection = (HttpURLConnection) new URL(url).openConnection();
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(30000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestProperty("User-Agent", "LoliPickaxe-remake");
+                if (connection.getResponseCode() != 200) continue;
+                try (InputStream in = connection.getInputStream()) {
+                    return in.readAllBytes();
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        }
+        return null;
+    }
+
     static int[] size(String id) {
+        if (LoliCards.isRemote(id)) {
+            requestRemote(id);
+            return REMOTE_SIZE.getOrDefault(id, new int[]{1024, 1024});
+        }
         return SIZE_CACHE.computeIfAbsent(id, key -> {
             ResourceLocation rl = LoliCards.texture(key);
             try {
@@ -60,6 +148,13 @@ public final class LoliCardScreens {
 
     static void drawFit(GuiGraphics graphics, String id, int screenW, int screenH,
                         float zoom, int panX, int panY) {
+        if (LoliCards.isRemote(id) && !REMOTE_READY.contains(id)) {
+            ensureTexture(id);
+            graphics.drawCenteredString(Minecraft.getInstance().font,
+                    Component.translatable("gui.lolipickaxe.card_loading"),
+                    screenW / 2, screenH / 2, 0xFFFFFFFF);
+            return;
+        }
         int[] size = size(id);
         float fit = Math.min(screenW * 0.88F / size[0], screenH * 0.78F / size[1]);
         float scale = fit * zoom;
