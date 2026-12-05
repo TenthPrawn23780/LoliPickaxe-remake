@@ -35,7 +35,8 @@ public abstract class VirtualStateMixin {
 
     @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
     private void loli$virtualAlive(CallbackInfoReturnable<Boolean> cir) {
-        if (!(this instanceof LivingEntity living)) return;
+        Object self = (Object) this;
+        if (!(self instanceof LivingEntity living)) return;
         if (AbsoluteAttack.isCondemned(living.getUUID())) {
             cir.setReturnValue(false);
             return;
