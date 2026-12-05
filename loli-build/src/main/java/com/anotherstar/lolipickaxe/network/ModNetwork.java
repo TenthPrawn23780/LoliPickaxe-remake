@@ -100,8 +100,8 @@ public class ModNetwork {
         CHANNEL.sendToServer(new MoveSpecialPacket(kind, id, page, slot));
     }
 
-    public static void sendUltimateAttack() {
-        CHANNEL.sendToServer(new UltimateAttackPacket());
+    public static void sendUltimateAttack(int entityId) {
+        CHANNEL.sendToServer(new UltimateAttackPacket(entityId));
     }
 
     public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,

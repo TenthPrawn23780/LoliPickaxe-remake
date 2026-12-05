@@ -36,9 +36,11 @@ public final class AbsoluteDefenseEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        java.util.Set<UUID> protectedPlayers = new java.util.HashSet<>();
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (ServerPlayer player : level.players()) {
                 if (!Protection.isProtected(player)) continue;
+                protectedPlayers.add(player.getUUID());
                 WATCHED.put(player.getUUID(), new Watch(level.dimension(),
                         player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
                 boolean wasRemoved = player.isRemoved();
@@ -71,7 +73,10 @@ public final class AbsoluteDefenseEvents {
             }
         }
 
-        // 看门狗：服务器实体列表被外部清掉时，按 UUID/最后坐标恢复；不针对任何模组。
+        // 只保留当前仍受萝莉保护的玩家；失去萝莉后立即退出看门狗，避免影响普通玩家。
+        WATCHED.entrySet().removeIf(entry -> entry.getValue().player()
+                && !protectedPlayers.contains(entry.getKey()));
+        // 看门狗：服务器实体列表被外部清掉时，按 UUID/最后坐标恢复；只处理受保护萝莉/持有者。
         if (WATCHED.isEmpty()) return;
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
         while (it.hasNext()) {

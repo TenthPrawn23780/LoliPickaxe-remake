@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -29,6 +30,7 @@ public final class LoliDefenseEvents {
         if (!LoliCombat.isProtected(event.getEntity())) return;
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
+        resync(event.getEntity());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
@@ -38,6 +40,7 @@ public final class LoliDefenseEvents {
         if (LoliCombat.isProtected(entity)) {
             event.setCanceled(true);
             LoliCombat.keepAlive(entity);
+            resync(entity);
             return;
         }
         // 普通萝莉：按「勇气之霎」等级线性减伤，每级 10%；未装该升级时减伤为 0。
@@ -53,6 +56,14 @@ public final class LoliDefenseEvents {
         if (!LoliCombat.isProtected(event.getEntity())) return;
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
+        resync(event.getEntity());
+    }
+
+    /** 被攻击后客户端实体可能已被外部移除，补发一次实体生成包恢复渲染/碰撞。 */
+    private static void resync(LivingEntity entity) {
+        if (entity instanceof ServerPlayer player && player.connection != null) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+        }
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
