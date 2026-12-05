@@ -51,13 +51,14 @@ public final class ClientFluidMining {
 
         double reach = Math.max(1.0D, mc.gameMode.getPickRange());
         Vec3 eye = mc.player.getEyePosition();
-        Vec3 end = eye.add(mc.player.getViewVector(1.0F).scale(reach));
-        BlockHitResult hit = mc.level.clip(new ClipContext(eye, end,
-                ClipContext.Block.OUTLINE, ClipContext.Fluid.ANY, mc.player));
-        if (hit.getType() != HitResult.Type.BLOCK) return false;
-        BlockPos pos = hit.getBlockPos();
-        if (!mc.level.getBlockState(pos).liquid()) return false;
-        ModNetwork.sendMineFluid(pos);
-        return true;
+        Vec3 look = mc.player.getViewVector(1.0F);
+        // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。
+        for (double d = 0.0D; d <= reach; d += 0.2D) {
+            BlockPos pos = BlockPos.containing(eye.add(look.scale(d)));
+            if (mc.level.getFluidState(pos).isEmpty()) continue;
+            ModNetwork.sendMineFluid(pos);
+            return true;
+        }
+        return false;
     }
 }

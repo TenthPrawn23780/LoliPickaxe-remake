@@ -30,10 +30,12 @@ public final class CuriosSlotsEvents {
         if (player.level().isClientSide()) return;
         int normalLevel = 0;
         boolean hasPickaxe = false;
+        boolean hasAnyLoli = false;
         // 与加成检测使用同一来源：主手/副手/背包/2x2 合成栏/光标/Curios。
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (!Factorial.canUse(stack, player)) continue;
+            hasAnyLoli = true;
             if (stack.getItem() instanceof LoliPickaxeItem) {
                 hasPickaxe = true;
             } else {
@@ -41,7 +43,7 @@ public final class CuriosSlotsEvents {
             }
         }
 
-        boolean hasLoli = normalLevel > 0 || hasPickaxe;
+        boolean hasLoli = normalLevel > 0 || hasPickaxe || hasAnyLoli;
         // 头部槽：有萝莉时提供 1 个；没有萝莉时回收，连带把头部饰品退回背包。
         CuriosCompat.setSlotCount(player, "head", hasLoli ? 1 : 0);
         // 通用槽：
@@ -49,7 +51,7 @@ public final class CuriosSlotsEvents {
         // - 氪金萝莉：已占用格数 + 1，永远保留一个空位；填满后自动再加，无限提供。
         // 氪金萝莉：已占用 + 1，始终只保留一个空位；装满后自动再加，无限扩展。
         // 普通萝莉：固定为阶乘等级数量。
-        int desired = hasPickaxe ? CuriosCompat.occupied(player, "curio") + 1 : normalLevel;
+        int desired = hasPickaxe ? CuriosCompat.occupied(player, "curio") + 1 : Math.max(1, normalLevel);
         CuriosCompat.setSlotCount(player, "curio", desired);
         // 同一时间只允许一个萝莉在饰品栏里。
         CuriosCompat.enforceSingleLoli(player);

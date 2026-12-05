@@ -52,6 +52,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, SpecialEntriesPacket.class, SpecialEntriesPacket::encode, SpecialEntriesPacket::new, SpecialEntriesPacket::handle);
         CHANNEL.registerMessage(i++, MoveSpecialPacket.class, MoveSpecialPacket::encode, MoveSpecialPacket::new, MoveSpecialPacket::handle);
         CHANNEL.registerMessage(i++, PrioritizeSpecialPacket.class, PrioritizeSpecialPacket::encode, PrioritizeSpecialPacket::new, PrioritizeSpecialPacket::handle);
+        CHANNEL.registerMessage(i++, SpecialClickPacket.class, SpecialClickPacket::encode, SpecialClickPacket::new, SpecialClickPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -82,6 +83,10 @@ public class ModNetwork {
 
     public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
         CHANNEL.sendToServer(new MineFluidPacket(pos));
+    }
+
+    public static void sendSpecialClick(int slot, int button) {
+        CHANNEL.sendToServer(new SpecialClickPacket(slot, button));
     }
 
     public static void sendPrioritizeSpecial(int kind, String id) {

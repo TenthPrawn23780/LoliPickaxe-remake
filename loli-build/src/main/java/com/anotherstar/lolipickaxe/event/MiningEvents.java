@@ -175,8 +175,10 @@ public final class MiningEvents {
         if (fluidState.isEmpty()) return;
         net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
         boolean source = fluidState.isSource();
-        level.removeBlock(pos, false);
+        // flag=2：移除液体但不触发邻居更新，避免范围挖掘时水流回来把同一格反复算成源。
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
         if (!source) return;
+        if (!level.getFluidState(pos).isEmpty()) return;
         LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));
     }
 

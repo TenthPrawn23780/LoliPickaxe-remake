@@ -77,8 +77,16 @@ public final class CuriosDirect {
         int current = handler.getStacksHandler(type).map(ICurioStacksHandler::getSlots).orElse(0);
         if (target < 0) target = 0;
         if (current == target) return;
-        if (target > current) handler.growSlotType(type, target - current);
-        else handler.shrinkSlotType(type, current - target);
+        if (target > current) {
+            // 槽位类型初始为 0 时 growSlotType 不会自动解锁，必须先 unlock。
+            if (current == 0) {
+                handler.unlockSlotType(type, 1, true, true);
+                current = 1;
+            }
+            if (target > current) handler.growSlotType(type, target - current);
+        } else {
+            handler.shrinkSlotType(type, current - target);
+        }
     }
 
     public static boolean replace(Player player, ItemStack oldStack, ItemStack newStack) {

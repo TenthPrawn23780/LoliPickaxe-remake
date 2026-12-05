@@ -112,6 +112,16 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
     }
 
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        var special = specialUnderMouse((int) mouseX, (int) mouseY);
+        if (special != null) {
+            ModNetwork.sendSpecialClick(special.slot(), button);
+            return true;
+        }
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
     private com.anotherstar.lolipickaxe.storage.StorageSpecial specialUnderMouse(int mouseX, int mouseY) {
         for (var special : menu.specials()) {
             int index = special.slot();
