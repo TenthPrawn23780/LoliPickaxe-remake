@@ -73,15 +73,23 @@ public final class Execution {
             boolean root = LoliConfig.rootAttack;
             DamageSource trueSource = killSource(source);
 
+            // 先废掉图腾/免死/AI：必须在 hurt 之前做，否则图腾会在 hurt 内部救回。
+            neutralizeDefenses(target);
             // 目标已经 0 血/已死时只做移除，不再重复 hurt，避免重复掉落。
             if (target.isAlive()) {
                 float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
+                // 先 hurt（保留掉落/经验/事件），再在同一个 tick 内强制压 0。
                 target.hurt(trueSource, amount);
                 if (!target.isRemoved() && target.isAlive()) {
                     setHealthRaw(target, 0.0F);
                     target.die(trueSource);
                     forceDeathFields(target);
                 }
+            }
+            // 通用生物：血量可能被存进自定义 double 字段，再按 BigDecimal 压 0 一次。
+            if (!target.isRemoved() && target.isAlive()) {
+                forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
+                target.die(trueSource);
             }
             // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
             if (root) {
@@ -99,6 +107,37 @@ public final class Execution {
         } finally {
             HealthGuard.endKilling(target.getUUID());
         }
+    }
+
+    /**
+     * 废掉目标所有“免死”手段，在任何 hurt 之前调用：
+     * - 图腾：主手/副手的图腾直接清掉，防止 totemOfUndying 救回
+     * - 免伤标记：isInvulnerableTo 常见的 damageInvulnerability 字段归零
+     * - AI：Mob 停止 goalSelector / navigation，防止靠 AI 把血拉回
+     * - 状态：清掉 FIRE/WITHER 等持续伤害来源，避免后续 tick 产生干扰
+     */
+    private static void neutralizeDefenses(LivingEntity target) {
+        if (target instanceof net.minecraft.world.entity.Mob mob) {
+            try {
+                mob.getNavigation().stop();
+                mob.setTarget(null);
+                mob.setNoAi(true);
+            } catch (Throwable ignored) {
+            }
+        }
+        // 清主手/副手图腾（保留掉落表会自动 drop 主副手物品，所以先清掉再 die 不影响掉落）。
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND}) {
+            ItemStack held = target.getItemBySlot(slot);
+            if (!held.isEmpty() && held.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) {
+                target.setItemSlot(slot, ItemStack.EMPTY);
+            }
+        }
+        try {
+            target.removeAllEffects();
+        } catch (Throwable ignored) {
+        }
+        clearDamageInvulnerability(target);
     }
 
     /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
@@ -144,6 +183,13 @@ public final class Execution {
         setHealthData(target, health);
         // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
         if (Math.abs(target.getHealth() - health) > 0.01F) forceCustomHealth(target, before, health);
+        // 致死写入：同步 deathTime，让客户端立刻收到“已死亡”而不是继续播放待机动画。
+        if (health <= 0.0F) {
+            try {
+                target.deathTime = Math.max(target.deathTime, 1);
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /**
@@ -176,12 +222,16 @@ public final class Execution {
             }
             type = type.getSuperclass();
         }
-        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue"}) {
-            try {
-                Method method = target.getClass().getMethod(name, double.class);
-                method.invoke(target, value.doubleValue());
-                changed++;
-            } catch (Throwable ignored) {
+        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue", "setHealth"}) {
+            for (Class<?> parameter : new Class<?>[]{double.class, float.class}) {
+                try {
+                    Method method = target.getClass().getMethod(name, parameter);
+                    if (parameter == double.class) method.invoke(target, value.doubleValue());
+                    else method.invoke(target, value.min(java.math.BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
+                    changed++;
+                    break;
+                } catch (Throwable ignored) {
+                }
             }
         }
     }
@@ -259,13 +309,19 @@ public final class Execution {
      */
     public static void finalizeDeath(LivingEntity target, DamageSource source) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        try {
-            if (target instanceof net.minecraft.world.entity.player.Player) return;
-            target.die(source);
-        } catch (Throwable ignored) {
+        if (target instanceof net.minecraft.world.entity.player.Player) return;
+        // 还活着才补一次 die（正常掉落）；已经死过的只做移除，避免重复掉落。
+        if (target.isAlive()) {
+            neutralizeDefenses(target);
+            try {
+                setHealthRaw(target, 0.0F);
+                target.die(source);
+                forceDeathFields(target);
+            } catch (Throwable ignored) {
+            }
         }
         if (!target.isRemoved() && !target.isAlive()) {
-            target.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            target.remove(Entity.RemovalReason.KILLED);
         }
     }
 
@@ -344,5 +400,4 @@ public final class Execution {
         if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
         if (!target.isRemoved()) target.discard();
     }
-}
 }
