@@ -25,7 +25,7 @@ public final class SpecialEntriesPacket {
         this.entries = new StorageSpecial[size];
         for (int i = 0; i < size; i++) {
             entries[i] = new StorageSpecial(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readUtf(256), buf.readUtf(256), buf.readUtf(256));
+                    buf.readVarInt(), buf.readUtf(256), buf.readUtf(256), buf.readUtf(256));
         }
     }
 
@@ -37,6 +37,7 @@ public final class SpecialEntriesPacket {
             StorageSpecial e = entries[i];
             buf.writeVarInt(e.kind());
             buf.writeVarInt(e.slot());
+            buf.writeVarInt(e.page());
             buf.writeVarInt(e.fluidIndex());
             buf.writeUtf(e.id(), 256);
             buf.writeUtf(e.name(), 256);
