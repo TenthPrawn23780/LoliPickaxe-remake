@@ -6,6 +6,15 @@ import com.anotherstar.lolipickaxe.combat.Protection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import com.anotherstar.lolipickaxe.entity.LoliEntity;
+import com.anotherstar.lolipickaxe.registry.ModEntities;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,12 +28,19 @@ public final class AbsoluteDefenseEvents {
 
     private AbsoluteDefenseEvents() {}
 
+    /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
+    private record Watch(ResourceKey<Level> dimension, double x, double y, double z,
+                         float yaw, float pitch, boolean player) {}
+    private static final Map<UUID, Watch> WATCHED = new HashMap<>();
+
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (ServerPlayer player : level.players()) {
                 if (!Protection.isProtected(player)) continue;
+                WATCHED.put(player.getUUID(), new Watch(level.dimension(),
+                        player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
                 boolean wasRemoved = player.isRemoved();
                 revive(player);
                 player.setInvisible(false);
@@ -44,6 +60,45 @@ public final class AbsoluteDefenseEvents {
                 var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
                 if (maxHealth != null && maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
                 LoliCombat.keepAlive(player);
+            }
+            for (LoliEntity loli : level.getEntitiesOfClass(LoliEntity.class, new net.minecraft.world.phys.AABB(
+                    -3.0E7D, level.getMinBuildHeight() - 64, -3.0E7D,
+                    3.0E7D, level.getMaxBuildHeight() + 64, 3.0E7D))) {
+                WATCHED.put(loli.getUUID(), new Watch(level.dimension(),
+                        loli.getX(), loli.getY(), loli.getZ(), loli.getYRot(), loli.getXRot(), false));
+                revive(loli);
+                loli.setInvisible(false);
+            }
+        }
+
+        // 看门狗：服务器实体列表被外部清掉时，按 UUID/最后坐标恢复；不针对任何模组。
+        if (WATCHED.isEmpty()) return;
+        Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
+        while (it.hasNext()) {
+            Map.Entry<UUID, Watch> entry = it.next();
+            UUID id = entry.getKey();
+            Watch watch = entry.getValue();
+            ServerLevel level = event.getServer().getLevel(watch.dimension());
+            if (level == null) continue;
+            if (watch.player()) {
+                ServerPlayer player = event.getServer().getPlayerList().getPlayer(id);
+                if (player == null) { it.remove(); continue; }
+                if (player.isRemoved()) com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(player);
+                if (player.connection != null && player.level().getEntity(player.getId()) == null) {
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+                }
+            } else {
+                if (!level.isLoaded(net.minecraft.core.BlockPos.containing(watch.x(), watch.y(), watch.z()))) continue;
+                if (level.getEntity(id) != null) continue;
+                LoliEntity reborn = ModEntities.LOLI.get().create(level);
+                if (reborn == null) continue;
+                reborn.moveTo(watch.x(), watch.y(), watch.z(), watch.yaw(), watch.pitch());
+                reborn.setYHeadRot(watch.yaw());
+                reborn.setPersistenceRequired();
+                level.addFreshEntity(reborn);
+                WATCHED.put(reborn.getUUID(), new Watch(level.dimension(),
+                        watch.x(), watch.y(), watch.z(), watch.yaw(), watch.pitch(), false));
+                it.remove();
             }
         }
     }
