@@ -48,6 +48,22 @@ public final class PassiveBonusEvents {
 
     private PassiveBonusEvents() {}
 
+    /** 检测不到任何萝莉时立即收回全部加成（属性、飞行、状态、配置药水）。 */
+    private static void closeAllBonuses(Player player) {
+        AttributeEvents.applyAttributes(player, ItemStack.EMPTY);
+        applyFlight(player);
+        UUID id = player.getUUID();
+        Set<MobEffect> buffs = APPLIED_BUFFS.remove(id);
+        if (buffs != null) {
+            for (MobEffect effect : buffs) player.removeEffect(effect);
+        }
+        Set<MobEffect> potions = APPLIED_POTIONS.remove(id);
+        if (potions != null) {
+            for (MobEffect effect : potions) player.removeEffect(effect);
+        }
+    }
+
+    @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
