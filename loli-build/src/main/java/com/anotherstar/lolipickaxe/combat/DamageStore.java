@@ -159,6 +159,16 @@ public final class DamageStore {
                 }
                 entry.putString(TAG_NORMAL, normal.toString());
                 entry.putString(TAG_TRUE, truth.toString());
+                // 完全体攻击：允许清除/强制移除；普通真伤仍然只走原版 die。
+                if (entry.getBoolean(TAG_EXECUTE) && LoliConfig.rootAttack
+                        && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+                    LoliCombat.forceKill(target, attacker != null
+                            ? attacker.damageSources().playerAttack(attacker)
+                            : target.damageSources().genericKill());
+                    stores.remove(i);
+                    changed = true;
+                    continue;
+                }
                 if (normal.signum() <= 0 && truth.signum() <= 0) {
                     stores.remove(i);
                     changed = true;
