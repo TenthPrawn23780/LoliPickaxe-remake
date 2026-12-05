@@ -13,36 +13,23 @@ import java.util.function.Supplier;
 /** 完全体左键：服务端按视线锥体选目标，客户端看不到实体也能攻击。 */
 public final class UltimateAttackPacket {
 
-    public UltimateAttackPacket() {}
-    public UltimateAttackPacket(FriendlyByteBuf buf) {}
+    private int entityId = -1;
 
-    public void encode(FriendlyByteBuf buf) {}
+    public UltimateAttackPacket() {}
+    public UltimateAttackPacket(int entityId) { this.entityId = entityId; }
+    public UltimateAttackPacket(FriendlyByteBuf buf) { this.entityId = buf.readVarInt(); }
+
+    public void encode(FriendlyByteBuf buf) { buf.writeVarInt(entityId); }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
-            boolean hasUltimate = false;
-            for (var stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
-                if (stack.getItem() instanceof LoliPickaxeItem
-                        && com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) {
-                    hasUltimate = true;
-                    break;
-                }
-            }
-            if (!hasUltimate) return;
-            Vec3 eye = player.getEyePosition();
-            Vec3 end = eye.add(player.getViewVector(1.0F).scale(64.0D));
-            AABB box = new AABB(eye, end).inflate(2.0D);
-            java.util.List<LivingEntity> hits = new java.util.ArrayList<>();
-            for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class, box)) {
-                if (target == player || target.isRemoved() || !target.isAlive()) continue;
-                if (target.getBoundingBox().inflate(0.3D).clip(eye, end).isEmpty()) continue;
-                hits.add(target);
-            }
-            hits.sort(java.util.Comparator.comparingDouble(player::distanceToSqr));
-            // 范围完全体：视线锥体内的目标一起进入击杀账本，最多 8 个，避免卡顿。
-            for (int i = 0; i < Math.min(8, hits.size()); i++) {
-                LoliCombat.hitWithLoli(hits.get(i), player, true);
-            }
+            // 只认主手氪金萝莉；被缴械/背包里的不触发。
+            if (!(player.getMainHandItem().getItem() instanceof LoliPickaxeItem)) return;
+            if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(player.getMainHandItem(), player)) return;
+            if (!(player.level().getEntity(entityId) instanceof LivingEntity target)) return;
+            if (target == player || target.isRemoved() || !target.isAlive()) return;
+            if (player.distanceToSqr(target) > 64.0D * 64.0D) return;
+            LoliCombat.hitWithLoli(target, player, true);
         });
     }
 }
