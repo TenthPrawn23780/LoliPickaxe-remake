@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.capabilities.ForgeCapabilities;
@@ -33,16 +34,23 @@ public final class InfiniteEnergyEvents {
         }
     }
 
+    /** 只有阶乘集合等级 ≥ 4 的萝莉才提供无限能量。 */
     private static boolean holdsLoliPickaxe(Player player) {
-        if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
-        if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
+        if (isBatteryLoli(player.getMainHandItem())) return true;
+        if (isBatteryLoli(player.getOffhandItem())) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).getItem() instanceof LoliPickaxeItem) return true;
+            if (isBatteryLoli(player.getInventory().getItem(i))) return true;
         }
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
-            if (stack.getItem() instanceof LoliPickaxeItem) return true;
+            if (isBatteryLoli(stack)) return true;
         }
         return false;
+    }
+
+    private static boolean isBatteryLoli(ItemStack stack) {
+        return !stack.isEmpty()
+                && stack.getItem() instanceof LoliPickaxeItem
+                && Factorial.level(stack) >= 4;
     }
 
     private static void charge(ItemStack stack) {

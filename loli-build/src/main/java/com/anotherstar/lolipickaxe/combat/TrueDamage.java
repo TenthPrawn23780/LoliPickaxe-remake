@@ -48,23 +48,9 @@ public final class TrueDamage {
         if (readHealthBig(target).compareTo(after.add(BigDecimal.valueOf(0.01D))) > 0) {
             writeHealthBig(target, after);
         }
-        if (after.signum() <= 0 && !target.isRemoved()) {
-            DamageSource source = attacker != null
-                    ? attacker.damageSources().playerAttack(attacker)
-                    : target.damageSources().genericKill();
-            // 已先写入 0 血，isAlive() 会变成 false；此时必须依据写入前的状态触发死亡。
-            target.die(source);
-            // 部分锁血/免死实体在 die 后仍存活：写死亡字段并再次判死，仍不做无掉落移除。
-            if (!target.isRemoved() && (target.isAlive() || readHealthBig(target).signum() > 0)) {
-                Execution.setHealthRaw(target, 0.0F);
-                Execution.forceDeathFields(target);
-                target.die(source);
-            }
-            // 假死实体：已经死了但迟迟不被移除，会一直留在客户端显示，并让范围攻击“打不到”。
-            // 这里直接补一次正常死亡结算（保留掉落），把它彻底结束掉。
-            if (!target.isRemoved() && !target.isAlive()) {
-                Execution.finalizeDeath(target, source);
-            }
+        // 只负责扣血，不主动 die / 不强制移除实体；死亡判定与死亡动画交给原版。
+        if (after.signum() <= 0) {
+            target.setHealth(0.0F);
         }
     }
 

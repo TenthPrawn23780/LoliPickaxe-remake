@@ -34,6 +34,27 @@ public final class LoliGasStorage {
         return move.longValue();
     }
 
+    /** 把指定气体移到列表最前，链接方块输出时优先取它。 */
+    public static void prioritize(net.minecraft.world.item.ItemStack pickaxe, String id) {
+        if (pickaxe == null || id == null) return;
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null) return;
+        ListTag list = tag.getList(TAG_GASES, 10);
+        CompoundTag found = null;
+        for (int i = 0; i < list.size(); i++) {
+            if (id.equals(list.getCompound(i).getString("Gas"))) {
+                found = list.getCompound(i).copy();
+                list.remove(i);
+                break;
+            }
+        }
+        if (found == null) return;
+        ListTag reordered = new ListTag();
+        reordered.add(found);
+        for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
+        tag.put(TAG_GASES, reordered);
+    }
+
     public static GasStack extractAny(net.minecraft.world.item.ItemStack pickaxe, long max) {
         if (pickaxe == null || max <= 0) return GasStack.EMPTY;
         CompoundTag tag = pickaxe.getTag();
