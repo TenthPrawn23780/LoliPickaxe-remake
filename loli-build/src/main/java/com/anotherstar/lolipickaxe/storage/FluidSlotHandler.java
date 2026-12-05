@@ -32,6 +32,13 @@ public final class FluidSlotHandler implements IFluidHandler {
 
     @Override public int getTankCapacity(int tank) { return LoliFluidContainer.capacity(); }
 
+    public int storedAmount() {
+        return LoliFluidStorage.amount(pickaxe, fluid)
+                .min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
+    }
+
+    public int space() { return Math.max(0, getTankCapacity(0) - storedAmount()); }
+
     @Override
     public boolean isFluidValid(int tank, FluidStack stack) {
         return !stack.isEmpty() && stack.getFluid() == fluid;

@@ -317,6 +317,19 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         return container.count(slot);
     }
 
+    /** 客户端应用增量数量。 */
+    public void applyCountDelta(int[] slots, String[] counts) {
+        for (int i = 0; i < slots.length && i < counts.length; i++) {
+            int slot = slots[i];
+            if (slot < 0 || slot >= STORAGE_SLOTS) continue;
+            try {
+                syncedCounts[slot] = new java.math.BigInteger(counts[i]);
+            } catch (NumberFormatException ignored) {
+                syncedCounts[slot] = java.math.BigInteger.ZERO;
+            }
+        }
+    }
+
     public void setVirtualCounts(String[] counts) {
         BigInteger[] parsed = new BigInteger[STORAGE_SLOTS];
         for (int i = 0; i < STORAGE_SLOTS; i++) {
@@ -341,6 +354,24 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             var handler = new FluidSlotHandler(pickaxe, fluid);
 
             // 和 Sophisticated 一样：只通过物品的 IFluidHandlerItem 能力交互，不猜桶。
+            // 先判断能不能“完全装满/完全倒空”，避免只转移一部分。
+            boolean emptyContainer = true;
+            int needed = 0;
+            var itemCap = carried.copyWithCount(1).getCapability(
+                    net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM).resolve();
+            if (itemCap.isPresent()) {
+                var itemHandler = itemCap.get();
+                var content = itemHandler.getFluidInTank(0);
+                if (!content.isEmpty()) {
+                    emptyContainer = false;
+                    needed = content.getAmount();
+                } else {
+                    needed = itemHandler.getTankCapacity(0);
+                }
+            }
+            if (!emptyContainer && needed > handler.storedAmount()) return;
+            if (emptyContainer && needed > handler.space()) return;
+
             FluidActionResult result = FluidUtil.tryEmptyContainer(
                     carried, handler, handler.getTankCapacity(0), player, true);
             if (!result.isSuccess()) {
@@ -404,9 +435,26 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (!pickaxe.isEmpty() && player instanceof ServerPlayer serverPlayer && serverPlayer.tickCount % 10 == 0) {
             // 只有数量真的变化时才同步，避免每 10 tick 都发 81 个字符串造成卡顿。
             String[] counts = container.countStrings();
-            if (!java.util.Arrays.equals(counts, lastSentCounts)) {
+            if (lastSentCounts == null) {
                 lastSentCounts = counts;
                 ModNetwork.sendStorageCounts(serverPlayer, containerId, page, counts);
+            } else if (!java.util.Arrays.equals(counts, lastSentCounts)) {
+                int[] slots = new int[counts.length];
+                String[] changed = new String[counts.length];
+                int n = 0;
+                for (int i = 0; i < counts.length; i++) {
+                    if (!counts[i].equals(lastSentCounts[i])) {
+                        slots[n] = i;
+                        changed[n] = counts[i];
+                        n++;
+                    }
+                }
+                if (n > 0) {
+                    int[] outSlots = java.util.Arrays.copyOf(slots, n);
+                    String[] outCounts = java.util.Arrays.copyOf(changed, n);
+                    ModNetwork.sendStorageDelta(serverPlayer, containerId, outSlots, outCounts);
+                }
+                lastSentCounts = counts;
             }
             String[] ids = fluids.ids();
             String[] amounts = fluids.amounts();

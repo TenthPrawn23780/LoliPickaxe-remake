@@ -92,6 +92,8 @@ public final class MiningEvents {
         int broken = 0;
         int scanned = 0;
         int limit = Math.max(1, LoliConfig.areaBreakLimit);
+        java.util.List<BlockPos> fluidPositions = new java.util.ArrayList<>();
+        java.util.List<FluidState> fluidStates = new java.util.ArrayList<>();
         // 半径可达 512，方体体积过亿；限制扫描次数，避免一次点击把主线程卡死。
         int maxScan = Math.max(200_000, limit * 8);
         for (int dx = -range; dx <= range; dx++) {
@@ -105,7 +107,9 @@ public final class MiningEvents {
                     if (state.liquid()) {
                         if (!canMineLiquid(stack)) continue;
                         if (++broken > limit) return;
-                        breakFluid(level, pos, state, stack);
+                        // 先记录，扫描完统一移除，避免一边移除一边流动导致重复计数。
+                        fluidPositions.add(pos);
+                        fluidStates.add(state.getFluidState());
                         continue;
                     }
                     if (state.getDestroySpeed(level, pos) < 0 && !loli) continue;
@@ -113,6 +117,16 @@ public final class MiningEvents {
                     if (++broken > limit) return;
                     breakBlock(level, player, stack, pos, state);
                 }
+            }
+        }
+        for (int i = 0; i < fluidPositions.size(); i++) {
+            BlockPos pos = fluidPositions.get(i);
+            FluidState fluidState = fluidStates.get(i);
+            boolean source = fluidState.isSource();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            if (source) {
+                LoliFluidStorage.insert(stack, new FluidStack(fluidState.getType(), 1000),
+                        java.math.BigInteger.valueOf(1000));
             }
         }
     }
@@ -175,8 +189,8 @@ public final class MiningEvents {
         if (fluidState.isEmpty()) return;
         net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
         boolean source = fluidState.isSource();
-        // flag=2：移除液体但不触发邻居更新，避免范围挖掘时水流回来把同一格反复算成源。
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        // 正常邻居更新：挖掉液体后周围水会按原版流动，不会留下悬空液体。
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
         if (!source) return;
         if (!level.getFluidState(pos).isEmpty()) return;
         LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));

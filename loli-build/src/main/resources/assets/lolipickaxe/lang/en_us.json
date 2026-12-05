@@ -317,5 +317,12 @@
   "tooltip.lolipickaxe.storage_link": "Sneak + loli with storage upgrade to bind; sneak empty to configure six faces",
   "tooltip.lolipickaxe.fluid_empty": "Empty fluid slot",
   "tooltip.lolipickaxe.fluid_bucket": "Click with a bucket to fill",
-  "config.lolipickaxe.desc.objectOutline": "Object outline: white outline on the block/fluid you look at"
+  "config.lolipickaxe.desc.objectOutline": "Object outline: white outline on the block/fluid you look at",
+  "config.lolipickaxe.desc.linkItemPerTick": "Base items transferred per tick by the storage link",
+  "config.lolipickaxe.desc.linkFluidPerTick": "Base fluid transferred per tick (mB)",
+  "config.lolipickaxe.desc.linkGasPerTick": "Base gas transferred per tick (mB)",
+  "config.lolipickaxe.desc.linkEnergyPerTick": "Base energy transferred per tick (FE)",
+  "config.lolipickaxe.desc.linkHeatPerTick": "Base heat transferred per tick (J)",
+  "config.lolipickaxe.desc.linkAttackSpeedExponent": "Attack-speed exponent for link transfer (default 3, n^3)",
+  "config.lolipickaxe.desc.linkFactorialDivisor": "Divisor applied after squaring for each factorial level (default 2)"
 }
