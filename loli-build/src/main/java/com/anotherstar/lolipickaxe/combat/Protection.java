@@ -15,9 +15,11 @@ import net.minecraft.world.item.ItemStack;
 public final class Protection {
 
     /**
-     * 是否处于「绝对防御」：萝莉实体、氪金萝莉（LoliPickaxeItem），
-     * 以及把「勇气之霎」（OBSIDIAN 减伤）升到满级的普通萝莉。
-     * 普通萝莉在没有任何升级时不再拥有防御，与普通玩家一致。
+     * 是否处于「绝对防御」：
+     * - 萝莉实体；
+     * - 氪金萝莉持有者；
+     * - 同一把普通萝莉同时满足：阶乘集合 ≥5、勇气之霎满级、回到过去满级。
+     * 只满级其中一个不给绝对防御，伤害减免仍另行计算。
      */
     public static boolean isProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
@@ -27,12 +29,13 @@ public final class Protection {
             // 氪金萝莉持有者从代码层完全免疫伤害与死亡。
             if (isUltimateHolder(player)) return true;
             for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
-                // 阶乘 5 级起获得与氪金萝莉同级的绝对防御（含防强制死亡掉落）。
-                if (Factorial.level(pick) >= 5) return true;
-                // 勇气之霎满级 / 回到过去满级，同样是绝对防御。
-                if (LoliPickaxeLevels.get(pick, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel) return true;
-                if (LoliPickaxeLevels.get(pick, UpgradeType.COAL) >= UpgradeType.COAL.maxLevel) return true;
-                if (injuryReduction(pick) >= 1.0) return true;
+                // 必须是同一把普通萝莉同时满足：阶乘 ≥5、勇气之霎满级、回到过去满级。
+                // 单独满级不再给绝对防御；伤害减免仍由 LoliDefenseEvents 单独处理。
+                if (Factorial.level(pick) >= 5
+                        && LoliPickaxeLevels.get(pick, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel
+                        && LoliPickaxeLevels.get(pick, UpgradeType.COAL) >= UpgradeType.COAL.maxLevel) {
+                    return true;
+                }
             }
         }
         return false;
