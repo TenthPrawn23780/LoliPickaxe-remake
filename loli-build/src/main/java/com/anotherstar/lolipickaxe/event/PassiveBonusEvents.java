@@ -34,9 +34,17 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.Event;
 import java.lang.reflect.Field;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import java.util.HashSet;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class PassiveBonusEvents {
+
+    private static final String FLIGHT_TAG = "LoliPickaxeFlight";
+    /** 记录由萝莉状态升级施加的效果，丢弃萝莉后立即移除，避免残留。 */
+    private static final Map<UUID, Set<MobEffect>> APPLIED_BUFFS = new HashMap<>();
+    private static final Map<UUID, Set<MobEffect>> APPLIED_POTIONS = new HashMap<>();
+    /** 上一 tick 是否在飞行，用于识别“非玩家取消飞行能力”。 */
+    private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
 
     private PassiveBonusEvents() {}
 
@@ -45,13 +53,13 @@ public final class PassiveBonusEvents {
         Player player = event.player;
         ItemStack held = player.getMainHandItem();
         boolean heldPick = held.getItem() instanceof SmallLoliPickaxeItem;
-        ItemStack bag = LegacyLivingEvents.findPickaxe(player);
+        ItemStack bag = HeldLoliEvents.findPickaxe(player);
 
         if (!player.level().isClientSide()) {
-            java.util.List<ItemStack> bags = LegacyLivingEvents.findUsablePickaxes(player);
+            java.util.List<ItemStack> bags = HeldLoliEvents.findUsablePickaxes(player);
             // 非制作者且未开放他人使用时：不给任何加成，只提示。
-            for (ItemStack heldStack : LegacyLivingEvents.findPickaxes(player)) {
-                if (!com.anotherstar.lolipickaxe.ability.Factorial.canUse(heldStack, player)) {
+            for (ItemStack heldStack : HeldLoliEvents.findPickaxes(player)) {
+                if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(heldStack, player)) {
                     if (player.tickCount % 40 == 0) {
                         player.displayClientMessage(Component.translatable("message.lolipickaxe.not_creator"), true);
                     }

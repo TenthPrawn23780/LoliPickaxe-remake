@@ -7,6 +7,7 @@ import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.world.phys.AABB;
 
 public final class ClearAllLolisPacket {
     public ClearAllLolisPacket() {}

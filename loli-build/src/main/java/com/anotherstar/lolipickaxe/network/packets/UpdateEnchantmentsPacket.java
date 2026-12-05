@@ -5,6 +5,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import java.util.function.Supplier;
+import net.minecraft.resources.ResourceLocation;
 
 public final class UpdateEnchantmentsPacket {
     private String enchantment = "";

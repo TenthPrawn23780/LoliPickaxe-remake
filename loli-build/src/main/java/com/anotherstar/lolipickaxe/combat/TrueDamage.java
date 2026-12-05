@@ -107,7 +107,7 @@ public final class TrueDamage {
         if (safe.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0) {
             // 原版 float 只能到 Float.MAX；真实数值继续写入自定义 double 字段，不做上限截断。
             Execution.setHealthRaw(target, Float.MAX_VALUE);
-            forceCustomHealthBig(target, safe);
+            Execution.forceCustomHealthBig(target, safe);
             return;
         }
         Execution.setHealthRaw(target, safe.floatValue());

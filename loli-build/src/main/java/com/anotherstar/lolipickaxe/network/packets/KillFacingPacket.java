@@ -5,6 +5,10 @@ import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class KillFacingPacket {
     public KillFacingPacket() {}

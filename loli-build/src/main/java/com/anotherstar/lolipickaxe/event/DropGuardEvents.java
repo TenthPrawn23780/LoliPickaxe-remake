@@ -33,6 +33,8 @@ import net.minecraftforge.eventbus.api.EventPriority;
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class DropGuardEvents {
 
+    public static final String OWNER_TAG = "LoliOwner";
+
 
     /** 需要防虚空托底的掉落物（弱引用，实体被移除后自动回收）。 */
     private static final Set<ItemEntity> VOID_GUARDED =

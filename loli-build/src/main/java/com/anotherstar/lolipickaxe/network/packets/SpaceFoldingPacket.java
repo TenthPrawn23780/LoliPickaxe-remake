@@ -6,6 +6,7 @@ import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.resources.ResourceLocation;
 
 public final class SpaceFoldingPacket {
     private String dim = "";
