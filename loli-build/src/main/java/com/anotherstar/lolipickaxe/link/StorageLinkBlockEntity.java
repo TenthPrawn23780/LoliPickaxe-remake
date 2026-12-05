@@ -34,6 +34,12 @@ public class StorageLinkBlockEntity extends BlockEntity {
     public static final int TYPE_GAS = 2;
     public static final int TYPE_ENERGY = 3;
 
+    /** 每 tick 基础传输量。 */
+    public static final int BASE_ITEM = 3;
+    public static final int BASE_FLUID = 50;
+    public static final int BASE_GAS = 50;
+    public static final int BASE_ENERGY = 50;
+
     private UUID owner;
     private UUID linkId;
     private String ownerName = "";
@@ -55,6 +61,15 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (level != null && !level.isClientSide()) {
             level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
         }
+    }
+
+    public void unbind() {
+        owner = null;
+        linkId = null;
+        ownerName = "";
+        loliName = "";
+        setChanged();
+        sync();
     }
 
     public String ownerName() { return ownerName; }
@@ -89,6 +104,7 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (index < 0 || index >= 6) return;
         faces[index] = (byte) Math.max(FACE_NONE, Math.min(FACE_OUTPUT, mode));
         setChanged();
+        sync();
     }
 
     public byte type(int index) {
@@ -99,6 +115,13 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (index < 0 || index >= 6) return;
         types[index] = (byte) Math.max(TYPE_ITEM, Math.min(TYPE_ENERGY, type));
         setChanged();
+        sync();
+    }
+
+    private void sync() {
+        if (level != null && !level.isClientSide()) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
     }
 
     public boolean isActive(ServerLevel level) {
@@ -121,9 +144,30 @@ public class StorageLinkBlockEntity extends BlockEntity {
         return null;
     }
 
+    /**
+     * 传输速度：基础值 * 攻速等级^3，再按阶乘等级 m 独立计算 m 次「平方后减半」。
+     * 例：攻速 n、阶乘 m，rate = ((base * n^3)^2 / 2) 重复 m 次；结果封顶 Integer.MAX_VALUE。
+     */
+    public static int rate(ItemStack loli, int base) {
+        int n = com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(loli,
+                com.anotherstar.lolipickaxe.item.UpgradeType.REDSTONE);
+        double speed = n <= 0 ? 1.0D : (double) n * n * n;
+        double value = base * speed;
+        int m = com.anotherstar.lolipickaxe.core.Factorial.level(loli);
+        for (int i = 0; i < m; i++) {
+            value = value * value / 2.0D;
+            if (!Double.isFinite(value) || value >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
+        }
+        return Math.max(1, (int) value);
+    }
+
     public static void tick(ServerLevel level, BlockPos pos, BlockState state, StorageLinkBlockEntity link) {
         ItemStack loli = link.findLoli(level);
         if (loli == null) return;
+        int itemRate = rate(loli, BASE_ITEM);
+        int fluidRate = rate(loli, BASE_FLUID);
+        int gasRate = rate(loli, BASE_GAS);
+        int energyRate = rate(loli, BASE_ENERGY);
         for (int i = 0; i < 6; i++) {
             int mode = link.faces[i];
             int type = link.types[i];
@@ -134,16 +178,16 @@ public class StorageLinkBlockEntity extends BlockEntity {
             if (type == TYPE_ENERGY) {
                 if (mode != FACE_OUTPUT) continue;
                 neighbor.getCapability(ForgeCapabilities.ENERGY, direction.getOpposite()).ifPresent(energy ->
-                        energy.receiveEnergy(Integer.MAX_VALUE, false));
+                        energy.receiveEnergy(energyRate, false));
             } else if (type == TYPE_ITEM) {
-                if (mode == FACE_INPUT) pullItem(level, pos, neighbor, direction, loli);
-                else pushItem(level, pos, neighbor, direction, loli);
+                if (mode == FACE_INPUT) pullItem(level, pos, neighbor, direction, loli, itemRate);
+                else pushItem(level, pos, neighbor, direction, loli, itemRate);
             } else if (type == TYPE_LIQUID) {
-                if (mode == FACE_INPUT) pullFluid(level, pos, neighbor, direction, loli);
-                else pushFluid(level, pos, neighbor, direction, loli);
+                if (mode == FACE_INPUT) pullFluid(level, pos, neighbor, direction, loli, fluidRate);
+                else pushFluid(level, pos, neighbor, direction, loli, fluidRate);
             } else if (type == TYPE_GAS && gasAvailable) {
-                if (mode == FACE_INPUT) pullGas(neighbor, direction, loli);
-                else pushGas(neighbor, direction, loli);
+                if (mode == FACE_INPUT) pullGas(neighbor, direction, loli, gasRate);
+                else pushGas(neighbor, direction, loli, gasRate);
             }
         }
     }
@@ -152,27 +196,27 @@ public class StorageLinkBlockEntity extends BlockEntity {
     private static final boolean gasAvailable = net.minecraftforge.fml.ModList.get().isLoaded("mekanism");
 
     private static void pullGas(net.minecraft.world.level.block.entity.BlockEntity neighbor,
-                                Direction direction, ItemStack loli) {
+                                Direction direction, ItemStack loli, int count) {
         if (!gasAvailable) return;
         try {
-            com.anotherstar.lolipickaxe.compat.MekanismGas.pull(neighbor, direction.getOpposite(), loli);
+            com.anotherstar.lolipickaxe.compat.MekanismGas.pull(neighbor, direction.getOpposite(), loli, count);
         } catch (Throwable ignored) {
         }
     }
 
     private static void pushGas(net.minecraft.world.level.block.entity.BlockEntity neighbor,
-                                Direction direction, ItemStack loli) {
+                                Direction direction, ItemStack loli, int count) {
         if (!gasAvailable) return;
         try {
-            com.anotherstar.lolipickaxe.compat.MekanismGas.push(neighbor, direction.getOpposite(), loli);
+            com.anotherstar.lolipickaxe.compat.MekanismGas.push(neighbor, direction.getOpposite(), loli, count);
         } catch (Throwable ignored) {
         }
     }
 
     private static void pullItem(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
-                                 Direction direction, ItemStack loli) {
+                                 Direction direction, ItemStack loli, int count) {
         neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            ItemStack stack = extractOne(handler);
+            ItemStack stack = extractItems(handler, count);
             if (stack.isEmpty()) return;
             var left = PagedPickaxeStorage.insert(loli, java.util.List.of(stack));
             for (ItemStack rest : left) net.minecraft.world.level.block.Block.popResource(level, pos, rest);
@@ -180,9 +224,9 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     private static void pushItem(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
-                                 Direction direction, ItemStack loli) {
+                                 Direction direction, ItemStack loli, int count) {
         neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            ItemStack stack = PagedPickaxeStorage.extractAny(loli, 64);
+            ItemStack stack = PagedPickaxeStorage.extractAny(loli, count);
             if (stack.isEmpty()) return;
             ItemStack rest = insertItem(handler, stack);
             if (!rest.isEmpty()) {
@@ -192,9 +236,9 @@ public class StorageLinkBlockEntity extends BlockEntity {
         });
     }
 
-    private static ItemStack extractOne(IItemHandler handler) {
+    private static ItemStack extractItems(IItemHandler handler, int count) {
         for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack simulated = handler.extractItem(slot, 64, true);
+            ItemStack simulated = handler.extractItem(slot, count, true);
             if (!simulated.isEmpty()) return handler.extractItem(slot, simulated.getCount(), false);
         }
         return ItemStack.EMPTY;
@@ -209,9 +253,9 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     private static void pullFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
-                                  Direction direction, ItemStack loli) {
+                                  Direction direction, ItemStack loli, int count) {
         neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            FluidStack simulated = handler.drain(1000, IFluidHandler.FluidAction.SIMULATE);
+            FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) return;
             java.math.BigInteger moved = LoliFluidStorage.insert(loli, simulated, java.math.BigInteger.valueOf(simulated.getAmount()));
             if (moved.signum() > 0) handler.drain(moved.intValue(), IFluidHandler.FluidAction.EXECUTE);
@@ -219,9 +263,9 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     private static void pushFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
-                                  Direction direction, ItemStack loli) {
+                                  Direction direction, ItemStack loli, int count) {
         neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            FluidStack stored = LoliFluidStorage.extractAny(loli, 1000);
+            FluidStack stored = LoliFluidStorage.extractAny(loli, count);
             if (stored.isEmpty()) return;
             int accepted = handler.fill(stored, IFluidHandler.FluidAction.SIMULATE);
             if (accepted > 0) {

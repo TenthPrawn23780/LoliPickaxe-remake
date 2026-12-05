@@ -48,6 +48,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, SetSearchPacket.class, SetSearchPacket::encode, SetSearchPacket::new, SetSearchPacket::handle);
         CHANNEL.registerMessage(i++, MineFluidPacket.class, MineFluidPacket::encode, MineFluidPacket::new, MineFluidPacket::handle);
         CHANNEL.registerMessage(i++, FluidCountsPacket.class, FluidCountsPacket::encode, FluidCountsPacket::new, FluidCountsPacket::handle);
+        CHANNEL.registerMessage(i++, UnbindLinkPacket.class, UnbindLinkPacket::encode, UnbindLinkPacket::new, UnbindLinkPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -84,6 +85,10 @@ public class ModNetwork {
         if (player == null || player.hasDisconnected()) return;
         CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
                 new FluidCountsPacket(containerId, ids, amounts));
+    }
+
+    public static void sendUnbindLink(BlockPos pos) {
+        CHANNEL.sendToServer(new UnbindLinkPacket(pos));
     }
 
     public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {

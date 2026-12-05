@@ -24,7 +24,7 @@ public class StorageLinkMenu extends AbstractContainerMenu {
         this.pos = pos;
         this.player = inventory.player;
         // 底部玩家背包，模仿 Mekanism 机器界面。
-        com.anotherstar.lolipickaxe.menu.ModMenus.addPlayerSlots(this::addSlot, inventory, 84);
+        com.anotherstar.lolipickaxe.menu.ModMenus.addPlayerSlots(this::addSlot, inventory, 168);
         if (inventory.player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) {
             for (int i = 0; i < 6; i++) {
                 faces[i] = link.face(i);
@@ -43,6 +43,10 @@ public class StorageLinkMenu extends AbstractContainerMenu {
     /** 客户端每帧刷新绑定信息，避免方块实体同步晚于界面打开时一直显示“未绑定”。 */
     public void refresh() {
         if (player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) {
+            for (int i = 0; i < 6; i++) {
+                faces[i] = link.face(i);
+                types[i] = link.type(i);
+            }
             bound = link.isBound();
             ownerName = link.ownerName();
             loliName = link.loliName();

@@ -117,13 +117,14 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
     }
 
-    /** 液体格：在格子内绘制液体本身（水/岩浆等），不画桶图标，数量叠在格子底部。 */
+    /** 液体与物品共用 81 格：在空格内绘制液体本身，不画桶图标，数量放在 tooltip 里。 */
     private void renderFluidSlots(GuiGraphics graphics) {
-        for (int i = 0; i < LoliPickaxeMenu.FLUID_SLOTS; i++) {
-            var fluid = menu.fluids().fluid(i);
-            var amount = menu.fluids().amount(i);
-            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amount.signum() <= 0) continue;
-            Slot slot = menu.getSlot(LoliPickaxeMenu.STORAGE_SLOTS + i);
+        for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
+            int index = menu.fluidIndexAt(i);
+            if (index < 0) continue;
+            var fluid = menu.fluids().fluid(index);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
+            Slot slot = menu.getSlot(i);
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
 
@@ -138,14 +139,6 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 graphics.blit(still, x, y, 0, 0, 16, 16, 16, 16);
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
-
-            String text = format(amount) + "mB";
-            float scale = 0.5F;
-            graphics.pose().pushPose();
-            graphics.pose().translate(x + 1, y + 11, 300.0F);
-            graphics.pose().scale(scale, scale, 1.0F);
-            graphics.drawString(this.font, text, 0, 0, 0xFFFFFFFF, true);
-            graphics.pose().popPose();
         }
     }
 
@@ -179,9 +172,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     @Override
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
-        if (slot != null && slot.index >= LoliPickaxeMenu.STORAGE_SLOTS
-                && slot.index < LoliPickaxeMenu.STORAGE_SLOTS + LoliPickaxeMenu.FLUID_SLOTS) {
-            int index = slot.index - LoliPickaxeMenu.STORAGE_SLOTS;
+        if (slot != null && slot.index < LoliPickaxeMenu.STORAGE_SLOTS && menu.fluidIndexAt(slot.index) >= 0) {
+            int index = menu.fluidIndexAt(slot.index);
             var fluid = menu.fluids().fluid(index);
             var amount = menu.fluids().amount(index);
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY || amount.signum() <= 0) {
