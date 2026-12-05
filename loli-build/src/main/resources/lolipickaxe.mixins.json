@@ -14,7 +14,9 @@
     "EntityRemoveMixin",
     "EntitySpawnDropMixin",
     "InventoryGuardMixin",
-    "VirtualHealthMixin"
+    "VirtualHealthMixin",
+    "ServerPacketFilterMixin",
+    "EntityLookupMixin"
   ],
   "injectors": {
     "defaultRequire": 1
