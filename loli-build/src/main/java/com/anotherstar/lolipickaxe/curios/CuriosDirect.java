@@ -1,4 +1,4 @@
-package com.anotherstar.lolipickaxe.compat;
+package com.anotherstar.lolipickaxe.curios;
 
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.world.entity.player.Player;

@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
-import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** 掉落物保护：一级防火，二级起免疫任何伤害（/kill 由 LoliGuardEvents 补回）。 */
+/** 掉落物保护：一级防火，二级起免疫任何伤害（/kill 由 DropGuardEvents 补回）。 */
 @Mixin(ItemEntity.class)
 public abstract class ItemEntityHurtMixin {
 

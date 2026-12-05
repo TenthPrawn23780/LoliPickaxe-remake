@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.ability.Factorial;
-import com.anotherstar.lolipickaxe.compat.CuriosCompat;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import net.minecraft.world.entity.player.Player;
@@ -31,7 +31,7 @@ public final class CuriosSlotsEvents {
         int normalLevel = 0;
         boolean hasPickaxe = false;
         // 与加成检测使用同一来源：主手/副手/背包/2x2 合成栏/光标/Curios。
-        for (ItemStack stack : LegacyLivingEvents.findUsablePickaxes(player)) {
+        for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (!Factorial.canUse(stack, player)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem) {

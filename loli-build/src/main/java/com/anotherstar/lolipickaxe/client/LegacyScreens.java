@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
@@ -29,6 +29,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.core.LoliValues;
 
 /* 与原版 1.12 一致的界面：配置页 / 附魔 / 药水 / 空间折叠 / 在线卡配置。 */
 
@@ -213,14 +215,14 @@ class LegacySmallLoliConfigScreen extends Screen {
     private static int allowedMax(String key) {
         net.minecraft.world.item.ItemStack stack = held();
         if ("diggingRange".equals(key)) {
-            return com.anotherstar.lolipickaxe.event.LegacyMiningEvents.maxRangeOf(stack);
+            return com.anotherstar.lolipickaxe.event.MiningEvents.maxRangeOf(stack);
         }
         if ("attackRange".equals(key) || "leftAttackRange".equals(key)) {
-            if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) {
-                return com.anotherstar.lolipickaxe.ability.Factorial.toInt(
-                        com.anotherstar.lolipickaxe.ability.Factorial.hitRange(stack));
+            if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) {
+                return com.anotherstar.lolipickaxe.core.Factorial.toInt(
+                        com.anotherstar.lolipickaxe.core.Factorial.hitRange(stack));
             }
-            return com.anotherstar.lolipickaxe.ability.LoliValues.hitRange(
+            return com.anotherstar.lolipickaxe.core.LoliValues.hitRange(
                     LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ));
         }
         return -1;

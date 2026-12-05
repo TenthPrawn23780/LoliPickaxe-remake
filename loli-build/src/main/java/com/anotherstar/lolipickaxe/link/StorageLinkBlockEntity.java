@@ -1,6 +1,6 @@
-package com.anotherstar.lolipickaxe.block;
+package com.anotherstar.lolipickaxe.link;
 
-import com.anotherstar.lolipickaxe.event.LegacyLivingEvents;
+import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
@@ -97,7 +97,7 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (owner == null || linkId == null) return null;
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
         if (player == null) return null;
-        for (ItemStack stack : LegacyLivingEvents.findUsablePickaxes(player)) {
+        for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             CompoundTag tag = stack.getTag();
             if (tag != null && tag.hasUUID(StorageLinkBlock.TAG_LINK_ID)

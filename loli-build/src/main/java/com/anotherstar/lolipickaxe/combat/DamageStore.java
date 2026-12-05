@@ -1,6 +1,6 @@
-package com.anotherstar.lolipickaxe.event;
+package com.anotherstar.lolipickaxe.combat;
 
-import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -25,7 +25,7 @@ import java.util.UUID;
  * UUID、Name、Normal、True、Execute。每 tick 对每条储存结算最多 1e307，
  * 普通伤害与真实伤害分开，攻击者离线也继续。</p>
  */
-public final class DamageOverflow {
+public final class DamageStore {
 
     public static final String TAG_STORES = "LoliDamageStores";
     private static final String TAG_UUID = "AttackerUUID";
@@ -40,7 +40,7 @@ public final class DamageOverflow {
     /** UUID -> 维度索引；NBT 才是数据源，这里只用于快速找到已加载实体。 */
     private static final Map<UUID, ResourceKey<Level>> INDEX = new HashMap<>();
 
-    private DamageOverflow() {}
+    private DamageStore() {}
 
     private static BigDecimal clamp(BigDecimal value) {
         if (value == null || value.signum() <= 0) return BigDecimal.ZERO;

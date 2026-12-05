@@ -1,8 +1,9 @@
 package com.anotherstar.lolipickaxe.event;
 
+import com.anotherstar.lolipickaxe.event.PassiveBonusEvents;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.ability.LoliValues;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,12 +17,15 @@ import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.curios.CuriosCompat;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
 
 /** 免伤、反打、常驻效果。 */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
-public final class LegacyLivingEvents {
+public final class HeldLoliEvents {
 
-    private LegacyLivingEvents() {}
+    private HeldLoliEvents() {}
 
     /**
      * 光标（容器界面里鼠标携带）上的物品：整理背包时萝莉被举在光标上，
@@ -38,7 +42,7 @@ public final class LegacyLivingEvents {
         if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
         if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
         // 空手时优先饰品栏中的萝莉，保证打开储物室时客户端/服务端目标一致。
-        ItemStack curio = com.anotherstar.lolipickaxe.compat.CuriosCompat.firstLoli(player);
+        ItemStack curio = com.anotherstar.lolipickaxe.curios.CuriosCompat.firstLoli(player);
         if (!curio.isEmpty()) return curio;
         for (int i = 0; i < 36; i++) {
             ItemStack s = player.getInventory().getItem(i);
@@ -63,7 +67,7 @@ public final class LegacyLivingEvents {
             if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
         }
         for (ItemStack s : menuPickaxes(player)) result.add(s);
-        result.addAll(com.anotherstar.lolipickaxe.compat.CuriosCompat.stacks(player).stream()
+        result.addAll(com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player).stream()
                 .filter(s -> s.getItem() instanceof SmallLoliPickaxeItem).toList());
         ItemStack carried = carriedPickaxe(player);
         if (!carried.isEmpty()) result.add(carried);
@@ -74,7 +78,7 @@ public final class LegacyLivingEvents {
     public static java.util.List<ItemStack> findUsablePickaxes(Player player) {
         java.util.List<ItemStack> result = new java.util.ArrayList<>();
         for (ItemStack stack : findPickaxes(player)) {
-            if (com.anotherstar.lolipickaxe.ability.Factorial.canUse(stack, player)) result.add(stack);
+            if (com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) result.add(stack);
         }
         return result;
     }
@@ -104,7 +108,7 @@ public final class LegacyLivingEvents {
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
-                && LoliGameplayEvents.hasFlightUpgrade(player)) {
+                && PassiveBonusEvents.hasFlightUpgrade(player)) {
             event.setCanceled(true);
             return;
         }

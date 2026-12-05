@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.entity;
 
-import com.anotherstar.lolipickaxe.event.LoliCombat;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.item.DispersibleLoli;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;

@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.menu;
 
-import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.world.SimpleContainer;

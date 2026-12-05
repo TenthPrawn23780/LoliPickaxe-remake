@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
-import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.item.ItemStack;

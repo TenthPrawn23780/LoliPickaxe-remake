@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.block.LoliAltarBlock;
 import com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock;
 import com.anotherstar.lolipickaxe.block.SafeEffectTntBlock;
-import com.anotherstar.lolipickaxe.block.StorageLinkBlock;
+import com.anotherstar.lolipickaxe.link.StorageLinkBlock;
 import com.anotherstar.lolipickaxe.item.LegacyBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;

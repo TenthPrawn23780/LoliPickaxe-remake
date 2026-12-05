@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.item;
 
-import com.anotherstar.lolipickaxe.ability.LoliValues;
-import com.anotherstar.lolipickaxe.event.LoliGameplayEvents;
+import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.event.AreaAttackEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -21,6 +21,8 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 
 /** 普通萝莉：挖掘等级 333 + isCorrectToolForDrops 恒真。 */
 public class SmallLoliPickaxeItem extends PickaxeItem {
@@ -56,7 +58,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         if (player.isSecondaryUseActive()) {
             if (!hasAnyUpgrade(stack)) return InteractionResultHolder.pass(stack);
             if (!level.isClientSide()) {
-                LoliGameplayEvents.areaAttack(player, stack);
+                AreaAttackEvents.areaAttack(player, stack);
             }
             return InteractionResultHolder.success(stack);
         }
@@ -76,7 +78,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     public static float speed(ItemStack stack) {
         // 氪金萝莉始终瞬间挖掘；普通萝莉只要有挖掘速度升级或阶乘集合也瞬间挖掘。
         if (stack.getItem() instanceof LoliPickaxeItem) return Float.MAX_VALUE;
-        if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) return Float.MAX_VALUE;
+        if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) return Float.MAX_VALUE;
         int lv = LoliPickaxeLevels.get(stack, UpgradeType.IRON);
         if (lv > 0) return Float.MAX_VALUE;
         // 没有任何升级：等同于空手，不提供挖掘速度加成。
@@ -88,14 +90,14 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     public void onCraftedBy(ItemStack stack, Level level, Player player) {
         super.onCraftedBy(stack, level, player);
         // 制作者是第一次给予升级的玩家，之后永久不变。
-        com.anotherstar.lolipickaxe.ability.Factorial.claim(stack, player);
+        com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
     }
 
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
         if (!level.isClientSide && entity instanceof Player player) {
-            com.anotherstar.lolipickaxe.ability.Factorial.claim(stack, player);
+            com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
         }
     }
 
@@ -128,26 +130,26 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         tooltip.addAll(lines);
 
         // 阶乘集合：逐项显示加成后的真实数值（科学记数法，避免天文数字溢出显示）。
-        int factorial = com.anotherstar.lolipickaxe.ability.Factorial.level(stack);
+        int factorial = com.anotherstar.lolipickaxe.core.Factorial.level(stack);
         if (factorial > 0) {
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attack",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.attackBig(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.attackBig(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attackSpeed",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.attackSpeed(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.attackSpeed(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.hitRange",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.hitRange(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.hitRange(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.digSpeed",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.digSpeed(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.digSpeed(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.digLevel",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.digLevel(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.digLevel(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.digRange",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.digRange(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.digRange(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.pages",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.pages(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.pages(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.stackLimit",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.stackLimit(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.stackLimit(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.trueDamage",
-                    num(com.anotherstar.lolipickaxe.ability.Factorial.trueDamageBig(stack))).withStyle(ChatFormatting.RED));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack))).withStyle(ChatFormatting.RED));
         }
     }
 

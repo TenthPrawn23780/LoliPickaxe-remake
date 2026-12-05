@@ -1,11 +1,12 @@
-package com.anotherstar.lolipickaxe.menu;
+package com.anotherstar.lolipickaxe.link;
 
-import com.anotherstar.lolipickaxe.block.StorageLinkBlockEntity;
+import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
+import com.anotherstar.lolipickaxe.menu.ModMenus;
 
 /** 储物室链接方块的六面 I/O 配置菜单。 */
 public class StorageLinkMenu extends AbstractContainerMenu {

@@ -13,6 +13,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 import java.math.BigInteger;
+import com.anotherstar.lolipickaxe.core.Factorial;
 
 /** 萝莉背包：每页 81 格，页数由 LoliBackpackPage 决定。 */
 public class LoliPickaxeMenu extends AbstractContainerMenu {
@@ -51,8 +52,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
-                    if (com.anotherstar.lolipickaxe.ability.Factorial.belongsToOther(stack, player)) return false;
-                    return com.anotherstar.lolipickaxe.ability.Factorial.level(stack) < 6;
+                    if (com.anotherstar.lolipickaxe.core.Factorial.belongsToOther(stack, player)) return false;
+                    return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 6;
                 }
 
                 @Override public ItemStack getItem() {
@@ -284,7 +285,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
             boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
-            if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) >= 6) return ItemStack.EMPTY;
+            if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 6) return ItemStack.EMPTY;
         }
 
         ItemStack prototype = stack.copy();

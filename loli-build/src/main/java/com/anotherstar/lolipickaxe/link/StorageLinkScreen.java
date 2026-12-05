@@ -1,7 +1,7 @@
-package com.anotherstar.lolipickaxe.client;
+package com.anotherstar.lolipickaxe.link;
 
-import com.anotherstar.lolipickaxe.block.StorageLinkBlockEntity;
-import com.anotherstar.lolipickaxe.menu.StorageLinkMenu;
+import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
+import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
