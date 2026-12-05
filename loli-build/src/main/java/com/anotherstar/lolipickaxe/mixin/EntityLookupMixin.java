@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.entity.EntityAccess;
 import net.minecraft.world.level.entity.EntityLookup;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityLookupMixin {
 
     @Inject(method = "remove", at = @At("HEAD"), cancellable = true)
-    private void loli$blockLookupRemove(Object entity, CallbackInfo ci) {
+    private void loli$blockLookupRemove(EntityAccess entity, CallbackInfo ci) {
         if (entity instanceof LivingEntity living && !LoliArbiter.allowRemove(living)) {
             ci.cancel();
         }
