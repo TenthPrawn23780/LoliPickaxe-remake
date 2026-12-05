@@ -94,7 +94,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         if (this.respawned) return;
         this.respawned = true;
         if (!(this.level() instanceof ServerLevel level)) return;
-        long key = net.minecraft.core.BlockPos.asLong(this.blockPosition());
+        long key = this.blockPosition().asLong();
         long now = level.getGameTime();
         Long last = LAST_REPLACEMENT.get(key);
         if (last != null && now - last < 20L) return;
