@@ -25,13 +25,37 @@ public final class AbsoluteDefenseEvents {
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (ServerPlayer player : level.players()) {
                 if (!Protection.isProtected(player)) continue;
+                boolean wasRemoved = player.isRemoved();
                 revive(player);
                 player.setInvisible(false);
+                // 被外部清掉碰撞/进入 noPhysics 时恢复，避免穿墙和“实体消失”。
+                player.noPhysics = false;
+                if (wasRemoved && player.connection != null) {
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+                }
+                if ((player.tickCount % 20) == 0 && player.inventoryMenu != null) {
+                    player.inventoryMenu.broadcastChanges();
+                }
                 var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
                 if (maxHealth != null && maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
                 LoliCombat.keepAlive(player);
             }
         }
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void onRightClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void onRightClickItem(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
+        if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
+    public static void onLeftClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
     }
 
     private static void revive(Entity entity) {

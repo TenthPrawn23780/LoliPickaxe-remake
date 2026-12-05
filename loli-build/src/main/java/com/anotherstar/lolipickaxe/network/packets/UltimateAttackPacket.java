@@ -20,8 +20,15 @@ public final class UltimateAttackPacket {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.getMainHandItem().getItem() instanceof LoliPickaxeItem)) return;
-            if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(player.getMainHandItem(), player)) return;
+            boolean hasUltimate = false;
+            for (var stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
+                if (stack.getItem() instanceof LoliPickaxeItem
+                        && com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) {
+                    hasUltimate = true;
+                    break;
+                }
+            }
+            if (!hasUltimate) return;
             Vec3 eye = player.getEyePosition();
             Vec3 end = eye.add(player.getViewVector(1.0F).scale(64.0D));
             AABB box = new AABB(eye, end).inflate(2.0D);

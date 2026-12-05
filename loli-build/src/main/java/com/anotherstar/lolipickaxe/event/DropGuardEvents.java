@@ -169,6 +169,17 @@ public final class DropGuardEvents {
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         int lv = Factorial.level(stack);
         if (lv <= 0) return;
+        if (!event.getLevel().isClientSide()) {
+            // 外部强制掉落绕过 Player.drop 时，仍在 ItemEntity 进入世界这一层兜底。
+            var protectors = entity.level().getEntitiesOfClass(Player.class, entity.getBoundingBox().inflate(8.0D));
+            for (Player protector : protectors) {
+                if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
+                ItemStack back = stack.copy();
+                event.setCanceled(true);
+                if (!protector.getInventory().add(back)) UltimateStorage.store(protector.getUUID(), back);
+                return;
+            }
+        }
         applyProtection(entity, lv);
         if (lv >= 3 && !event.getLevel().isClientSide()) KILL_GUARD.put(entity, stack.copy());
     }
@@ -249,11 +260,18 @@ public final class DropGuardEvents {
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         CompoundTag tag = stack.getTag();
+        Player picker = event.getEntity();
+        int level = Factorial.level(stack);
+
+        // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。
+        UUID creator = Factorial.creator(stack);
+        if (creator != null && !creator.equals(picker.getUUID())
+                && (level >= 4 || Factorial.creatorOnly(stack))) {
+            event.setCanceled(true);
+            return;
+        }
         if (tag == null || !tag.hasUUID(OWNER_TAG)) return;
         UUID owner = tag.getUUID(OWNER_TAG);
-        Player picker = event.getEntity();
-
-        int level = Factorial.level(stack);
         if (owner.equals(picker.getUUID())) {
             // 回到制作者背包后清掉归属，避免下次转手时仍然锁死。
             tag.remove(OWNER_TAG);

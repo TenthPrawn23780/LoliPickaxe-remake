@@ -7,6 +7,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ItemLike;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -17,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class EntitySpawnDropMixin {
 
     @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
-    private void loli$blockSpawnDrop(ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
+    private void loli$blockSpawnDropItemLike(ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player) {
             if (!LoliArbiter.allowDrop(player)) cir.setReturnValue(null);
@@ -25,6 +26,39 @@ public abstract class EntitySpawnDropMixin {
         }
         if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
             if (!LoliArbiter.allowDrop(loli)) cir.setReturnValue(null);
+        }
+    }
+
+    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItem(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
+        Object self = (Object) this;
+        if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+            cir.setReturnValue(null);
+        } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
+                && !LoliArbiter.allowDrop(loli)) {
+            cir.setReturnValue(null);
+        }
+    }
+
+    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItemAmount(ItemLike stack, int amount, CallbackInfoReturnable<ItemEntity> cir) {
+        Object self = (Object) this;
+        if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+            cir.setReturnValue(null);
+        } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
+                && !LoliArbiter.allowDrop(loli)) {
+            cir.setReturnValue(null);
+        }
+    }
+
+    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItemOffset(ItemStack stack, float offset, CallbackInfoReturnable<ItemEntity> cir) {
+        Object self = (Object) this;
+        if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+            cir.setReturnValue(null);
+        } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
+                && !LoliArbiter.allowDrop(loli)) {
+            cir.setReturnValue(null);
         }
     }
 }

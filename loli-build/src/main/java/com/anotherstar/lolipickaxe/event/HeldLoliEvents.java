@@ -140,9 +140,9 @@ public final class HeldLoliEvents {
             return;
         }
         float dmg = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        int cooldown = player.swingTime;
-        attacker.hurt(attacker.damageSources().playerAttack(player), dmg);
-        player.swingTime = cooldown;
+        // 反伤也写入目标的 NBT 伤害储存，而不是只走一次普通 hurt。
+        com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, attacker,
+                java.math.BigDecimal.ZERO, java.math.BigDecimal.valueOf(Math.max(1.0D, dmg)));
         player.heal(Math.min(dmg * 0.5F, player.getMaxHealth() - player.getHealth()));
     }
 }
