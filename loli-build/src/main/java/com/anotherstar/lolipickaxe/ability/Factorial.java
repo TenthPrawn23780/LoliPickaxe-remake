@@ -195,6 +195,16 @@ public final class Factorial {
         stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUUID());
     }
 
+    /** 是否绑定了制作者且制作者不是该玩家：这种萝莉不允许放进自己的储物室。 */
+    public static boolean belongsToOther(ItemStack stack, Player player) {
+        if (stack == null || stack.isEmpty() || player == null) return false;
+        if (!isLoli(stack)) return false;
+        UUID creator = creator(stack);
+        if (creator == null) return false;
+        if (creator.getMostSignificantBits() == 0L && creator.getLeastSignificantBits() == 0L) return false;
+        return !creator.equals(player.getUUID());
+    }
+
     public static void setCreatorOnly(ItemStack stack, boolean value) {
         stack.getOrCreateTag().putBoolean(TAG_CREATOR_ONLY, value);
     }

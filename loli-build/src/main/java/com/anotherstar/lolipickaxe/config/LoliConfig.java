@@ -18,21 +18,12 @@ public final class LoliConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /* ---- 萝莉镐 ---- */
-    @Option(name = "loliPickaxeMaxPage", category = "pickaxe") public static int loliPickaxeMaxPage = 5;
     @Option(name = "loliPickaxeSlotStackLimit", type = Type.INT, category = "pickaxe") public static int loliPickaxeSlotStackLimit = 64;
-    @Option(name = "loliPickaxeCancelStackLimit", type = Type.BOOLEAN, category = "pickaxe") public static boolean loliPickaxeCancelStackLimit = false;
     @Option(name = "loliPickaxeMandatoryDrop", type = Type.BOOLEAN, category = "pickaxe") public static boolean loliPickaxeMandatoryDrop = false;
     @Option(name = "loliPickaxeAutoAccept", type = Type.BOOLEAN, category = "pickaxe") public static boolean loliPickaxeAutoAccept = true;
     @Option(name = "loliPickaxeDropItems", type = Type.BOOLEAN, category = "pickaxe") public static boolean loliPickaxeDropItems = true;
-    @Option(name = "loliPickaxeDropProtectTime", category = "pickaxe") public static int loliPickaxeDropProtectTime = 200;
     @Option(name = "loliPickaxeInfiniteBattery", type = Type.BOOLEAN, category = "pickaxe") public static boolean loliPickaxeInfiniteBattery = true;
-    @Option(name = "FORBID_ON_LIVING_UPDATE", type = Type.BOOLEAN, category = "pickaxe") public static boolean FORBID_ON_LIVING_UPDATE = false;
-    @Option(name = "TRIGGER_BREAK_EVENT", type = Type.BOOLEAN, category = "pickaxe") public static boolean TRIGGER_BREAK_EVENT = true;
-    @Option(name = "DROP_PROTECT_TIME", category = "pickaxe") public static int DROP_PROTECT_TIME = 200;
     @Option(name = "EFFECT_DURATION", category = "pickaxe") public static int EFFECT_DURATION = 400;
-    @Option(name = "CANCEL_STACK_LIMIT", type = Type.BOOLEAN, category = "pickaxe") public static boolean CANCEL_STACK_LIMIT = false;
-    @Option(name = "SLOT_STACK_LIMIT", category = "pickaxe") public static int SLOT_STACK_LIMIT = 64;
-    @Option(name = "STORAGE_PAGES", category = "pickaxe") public static int STORAGE_PAGES = 5;
 
     /* ---- 攻击 / 范围 ---- */
     @Option(name = "maxRange", category = "combat") public static int maxRange = 11;

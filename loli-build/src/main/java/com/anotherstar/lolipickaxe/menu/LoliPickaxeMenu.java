@@ -44,6 +44,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
+                    // 别人绑定的萝莉不能放进自己的储物室。
+                    if (com.anotherstar.lolipickaxe.ability.Factorial.belongsToOther(stack, player)) return false;
                     return com.anotherstar.lolipickaxe.ability.Factorial.level(stack) < 6;
                 }
 

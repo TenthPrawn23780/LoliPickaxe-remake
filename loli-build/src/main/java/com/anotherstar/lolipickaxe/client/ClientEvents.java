@@ -14,12 +14,6 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ClientEvents {
 
-    /** Forge 总线上的客户端监听器。 */
-    public static final class ForgeBus {}
-
-    /** Mod 总线上的客户端监听器。 */
-    public static final class ModBus {}
-
     private ClientEvents() {}
 
     @SubscribeEvent
