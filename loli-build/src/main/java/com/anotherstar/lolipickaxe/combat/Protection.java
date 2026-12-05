@@ -22,7 +22,9 @@ public final class Protection {
     public static boolean isProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
         if (entity instanceof Player player) {
-            // 氪金萝莉持有者（含把武器收纳进专属储物室）从代码层完全免疫伤害与死亡。
+            // 构造期（LivingEntity.<init> 调 setHealth）背包/容器尚未初始化，直接跳过。
+            if (player.getInventory() == null) return false;
+            // 氪金萝莉持有者从代码层完全免疫伤害与死亡。
             if (isUltimateHolder(player)) return true;
             for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
                 if (injuryReduction(pick) >= 1.0) return true;
@@ -76,6 +78,8 @@ public final class Protection {
      */
     public static boolean isUltimateHolder(Player player) {
         if (player == null) return false;
+        // Player 构造期 getInventory() 仍为 null，此时不能读手持/背包。
+        if (player.getInventory() == null) return false;
         if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
