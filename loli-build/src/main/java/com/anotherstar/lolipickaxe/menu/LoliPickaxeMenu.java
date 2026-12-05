@@ -52,10 +52,11 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         this.fluids.bind(pickaxe);
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
+            final int slotIndex = i;
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 /** 不允许放入自己；四级（终极）防遗失，任何普通仓库都不接收。 */
                 @Override public boolean mayPlace(ItemStack stack) {
-                    if (isSpecialSlot(i)) return false;
+                    if (isSpecialSlot(slotIndex)) return false;
                     if (isFiltered()) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
