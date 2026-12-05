@@ -174,7 +174,8 @@ public final class LoliConfig {
                 "failRespondAttack",
                 "debuffImmunity",
                 "clearAllLolis",
-                "loliPickaxeInfiniteBattery");
+                "loliPickaxeInfiniteBattery",
+                "objectOutline");
     }
 
     public static Type optionType(String name) {
