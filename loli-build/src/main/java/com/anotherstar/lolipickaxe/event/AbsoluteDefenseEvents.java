@@ -30,6 +30,11 @@ public final class AbsoluteDefenseEvents {
                 player.setInvisible(false);
                 // 被外部清掉碰撞/进入 noPhysics 时恢复，避免穿墙和“实体消失”。
                 player.noPhysics = false;
+                player.setNoGravity(false);
+                if (player.deathTime > 0 || player.isDeadOrDying()) {
+                    player.deathTime = 0;
+                    player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                }
                 if (wasRemoved && player.connection != null) {
                     player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
                 }

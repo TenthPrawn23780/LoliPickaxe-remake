@@ -11,6 +11,7 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 import org.lwjgl.glfw.GLFW;
 
 /** 完全体左键：不依赖客户端准星是否选中实体，直接让服务端按视线结算。 */
@@ -24,11 +25,26 @@ public final class ClientUltimateAttack {
         if (event.getButton() != 0 || event.getAction() != GLFW.GLFW_PRESS) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null) return;
-        boolean hasUltimate = false;
-        for (var stack : HeldLoliEvents.findUsablePickaxes(mc.player)) {
-            if (stack.getItem() instanceof LoliPickaxeItem) { hasUltimate = true; break; }
-        }
-        if (!hasUltimate) return;
+        if (!hasUltimate(mc.player)) return;
         ModNetwork.sendUltimateAttack();
+    }
+
+    /** 左键被其他模组拦截/取消时，按住攻击键仍然持续发完全体攻击。 */
+    @SubscribeEvent
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.screen != null) return;
+        if (!mc.options.keyAttack.isDown()) return;
+        if ((mc.player.tickCount & 3) != 0) return;
+        if (!hasUltimate(mc.player)) return;
+        ModNetwork.sendUltimateAttack();
+    }
+
+    private static boolean hasUltimate(net.minecraft.world.entity.player.Player player) {
+        for (var stack : HeldLoliEvents.findUsablePickaxes(player)) {
+            if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        }
+        return false;
     }
 }
