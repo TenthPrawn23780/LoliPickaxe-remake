@@ -21,7 +21,10 @@ public abstract class EntitySpawnDropMixin {
     private void loli$blockSpawnDropItemLike(ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player) {
-            if (!LoliArbiter.allowDrop(player)) cir.setReturnValue(null);
+            if (!LoliArbiter.allowDrop(player)) {
+                LoliArbiter.restoreIfMissing(player, new ItemStack(stack.asItem()));
+                cir.setReturnValue(null);
+            }
             return;
         }
         if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
@@ -33,6 +36,7 @@ public abstract class EntitySpawnDropMixin {
     private void loli$blockSpawnDropItem(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+            LoliArbiter.restoreIfMissing(player, stack);
             cir.setReturnValue(null);
         } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
                 && !LoliArbiter.allowDrop(loli)) {
@@ -44,6 +48,7 @@ public abstract class EntitySpawnDropMixin {
     private void loli$blockSpawnDropItemAmount(ItemLike stack, int amount, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+            LoliArbiter.restoreIfMissing(player, new ItemStack(stack.asItem()));
             cir.setReturnValue(null);
         } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
                 && !LoliArbiter.allowDrop(loli)) {
@@ -55,6 +60,7 @@ public abstract class EntitySpawnDropMixin {
     private void loli$blockSpawnDropItemOffset(ItemStack stack, float offset, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+            LoliArbiter.restoreIfMissing(player, stack);
             cir.setReturnValue(null);
         } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
                 && !LoliArbiter.allowDrop(loli)) {

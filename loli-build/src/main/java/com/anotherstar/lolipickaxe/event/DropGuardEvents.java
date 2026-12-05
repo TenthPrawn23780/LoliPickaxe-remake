@@ -174,9 +174,9 @@ public final class DropGuardEvents {
             var protectors = entity.level().getEntitiesOfClass(Player.class, entity.getBoundingBox().inflate(8.0D));
             for (Player protector : protectors) {
                 if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
-                ItemStack back = stack.copy();
                 event.setCanceled(true);
-                if (!protector.getInventory().add(back)) UltimateStorage.store(protector.getUUID(), back);
+                // 对方可能只是复制了一份掉落，原物品仍在背包；只有真的丢了才补回。
+                com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(protector, stack);
                 return;
             }
         }
