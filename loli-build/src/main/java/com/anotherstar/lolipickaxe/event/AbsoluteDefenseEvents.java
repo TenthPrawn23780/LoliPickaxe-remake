@@ -22,7 +22,6 @@ public final class AbsoluteDefenseEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        if ((event.getServer().getTickCount() & 3) != 0) return;
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (ServerPlayer player : level.players()) {
                 if (!Protection.isProtected(player)) continue;

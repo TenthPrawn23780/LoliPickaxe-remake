@@ -12,7 +12,8 @@
     "HopperBlockEntityMixin",
     "PlayerDropMixin",
     "EntityRemoveMixin",
-    "EntitySpawnDropMixin"
+    "EntitySpawnDropMixin",
+    "InventoryGuardMixin"
   ],
   "injectors": {
     "defaultRequire": 1

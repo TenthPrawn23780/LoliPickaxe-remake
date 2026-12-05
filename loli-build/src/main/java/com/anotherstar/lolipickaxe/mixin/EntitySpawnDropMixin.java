@@ -17,12 +17,12 @@ public abstract class EntitySpawnDropMixin {
 
     @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDrop(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
-        if (this instanceof Player player && Protection.isProtected(player)) {
-            cir.setReturnValue(null);
+        if (this instanceof Player player) {
+            if (Protection.isProtected(player)) cir.setReturnValue(null);
             return;
         }
-        if (this instanceof LivingEntity living && Protection.isProtected(living)) {
-            cir.setReturnValue(null);
+        if (this instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
+            if (Protection.isProtected(loli)) cir.setReturnValue(null);
         }
     }
 }
