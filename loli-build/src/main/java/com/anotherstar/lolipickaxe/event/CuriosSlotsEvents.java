@@ -47,12 +47,9 @@ public final class CuriosSlotsEvents {
         // 通用槽：
         // - 普通萝莉：每个阶乘等级 1 格；
         // - 氪金萝莉：已占用格数 + 1，永远保留一个空位；填满后自动再加，无限提供。
-        int desired;
-        if (hasPickaxe) {
-            desired = Math.max(normalLevel, CuriosCompat.occupied(player, "curio") + 1);
-        } else {
-            desired = normalLevel;
-        }
+        // 氪金萝莉：已占用 + 1，始终只保留一个空位；装满后自动再加，无限扩展。
+        // 普通萝莉：固定为阶乘等级数量。
+        int desired = hasPickaxe ? CuriosCompat.occupied(player, "curio") + 1 : normalLevel;
         CuriosCompat.setSlotCount(player, "curio", desired);
         // 同一时间只允许一个萝莉在饰品栏里。
         CuriosCompat.enforceSingleLoli(player);
