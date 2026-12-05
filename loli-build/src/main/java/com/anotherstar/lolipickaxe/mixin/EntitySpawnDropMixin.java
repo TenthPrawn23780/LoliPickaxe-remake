@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Entity.class)
 public abstract class EntitySpawnDropMixin {
 
-    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItemLike(ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player) {
@@ -32,7 +32,7 @@ public abstract class EntitySpawnDropMixin {
         }
     }
 
-    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItem(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
@@ -44,7 +44,7 @@ public abstract class EntitySpawnDropMixin {
         }
     }
 
-    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItemAmount(ItemLike stack, int amount, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
@@ -56,7 +56,7 @@ public abstract class EntitySpawnDropMixin {
         }
     }
 
-    @Inject(method = "spawnAtLocation", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItemOffset(ItemStack stack, float offset, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
