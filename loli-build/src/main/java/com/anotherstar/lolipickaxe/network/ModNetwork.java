@@ -180,6 +180,3 @@ public class ModNetwork {
 
     private ModNetwork() {}
 }
-
-/* ================= C -> S ================= */
-}
