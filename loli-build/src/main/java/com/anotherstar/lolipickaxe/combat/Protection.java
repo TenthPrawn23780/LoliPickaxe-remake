@@ -6,7 +6,6 @@ import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,8 +38,6 @@ public final class Protection {
     public static boolean isLoliAttackExempt(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
         if (entity instanceof Player player) {
-            // 拥有“氪金萝莉/普通萝莉储藏室”的玩家，即使里面是空的，也不会被实体萝莉攻击。
-            if (UltimateStorage.isUnlocked(player.getUUID())) return true;
             // 阶乘集合 3 级及以上持有者不会被实体萝莉攻击。
             for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
                 if (Factorial.level(stack) >= 3) return true;
@@ -79,7 +76,6 @@ public final class Protection {
      */
     public static boolean isUltimateHolder(Player player) {
         if (player == null) return false;
-        if (UltimateStorage.hasUltimateLoli(player.getUUID())) return true;
         if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
