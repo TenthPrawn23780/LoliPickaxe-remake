@@ -47,7 +47,7 @@ public final class RangeConfigEvents {
 
         if (player.isSecondaryUseActive()) {
             if (!hasRangeAttack) return;
-            areaAttack(player, stack);
+            AreaAttackEvents.areaAttack(player, stack);
             event.setCanceled(true);
             return;
         }

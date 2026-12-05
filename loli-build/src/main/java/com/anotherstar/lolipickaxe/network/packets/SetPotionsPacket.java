@@ -7,6 +7,7 @@ import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
 import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.resources.ResourceLocation;
 
 public final class SetPotionsPacket {
     private java.util.List<String> effects = new java.util.ArrayList<>();

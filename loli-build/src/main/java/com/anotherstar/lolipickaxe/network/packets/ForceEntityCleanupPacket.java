@@ -4,6 +4,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.network.NetworkEvent;
 import java.util.function.Supplier;
+import net.minecraft.world.phys.AABB;
 
 public final class ForceEntityCleanupPacket {
 

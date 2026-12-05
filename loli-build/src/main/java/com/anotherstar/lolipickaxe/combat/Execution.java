@@ -14,6 +14,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
+import net.minecraft.world.item.ItemStack;
 
 public final class Execution {
 
@@ -196,7 +197,7 @@ public final class Execution {
      * 处理把血量存在自建字段里的实体：只改名字像血量的 float/double 字段，
      * 并调用常见的自定义 setter；不碰 max/其他数值字段。
      */
-    private static void forceCustomHealthBig(LivingEntity target, BigDecimal value) {
+    public static void forceCustomHealthBig(LivingEntity target, BigDecimal value) {
         clearDamageInvulnerability(target);
         int changed = 0;
         Class<?> type = target.getClass();
