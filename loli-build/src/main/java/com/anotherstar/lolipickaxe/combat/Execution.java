@@ -47,10 +47,6 @@ public final class Execution {
      */
     public static void forceKill(LivingEntity target, DamageSource source) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (target instanceof net.minecraftforge.entity.PartEntity<?> part
-                && part.getParent() instanceof LivingEntity parent) {
-            target = parent;
-        }
         if (Protection.isProtected(target)) {
             Protection.keepAlive(target);
             return;

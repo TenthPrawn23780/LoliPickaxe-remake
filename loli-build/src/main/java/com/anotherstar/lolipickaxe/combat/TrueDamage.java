@@ -31,7 +31,6 @@ public final class TrueDamage {
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
     public static void dealTrue(LivingEntity target, Player attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        target = root(target);
         if (target == null || target.level().isClientSide() || target.isRemoved() || Protection.isProtected(target)) return;
         BigDecimal before = readHealthBig(target);
         if (before.signum() <= 0) return;
@@ -56,16 +55,6 @@ public final class TrueDamage {
                     : target.damageSources().genericKill();
             target.die(source);
         }
-    }
-
-    /** 多段 Boss：命中 PartEntity 时转到本体，避免只打掉一个部位。 */
-    @SuppressWarnings("rawtypes")
-    public static LivingEntity root(LivingEntity target) {
-        if (target instanceof net.minecraftforge.entity.PartEntity part
-                && part.getParent() instanceof LivingEntity parent) {
-            return parent;
-        }
-        return target;
     }
 
     /** 读取权威血量；自定义 double 血量超出 float 范围时从字段读取。 */
