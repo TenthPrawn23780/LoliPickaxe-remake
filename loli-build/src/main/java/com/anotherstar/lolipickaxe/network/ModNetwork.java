@@ -42,6 +42,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, ChangePagePacket.class, ChangePagePacket::encode, ChangePagePacket::new, ChangePagePacket::handle);
         CHANNEL.registerMessage(i++, SetPagePacket.class, SetPagePacket::encode, SetPagePacket::new, SetPagePacket::handle);
         CHANNEL.registerMessage(i++, SetLinkFacePacket.class, SetLinkFacePacket::encode, SetLinkFacePacket::new, SetLinkFacePacket::handle);
+        CHANNEL.registerMessage(i++, SetSearchPacket.class, SetSearchPacket::encode, SetSearchPacket::new, SetSearchPacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -67,6 +68,8 @@ public class ModNetwork {
     public static void sendChangePage(int delta) { CHANNEL.sendToServer(new ChangePagePacket(delta)); }
 
     public static void sendSetPage(int page) { CHANNEL.sendToServer(new SetPagePacket(page)); }
+
+    public static void sendSearch(String text) { CHANNEL.sendToServer(new SetSearchPacket(text)); }
 
     public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
         CHANNEL.sendToServer(new SetLinkFacePacket(pos, face, mode, type));
@@ -258,6 +261,19 @@ class SetPagePacket {
             menu.savePage();
             menu.setPage(target);
             PagedPickaxeStorage.setCurPage(menu.pickaxe(), target);
+        });
+    }
+}
+
+class SetSearchPacket {
+    private String text = "";
+    SetSearchPacket() {}
+    SetSearchPacket(String text) { this.text = text == null ? "" : text; }
+    SetSearchPacket(FriendlyByteBuf buf) { this.text = buf.readUtf(64); }
+    void encode(FriendlyByteBuf buf) { buf.writeUtf(text, 64); }
+    void handle(Supplier<NetworkEvent.Context> ctx) {
+        ModNetwork.work(ctx, player -> {
+            if (player.containerMenu instanceof LoliPickaxeMenu menu) menu.setSearch(text);
         });
     }
 }

@@ -38,6 +38,7 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
         searchField = new EditBox(this.font, leftPos + 8, topPos - 20, 120, 16,
                 Component.translatable("gui.lolipickaxe.search"));
         searchField.setMaxLength(48);
+        searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
         searchField.setResponder(text -> search = text == null ? "" : text.toLowerCase(Locale.ROOT));
         addRenderableWidget(searchField);
     }

@@ -66,12 +66,14 @@ public class StorageLinkBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
 
-        if (player.isShiftKeyDown() && held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
+        // 手持带储物升级的萝莉右键：直接绑定，并提示。
+        if (!player.isShiftKeyDown() && held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
             UUID id = UUID.randomUUID();
             CompoundTag tag = held.getOrCreateTag();
             tag.putUUID(TAG_LINK_ID, id);
             link.bind(player.getUUID(), id);
-            player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound"), true);
+            player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound",
+                    held.getHoverName()), true);
             return InteractionResult.CONSUME;
         }
 

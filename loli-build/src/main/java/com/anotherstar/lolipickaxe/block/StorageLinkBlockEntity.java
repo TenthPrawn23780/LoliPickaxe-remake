@@ -49,6 +49,25 @@ public class StorageLinkBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    public UUID owner() { return owner; }
+
+    public UUID linkId() { return linkId; }
+
+    /** 界面显示用：绑定者与萝莉名称，未绑定时返回空串。 */
+    public String boundPlayerName(ServerLevel level) {
+        if (owner == null) return "";
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
+        if (player != null) return player.getGameProfile().getName();
+        return owner.toString().substring(0, 8);
+    }
+
+    public String boundLoliName(ServerLevel level) {
+        ItemStack loli = findLoli(level);
+        return loli == null ? "" : loli.getHoverName().getString();
+    }
+
+    public boolean isBound() { return owner != null && linkId != null; }
+
     public byte face(int index) {
         return index >= 0 && index < 6 ? faces[index] : FACE_NONE;
     }
