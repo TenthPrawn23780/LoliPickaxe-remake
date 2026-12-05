@@ -99,6 +99,19 @@ public final class CuriosDirect {
         return false;
     }
 
+    public static void enforceSingleLoli(Player player) {
+        List<ItemStack> lolis = new ArrayList<>();
+        for (ItemStack stack : stacks(player)) {
+            if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) lolis.add(stack);
+        }
+        for (int i = 1; i < lolis.size(); i++) {
+            ItemStack extra = lolis.get(i).copy();
+            if (replace(player, lolis.get(i), ItemStack.EMPTY) && !player.getInventory().add(extra)) {
+                player.drop(extra, false);
+            }
+        }
+    }
+
     public static ItemStack firstLoli(Player player) {
         for (ItemStack stack : stacks(player)) {
             if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return stack;

@@ -45,11 +45,9 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
     }
 
     private static ItemStack findPickaxe(Player player) {
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
+        // 与加成检测一致：主手、副手、背包、光标、Curios；非制作者不计入。
+        for (ItemStack stack : com.anotherstar.lolipickaxe.event.LegacyLivingEvents.findUsablePickaxes(player)) {
+            return stack;
         }
         return ItemStack.EMPTY;
     }

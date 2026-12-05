@@ -79,7 +79,7 @@ public final class LoliGuardEvents {
         event.getDrops().removeIf(drop -> {
             ItemStack stack = drop.getItem();
             if (stack.getItem() instanceof SmallLoliPickaxeItem
-                    && Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) {
+                    && Factorial.level(stack) >= 4) {
                 kept.add(stack.copy());
                 return true;
             }
@@ -113,7 +113,7 @@ public final class LoliGuardEvents {
                     player.getX(), player.getY() + 0.5D, player.getZ(), stack);
             applyProtection(dropped, Factorial.level(stack));
             player.level().addFreshEntity(dropped);
-            if (Factorial.level(stack) >= 5) KILL_GUARD.put(dropped, stack.copy());
+            if (Factorial.level(stack) >= 3) KILL_GUARD.put(dropped, stack.copy());
         }
     }
 
@@ -124,9 +124,15 @@ public final class LoliGuardEvents {
             entity.setRemainingFireTicks(0);
             FIRE_GUARDED.add(entity);
         }
-        if (level >= 2) entity.setExtendedLifetime();
-        if (level >= 3) VOID_GUARDED.add(entity);
-        if (level >= 5) entity.setInvulnerable(true);
+        if (level >= 2) {
+            // 二级：掉落物免疫任何伤害且不会被刷新清除。
+            entity.setInvulnerable(true);
+            entity.setExtendedLifetime();
+        }
+        if (level >= 3) {
+            // 三级：防 /kill 删除，原地补回。
+            VOID_GUARDED.add(entity);
+        }
     }
 
     @SubscribeEvent
@@ -152,7 +158,7 @@ public final class LoliGuardEvents {
                     player.getX(), player.getY() + 0.5D, player.getZ(), back);
             applyProtection(dropped, Factorial.level(back));
             player.level().addFreshEntity(dropped);
-            if (Factorial.level(back) >= 5) KILL_GUARD.put(dropped, back.copy());
+            if (Factorial.level(back) >= 3) KILL_GUARD.put(dropped, back.copy());
             return;
         }
 
@@ -165,7 +171,7 @@ public final class LoliGuardEvents {
         int level = Factorial.level(stack);
         applyProtection(entity, level);
         // 五级起「防任意伤害（即使是 kill）」：记录一份，被 /kill 直接删除时补回。
-        if (level >= 5) KILL_GUARD.put(entity, stack.copy());
+        if (level >= 3) KILL_GUARD.put(entity, stack.copy());
     }
 
     /** 区块重新加载出的掉落物同样套用保护，避免重进世界后失效（客户端同样登记，用于本地托底）。 */
@@ -177,7 +183,7 @@ public final class LoliGuardEvents {
         int lv = Factorial.level(stack);
         if (lv <= 0) return;
         applyProtection(entity, lv);
-        if (lv >= 5 && !event.getLevel().isClientSide()) KILL_GUARD.put(entity, stack.copy());
+        if (lv >= 3 && !event.getLevel().isClientSide()) KILL_GUARD.put(entity, stack.copy());
     }
 
     /**
@@ -245,7 +251,7 @@ public final class LoliGuardEvents {
             int lv = Factorial.level(r.stack());
             applyProtection(entity, lv);
             level.addFreshEntity(entity);
-            if (lv >= 5) KILL_GUARD.put(entity, r.stack().copy());
+            if (lv >= 3) KILL_GUARD.put(entity, r.stack().copy());
         }
     }
 
@@ -361,8 +367,8 @@ public final class LoliGuardEvents {
     private static boolean blockUltimateLoliIntoTarget(Entity target, ItemStack stack) {
         if (target == null || stack == null || stack.isEmpty()) return false;
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
-        if (Factorial.level(stack) < 4) return false;
-        // 展示框（含荧光展示框）与盔甲架；以及任何实现 Container 的实体会把物品收进去。
+        if (Factorial.level(stack) < 6) return false;
+        // 六级：展示框（含荧光展示框）与盔甲架；以及任何实现 Container 的实体会把物品收进去。
         return target instanceof net.minecraft.world.entity.decoration.ItemFrame
                 || target instanceof net.minecraft.world.entity.decoration.ArmorStand
                 || target instanceof net.minecraft.world.Container;
@@ -375,7 +381,7 @@ public final class LoliGuardEvents {
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (LoliCombat.isHealthLocked(event.getEntity())) {
+        if (LoliCombat.isHealthLocked(event.getEntity()) || DamageOverflow.hasActiveTrue(event.getEntity())) {
             event.setCanceled(true);
         }
     }
@@ -400,14 +406,15 @@ public final class LoliGuardEvents {
         UUID owner = tag.getUUID(OWNER_TAG);
         Player picker = event.getEntity();
 
+        int level = Factorial.level(stack);
         if (owner.equals(picker.getUUID())) {
             // 回到制作者背包后清掉归属，避免下次转手时仍然锁死。
             tag.remove(OWNER_TAG);
             entity.setItem(stack);
-            if (Factorial.level(stack) >= 6) UltimateStorage.unlock(picker.getUUID());
+            if (level >= 6) UltimateStorage.unlock(picker.getUUID());
             return;
         }
-        // 制作者以外的玩家（即使制作者离线）都不能捡起。
-        event.setCanceled(true);
+        // 四级起：制作者以外的玩家（即使制作者离线）都不能捡起。
+        if (level >= 4) event.setCanceled(true);
     }
 }

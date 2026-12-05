@@ -76,7 +76,8 @@ public final class ClientKeybinds {
                 else if (canOpenStorage(mc)) ModNetwork.sendOpenMenu();
                 else ModNetwork.sendOpenUltimateStorage();
             }
-            if (blacklist && realLoli) ModNetwork.sendOpenBlacklist();
+            // 黑名单：氪金萝莉和普通萝莉的储物室都支持。
+            if (blacklist && anyLoli) ModNetwork.sendOpenBlacklist();
             // 跨世界传送：只要身上（背包/副手）带氪金萝莉就能打开，不要求手持。
             if (fold && realLoliOwned) mc.setScreen(new LegacySpaceFoldingScreen());
             if (!anyLoli) return;

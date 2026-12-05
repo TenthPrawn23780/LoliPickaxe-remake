@@ -32,6 +32,7 @@ public final class ClientEvents {
         event.enqueueWork(() -> {
             MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
             MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+            MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
             MenuScreens.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
             MenuScreens.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
             EntityRenderers.register(ModEntities.LOLI.get(), LoliRenderer::new);

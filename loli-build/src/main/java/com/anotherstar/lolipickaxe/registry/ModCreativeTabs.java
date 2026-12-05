@@ -46,6 +46,7 @@ public class ModCreativeTabs {
                         out.accept(new ItemStack(ModBlocks.LOLI_BLUE_SCREEN_TNT.get()));
                         out.accept(new ItemStack(ModBlocks.LOLI_EXIT_TNT.get()));
                         out.accept(new ItemStack(ModBlocks.LOLI_FAIL_RESPOND_TNT.get()));
+                        out.accept(new ItemStack(ModBlocks.STORAGE_LINK.get()));
                     })
                     .build());
 

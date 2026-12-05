@@ -7,6 +7,9 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
+import com.anotherstar.lolipickaxe.menu.StorageLinkMenu;
+import com.anotherstar.lolipickaxe.block.StorageLinkBlockEntity;
+import net.minecraft.core.BlockPos;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -37,6 +40,8 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, OpenPickaxeMenuPacket.class, OpenPickaxeMenuPacket::encode, OpenPickaxeMenuPacket::new, OpenPickaxeMenuPacket::handle);
         CHANNEL.registerMessage(i++, OpenBlacklistMenuPacket.class, OpenBlacklistMenuPacket::encode, OpenBlacklistMenuPacket::new, OpenBlacklistMenuPacket::handle);
         CHANNEL.registerMessage(i++, ChangePagePacket.class, ChangePagePacket::encode, ChangePagePacket::new, ChangePagePacket::handle);
+        CHANNEL.registerMessage(i++, SetPagePacket.class, SetPagePacket::encode, SetPagePacket::new, SetPagePacket::handle);
+        CHANNEL.registerMessage(i++, SetLinkFacePacket.class, SetLinkFacePacket::encode, SetLinkFacePacket::new, SetLinkFacePacket::handle);
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, SpaceFoldingPacket::handle);
         CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, UpdatePasswordPacket::handle);
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, SetPotionsPacket::handle);
@@ -60,6 +65,12 @@ public class ModNetwork {
     public static void sendOpenBlacklist() { CHANNEL.sendToServer(new OpenBlacklistMenuPacket()); }
 
     public static void sendChangePage(int delta) { CHANNEL.sendToServer(new ChangePagePacket(delta)); }
+
+    public static void sendSetPage(int page) { CHANNEL.sendToServer(new SetPagePacket(page)); }
+
+    public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
+        CHANNEL.sendToServer(new SetLinkFacePacket(pos, face, mode, type));
+    }
 
     public static void sendEnchant(String id, int level) { CHANNEL.sendToServer(new UpdateEnchantmentsPacket(id, level)); }
 
@@ -196,8 +207,9 @@ class OpenBlacklistMenuPacket {
     void encode(FriendlyByteBuf buf) {}
     void handle(Supplier<NetworkEvent.Context> ctx) {
         ModNetwork.work(ctx, player -> {
+            // 黑名单：氪金萝莉与普通萝莉都可以打开，使用各自物品的 Blacklist NBT。
             if (!(ModNetwork.heldPickaxe(player).getItem()
-                    instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
+                    instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
             player.openMenu(new SimpleMenuProvider(
                     (id, inv, p) -> new LoliBlacklistMenu(id, inv), Component.translatable("container.lolipickaxe.blacklist")));
         });
@@ -229,6 +241,49 @@ class ChangePagePacket {
     }
 }
 
+class SetPagePacket {
+    private int page;
+    SetPagePacket() { this(0); }
+    SetPagePacket(int page) { this.page = page; }
+    SetPagePacket(FriendlyByteBuf buf) { this.page = buf.readVarInt(); }
+    void encode(FriendlyByteBuf buf) { buf.writeVarInt(Math.max(0, page)); }
+    void handle(Supplier<NetworkEvent.Context> ctx) {
+        ModNetwork.work(ctx, player -> {
+            if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
+            if (menu.pickaxe().isEmpty()) return;
+            int target = Math.max(0, page);
+            if (!PagedPickaxeStorage.isLoliPickaxe(menu.pickaxe())) {
+                target = Math.min(target, Math.max(0, PagedPickaxeStorage.pageCount(menu.pickaxe()) - 1));
+            }
+            menu.savePage();
+            menu.setPage(target);
+            PagedPickaxeStorage.setCurPage(menu.pickaxe(), target);
+        });
+    }
+}
+
+class SetLinkFacePacket {
+    private BlockPos pos = BlockPos.ZERO;
+    private int face;
+    private int mode;
+    private int type;
+    SetLinkFacePacket() {}
+    SetLinkFacePacket(BlockPos pos, int face, int mode, int type) { this.pos = pos; this.face = face; this.mode = mode; this.type = type; }
+    SetLinkFacePacket(FriendlyByteBuf buf) { this.pos = buf.readBlockPos(); this.face = buf.readVarInt(); this.mode = buf.readVarInt(); this.type = buf.readVarInt(); }
+    void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); buf.writeVarInt(face); buf.writeVarInt(mode); buf.writeVarInt(type); }
+    void handle(Supplier<NetworkEvent.Context> ctx) {
+        ModNetwork.work(ctx, player -> {
+            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
+            if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;
+            if (!(player.containerMenu instanceof StorageLinkMenu menu)) return;
+            link.setFace(face, mode);
+            link.setType(face, type);
+            menu.setFaceLocal(face, mode);
+            menu.setTypeLocal(face, type);
+        });
+    }
+}
+
 class SpaceFoldingPacket {
     private String dim = "";
     private double x, y, z;
@@ -244,8 +299,9 @@ class SpaceFoldingPacket {
     }
     void handle(Supplier<NetworkEvent.Context> ctx) {
         ModNetwork.work(ctx, player -> {
+            // 黑名单：氪金萝莉与普通萝莉都可以打开，使用各自物品的 Blacklist NBT。
             if (!(ModNetwork.heldPickaxe(player).getItem()
-                    instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
+                    instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
             if (dim.isEmpty()) return;
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return;
             if (Math.abs(x) > 3.0E7D || Math.abs(y) > 3.0E7D || Math.abs(z) > 3.0E7D) return;
@@ -471,8 +527,9 @@ class ClearAllLolisPacket {
     void encode(FriendlyByteBuf buf) {}
     void handle(Supplier<NetworkEvent.Context> ctx) {
         ModNetwork.work(ctx, player -> {
+            // 黑名单：氪金萝莉与普通萝莉都可以打开，使用各自物品的 Blacklist NBT。
             if (!(ModNetwork.heldPickaxe(player).getItem()
-                    instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
+                    instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
             int removed = 0;
             var server = player.getServer();
             if (server == null) return;

@@ -4,6 +4,7 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.block.LoliAltarBlock;
 import com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock;
 import com.anotherstar.lolipickaxe.block.SafeEffectTntBlock;
+import com.anotherstar.lolipickaxe.block.StorageLinkBlock;
 import com.anotherstar.lolipickaxe.item.LegacyBlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -47,6 +48,11 @@ public class ModBlocks {
             () -> new SafeEffectTntBlock(SafeEffectTntBlock.EffectType.FAIL_RESPOND,
                     BlockBehaviour.Properties.copy(Blocks.TNT).mapColor(MapColor.COLOR_PURPLE)),
             "tooltip.lolipickaxe.fail_respond_tnt");
+
+    public static final RegistryObject<Block> STORAGE_LINK = register("storage_link_block",
+            () -> new StorageLinkBlock(BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                    .strength(3.0F, 1200.0F).noOcclusion()),
+            "tooltip.lolipickaxe.storage_link");
 
     private static <T extends Block> RegistryObject<T> register(String name, Supplier<T> block, String tooltipKey) {
         RegistryObject<T> reg = BLOCKS.register(name, block);

@@ -1,6 +1,9 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -16,43 +19,34 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * 溢出伤害池：单次超过 1e305 的伤害先结算 1e305，剩余部分按攻击者保存，
- * 每 tick 结算 1e307（不足 1e307 结算剩余），普通伤害与真实伤害分开存。
- * 攻击者退出游戏后仍然继续结算。
+ * 目标实体 NBT 伤害储存。
+ *
+ * <p>每个目标实体拥有 LoliDamageStores[]，每条记录一个攻击者：
+ * UUID、Name、Normal、True、Execute。每 tick 对每条储存结算最多 1e307，
+ * 普通伤害与真实伤害分开，攻击者离线也继续。</p>
  */
 public final class DamageOverflow {
 
-    public static final BigDecimal IMMEDIATE = BigDecimal.TEN.pow(305);
+    public static final String TAG_STORES = "LoliDamageStores";
+    private static final String TAG_UUID = "AttackerUUID";
+    private static final String TAG_NAME = "AttackerName";
+    private static final String TAG_NORMAL = "Normal";
+    private static final String TAG_TRUE = "True";
+    private static final String TAG_EXECUTE = "Execute";
+
     public static final BigDecimal PER_TICK = BigDecimal.TEN.pow(307);
     public static final BigDecimal MAX = Factorial.MAX_BIG;
 
-    private static final Map<UUID, Map<UUID, Entry>> POOLS = new HashMap<>();
+    /** UUID -> 维度索引；NBT 才是数据源，这里只用于快速找到已加载实体。 */
+    private static final Map<UUID, ResourceKey<Level>> INDEX = new HashMap<>();
 
     private DamageOverflow() {}
-
-    private static final class Entry {
-        final UUID target;
-        final ResourceKey<Level> dimension;
-        BigDecimal normal;
-        BigDecimal truth;
-        boolean execute;
-        int missingTicks;
-
-        Entry(UUID target, ResourceKey<Level> dimension, BigDecimal normal, BigDecimal truth, boolean execute) {
-            this.target = target;
-            this.dimension = dimension;
-            this.normal = clamp(normal);
-            this.truth = clamp(truth);
-            this.execute = execute;
-        }
-    }
 
     private static BigDecimal clamp(BigDecimal value) {
         if (value == null || value.signum() <= 0) return BigDecimal.ZERO;
         return value.compareTo(MAX) > 0 ? MAX : value;
     }
 
-    /** 提交一次伤害；超过 1e305 的部分进入攻击者的溢出池。 */
     public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth) {
         submit(attacker, target, normal, truth, false);
     }
@@ -64,84 +58,136 @@ public final class DamageOverflow {
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        BigDecimal immediateNormal = n.min(IMMEDIATE);
-        BigDecimal immediateTruth = t.min(IMMEDIATE);
-        if (immediateNormal.signum() > 0) LoliCombat.dealNormal(target, attacker, immediateNormal);
-        if (!target.isRemoved() && immediateTruth.signum() > 0) {
-            LoliCombat.dealTrue(target, attacker, immediateTruth);
+        CompoundTag data = target.getPersistentData();
+        ListTag stores = data.getList(TAG_STORES, 10);
+        CompoundTag entry = null;
+        for (int i = 0; i < stores.size(); i++) {
+            CompoundTag candidate = stores.getCompound(i);
+            if (candidate.hasUUID(TAG_UUID) && attacker.getUUID().equals(candidate.getUUID(TAG_UUID))) {
+                entry = candidate;
+                break;
+            }
         }
+        if (entry == null) {
+            entry = new CompoundTag();
+            entry.putUUID(TAG_UUID, attacker.getUUID());
+            entry.putString(TAG_NAME, attacker.getGameProfile().getName());
+            stores.add(entry);
+        }
+        entry.putString(TAG_NORMAL, clamp(read(entry, TAG_NORMAL).add(n)).toString());
+        entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
+        entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
+        data.put(TAG_STORES, stores);
+        INDEX.put(target.getUUID(), target.level().dimension());
+    }
 
-        BigDecimal leftNormal = n.subtract(immediateNormal);
-        BigDecimal leftTruth = t.subtract(immediateTruth);
-        if (target.isRemoved() || !target.isAlive()) return;
-        if (leftNormal.signum() <= 0 && leftTruth.signum() <= 0) return;
+    private static BigDecimal read(CompoundTag tag, String key) {
+        try {
+            return tag.contains(key) ? new BigDecimal(tag.getString(key)) : BigDecimal.ZERO;
+        } catch (Exception e) {
+            return BigDecimal.ZERO;
+        }
+    }
 
-        ResourceKey<Level> dimension = target.level().dimension();
-        Map<UUID, Entry> pool = POOLS.computeIfAbsent(attacker.getUUID(), id -> new HashMap<>());
-        Entry existing = pool.get(target.getUUID());
-        if (existing != null && existing.dimension.equals(dimension)) {
-            // 同一攻击者对同一目标的多段伤害合并，不能互相覆盖。
-            existing.normal = clamp(existing.normal.add(leftNormal));
-            existing.truth = clamp(existing.truth.add(leftTruth));
-            existing.execute = existing.execute || execute;
-        } else {
-            pool.put(target.getUUID(), new Entry(target.getUUID(), dimension, leftNormal, leftTruth, execute));
+    /** 实体加入/区块加载时恢复索引。 */
+    public static void register(LivingEntity entity) {
+        if (entity == null || entity.level().isClientSide()) return;
+        CompoundTag data = entity.getPersistentData();
+        if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
+            INDEX.put(entity.getUUID(), entity.level().dimension());
         }
     }
 
     public static void tick(MinecraftServer server) {
-        if (server == null || POOLS.isEmpty()) return;
-        for (Map.Entry<UUID, Map<UUID, Entry>> attackerEntry : POOLS.entrySet()) {
-            Iterator<Map.Entry<UUID, Entry>> it = attackerEntry.getValue().entrySet().iterator();
-            while (it.hasNext()) {
-                Entry entry = it.next().getValue();
-                ServerLevel level = server.getLevel(entry.dimension);
-                Entity entity = level == null ? null : level.getEntity(entry.target);
-                if (!(entity instanceof LivingEntity target) || target.isRemoved() || !target.isAlive()) {
-                    if (entity == null && level != null) {
-                        entry.missingTicks++;
-                        if (entry.missingTicks < 6000) continue;
-                    }
-                    it.remove();
+        if (server == null || INDEX.isEmpty()) return;
+        Iterator<Map.Entry<UUID, ResourceKey<Level>>> iterator = INDEX.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<UUID, ResourceKey<Level>> indexed = iterator.next();
+            ServerLevel level = server.getLevel(indexed.getValue());
+            Entity entity = level == null ? null : level.getEntity(indexed.getKey());
+            if (!(entity instanceof LivingEntity target)) {
+                // 区块未加载：保留索引和 NBT，等实体重新加载。
+                continue;
+            }
+            if (target.isRemoved() || !target.isAlive()) {
+                target.getPersistentData().remove(TAG_STORES);
+                iterator.remove();
+                continue;
+            }
+            CompoundTag data = target.getPersistentData();
+            ListTag stores = data.getList(TAG_STORES, 10);
+            if (stores.isEmpty()) {
+                data.remove(TAG_STORES);
+                iterator.remove();
+                continue;
+            }
+
+            Player attacker = null;
+            boolean changed = false;
+            for (int i = stores.size() - 1; i >= 0; i--) {
+                CompoundTag entry = stores.getCompound(i);
+                UUID attackerId = entry.hasUUID(TAG_UUID) ? entry.getUUID(TAG_UUID) : null;
+                if (attackerId != null) attacker = server.getPlayerList().getPlayer(attackerId);
+
+                BigDecimal normal = read(entry, TAG_NORMAL);
+                BigDecimal truth = read(entry, TAG_TRUE);
+                if (normal.signum() > 0) {
+                    BigDecimal chunk = normal.min(PER_TICK);
+                    LoliCombat.dealNormal(target, attacker, chunk);
+                    normal = normal.subtract(chunk);
+                    changed = true;
+                }
+                if (!target.isRemoved() && !target.isAlive()) {
+                    stores.remove(i);
+                    changed = true;
                     continue;
                 }
-                entry.missingTicks = 0;
-                Player attacker = server.getPlayerList().getPlayer(attackerEntry.getKey());
-
-                if (entry.normal.signum() > 0) {
-                    BigDecimal chunk = entry.normal.min(PER_TICK);
-                    LoliCombat.dealNormal(target, attacker, chunk);
-                    entry.normal = entry.normal.subtract(chunk);
-                    if (!target.isAlive() || target.isRemoved()) {
-                        it.remove();
-                        continue;
-                    }
-                }
-                if (entry.truth.signum() > 0) {
-                    BigDecimal chunk = entry.truth.min(PER_TICK);
+                if (truth.signum() > 0) {
+                    BigDecimal chunk = truth.min(PER_TICK);
                     LoliCombat.dealTrue(target, attacker, chunk);
-                    entry.truth = entry.truth.subtract(chunk);
+                    truth = truth.subtract(chunk);
+                    changed = true;
                 }
-                if (entry.execute && com.anotherstar.lolipickaxe.config.LoliConfig.rootAttack
+                entry.putString(TAG_NORMAL, normal.toString());
+                entry.putString(TAG_TRUE, truth.toString());
+                if (entry.getBoolean(TAG_EXECUTE) && LoliConfig.rootAttack
                         && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     LoliCombat.forceKill(target, attacker != null
                             ? attacker.damageSources().playerAttack(attacker)
                             : target.damageSources().genericKill());
-                    it.remove();
+                    stores.remove(i);
+                    changed = true;
                     continue;
                 }
-                if (entry.normal.signum() <= 0 && entry.truth.signum() <= 0) it.remove();
+                if (normal.signum() <= 0 && truth.signum() <= 0) {
+                    stores.remove(i);
+                    changed = true;
+                }
             }
+            if (changed) {
+                if (stores.isEmpty()) data.remove(TAG_STORES);
+                else data.put(TAG_STORES, stores);
+            }
+            if (stores.isEmpty() || target.isRemoved()) iterator.remove();
         }
-        POOLS.entrySet().removeIf(e -> e.getValue().isEmpty());
     }
 
-    /** 目标死亡时丢弃其所有溢出伤害，避免伤害转移到其他实体。 */
+    /** 目标是否还有未结算的真实伤害；用于真伤期间锁住外部血量写入。 */
+    public static boolean hasActiveTrue(LivingEntity target) {
+        if (target == null) return false;
+        CompoundTag data = target.getPersistentData();
+        ListTag stores = data.getList(TAG_STORES, 10);
+        for (int i = 0; i < stores.size(); i++) {
+            if (read(stores.getCompound(i), TAG_TRUE).signum() > 0) return true;
+        }
+        return false;
+    }
+
     public static void discard(UUID target) {
-        for (Map<UUID, Entry> pool : POOLS.values()) pool.remove(target);
+        INDEX.remove(target);
     }
 
     public static boolean isEmpty() {
-        return POOLS.isEmpty();
+        return INDEX.isEmpty();
     }
 }

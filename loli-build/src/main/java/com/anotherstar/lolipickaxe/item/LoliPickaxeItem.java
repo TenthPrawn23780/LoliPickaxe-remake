@@ -91,9 +91,6 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
 
         feature(raw, LoliConfig.loliPickaxeMandatoryDrop, "loliPickaxe.mandatoryDrop");
         feature(raw, LoliConfig.loliPickaxeAutoAccept, "loliPickaxe.autoAccept");
-        if (LoliConfig.blockReachDistance > 0) {
-            raw.add(Component.translatable("loliPickaxe.blockReachDistance", LoliConfig.blockReachDistance));
-        }
         if (LoliConfig.killRange > 0) {
             int k = LoliConfig.killRange * 2 + 1;
             raw.add(Component.translatable("loliPickaxe.killRange", k, k, k));

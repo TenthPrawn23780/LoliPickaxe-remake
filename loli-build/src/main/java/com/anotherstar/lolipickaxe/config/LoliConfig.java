@@ -38,7 +38,6 @@ public final class LoliConfig {
     @Option(name = "maxRange", category = "combat") public static int maxRange = 11;
     @Option(name = "killRange", category = "combat") public static int killRange = 128;
     @Option(name = "leftKillRange", category = "combat") public static int leftKillRange = 64;
-    @Option(name = "blockReachDistance", type = Type.DOUBLE, category = "combat") public static double blockReachDistance = 16.0D;
     /** 攻击强度升级（默认开启）：开启时使用完全体判死（即时移除尸体、无死亡动画、通用强杀假人）；关闭后降低攻击力度并保留尸体/死亡动画。 */
     @Option(name = "rootAttack", type = Type.BOOLEAN, category = "combat") public static boolean rootAttack = true;
     @Option(name = "blueScreenAttack", type = Type.BOOLEAN, category = "combat") public static boolean blueScreenAttack = false;
@@ -54,6 +53,7 @@ public final class LoliConfig {
     @Option(name = "areaBreakEnabled", type = Type.BOOLEAN, category = "feature") public static boolean areaBreakEnabled = true;
     @Option(name = "areaBreakLimit", category = "feature") public static int areaBreakLimit = 20000;
     @Option(name = "blacklistEnabled", type = Type.BOOLEAN, category = "feature") public static boolean blacklistEnabled = true;
+    @Option(name = "objectOutline", type = Type.BOOLEAN, category = "client") public static boolean objectOutline = true;
     @Option(name = "passwordEnabled", type = Type.BOOLEAN, category = "feature") public static boolean passwordEnabled = true;
     @Option(name = "passwordValue", type = Type.STRING, category = "feature") public static String passwordValue = "";
     @Option(name = "attackAllEntities", type = Type.BOOLEAN, category = "feature") public static boolean attackAllEntities = false;
@@ -85,12 +85,13 @@ public final class LoliConfig {
     @Option(name = "tooltipUpgradeLines", type = Type.BOOLEAN, category = "client") public static boolean tooltipUpgradeLines = true;
     @Option(name = "enchantmentCap", category = "client") public static int enchantmentCap = 255;
     @Option(name = "potionDuration", category = "client") public static int potionDuration = 400;
-    @Option(name = "configVersion", type = Type.STRING, category = "client") public static String configVersion = "1.2.0";
+    @Option(name = "configVersion", type = Type.STRING, category = "client") public static String configVersion = "2.0.0";
 
     private LoliConfig() {}
 
     private static Path file() {
-        return FMLPaths.CONFIGDIR.get().resolve("lolipaxe-remake.json");
+        // 新版本统一放到 config/LoliPickaxe-remake/config.json；不再读取旧路径。
+        return FMLPaths.CONFIGDIR.get().resolve("LoliPickaxe-remake").resolve("config.json");
     }
 
     public static void load() {
@@ -109,12 +110,6 @@ public final class LoliConfig {
                     case BOOLEAN -> f.setBoolean(null, json.get(f.getName()).getAsBoolean());
                     case STRING -> f.set(null, json.get(f.getName()).getAsString());
                 }
-            }
-            // 旧配置升级：默认开启完全打击（攻击强度升级），只迁移一次。
-            if (!"1.2.0".equals(configVersion)) {
-                rootAttack = true;
-                configVersion = "1.2.0";
-                save();
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置读取失败，使用默认值", e);
@@ -176,7 +171,6 @@ public final class LoliConfig {
     public static java.util.List<String> guiOptionNames() {
         return java.util.List.of(
                 "loliPickaxeMandatoryDrop",
-                "blockReachDistance",
                 "loliPickaxeAutoAccept",
                 "killRange",
                 "leftKillRange",

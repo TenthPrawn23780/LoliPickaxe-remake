@@ -46,6 +46,27 @@ public final class CommonEvents {
         }
     }
 
+    /** 实体重新加载时恢复 NBT 伤害储存索引。 */
+    @SubscribeEvent
+    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+            com.anotherstar.lolipickaxe.event.DamageOverflow.register(living);
+        }
+    }
+
+    /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
+    @SubscribeEvent
+    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+        for (var level : event.getServer().getAllLevels()) {
+            for (var entity : level.getAllEntities()) {
+                if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                    com.anotherstar.lolipickaxe.event.DamageOverflow.register(living);
+                }
+            }
+        }
+    }
+
     /** 生物死亡概率掉落生物灵魂（原版 LoliDropEvent）。 */
     @SubscribeEvent
     public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
