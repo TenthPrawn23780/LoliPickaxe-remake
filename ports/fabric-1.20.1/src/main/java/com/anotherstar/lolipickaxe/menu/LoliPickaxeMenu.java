@@ -44,7 +44,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
-                    return com.anotherstar.lolipickaxe.ability.Factorial.level(stack) < 4;
+                    return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 4;
                 }
 
                 @Override public ItemStack getItem() {
@@ -209,7 +209,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
             boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
-            if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) >= 4) return ItemStack.EMPTY;
+            if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 4) return ItemStack.EMPTY;
         }
 
         ItemStack prototype = stack.copy();

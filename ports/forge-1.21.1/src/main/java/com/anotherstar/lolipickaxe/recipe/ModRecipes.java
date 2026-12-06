@@ -172,13 +172,17 @@ public class ModRecipes {
             if (!matches(inv, null)) return ItemStack.EMPTY;
             ItemStack pick = SmallLoliUpgradeRecipe.findPickaxe(inv);
             ItemStack result = new ItemStack(ModItems.LOLI_PICKAXE.get());
-            CompoundTag src = pick.getTag();
+            CompoundTag src = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pick);
             if (src != null) {
                 if (src.contains(LoliPickaxeLevels.TAG_PAGES)) {
-                    result.getOrCreateTag().put(LoliPickaxeLevels.TAG_PAGES, src.getCompound(LoliPickaxeLevels.TAG_PAGES).copy());
+                    CompoundTag __dst = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(result);
+                    __dst.put(LoliPickaxeLevels.TAG_PAGES, src.getCompound(LoliPickaxeLevels.TAG_PAGES).copy());
+                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(result, __dst);
                 }
                 if (src.contains(LoliPickaxeLevels.TAG_BLACKLIST)) {
-                    result.getOrCreateTag().put(LoliPickaxeLevels.TAG_BLACKLIST, src.getCompound(LoliPickaxeLevels.TAG_BLACKLIST).copy());
+                    CompoundTag __dst2 = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(result);
+                    __dst2.put(LoliPickaxeLevels.TAG_BLACKLIST, src.getCompound(LoliPickaxeLevels.TAG_BLACKLIST).copy());
+                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(result, __dst2);
                 }
             }
             return result;

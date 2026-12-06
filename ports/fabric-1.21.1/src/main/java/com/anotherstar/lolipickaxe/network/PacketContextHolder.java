@@ -33,6 +33,22 @@ public final class PacketContextHolder implements PacketContext {
 
     @Override public ServerPlayer player() { return player; }
     @Override public boolean serverSide() { return serverSide; }
-    @Override public void enqueueWork(Runnable work) { work.run(); }
+    @Override public void enqueueWork(Runnable work) {
+        if (serverSide) {
+            // 服务端 receiver 已执行 player.server.execute(...)，此处已是主线程。
+            work.run();
+        } else {
+            // 客户端 receiver 运行在 Netty 网络线程，必须切回渲染主线程。
+            // 用嵌套类延迟加载，避免专用服务端加载 net.minecraft.client.Minecraft。
+            ClientDispatch.run(work);
+        }
+    }
     @Override public void setHandled() { /* Fabric 1.21 无独立 setHandled，框架自动标记完成 */ }
+
+    /** 仅在客户端被首次调用时加载，专用服务端不会触碰此类。 */
+    private static final class ClientDispatch {
+        static void run(Runnable work) {
+            net.minecraft.client.Minecraft.getInstance().execute(work);
+        }
+    }
 }
