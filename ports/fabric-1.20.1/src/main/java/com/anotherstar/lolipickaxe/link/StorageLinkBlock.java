@@ -85,10 +85,10 @@ public class StorageLinkBlock extends BaseEntityBlock {
         // 空手右键或潜行右键都打开六面配置界面。
         if (held.isEmpty() || player.isShiftKeyDown()) {
             if (player instanceof ServerPlayer serverPlayer) {
-                net.minecraftforge.network.NetworkHooks.openScreen(serverPlayer,
-                        new SimpleMenuProvider(
-                                (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
-                                Component.translatable("container.lolipickaxe.storage_link")), pos);
+                serverPlayer.openMenu(new SimpleMenuProvider(
+                        (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
+                        Component.translatable("container.lolipickaxe.storage_link")),
+                        buf -> buf.writeBlockPos(pos));
             }
             return InteractionResult.CONSUME;
         }

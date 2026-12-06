@@ -1,0 +1,404 @@
+package com.anotherstar.lolipickaxe.event;
+
+import com.anotherstar.lolipickaxe.api.Constants;
+import com.anotherstar.lolipickaxe.api.ItemDataHolder;
+import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import com.anotherstar.lolipickaxe.core.Factorial;
+
+/** 挖掘拦截与范围破坏（对齐原版 DestroyBedrockEvent：瞬时破坏、自动收纳、黑名单、自动熔炼）。 */
+@Mod.EventBusSubscriber(modid = Constants.MODID)
+public final class MiningEvents {
+
+    public static final String AREA_BREAK = "LoliAreaBreak";
+    public static final String TAG_RANGE = "LoliCurrentDiggingRange";
+    /** 范围破坏半径上限：按需求放宽到 512（实际扫描另行限次，避免卡死）。 */
+    public static final int MAX_SAFE_RANGE = 512;
+
+    private MiningEvents() {}
+
+    /** 挖掘半径：原版默认 1（3×3×3），右键在 0..maxRange 间循环。 */
+    public static int rangeOf(ItemStack stack) {
+        CompoundTag tag = ItemDataHolder.get().tag(stack);
+        if (tag != null && tag.contains(TAG_RANGE)) return Math.max(0, tag.getInt(TAG_RANGE));
+        return 1;
+    }
+
+    @SubscribeEvent
+    public static void onBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        ItemStack stack = player.getMainHandItem();
+        if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
+        // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
+        if (!(stack.getItem() instanceof LoliPickaxeItem) && !SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
+
+        event.setCanceled(true);
+        BlockPos center = event.getPos();
+        breakBlock(level, player, stack, center, level.getBlockState(center));
+        breakArea(level, player, stack, center);
+    }
+
+    /**
+     * 原版无法破坏的方块（基岩等，硬度为 -1）不会触发 BreakEvent。
+     * 氪金萝莉直接拦截左键，手动结算。
+     */
+    @SubscribeEvent(receiveCanceled = true)
+    public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getLevel().isClientSide()) return;
+        if (event.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getLevel() instanceof ServerLevel level)) return;
+        ItemStack stack = player.getMainHandItem();
+        // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
+        if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
+        BlockPos center = event.getPos();
+        BlockState state = level.getBlockState(center);
+        if (state.isAir()) return;
+        // 氪金萝莉：只要开始挖掘就立刻破坏，不看挖掘速度与硬度，也不受其他模组拦截影响。
+
+        event.setCanceled(true);
+        breakBlock(level, player, stack, center, state);
+        breakArea(level, player, stack, center);
+    }
+
+    private static void breakArea(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos center) {
+        if (!LoliConfig.areaBreakEnabled) return;
+        int range = Math.min(rangeOf(stack), maxRangeOf(stack));
+        if (range <= 0) return;
+        // 整轮范围挖掘只读一次物品状态：单件设置、自动熔炼、自动收纳、黑名单都在这里定型，
+        // 后面每个方块都复用这份快照，不再重复解析 NBT。
+        BreakContext ctx = BreakContext.of(stack);
+
+        int broken = 0;
+        int scanned = 0;
+        int limit = Math.max(1, LoliConfig.areaBreakLimit);
+        java.util.List<BlockPos> fluidPositions = new java.util.ArrayList<>();
+        java.util.List<FluidState> fluidStates = new java.util.ArrayList<>();
+        // 半径可达 512，方体体积过亿；限制扫描次数，避免一次点击把主线程卡死。
+        int maxScan = Math.max(200_000, limit * 8);
+        boolean truncated = false;
+        scan:
+        for (int dx = -range; dx <= range; dx++) {
+            for (int dy = -range; dy <= range; dy++) {
+                for (int dz = -range; dz <= range; dz++) {
+                    if (++scanned > maxScan) {
+                        truncated = true;
+                        break scan;
+                    }
+                    if (dx == 0 && dy == 0 && dz == 0) continue;
+                    BlockPos pos = center.offset(dx, dy, dz);
+                    BlockState state = level.getBlockState(pos);
+                    if (state.isAir()) continue;
+                    if (state.liquid()) {
+                        if (!ctx.canMineLiquid) continue;
+                        if (++broken > limit) {
+                            truncated = true;
+                            break scan;
+                        }
+                        // 先记录，扫描完统一移除，避免一边移除一边流动导致重复计数。
+                        fluidPositions.add(pos);
+                        fluidStates.add(state.getFluidState());
+                        continue;
+                    }
+                    if (state.getDestroySpeed(level, pos) < 0 && !ctx.loli) continue;
+                    // 只统计真正要破坏的方块；空气不计入上限，避免大范围时提前退出。
+                    if (++broken > limit) {
+                        truncated = true;
+                        break scan;
+                    }
+                    breakBlock(level, player, stack, pos, state, ctx);
+                }
+            }
+        }
+        // 掉落物整批只写一次储物室 NBT；扫描上限提前退出也要先结算，不能吞掉落。
+        flushBatch(level, player, stack, ctx);
+        if (truncated) return;
+        for (int i = 0; i < fluidPositions.size(); i++) {
+            BlockPos pos = fluidPositions.get(i);
+            FluidState fluidState = fluidStates.get(i);
+            boolean source = fluidState.isSource();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            if (source) {
+                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.insert(stack, new FluidStack(fluidState.getType(), 1000),
+                        java.math.BigInteger.valueOf(1000));
+            }
+        }
+    }
+
+    /**
+     * 单格结算：原版顺序为 掉落 → 黑名单 → 自动熔炼 → 自动收纳，收纳失败才掉出。
+     * 公开签名保持不变（其它地方可能直接调用），内部按单格上下文结算一次。
+     */
+    public static void breakBlock(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, BlockState state) {
+        if (state.isAir()) return;
+        if (state.liquid()) {
+            if (canMineLiquid(stack)) breakFluid(level, pos, state, stack);
+            return;
+        }
+        BreakContext ctx = BreakContext.of(stack);
+        breakBlock(level, player, stack, pos, state, ctx);
+        flushBatch(level, player, stack, ctx);
+    }
+
+    /** 带上下文的内部重载：物品状态已在 ctx 里读好，掉落物先攒起来，整轮只写一次储物室。 */
+    private static void breakBlock(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos,
+                                   BlockState state, BreakContext ctx) {
+        if (state.isAir()) return;
+        if (state.liquid()) {
+            if (ctx.canMineLiquid) breakFluid(level, pos, state, stack);
+            return;
+        }
+        List<ItemStack> output = collectOutput(level, player, pos, state, ctx);
+        if (output.isEmpty()) return;
+        for (ItemStack drop : output) {
+            ctx.pendingDrops.add(drop);
+            // 记下每个掉落物的来源方块：储物室装不下时按原位置掉出。
+            ctx.pendingPositions.add(pos);
+        }
+    }
+
+    /** 单格掉落结算：掉落 → 黑名单 → 自动熔炼；物品状态全部取自 ctx，不再重复读 NBT。 */
+    private static List<ItemStack> collectOutput(ServerLevel level, ServerPlayer player, BlockPos pos,
+                                                 BlockState state, BreakContext ctx) {
+        BlockEntity be = level.getBlockEntity(pos);
+        List<ItemStack> drops = new ArrayList<>(net.minecraft.world.level.block.Block.getDrops(
+                state, level, pos, be, player, ctx.tool));
+        if (drops.isEmpty() && LoliConfig.loliPickaxeMandatoryDrop) {
+            drops.add(new ItemStack(state.getBlock()));
+        }
+        level.removeBlock(pos, false);
+        // 创造模式默认不掉落；氪金萝莉开启强制掉落后仍按规则掉落。
+        if (player.isCreative() && !(ctx.loli && LoliConfig.loliPickaxeMandatoryDrop)) return List.of();
+
+        List<ItemStack> output = new ArrayList<>(drops.size());
+        for (ItemStack drop : drops) {
+            if (drop.isEmpty() || ctx.isBlacklisted(drop)) continue;
+            ItemStack out = ctx.smelt ? CommonEvents.smelt(level, drop) : ItemStack.EMPTY;
+            output.add(out.isEmpty() ? drop : out);
+        }
+        return output;
+    }
+
+    /**
+     * 结算本轮攒下的掉落物。
+     * 自动收纳时整批只调用一次 PagedPickaxeStorage.insert；只有普通萝莉页数有限、真的装不下时，
+     * 才回滚到插入前的快照，按方块逐个重放，保证溢出物掉在各自原来的方块位置。
+     */
+    private static void flushBatch(ServerLevel level, ServerPlayer player, ItemStack stack, BreakContext ctx) {
+        List<ItemStack> drops = ctx.pendingDrops;
+        List<BlockPos> positions = ctx.pendingPositions;
+        if (drops.isEmpty()) return;
+
+        if (!ctx.auto) {
+            for (int i = 0; i < drops.size(); i++) {
+                net.minecraft.world.level.block.Block.popResource(level, positions.get(i), drops.get(i));
+            }
+            return;
+        }
+
+        // 掉落物按方块顺序添加，首尾坐标相同就说明整批来自同一格（单格破坏的常见情况）。
+        boolean multi = !positions.get(0).equals(positions.get(positions.size() - 1));
+        CompoundTag snapshot = null;
+        if (multi) {
+            CompoundTag tag = ItemDataHolder.get().tag(stack);
+            snapshot = tag == null ? null : tag.copy();
+        }
+
+        List<ItemStack> left = PagedPickaxeStorage.insert(stack, drops);
+        player.getInventory().setChanged();
+        if (left.isEmpty()) return;
+
+        if (!multi) {
+            // 单格：与旧逻辑一致，放不下的直接掉在这一格。
+            BlockPos pos = positions.get(0);
+            for (ItemStack rest : left) {
+                net.minecraft.world.level.block.Block.popResource(level, pos, rest);
+            }
+            return;
+        }
+
+        // 多格且装不下：回滚快照后逐格重放，回到旧的「每格一次收纳」路径，行为完全一致。
+        ItemDataHolder.get().setTag(stack, snapshot);
+        int start = 0;
+        while (start < drops.size()) {
+            BlockPos pos = positions.get(start);
+            int end = start + 1;
+            while (end < drops.size() && positions.get(end).equals(pos)) end++;
+            List<ItemStack> rest = PagedPickaxeStorage.insert(stack, drops.subList(start, end));
+            for (ItemStack item : rest) {
+                net.minecraft.world.level.block.Block.popResource(level, pos, item);
+            }
+            player.getInventory().setChanged();
+            start = end;
+        }
+    }
+
+    /**
+     * 一轮破坏的物品状态快照：设置、自动熔炼、自动收纳、黑名单、工具栈副本都只准备一次。
+     * 旧实现每个方块都要读两遍 NBT、遍历一次黑名单并深拷贝一次工具栈，上万方块时重复上万次。
+     */
+    private static final class BreakContext {
+
+        private final boolean loli;
+        private final boolean smelt;
+        private final boolean auto;
+        private final Set<String> blacklist;
+        private final ItemStack tool;
+        private final boolean canMineLiquid;
+        private final List<ItemStack> pendingDrops = new ArrayList<>();
+        private final List<BlockPos> pendingPositions = new ArrayList<>();
+
+        private BreakContext(boolean loli, boolean smelt, boolean auto, Set<String> blacklist,
+                             ItemStack tool, boolean canMineLiquid) {
+            this.loli = loli;
+            this.smelt = smelt;
+            this.auto = auto;
+            this.blacklist = blacklist;
+            this.tool = tool;
+            this.canMineLiquid = canMineLiquid;
+        }
+
+        private static BreakContext of(ItemStack stack) {
+            com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
+                    com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);
+            boolean loli = stack.getItem() instanceof LoliPickaxeItem;
+            boolean smelt = CommonEvents.hasAutoFurnace(stack) && (loli || settings.autoFurnace);
+            boolean auto = loli ? LoliConfig.loliPickaxeAutoAccept
+                    : settings.autoStore && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) > 0;
+            return new BreakContext(loli, smelt, auto, blacklistOf(stack), stack.copy(), canMineLiquid(stack));
+        }
+
+        /** 掉落物是否命中黑名单：查一次性建好的集合，不再每掉落物遍历一次 ListTag。 */
+        private boolean isBlacklisted(ItemStack drop) {
+            if (blacklist.isEmpty()) return false;
+            return blacklist.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                    .getKey(drop.getItem()).toString());
+        }
+    }
+
+    /**
+     * 一次性把物品 NBT 里的黑名单展开成 Set；功能关闭或没有黑名单时返回空集合，查询不产生垃圾。
+     */
+    private static Set<String> blacklistOf(ItemStack pickaxe) {
+        if (!LoliConfig.blacklistEnabled) return Set.of();
+        CompoundTag tag = ItemDataHolder.get().tag(pickaxe);
+        if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return Set.of();
+        var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
+        if (list.isEmpty()) return Set.of();
+        Set<String> names = new HashSet<>(Math.max(4, list.size() * 2));
+        for (int i = 0; i < list.size(); i++) {
+            String name = list.getCompound(i).getString("Name");
+            if (!name.isEmpty()) names.add(name);
+        }
+        return names.isEmpty() ? Set.of() : names;
+    }
+
+    private static boolean canMineLiquid(ItemStack stack) {
+        return stack.getItem() instanceof LoliPickaxeItem
+                || LoliPickaxeLevels.get(stack, UpgradeType.DIAMOND) >= 3;
+    }
+
+    /**
+     * 三级挖掘等级起：只有完整液体源才计入 1000mB。
+     * 流动液体（不完整）直接移除，但不给任何 mB，避免把流动水刷成完整液体。
+     */
+    private static void breakFluid(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack) {
+        FluidState fluidState = state.getFluidState();
+        if (fluidState.isEmpty()) return;
+        net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
+        boolean source = fluidState.isSource();
+        // 正常邻居更新：挖掉液体后周围水会按原版流动，不会留下悬空液体。
+        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        if (!source) return;
+        if (!level.getFluidState(pos).isEmpty()) return;
+        com.anotherstar.lolipickaxe.storage.LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000),
+                java.math.BigInteger.valueOf(1000));
+    }
+
+    /** 网络入口：客户端准星对准液体左键时调用。 */
+    public static void mineFluidAt(ServerPlayer player, BlockPos pos) {
+        if (player == null || pos == null) return;
+        ItemStack stack = player.getMainHandItem();
+        if (!canMineLiquid(stack)) return;
+        if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
+        BlockState state = player.serverLevel().getBlockState(pos);
+        if (!state.liquid()) return;
+        breakFluid(player.serverLevel(), pos, state, stack);
+    }
+
+    /** 黑名单：命中方块则不掉落。 */
+    public static boolean isBlacklisted(ItemStack pickaxe, BlockState state) {
+        return blacklisted(pickaxe,
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+    }
+
+    /** 黑名单：命中掉落物则忽略。 */
+    public static boolean isBlacklisted(ItemStack pickaxe, ItemStack drop) {
+        return blacklisted(pickaxe,
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drop.getItem()).toString());
+    }
+
+    private static boolean blacklisted(ItemStack pickaxe, String name) {
+        if (!LoliConfig.blacklistEnabled) return false;
+        CompoundTag tag = ItemDataHolder.get().tag(pickaxe);
+        if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return false;
+        var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
+        for (int i = 0; i < list.size(); i++) {
+            if (name.equals(list.getCompound(i).getString("Name"))) return true;
+        }
+        return false;
+    }
+
+    /**
+     * 升级/阶乘提供的半径。
+     * 配置项 maxRange 按“边长”理解：23 表示 23×23×23，即半径 11。
+     * 配置为 1 时半径为 0，也就是 1×1×1，用于在加成之后再做一次限制。
+     */
+    public static int bonusRangeOf(ItemStack stack) {
+        int base;
+        if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) {
+            double value = (com.anotherstar.lolipickaxe.core.Factorial.digRange(stack) - 1.0D) / 2.0D;
+            base = com.anotherstar.lolipickaxe.core.Factorial.toInt(value);
+        } else {
+            base = LoliValues.maxRange(LoliPickaxeLevels.get(stack, UpgradeType.EMERALD));
+        }
+        return Math.max(0, Math.min(base, MAX_SAFE_RANGE));
+    }
+
+    /** 配置的半径上限：按边长换算，最小 0，最大 11（23×23×23）。 */
+    public static int configRangeCap() {
+        int side = Math.max(1, LoliConfig.maxRange);
+        int radius = (side - 1) / 2;
+        return Math.max(0, Math.min(radius, 11));
+    }
+
+    /** 最终可用半径：加成后的范围再受配置限制。 */
+    public static int maxRangeOf(ItemStack stack) {
+        return Math.min(bonusRangeOf(stack), configRangeCap());
+    }
+}
