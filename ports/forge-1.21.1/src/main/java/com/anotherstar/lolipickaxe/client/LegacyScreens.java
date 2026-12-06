@@ -662,8 +662,8 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
-        if (allList != null && allList.mouseScrolled(mouseX, mouseY, horizontalDelta, delta)) return true;
-        if (selectedList != null && selectedList.mouseScrolled(mouseX, mouseY, horizontalDelta, delta)) return true;
+        if (allList != null && allList.mouseScrolled(mouseX, mouseY, delta)) return true;
+        if (selectedList != null && selectedList.mouseScrolled(mouseX, mouseY, delta)) return true;
         return super.mouseScrolled(mouseX, mouseY, horizontalDelta, delta);
     }
 
