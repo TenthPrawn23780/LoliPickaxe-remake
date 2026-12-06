@@ -16,7 +16,9 @@ public final class ForgeClientPacketHandlers implements ClientPacketHandlers {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return null;
         AbstractContainerMenu open = mc.player.containerMenu;
-        if (open instanceof LoliPickaxeMenu loli && loli.containerId == containerId) return loli;
+        if (open instanceof LoliPickaxeMenu && ((LoliPickaxeMenu) open).containerId == containerId) {
+            return (LoliPickaxeMenu) open;
+        }
         return null;
     }
 

@@ -1,9 +1,31 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 
-public final class UpdateCardUrlPacket {
+public final class UpdateCardUrlPacket implements CustomPacketPayload {
+
+    /** 包 id：UpdateCardUrlPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<UpdateCardUrlPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p19"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateCardUrlPacket> STREAM_CODEC =
+            StreamCodec.of(UpdateCardUrlPacket::encode, UpdateCardUrlPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static UpdateCardUrlPacket decode(RegistryFriendlyByteBuf buf) { return new UpdateCardUrlPacket(buf); }
+
     private String url = "";
     public UpdateCardUrlPacket() {}
     public UpdateCardUrlPacket(String url) { this.url = url == null ? "" : url; }

@@ -1,11 +1,33 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.network.FriendlyByteBuf;
 
 
 /** 客户端点击特殊格，由服务端统一结算，避免客户端预测与反作弊冲突。 */
-public final class SpecialClickPacket {
+public final class SpecialClickPacket implements CustomPacketPayload {
+
+    /** 包 id：SpecialClickPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<SpecialClickPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p12"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpecialClickPacket> STREAM_CODEC =
+            StreamCodec.of(SpecialClickPacket::encode, SpecialClickPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SpecialClickPacket decode(RegistryFriendlyByteBuf buf) { return new SpecialClickPacket(buf); }
+
 
     private int slot;
     private int button;

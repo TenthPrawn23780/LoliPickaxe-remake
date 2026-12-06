@@ -20,7 +20,8 @@ public final class Protection {
      */
     public static boolean isProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (!(entity instanceof Player player)) return false;
+        if (!(entity instanceof Player)) return false;
+        Player player = (Player) entity;
         if (player.getInventory() == null) return false;
         return VirtualEngine.serverProtected(player.getUUID());
     }
@@ -28,7 +29,8 @@ public final class Protection {
     /** 伤害/死亡等低频且必须准确的路径用：不走缓存。 */
     public static boolean isProtectedExact(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (!(entity instanceof Player player)) return false;
+        if (!(entity instanceof Player)) return false;
+        Player player = (Player) entity;
         if (player.getInventory() == null) return false;
         return computeProtected(player);
     }
@@ -59,7 +61,8 @@ public final class Protection {
      */
     public static boolean isLoliAttackExempt(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (entity instanceof Player player) {
+        if (entity instanceof Player) {
+            Player player = (Player) entity;
             // 阶乘集合 3 级及以上持有者不会被实体萝莉攻击。
             for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
                 if (Factorial.level(stack) >= 3) return true;
@@ -84,7 +87,8 @@ public final class Protection {
     /** 实体的减伤比例：萝莉实体恒为 1；玩家取背包中减伤最高的一把萝莉镐；其余为 0。 */
     public static double injuryReduction(LivingEntity entity) {
         if (entity instanceof LoliEntity) return 1.0;
-        if (!(entity instanceof Player player)) return 0.0;
+        if (!(entity instanceof Player)) return 0.0;
+        Player player = (Player) entity;
         double best = 0.0;
         for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
             best = Math.max(best, injuryReduction(pick));
@@ -133,7 +137,8 @@ public final class Protection {
         if (entity.getRemainingFireTicks() > 0) entity.setRemainingFireTicks(0);
         if (entity.getAirSupply() < entity.getMaxAirSupply()) entity.setAirSupply(entity.getMaxAirSupply());
         if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
-        if (entity instanceof Player player) {
+        if (entity instanceof Player) {
+            Player player = (Player) entity;
             player.getFoodData().setFoodLevel(20);
             player.getFoodData().setSaturation(20.0F);
         }

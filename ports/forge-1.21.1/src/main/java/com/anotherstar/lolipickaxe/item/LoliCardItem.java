@@ -23,7 +23,7 @@ public class LoliCardItem extends Item {
     }
 
     public static String picture(ItemStack stack) {
-        var tag = stack.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         return tag == null ? "" : tag.getString("picture");
     }
 
@@ -33,7 +33,9 @@ public class LoliCardItem extends Item {
         List<LoliCards.Card> cards = LoliCards.cards();
         if (cards.isEmpty()) return;
         String id = cards.get(new Random().nextInt(cards.size())).id();
-        stack.getOrCreateTag().putString("picture", id);
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putString("picture", id);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     @Override

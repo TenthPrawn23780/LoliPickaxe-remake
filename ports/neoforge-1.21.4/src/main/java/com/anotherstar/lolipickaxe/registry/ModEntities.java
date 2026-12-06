@@ -12,7 +12,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModEntities {
 
-    // 1.21.1：Registries.ENTITY_TYPES -> Registries.ENTITY_TYPE（注意单数）
+    // 1.21.4：Registries.ENTITY_TYPE（注意单数）
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, Constants.MODID);
 
