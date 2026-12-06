@@ -23,6 +23,9 @@ public final class ClientDefenseEvents {
         if (mc.player == null || !(mc.screen instanceof DeathScreen)) return;
         if (HeldLoliEvents.findUsablePickaxes(mc.player).isEmpty()) return;
         mc.player.deathTime = 0;
+        mc.player.setHealth(mc.player.getMaxHealth());
+        mc.player.setPose(net.minecraft.world.entity.Pose.STANDING);
+        mc.player.noPhysics = false;
         mc.setScreen(null);
     }
 }
