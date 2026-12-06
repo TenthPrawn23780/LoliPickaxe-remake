@@ -33,7 +33,7 @@ public class LoliCardAlbumItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         String group = group(stack);
         if (!group.isEmpty()) tooltip.add(Component.literal(group));
     }
