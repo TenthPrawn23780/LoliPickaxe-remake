@@ -18,6 +18,14 @@ public class LoliPickaxeClient implements ClientModInitializer {
         ClientKeybinds.register();
         ModNetwork.registerClient();
 
+        // 客户端兜底：受保护玩家虚拟血量刷新 + 禁死亡界面/动画（主工程 ClientDefenseEvents/ClientGuardEvents）。
+        ClientDefenseEvents.register();
+        ClientGuardEvents.register();
+        // 左键液体挖掘 + 完全体实体瞄准（主工程 ClientFluidMining/ClientUltimateAttack）。
+        ClientFluidMining.register();
+        // 准星描边（主工程 ClientOutlineEvents）。
+        ClientOutlineEvents.register();
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientKeybinds.onClientTick();
             ClientFlightSync.onClientTick();
