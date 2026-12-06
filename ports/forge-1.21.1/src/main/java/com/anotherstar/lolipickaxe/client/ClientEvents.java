@@ -1,0 +1,43 @@
+package com.anotherstar.lolipickaxe.client;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.menu.ModMenus;
+import com.anotherstar.lolipickaxe.registry.ModEntities;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
+import com.anotherstar.lolipickaxe.link.StorageLinkScreen;
+
+@Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+public final class ClientEvents {
+
+    private ClientEvents() {}
+
+    @SubscribeEvent
+    public static void onRegisterLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(LoliModel.LAYER, LoliModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    public static void onClientSetup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
+            MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+            MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
+            MenuScreens.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
+            MenuScreens.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+            EntityRenderers.register(ModEntities.LOLI.get(), LoliRenderer::new);
+            // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
+            net.minecraft.client.renderer.item.ItemProperties.register(
+                    com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get(),
+                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "end"),
+                    (stack, level, entity, seed) ->
+                            com.anotherstar.lolipickaxe.item.AddonItem.tier(stack)
+                                    >= com.anotherstar.lolipickaxe.item.UpgradeType.ENTITY_SOUL.maxLevel ? 1.0F : 0.0F);
+        });
+    }
+}
