@@ -556,7 +556,6 @@ abstract class LegacyDualListScreen<T> extends Screen {
     protected String query = "";
     protected boolean loaded;
 
-    private final String headerKey;
     private final String defaultLevel;
     private final int levelMaxLength;
 
@@ -566,7 +565,6 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     protected LegacyDualListScreen(Component title, String headerKey, String defaultLevel, int levelMaxLength) {
         super(title);
-        this.headerKey = headerKey;
         this.defaultLevel = defaultLevel;
         this.levelMaxLength = levelMaxLength;
         this.headerLabel = Component.translatable(headerKey);
