@@ -44,9 +44,9 @@ public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
                     .getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
             if (ench == null) return;
             // 用 Mutable 做读-改-写，避免直接构造不可变集合。
-            var mutable = new net.minecraft.world.item.component.ItemEnchantments.Mutable(
+            var mutable = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
                     stack.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
-                            net.minecraft.world.item.component.ItemEnchantments.EMPTY));
+                            net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY));
             if (level <= 0) mutable.set(ench, 0);
             else mutable.set(ench, Math.min(level, LoliConfig.enchantmentCap));
             stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, mutable.toImmutable());

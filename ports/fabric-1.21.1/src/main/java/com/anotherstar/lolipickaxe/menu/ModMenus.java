@@ -26,7 +26,8 @@ public class ModMenus {
 
     private static <T extends AbstractContainerMenu> Reg<MenuType<T>> menu(
             String name, MenuType.MenuSupplier<T> factory) {
-        return Reg.of(BuiltInRegistries.MENU, name, new MenuType<>(factory));
+        MenuType<T> type = new MenuType<>(factory);
+        return Reg.of(BuiltInRegistries.MENU, name, type);
     }
 
     public static void bootstrap() {}

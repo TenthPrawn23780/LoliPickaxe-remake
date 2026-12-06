@@ -19,8 +19,11 @@ public final class CommonEvents {
     /** 按熔炉配方熔炼一次；失败返回 EMPTY。 */
     public static ItemStack smelt(Level level, ItemStack input) {
         if (level.isClientSide() || input.isEmpty()) return ItemStack.EMPTY;
+        // 1.21：getRecipeFor 需要 RecipeInput；单个物品用 SingleRecipeInput。
         SmeltingRecipe recipe = level.getRecipeManager()
-                .getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(input), level)
+                .getRecipeFor(RecipeType.SMELTING,
+                        new net.minecraft.world.item.crafting.SingleRecipeInput(input), level)
+                .map(net.minecraft.world.item.crafting.RecipeHolder::value)
                 .orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
         ItemStack out = recipe.getResultItem(level.registryAccess()).copy();

@@ -84,8 +84,7 @@ public final class PagedPickaxeStorage {
     }
 
     public static CompoundTag pages(ItemStack pickaxe) {
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
-        return tag == null ? new CompoundTag() : tag.getCompound(TAG_PAGES);
+        return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).getCompound(TAG_PAGES);
     }
 
     /** 读取大数量；兼容旧的 int/byte 数据。 */
@@ -116,7 +115,7 @@ public final class PagedPickaxeStorage {
     public static CompoundTag saveVirtualEntry(ItemStack prototype, BigInteger count) {
         ItemStack one = prototype.copy();
         one.setCount(1);
-        CompoundTag entry = one.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
+        CompoundTag entry = (CompoundTag) one.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
         entry.putString(TAG_COUNT_BIG, count.toString());
         return entry;
     }
@@ -158,7 +157,6 @@ public final class PagedPickaxeStorage {
         if (items.isEmpty() && page >= list.size()) {
             pages.putInt(TAG_CUR_PAGE, page);
             tag.put(TAG_PAGES, pages);
-            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return;
         }
         while (list.size() <= page) list.add(new CompoundTag());
@@ -168,7 +166,6 @@ public final class PagedPickaxeStorage {
         pages.put(TAG_PAGE_LIST, list);
         pages.putInt(TAG_CUR_PAGE, page);
         tag.put(TAG_PAGES, pages);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     /** 氪金萝莉：无限开新页，因此永远比已存在的页多一页。 */
@@ -202,11 +199,9 @@ public final class PagedPickaxeStorage {
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
-        CompoundTag pages = tag.getCompound(TAG_PAGES);
+        CompoundTag pages = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).getCompound(TAG_PAGES);
         pages.putInt(TAG_CUR_PAGE, clampPage(page));
-        tag.put(TAG_PAGES, pages);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).put(TAG_PAGES, pages);
     }
 
     /**
@@ -242,7 +237,6 @@ public final class PagedPickaxeStorage {
                 list.set(p, pageTag);
                 pages.put(TAG_PAGE_LIST, list);
                 tag.put(TAG_PAGES, pages);
-                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
                 ItemStack out = proto.copy();
                 out.setCount(take);
                 return out;
@@ -378,7 +372,6 @@ public final class PagedPickaxeStorage {
         }
         pages.put(TAG_PAGE_LIST, list);
         tag.put(TAG_PAGES, pages);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return remaining;
     }
 }

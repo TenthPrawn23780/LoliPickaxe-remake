@@ -1,5 +1,6 @@
 package com.anotherstar.lolipickaxe.registry;
 
+import net.minecraft.nbt.CompoundTag;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.core.registries.BuiltInRegistries;

@@ -56,7 +56,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         // 渲染期间把储藏格显示为 1 个，让原版不再画 127；真实数量由本类单独绘制一次。
         menu.setRenderCountOne(true);
         try {
-            this.renderBackground(graphics);
+            this.renderBackground(graphics, mouseX, mouseY, partialTick);
             super.render(graphics, mouseX, mouseY, partialTick);
             this.renderCounts(graphics);
             this.renderTooltip(graphics, mouseX, mouseY);
