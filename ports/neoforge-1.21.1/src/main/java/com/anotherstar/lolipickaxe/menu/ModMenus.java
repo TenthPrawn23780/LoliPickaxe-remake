@@ -15,20 +15,20 @@ public class ModMenus {
     public static final DeferredRegister<MenuType<?>> MENUS =
             DeferredRegister.create(Registries.MENU, LoliPickaxe.MODID);
 
-    public static final DeferredHolder<MenuType<LoliPickaxeMenu>> LOLI_PICKAXE =
+    public static final DeferredHolder<MenuType<?>, MenuType<LoliPickaxeMenu>> LOLI_PICKAXE =
             MENUS.register("loli_pickaxe", () -> IMenuTypeExtension.create((id, inv, buf) -> new LoliPickaxeMenu(id, inv)));
 
-    public static final DeferredHolder<MenuType<LoliBlacklistMenu>> LOLI_BLACKLIST =
+    public static final DeferredHolder<MenuType<?>, MenuType<LoliBlacklistMenu>> LOLI_BLACKLIST =
             MENUS.register("loli_blacklist", () -> IMenuTypeExtension.create((id, inv, buf) -> new LoliBlacklistMenu(id, inv)));
 
-    public static final DeferredHolder<MenuType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
+    public static final DeferredHolder<MenuType<?>, MenuType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
             MENUS.register("password_workbench", () -> IMenuTypeExtension.create((id, inv, buf) -> new PasswordWorkbenchMenu(id, inv)));
 
-    public static final DeferredHolder<MenuType<StorageLinkMenu>> STORAGE_LINK =
+    public static final DeferredHolder<MenuType<?>, MenuType<StorageLinkMenu>> STORAGE_LINK =
             MENUS.register("storage_link", () -> IMenuTypeExtension.create((id, inv, buf) ->
                     new StorageLinkMenu(id, inv, buf.readBlockPos())));
 
-    public static final DeferredHolder<MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE =
+    public static final DeferredHolder<MenuType<?>, MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE =
             MENUS.register("ultimate_storage", () -> IMenuTypeExtension.create((id, inv, buf) -> new UltimateStorageMenu(id, inv)));
 
     private ModMenus() {}

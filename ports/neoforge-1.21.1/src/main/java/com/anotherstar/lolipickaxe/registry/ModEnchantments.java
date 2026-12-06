@@ -22,7 +22,7 @@ public class ModEnchantments {
      * + Enchantment.enchantment(...).build(id) 重建。
      * 语义对齐原 AutoFurnaceEnchantment：仅镐类（DIGGER/MAINHAND）、1 级、稀有（25/50 费用接近 RARE 档）。
      */
-    public static final DeferredHolder<Enchantment> AUTO_FURNACE = ENCHANTMENTS.register("auto_furnace",
+    public static final DeferredHolder<Enchantment, Enchantment> AUTO_FURNACE = ENCHANTMENTS.register("auto_furnace",
             () -> makeEnchantment("auto_furnace"));
 
     private static Enchantment makeEnchantment(String name) {
