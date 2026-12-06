@@ -188,7 +188,7 @@ class LegacyLoliConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
@@ -401,7 +401,7 @@ class LegacySmallLoliConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
@@ -683,7 +683,7 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         if (allList != null) {
             allList.render(graphics, font, mouseX, mouseY);
             selectedList.render(graphics, font, mouseX, mouseY);
@@ -1031,7 +1031,7 @@ class LegacySpaceFoldingScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int cx = width / 2;
         int cy = height / 2;
         // 不透明底板，避免世界与下层文字透出来和输入框/列表文字互相覆盖。
@@ -1122,7 +1122,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.blit(LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);

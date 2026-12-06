@@ -88,7 +88,7 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
+        this.renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderSearchMask(graphics);
         // 1.20.1 的 AbstractContainerScreen 不会自动绘制物品提示，必须显式调用。
