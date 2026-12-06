@@ -52,6 +52,7 @@ public final class AbsoluteDefenseEvents {
                 revive(player);
                 com.anotherstar.lolipickaxe.combat.Execution.reviveFields(player);
                 player.setInvisible(false);
+                player.setInvulnerable(true);
                 // 被外部清掉碰撞/进入 noPhysics 时恢复，避免穿墙和“实体消失”。
                 player.noPhysics = false;
                 player.setNoGravity(false);
