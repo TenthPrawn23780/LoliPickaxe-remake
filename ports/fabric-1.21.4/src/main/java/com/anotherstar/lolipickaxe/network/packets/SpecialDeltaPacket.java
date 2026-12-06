@@ -1,12 +1,34 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.function.Supplier;
 
 /** 特殊条目增量：只发新增/变化条目和要移除的 serial。 */
-public final class SpecialDeltaPacket {
+public final class SpecialDeltaPacket implements CustomPacketPayload {
+
+    /** 包 id：SpecialDeltaPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<SpecialDeltaPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p14"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpecialDeltaPacket> STREAM_CODEC =
+            StreamCodec.of(SpecialDeltaPacket::encode, SpecialDeltaPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SpecialDeltaPacket decode(RegistryFriendlyByteBuf buf) { return new SpecialDeltaPacket(buf); }
+
 
     /** 热量等数量字符串可能长达 1001 位（10^1000），上限必须大于它，否则会被截断成错误值。 */
     private static final int COUNT_UTF = 1200;

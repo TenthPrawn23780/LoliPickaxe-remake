@@ -1,0 +1,10 @@
+pluginManagement {
+    repositories {
+        maven { url = 'https://maven.minecraftforge.net/' }
+        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+        gradlePluginPortal()
+    }
+}
+
+// 独立工程，不加入 ports/settings.gradle 的复合构建（避免 FG4 与主工程插件版本冲突）。
+rootProject.name = 'LoliPickaxe-forge-1.16.5'

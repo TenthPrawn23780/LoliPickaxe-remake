@@ -4,9 +4,14 @@ import com.anotherstar.lolipickaxe.menu.PasswordWorkbenchMenu;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 
 public class PasswordWorkbenchScreen extends AbstractContainerScreen<PasswordWorkbenchMenu> {
+
+    /** 贴图位置固定，做成静态常量，避免每帧 new ResourceLocation。 */
+    private static final ResourceLocation TEXTURE = new ResourceLocation("lolipickaxe",
+            "textures/gui/container/password_crafting_table.png");
 
     public PasswordWorkbenchScreen(PasswordWorkbenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -16,8 +21,7 @@ public class PasswordWorkbenchScreen extends AbstractContainerScreen<PasswordWor
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(new net.minecraft.resources.ResourceLocation("lolipickaxe",
-                "textures/gui/container/password_crafting_table.png"), leftPos, topPos, 0, 0, 176, 166);
+        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 176, 166);
     }
 
     @Override

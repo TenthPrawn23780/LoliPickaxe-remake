@@ -11,7 +11,10 @@ import net.minecraft.world.item.ItemStack;
 /** 密码工作台：9 格输入 + 1 格输出。 */
 public class PasswordWorkbenchMenu extends AbstractContainerMenu {
 
-    private final SimpleContainer input = new SimpleContainer(9);
+    public static final int INPUT_SLOTS = 9;
+    public static final int RESULT_SLOT = 9;
+
+    private final SimpleContainer input = new SimpleContainer(INPUT_SLOTS);
     private final SimpleContainer result = new SimpleContainer(1);
     private final BlockPos pos;
 
@@ -22,7 +25,7 @@ public class PasswordWorkbenchMenu extends AbstractContainerMenu {
     public PasswordWorkbenchMenu(int id, Inventory inventory, BlockPos pos) {
         super(ModMenus.PASSWORD_WORKBENCH.get(), id);
         this.pos = pos;
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < INPUT_SLOTS; i++) {
             addSlot(new Slot(input, i, 30 + (i % 3) * 18, 17 + (i / 3) * 18));
         }
         addSlot(new Slot(result, 0, 124, 35) {
@@ -34,5 +37,39 @@ public class PasswordWorkbenchMenu extends AbstractContainerMenu {
     public BlockPos pos() { return pos; }
 
     @Override public boolean stillValid(Player player) { return true; }
-    @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+
+    /**
+     * 这个界面没有对应的方块实体，输入格只存在于菜单对象里：
+     * 关闭时必须把东西还给玩家，否则放进合成格的物品会随菜单一起消失。
+     */
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (player.level().isClientSide()) return;
+        for (int i = 0; i < INPUT_SLOTS; i++) {
+            ItemStack stack = input.removeItemNoUpdate(i);
+            if (stack.isEmpty()) continue;
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
+        }
+        input.setChanged();
+    }
+
+    /** 输入格 <-> 背包；输出格（第 9 格）永远不参与快速移动。 */
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
+        if (index == RESULT_SLOT) return ItemStack.EMPTY;
+        Slot slot = this.slots.get(index);
+        if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
+        ItemStack original = slot.getItem().copy();
+        boolean moved;
+        if (index < INPUT_SLOTS) {
+            moved = this.moveItemStackTo(slot.getItem(), RESULT_SLOT + 1, this.slots.size(), true);
+        } else {
+            moved = this.moveItemStackTo(slot.getItem(), 0, INPUT_SLOTS, false);
+        }
+        if (!moved) return ItemStack.EMPTY;
+        if (slot.getItem().isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+        return original;
+    }
 }

@@ -88,7 +88,7 @@ public final class DamageStore {
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        CompoundTag data = com.anotherstar.lolipickaxe.util.Compat.persistentData(target);
+        CompoundTag data = target.getPersistentData();
         ListTag stores = data.getList(TAG_STORES, 10);
         CompoundTag entry = null;
         for (int i = 0; i < stores.size(); i++) {
@@ -125,7 +125,7 @@ public final class DamageStore {
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
         if (entity == null || entity.level().isClientSide()) return;
-        CompoundTag data = com.anotherstar.lolipickaxe.util.Compat.persistentData(entity);
+        CompoundTag data = entity.getPersistentData();
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
             INDEX.put(entity.getUUID(), entity.level().dimension());
         }
@@ -143,23 +143,23 @@ public final class DamageStore {
                 continue;
             }
             if (target.isRemoved()) {
-                com.anotherstar.lolipickaxe.util.Compat.persistentData(target).remove(TAG_STORES);
+                target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
             }
             if (!target.isAlive()) {
                 // 不强制判死/移除，交给原版死亡流程播放动画。
-                com.anotherstar.lolipickaxe.util.Compat.persistentData(target).remove(TAG_STORES);
+                target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
             if (target instanceof Player protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
-                com.anotherstar.lolipickaxe.util.Compat.persistentData(target).remove(TAG_STORES);
+                target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
             }
-            CompoundTag data = com.anotherstar.lolipickaxe.util.Compat.persistentData(target);
+            CompoundTag data = target.getPersistentData();
             ListTag stores = data.getList(TAG_STORES, 10);
             if (stores.isEmpty()) {
                 data.remove(TAG_STORES);

@@ -1,11 +1,33 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.function.Supplier;
 
 /** 只同步发生变化的储物格数量（BigInteger 字符串）。 */
-public final class StorageDeltaPacket {
+public final class StorageDeltaPacket implements CustomPacketPayload {
+
+    /** 包 id：StorageDeltaPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<StorageDeltaPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p13"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, StorageDeltaPacket> STREAM_CODEC =
+            StreamCodec.of(StorageDeltaPacket::encode, StorageDeltaPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static StorageDeltaPacket decode(RegistryFriendlyByteBuf buf) { return new StorageDeltaPacket(buf); }
+
 
     /** BigInteger 数量字符串最长约 1001 位（MAX_COUNT = 10^1000），上限必须大于它，否则数字会被截断成错误值。 */
     private static final int COUNT_UTF = 1200;

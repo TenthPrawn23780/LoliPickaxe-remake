@@ -387,7 +387,7 @@ public final class Execution {
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
         if (target instanceof net.minecraft.world.entity.player.Player player) {
-            com.anotherstar.lolipickaxe.util.Compat.reviveCaps(player);
+            player.reviveCaps();
             player.setPose(net.minecraft.world.entity.Pose.STANDING);
         }
     }

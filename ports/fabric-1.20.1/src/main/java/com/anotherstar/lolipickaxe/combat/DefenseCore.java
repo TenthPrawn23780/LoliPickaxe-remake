@@ -152,7 +152,7 @@ public final class DefenseCore {
         }
         if (entity instanceof ServerPlayer player
                 && (player.isRemoved() || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
-            com.anotherstar.lolipickaxe.util.Compat.reviveCaps(player);
+            player.reviveCaps();
         }
     }
 }
