@@ -96,11 +96,6 @@ public final class LoliModel extends EntityModel<LivingEntityRenderState> {
         return LayerDefinition.create(mesh, 128, 128);
     }
 
-    @Override
-    public ModelPart root() {
-        return root;
-    }
-
     // 1.21.2+：模型动画改为基于 RenderState（不再是实体实例）。
     @Override
     public void setupAnim(LivingEntityRenderState state) {

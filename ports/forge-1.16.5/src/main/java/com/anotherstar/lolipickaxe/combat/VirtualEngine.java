@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.Set;
 import java.util.UUID;

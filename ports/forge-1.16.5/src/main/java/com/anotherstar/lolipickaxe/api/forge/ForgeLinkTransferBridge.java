@@ -2,9 +2,9 @@ package com.anotherstar.lolipickaxe.api.forge;
 
 import com.anotherstar.lolipickaxe.api.LinkTransferBridge;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
-import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.util.Direction;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.CapabilityFluidHandler;
@@ -58,7 +58,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     public int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount) {
         net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> holder = neighbor.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side);
         return holder.map(handler -> {
-            net.minecraft.world.level.material.Fluid fluid = LoliFluidStorage.byKey(fluidId);
+            net.minecraft.fluid.Fluid fluid = LoliFluidStorage.byKey(fluidId);
             if (fluid == null) return 0;
             return handler.fill(new FluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE);
         }).orElse(0);

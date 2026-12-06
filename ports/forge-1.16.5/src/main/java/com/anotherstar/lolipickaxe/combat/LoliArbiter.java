@@ -3,11 +3,11 @@ package com.anotherstar.lolipickaxe.combat;
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 

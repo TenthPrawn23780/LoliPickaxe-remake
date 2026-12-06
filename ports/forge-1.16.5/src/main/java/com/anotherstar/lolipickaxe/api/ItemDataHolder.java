@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.api;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.item.ItemStack;
 
 /** 物品数据实现的注入点；默认用 1.20.1 的 NBT 实现。 */
 public final class ItemDataHolder {
@@ -25,9 +25,9 @@ public final class ItemDataHolder {
 
     /** 1.20.1 默认实现：直接走 ItemStack 的 NBT。 */
     private static final class NbtItemData implements ItemData {
-        @Override public CompoundTag tag(ItemStack stack) { return stack.getTag(); }
-        @Override public CompoundTag editableTag(ItemStack stack) { return stack.getOrCreateTag(); }
-        @Override public void setTag(ItemStack stack, CompoundTag tag) { stack.setTag(tag); }
+        @Override public CompoundNBT tag(ItemStack stack) { return stack.getTag(); }
+        @Override public CompoundNBT editableTag(ItemStack stack) { return stack.getOrCreateTag(); }
+        @Override public void setTag(ItemStack stack, CompoundNBT tag) { stack.setTag(tag); }
         @Override public boolean hasTag(ItemStack stack) { return stack.hasTag(); }
     }
 

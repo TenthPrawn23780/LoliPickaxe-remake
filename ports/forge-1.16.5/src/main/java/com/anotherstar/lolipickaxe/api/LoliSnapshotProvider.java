@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.api;
 
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 

@@ -1,13 +1,13 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
+import net.minecraft.util.RegistryKey;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -24,10 +24,10 @@ public final class AbsoluteAttack {
     private static final int MAX_TICKS = 200;
     private static final class Task {
         final UUID target;
-        final ResourceKey<Level> dimension;
+        final RegistryKey<Level> dimension;
         final UUID attacker;
         int ticks;
-        Task(UUID target, ResourceKey<Level> dimension, UUID attacker, int ticks) {
+        Task(UUID target, RegistryKey<Level> dimension, UUID attacker, int ticks) {
             this.target = target; this.dimension = dimension; this.attacker = attacker; this.ticks = ticks;
         }
     }

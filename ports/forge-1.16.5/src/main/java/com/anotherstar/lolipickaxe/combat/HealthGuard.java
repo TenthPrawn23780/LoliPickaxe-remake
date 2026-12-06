@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.LivingEntity;
 
 public final class HealthGuard {
 

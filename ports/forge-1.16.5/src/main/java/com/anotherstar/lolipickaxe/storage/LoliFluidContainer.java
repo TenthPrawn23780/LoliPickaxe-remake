@@ -1,14 +1,14 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.core.Registry;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.fluid.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.FluidUtil;
 
@@ -20,7 +20,7 @@ import java.util.List;
  * 储物室的液体视图：每种液体占一格，格子内显示液体本身（不显示桶），
  * 单格容量默认 10000 mB，并随堆叠上限配置放大。
  */
-public class LoliFluidContainer implements Container {
+public class LoliFluidContainer implements IInventory {
 
     public static final int SLOTS = 9;
     public static final int BASE_CAPACITY = 10000;
@@ -45,11 +45,11 @@ public class LoliFluidContainer implements Container {
         fluids.clear();
         amounts.clear();
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return;
-        ListTag list = tag.getList(LoliFluidStorage.TAG_FLUIDS, 10);
+        ListNBT list = tag.getList(LoliFluidStorage.TAG_FLUIDS, 10);
         for (int i = 0; i < list.size() && fluids.size() < SLOTS; i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             Fluid fluid = LoliFluidStorage.byKey(entry.getString("Fluid"));
             if (fluid == Fluids.EMPTY) continue;
             BigInteger amount;
@@ -109,12 +109,12 @@ public class LoliFluidContainer implements Container {
     /** 直接写回萝莉 NBT。 */
     public void flush() {
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getOrCreateTag();
-        ListTag list = new ListTag();
+        CompoundNBT tag = pickaxe.getOrCreateTag();
+        ListNBT list = new ListNBT();
         for (int i = 0; i < fluids.size(); i++) {
             BigInteger amount = amounts.get(i);
             if (amount.signum() <= 0) continue;
-            CompoundTag entry = new CompoundTag();
+            CompoundNBT entry = new CompoundNBT();
             entry.putString("Fluid", Registry.FLUID.getKey(fluids.get(i)).toString());
             entry.putString("Amount", amount.toString());
             list.add(entry);

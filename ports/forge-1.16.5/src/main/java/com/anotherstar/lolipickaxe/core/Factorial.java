@@ -5,10 +5,10 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -149,13 +149,13 @@ public final class Factorial {
      * 超过剩余血量时也不走氪金萝莉的攻击判定，而是直接置零并走正常死亡流程；
      * 同时在短时间内锁定血量，防止目标用回血/重置血量的方式把血量设回去。
      */
-    public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, double amount) {
+    public static void applyTrueDamage(net.minecraft.entity.LivingEntity target, Player player, double amount) {
         if (!Double.isFinite(amount) || amount <= 0.0D) return;
         applyTrueDamage(target, player, BigDecimal.valueOf(amount));
     }
 
     /** 真伤入口：严格按 given 数值结算，超出部分交给溢出池。 */
-    public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, BigDecimal amount) {
+    public static void applyTrueDamage(net.minecraft.entity.LivingEntity target, Player player, BigDecimal amount) {
         if (target == null || player == null || amount == null || amount.signum() <= 0) return;
         if (target.level.isClientSide() || target.removed) return;
         if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(target)) return;
@@ -165,7 +165,7 @@ public final class Factorial {
     /* ---------------- 制作者 ---------------- */
 
     public static UUID creator(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag == null || !tag.hasUUID(TAG_CREATOR)) return null;
         try { return tag.getUUID(TAG_CREATOR); } catch (Exception e) { return null; }
     }
@@ -175,13 +175,13 @@ public final class Factorial {
         if (!isLoli(stack) || player == null) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
         if (level(stack) <= 0) return;
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
         stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUUID());
     }
 
     public static boolean creatorOnly(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag == null || !tag.contains(TAG_CREATOR_ONLY)) return true;
         return tag.getBoolean(TAG_CREATOR_ONLY);
     }

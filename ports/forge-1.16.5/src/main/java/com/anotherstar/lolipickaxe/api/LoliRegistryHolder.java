@@ -22,7 +22,7 @@ public final class LoliRegistryHolder {
     }
 
     /** 便捷取值：未注入时返回 null，调用方自行判空。 */
-    public static net.minecraft.world.item.Item itemOrNull(java.util.function.Function<LoliRegistry, net.minecraft.world.item.Item> picker) {
+    public static net.minecraft.item.Item itemOrNull(java.util.function.Function<LoliRegistry, net.minecraft.item.Item> picker) {
         LoliRegistry registry = instance;
         if (registry == null) return null;
         try {
@@ -32,7 +32,7 @@ public final class LoliRegistryHolder {
         }
     }
 
-    public static net.minecraft.world.entity.EntityType<?> entityOrNull() {
+    public static net.minecraft.entity.EntityType<?> entityOrNull() {
         LoliRegistry registry = instance;
         return registry == null ? null : registry.loliEntity();
     }

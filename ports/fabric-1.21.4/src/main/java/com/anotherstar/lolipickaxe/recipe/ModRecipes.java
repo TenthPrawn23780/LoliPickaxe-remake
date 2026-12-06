@@ -115,7 +115,7 @@ public class ModRecipes {
         }
         @Override public boolean isSpecial() { return true; }
         @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
+        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
     }
 
     /** 普通萝莉（13 项全满）+ 满档生物灵魂 → 氪金萝莉。 */
@@ -176,7 +176,7 @@ public class ModRecipes {
         }
         @Override public boolean isSpecial() { return true; }
         @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
+        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
     }
 
     /** 叠合：9 合 1 升档；单放 1 个高档 → 9 个低档。 */
@@ -226,7 +226,7 @@ public class ModRecipes {
         }
         @Override public boolean isSpecial() { return true; }
         @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
+        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
     }
 
     /** 便于其它类判断物品是否为氪金萝莉。 */

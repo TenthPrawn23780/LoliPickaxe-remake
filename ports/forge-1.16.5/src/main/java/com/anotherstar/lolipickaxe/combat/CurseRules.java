@@ -3,8 +3,8 @@ package com.anotherstar.lolipickaxe.combat;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 /** 阶乘集合带来的诅咒免疫规则：只“无视”，不改写物品上的附魔。 */
 public final class CurseRules {
