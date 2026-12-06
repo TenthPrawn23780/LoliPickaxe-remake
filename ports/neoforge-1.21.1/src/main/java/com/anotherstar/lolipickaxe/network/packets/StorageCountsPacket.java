@@ -17,7 +17,7 @@ public final class StorageCountsPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, StorageCountsPacket> STREAM_CODEC =
-            StreamCodec.of(StorageCountsPacket::encode, StorageCountsPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), StorageCountsPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

@@ -19,7 +19,7 @@ public final class ModEnchantments {
     /** 附魔由数据包提供，可能为 null（数据包缺失时）。调用方需判空。 */
     public static Enchantment autoFurnace() {
         return com.anotherstar.lolipickaxe.api.Registries121.VANILLA
-                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
                 .get(AUTO_FURNACE_ID);
     }
 

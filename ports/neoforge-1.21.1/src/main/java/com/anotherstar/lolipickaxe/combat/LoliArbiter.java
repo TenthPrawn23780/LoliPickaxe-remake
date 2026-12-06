@@ -102,15 +102,15 @@ public final class LoliArbiter {
         if (player == null || stack == null || stack.isEmpty()) return false;
         if (player.getInventory() != null) {
             for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                if (ItemStack.isSameItemSameTags(player.getInventory().getItem(i), stack)) return true;
+                if (ItemStack.isSameItemSameComponents(player.getInventory().getItem(i), stack)) return true;
             }
         }
-        if (ItemStack.isSameItemSameTags(player.getMainHandItem(), stack)) return true;
-        if (ItemStack.isSameItemSameTags(player.getOffhandItem(), stack)) return true;
+        if (ItemStack.isSameItemSameComponents(player.getMainHandItem(), stack)) return true;
+        if (ItemStack.isSameItemSameComponents(player.getOffhandItem(), stack)) return true;
         if (player.containerMenu != null
-                && ItemStack.isSameItemSameTags(player.containerMenu.getCarried(), stack)) return true;
+                && ItemStack.isSameItemSameComponents(player.containerMenu.getCarried(), stack)) return true;
         for (ItemStack curio : CuriosCompat.stacks(player)) {
-            if (ItemStack.isSameItemSameTags(curio, stack)) return true;
+            if (ItemStack.isSameItemSameComponents(curio, stack)) return true;
         }
         return false;
     }

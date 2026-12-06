@@ -143,7 +143,7 @@ public final class Factorial {
     /** 忽略护甲等减伤的真实伤害来源（loli_area 在 bypasses_armor 标签内）。 */
     public static DamageSource trueDamageSource(Player player) {
         var holder = player.level().registryAccess()
-                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+                .lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
                 .getHolderOrThrow(com.anotherstar.lolipickaxe.registry.ModDamageTypes.LOLI_AREA);
         return new DamageSource(holder, player, player);
     }

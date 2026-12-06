@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -22,7 +23,7 @@ public class LoliBlacklistScreen extends AbstractContainerScreen<LoliBlacklistMe
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 176, 256);
+        graphics.blit(RenderType.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, 176, 256, 256, 256);
     }
 
     @Override

@@ -77,7 +77,7 @@ public final class Execution {
     public static DamageSource killSource(DamageSource fallback) {
         if (fallback != null && fallback.getEntity() instanceof Player player) {
             var holder = player.level().registryAccess()
-                    .registryOrThrow(Registries.DAMAGE_TYPE)
+                    .lookupOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
             return new DamageSource(holder, player, player);
         }

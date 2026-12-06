@@ -16,7 +16,8 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.level.Level;
 
 import java.util.LinkedHashMap;
@@ -32,13 +33,13 @@ public class ModRecipes {
 
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
-                    "small_loli_pickaxe_up", new SimpleCraftingRecipeSerializer<>(SmallLoliUpgradeRecipe::new));
+                    "small_loli_pickaxe_up", new CustomRecipe.Serializer(SmallLoliUpgradeRecipe::new));
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
-                    "loli_pickaxe", new SimpleCraftingRecipeSerializer<>(LoliPickaxeUpgradeRecipe::new));
+                    "loli_pickaxe", new CustomRecipe.Serializer(LoliPickaxeUpgradeRecipe::new));
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
-                    "loli_superposition", new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
+                    "loli_superposition", new CustomRecipe.Serializer(SuperpositionRecipe::new));
 
     public static void bootstrap() {}
 
@@ -114,11 +115,8 @@ public class ModRecipes {
             }
             return ItemStack.EMPTY;
         }
-
-        @Override public boolean canCraftInDimensions(int w, int h) { return w >= 3 && h >= 3; }
-        @Override public ItemStack getResultItem(HolderLookup.Provider access) { return ItemStack.EMPTY; }
-        @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
+        @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
         @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
     }
 
@@ -178,11 +176,8 @@ public class ModRecipes {
             }
             return result;
         }
-
-        @Override public boolean canCraftInDimensions(int w, int h) { return w * h >= 2; }
-        @Override public ItemStack getResultItem(HolderLookup.Provider access) { return new ItemStack(ModItems.LOLI_PICKAXE.get()); }
-        @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
+        @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
         @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
     }
 
@@ -231,11 +226,8 @@ public class ModRecipes {
             out.setCount(9);
             return out;
         }
-
-        @Override public boolean canCraftInDimensions(int w, int h) { return (w == 3 && h == 3) || (w == 1 && h == 1); }
-        @Override public ItemStack getResultItem(HolderLookup.Provider access) { return ItemStack.EMPTY; }
-        @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
+        @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
         @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
     }
 

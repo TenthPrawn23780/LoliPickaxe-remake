@@ -18,7 +18,7 @@ public final class SetPagePacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, SetPagePacket> STREAM_CODEC =
-            StreamCodec.of(SetPagePacket::encode, SetPagePacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SetPagePacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

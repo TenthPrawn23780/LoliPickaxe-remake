@@ -20,9 +20,9 @@ public class PasswordWorkbenchBlock extends Block {
 
     // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+    public InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
             Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return BlockUseCompat.toItemResult(openLegacy(state, level, pos, player));
+        return openLegacy(state, level, pos, player);
     }
 
     @Override
@@ -40,6 +40,6 @@ public class PasswordWorkbenchBlock extends Block {
                     Component.translatable("block.lolipickaxe.password_workbench"));
             player.openMenu(provider);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 }
