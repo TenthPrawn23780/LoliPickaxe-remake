@@ -37,6 +37,7 @@ public final class CommonEvents {
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
+            com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
             com.anotherstar.lolipickaxe.combat.AbsoluteAttack.tick(server);
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
             for (var level : server.getAllLevels()) {
@@ -45,6 +46,7 @@ public final class CommonEvents {
                     com.anotherstar.lolipickaxe.combat.DamageStore.discardOffline(level);
                 }
             }
+        });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             for (var level : server.getAllLevels()) {
                 for (var entity : level.getAllEntities()) {
