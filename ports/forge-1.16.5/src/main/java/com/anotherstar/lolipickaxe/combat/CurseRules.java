@@ -12,7 +12,7 @@ public final class CurseRules {
     private CurseRules() {}
 
     /** 玩家身上可用的最高阶乘档位。 */
-    public static int level(Player player) {
+    public static int level(PlayerEntity player) {
         if (player == null || player.inventory == null) return 0;
         int best = 0;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
@@ -24,12 +24,12 @@ public final class CurseRules {
     }
 
     /** 一级起：无视绑定诅咒。 */
-    public static boolean ignoresBindingCurse(Player player) {
+    public static boolean ignoresBindingCurse(PlayerEntity player) {
         return level(player) >= 1;
     }
 
     /** 四级起：无视绑定诅咒与其它诅咒。 */
-    public static boolean ignoresAllCurses(Player player) {
+    public static boolean ignoresAllCurses(PlayerEntity player) {
         return level(player) >= 4;
     }
 

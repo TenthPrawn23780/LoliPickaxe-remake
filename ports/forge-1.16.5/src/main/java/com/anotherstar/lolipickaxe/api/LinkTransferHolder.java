@@ -16,10 +16,10 @@ public final class LinkTransferHolder {
     public static LinkTransferBridge get() { return instance; }
 
     public static final LinkTransferBridge NOOP = new LinkTransferBridge() {
-        @Override public ItemStack extractItems(BlockEntity n, Direction s, int c) { return ItemStack.EMPTY; }
-        @Override public ItemStack insertItem(BlockEntity n, Direction s, ItemStack stack) { return stack; }
-        @Override public long extractFluid(BlockEntity n, Direction s, String f, int c) { return 0L; }
-        @Override public int insertFluid(BlockEntity n, Direction s, String f, int a) { return 0; }
-        @Override public boolean receiveEnergy(BlockEntity n, Direction s, int a) { return false; }
+        @Override public ItemStack extractItems(TileEntity n, Direction s, int c) { return ItemStack.EMPTY; }
+        @Override public ItemStack insertItem(TileEntity n, Direction s, ItemStack stack) { return stack; }
+        @Override public long extractFluid(TileEntity n, Direction s, String f, int c) { return 0L; }
+        @Override public int insertFluid(TileEntity n, Direction s, String f, int a) { return 0; }
+        @Override public boolean receiveEnergy(TileEntity n, Direction s, int a) { return false; }
     };
 }

@@ -155,7 +155,7 @@ public class LoliFluidContainer implements IInventory {
     }
 
     /** 空桶取液：消耗一个空桶；光标只剩一个时直接把光标换成液体桶。 */
-    public BucketResult fillBucketResult(int slot, ItemStack carried, Player player) {
+    public BucketResult fillBucketResult(int slot, ItemStack carried, PlayerEntity player) {
         if (carried.isEmpty() || carried.getItem() != Items.BUCKET) return new BucketResult(carried, false);
         BigInteger amount = amount(slot);
         if (amount.compareTo(BigInteger.valueOf(1000)) < 0) return new BucketResult(carried, false);
@@ -177,8 +177,8 @@ public class LoliFluidContainer implements IInventory {
     }
 
     /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
-    public BucketResult drainBucketResult(int slot, ItemStack carried, Player player) {
-        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem)) {
+    public BucketResult drainBucketResult(int slot, ItemStack carried, PlayerEntity player) {
+        if (!(carried.getItem() instanceof net.minecraft.item.BucketItem)) {
             return new BucketResult(carried, false);
         }
         // 1.16.5 的 BucketItem 没有公开 getFluid()，用 Forge 的 FluidUtil 读取容器内容。
@@ -235,7 +235,7 @@ public class LoliFluidContainer implements IInventory {
 
     @Override public void setChanged() { }
 
-    @Override public boolean stillValid(Player player) { return true; }
+    @Override public boolean stillValid(PlayerEntity player) { return true; }
 
     // 1.16.5 的 Container 没有 clearContent()，本类只把它当内部方法使用。
     public void clearContent() {

@@ -80,8 +80,8 @@ public final class Execution {
 
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
     public static DamageSource killSource(DamageSource fallback) {
-        if (fallback != null && fallback.getEntity() instanceof Player) {
-            Player player = (Player) fallback.getEntity();
+        if (fallback != null && fallback.getEntity() instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) fallback.getEntity();
             return DamageSource.playerAttack(player).bypassInvul().bypassArmor();
         }
         return fallback;
@@ -146,7 +146,7 @@ public final class Execution {
      *   ④ 仍未移除的（假人、复活型、免疫移除）进入 60 tick 清理队列，逐 tick 强制删除。
      */
     public static void forceKill(LivingEntity target, DamageSource source) {
-        if (target == null || target.level.isClientSide() || target.removed) return;
+        if (target == null || target.world.isRemote || target.removed) return;
         if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);
             return;
@@ -154,16 +154,16 @@ public final class Execution {
         if (!HealthGuard.beginKilling(target.getUUID())) return;
         try {
             // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
-            if (source.getEntity() instanceof Player) {
-                target.setLastHurtByPlayer((Player) source.getEntity());
+            if (source.getEntity() instanceof PlayerEntity) {
+                target.setLastHurtByPlayer((PlayerEntity) source.getEntity());
             }
             // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
             target.invulnerableTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
 
-            if (target instanceof ServerPlayer) {
-                ServerPlayer player = (ServerPlayer) target;
+            if (target instanceof ServerPlayerEntity) {
+                ServerPlayerEntity player = (ServerPlayerEntity) target;
                 if (player.isAlive()) {
                     player.setHealth(0.0F);
                     player.die(source);
@@ -214,13 +214,13 @@ public final class Execution {
      * 废掉目标所有“免死”手段，在任何 hurt 之前调用：
      * - 图腾：主手/副手的图腾直接清掉，防止 totemOfUndying 救回
      * - 免伤标记：isInvulnerableTo 常见的 damageInvulnerability 字段归零
-     * - AI：Mob 停止 goalSelector / navigation，防止靠 AI 把血拉回
+     * - AI：MobEntity 停止 goalSelector / navigation，防止靠 AI 把血拉回
      * - 状态：清掉 FIRE/WITHER 等持续伤害来源，避免后续 tick 产生干扰
      */
     private static void neutralizeDefenses(LivingEntity target) {
-        if (target instanceof net.minecraft.world.entity.Mob) {
+        if (target instanceof net.minecraft.entity.MobEntity) {
             try {
-                net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) target;
+                net.minecraft.entity.MobEntity mob = (net.minecraft.entity.MobEntity) target;
                 mob.getNavigation().stop();
                 mob.setTarget(null);
                 mob.setNoAi(true);
@@ -228,8 +228,8 @@ public final class Execution {
             }
         }
         // 清主手/副手图腾（保留掉落表会自动 drop 主副手物品，所以先清掉再 die 不影响掉落）。
-        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
-                net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND}) {
+        for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{
+                net.minecraft.inventory.EquipmentSlotType.MAINHAND, net.minecraft.inventory.EquipmentSlotType.OFFHAND}) {
             ItemStack held = target.getItemBySlot(slot);
             if (!held.isEmpty() && held.getItem() == net.minecraft.item.Items.TOTEM_OF_UNDYING) {
                 target.setItemSlot(slot, ItemStack.EMPTY);
@@ -260,8 +260,8 @@ public final class Execution {
             } catch (Throwable ignored2) {
             }
         }
-        if (target instanceof ServerPlayer && ((ServerPlayer) target).connection != null) {
-            ServerPlayer player = (ServerPlayer) target;
+        if (target instanceof ServerPlayerEntity && ((ServerPlayerEntity) target).connection != null) {
+            ServerPlayerEntity player = (ServerPlayerEntity) target;
             player.connection.send(new SUpdateHealthPacket(
                     Math.max(0.0F, health),
                     player.getFoodData().getFoodLevel(),
@@ -287,7 +287,7 @@ public final class Execution {
     }
 
     public static void setHealthRaw(LivingEntity target, float health) {
-        if (target == null || target.level.isClientSide()) return;
+        if (target == null || target.world.isRemote) return;
         float before = target.getHealth();
         boolean previous = HealthGuard.beginHealthWrite();
         try {
@@ -395,7 +395,7 @@ public final class Execution {
      * 直接按正常死亡结算（掉落照常），避免它一直挂在客户端。
      */
     public static void finalizeDeath(LivingEntity target, DamageSource source) {
-        if (target == null || target.level.isClientSide() || target.removed) return;
+        if (target == null || target.world.isRemote || target.removed) return;
         if (target instanceof net.minecraft.entity.player.PlayerEntity) return;
         // 还活着才补一次 die（正常掉落）；已经死过的只做移除，避免重复掉落。
         if (target.isAlive()) {
@@ -427,7 +427,7 @@ public final class Execution {
 
     /** 解除假死：清 dead/deathTime，恢复真实血量与姿态。 */
     public static void reviveFields(LivingEntity target) {
-        if (target == null || target.level.isClientSide()) return;
+        if (target == null || target.world.isRemote) return;
         setField(target, new String[]{"dead", "f_20890_"}, Boolean.FALSE);
         setField(target, new String[]{"deathTime", "f_20919_"}, 0);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
@@ -437,13 +437,13 @@ public final class Execution {
         if (target instanceof net.minecraft.entity.player.PlayerEntity) {
             net.minecraft.entity.player.PlayerEntity player = (net.minecraft.entity.player.PlayerEntity) target;
             player.revive();
-            player.setPose(net.minecraft.world.entity.Pose.STANDING);
+            player.setPose(net.minecraft.entity.Pose.STANDING);
         }
     }
 
     /** 强制把目标标记为已死亡（部分假人重写了 die/remove，需要写字段兜底）。 */
     public static void forceDeathFields(LivingEntity target) {
-        if (target == null || target.level.isClientSide()) return;
+        if (target == null || target.world.isRemote) return;
         setField(target, new String[]{"dead", "f_20890_"}, Boolean.TRUE);
         setField(target, new String[]{"deathTime", "f_20919_"}, 20);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
@@ -487,7 +487,7 @@ public final class Execution {
             LivingEntity target = task.target();
             int left = task.ticks() - 1;
             KILL_QUEUE.remove(entry.getKey());
-            if (left <= 0 || target.removed || target.level.isClientSide()) continue;
+            if (left <= 0 || target.removed || target.world.isRemote) continue;
             target.invulnerableTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
@@ -506,7 +506,7 @@ public final class Execution {
 
     /** 非生物实体也可被攻击路径直接清除。 */
     public static void forceKill(Entity target, DamageSource source) {
-        if (target == null || target.level.isClientSide() || target.removed) return;
+        if (target == null || target.world.isRemote || target.removed) return;
         if (target instanceof LivingEntity) {
             forceKill((LivingEntity) target, source);
             return;

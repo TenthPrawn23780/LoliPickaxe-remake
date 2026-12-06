@@ -17,9 +17,9 @@ public final class TrueDamage {
     /* ---------------- 纯真伤 / 普通伤害 / 萝莉攻击入口 ---------------- */
 
     /** 普通伤害：走原版 hurt，允许护甲/限伤正常削减。 */
-    public static void dealNormal(LivingEntity target, Player attacker, BigDecimal amount) {
+    public static void dealNormal(LivingEntity target, PlayerEntity attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        if (target.level.isClientSide() || target.removed || Protection.isProtectedExact(target)) return;
+        if (target.world.isRemote || target.removed || Protection.isProtectedExact(target)) return;
         float damage = amount.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue();
         if (damage <= 0.0F) return;
         DamageSource source = attacker != null && !attacker.removed
@@ -29,9 +29,9 @@ public final class TrueDamage {
     }
 
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
-    public static void dealTrue(LivingEntity target, Player attacker, BigDecimal amount) {
+    public static void dealTrue(LivingEntity target, PlayerEntity attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        if (target == null || target.level.isClientSide() || target.removed || Protection.isProtectedExact(target)) return;
+        if (target == null || target.world.isRemote || target.removed || Protection.isProtectedExact(target)) return;
         BigDecimal before = readHealthBig(target);
         if (before.signum() <= 0) return;
         BigDecimal actual = amount.min(before);
@@ -122,11 +122,11 @@ public final class TrueDamage {
     }
 
     /** 氪金萝莉攻击：真伤总是生效；完全体只决定死亡后是否处决。 */
-    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate) {
+    public static void hitWithLoli(LivingEntity target, PlayerEntity attacker, boolean ultimate) {
         hitWithLoli(target, attacker, ultimate, attacker == null ? ItemStack.EMPTY : attacker.getMainHandItem());
     }
 
-    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate, ItemStack weapon) {
+    public static void hitWithLoli(LivingEntity target, PlayerEntity attacker, boolean ultimate, ItemStack weapon) {
         if (target == null || attacker == null) return;
         if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);

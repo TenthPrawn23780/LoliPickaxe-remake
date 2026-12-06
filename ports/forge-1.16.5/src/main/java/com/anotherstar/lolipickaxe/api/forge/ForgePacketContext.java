@@ -21,7 +21,7 @@ public final class ForgePacketContext implements PacketContext {
     }
 
     @Override
-    public ServerPlayer player() {
+    public ServerPlayerEntity player() {
         return delegate.getSender();
     }
 
