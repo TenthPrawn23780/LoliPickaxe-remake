@@ -26,10 +26,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     public SmallLoliPickaxeItem(Item.Properties props) {
         super(LoliTier.INSTANCE, 0.0F, 0.0F, props);
     }
-
-    @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isBarVisible(ItemStack stack) { return false; }
-    @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
 
     /** 潜行右键兜底：即使 RightClickItem 事件被其他模组拦截，也能触发范围攻击。 */
