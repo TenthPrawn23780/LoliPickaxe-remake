@@ -1,6 +1,5 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -20,7 +19,6 @@ import java.util.UUID;
  * 命中后建立一个短期“击杀账本”，每 tick 重新执行原版 die + 血量归零 + 字段清理，
  * 直到目标确实被移除或账本过期。账本条目很少，不会造成卡顿。
  */
-@Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class AbsoluteAttack {
 
     private static final int MAX_TICKS = 200;
