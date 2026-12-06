@@ -9,7 +9,7 @@ import net.minecraft.resources.ResourceLocation;
 public final class LoliRenderer extends MobRenderer<LoliEntity, LoliModel> {
 
     private static final ResourceLocation TEXTURE =
-            new ResourceLocation("lolipickaxe", "textures/entities/loli.png");
+            ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/entities/loli.png");
 
     public LoliRenderer(EntityRendererProvider.Context context) {
         super(context, new LoliModel(context.bakeLayer(LoliModel.LAYER)), 0.3F);

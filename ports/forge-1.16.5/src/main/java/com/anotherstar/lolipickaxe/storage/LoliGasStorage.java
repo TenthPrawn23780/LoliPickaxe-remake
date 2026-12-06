@@ -20,15 +20,43 @@ public final class LoliGasStorage {
     public static final String TAG_GASES = "LoliGases";
     public static final BigInteger MAX = BigInteger.TEN.pow(1000);
 
-    /** 一条气体记录（纯数据，不含任何模组类型）。 */
-    public record Entry(String gasId, BigInteger amount) {
-        public Entry {
+    /** 一条气体记录（纯数据，不含任何模组类型）。由 record 降级为等价 final 类。 */
+    public static final class Entry {
+        private final String gasId;
+        private final BigInteger amount;
+
+        public Entry(String gasId, BigInteger amount) {
+            // 原 record 紧凑构造器的归一化逻辑，一行不改地搬进构造器。
             if (gasId == null) gasId = "";
             if (amount == null) amount = BigInteger.ZERO;
+            this.gasId = gasId;
+            this.amount = amount;
         }
+
+        public String gasId() { return gasId; }
+        public BigInteger amount() { return amount; }
 
         public boolean isEmpty() {
             return gasId.isEmpty() || amount.signum() <= 0;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Entry)) return false;
+            Entry other = (Entry) o;
+            return java.util.Objects.equals(gasId, other.gasId)
+                    && java.util.Objects.equals(amount, other.amount);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(gasId, amount);
+        }
+
+        @Override
+        public String toString() {
+            return "Entry[gasId=" + gasId + ", amount=" + amount + "]";
         }
     }
 

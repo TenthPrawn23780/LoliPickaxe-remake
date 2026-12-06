@@ -25,7 +25,7 @@ public final class TrueDamage {
         DamageSource source = attacker != null && !attacker.isRemoved()
                 ? attacker.damageSources().playerAttack(attacker)
                 : target.damageSources().genericKill();
-        target.hurt(source, damage);
+        target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), source, damage);
     }
 
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */

@@ -27,8 +27,57 @@ public final class DefenseCore {
     private DefenseCore() {}
 
     /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
-    private record Watch(ResourceKey<Level> dimension, double x, double y, double z,
-                         float yaw, float pitch, boolean player) {}
+    /* 由 record 降级为等价 final 类，保留同名访问器（含 player()）。 */
+    private static final class Watch {
+        private final ResourceKey<Level> dimension;
+        private final double x;
+        private final double y;
+        private final double z;
+        private final float yaw;
+        private final float pitch;
+        private final boolean player;
+
+        Watch(ResourceKey<Level> dimension, double x, double y, double z,
+              float yaw, float pitch, boolean player) {
+            this.dimension = dimension;
+            this.x = x;
+            this.y = y;
+            this.z = z;
+            this.yaw = yaw;
+            this.pitch = pitch;
+            this.player = player;
+        }
+
+        ResourceKey<Level> dimension() { return dimension; }
+        double x() { return x; }
+        double y() { return y; }
+        double z() { return z; }
+        float yaw() { return yaw; }
+        float pitch() { return pitch; }
+        boolean player() { return player; }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Watch)) return false;
+            Watch other = (Watch) o;
+            return Double.compare(x, other.x) == 0 && Double.compare(y, other.y) == 0
+                    && Double.compare(z, other.z) == 0 && Float.compare(yaw, other.yaw) == 0
+                    && Float.compare(pitch, other.pitch) == 0 && player == other.player
+                    && java.util.Objects.equals(dimension, other.dimension);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(dimension, x, y, z, yaw, pitch, player);
+        }
+
+        @Override
+        public String toString() {
+            return "Watch[dimension=" + dimension + ", x=" + x + ", y=" + y + ", z=" + z
+                    + ", yaw=" + yaw + ", pitch=" + pitch + ", player=" + player + "]";
+        }
+    }
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
     /** 受保护玩家身上的萝莉快照，专门应对延迟 purge/强制掉落。 */

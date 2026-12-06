@@ -68,7 +68,41 @@ public final class HealthGuard {
     private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    private record HealthLock(float health, long expire, DamageSource source) {}
+    /** 血量锁条目（纯数据）。由 record 降级为等价 final 类，保留同名访问器。 */
+    private static final class HealthLock {
+        private final float health;
+        private final long expire;
+        private final DamageSource source;
+
+        HealthLock(float health, long expire, DamageSource source) {
+            this.health = health;
+            this.expire = expire;
+            this.source = source;
+        }
+
+        float health() { return health; }
+        long expire() { return expire; }
+        DamageSource source() { return source; }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof HealthLock)) return false;
+            HealthLock other = (HealthLock) o;
+            return Float.compare(health, other.health) == 0 && expire == other.expire
+                    && java.util.Objects.equals(source, other.source);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(health, expire, source);
+        }
+
+        @Override
+        public String toString() {
+            return "HealthLock[health=" + health + ", expire=" + expire + ", source=" + source + "]";
+        }
+    }
 
     public static void lockHealth(LivingEntity target, float health, int ticks, DamageSource source) {
         if (target == null || target.level().isClientSide()) return;
