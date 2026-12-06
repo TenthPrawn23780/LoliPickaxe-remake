@@ -68,6 +68,8 @@ public class LoliPickaxe implements ModInitializer {
         com.anotherstar.lolipickaxe.event.LegacyMiningEvents.init();
         com.anotherstar.lolipickaxe.platform.FabricEvents.init();
         registerHandlers();
+        // 事件层统一注册入口（代理落地）：绝对防御 tick、玩家/掉落/状态处理器。
+        com.anotherstar.lolipickaxe.event.EventBootstrap.register();
 
         LoliGameplayEvents.unlockAttributeCaps();
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
