@@ -1,14 +1,9 @@
 package com.anotherstar.lolipickaxe.network;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.api.Constants;
-import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
-import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
-import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.packets.ChangePagePacket;
 import com.anotherstar.lolipickaxe.network.packets.ClearAllLolisPacket;
