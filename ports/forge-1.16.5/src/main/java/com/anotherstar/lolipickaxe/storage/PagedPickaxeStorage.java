@@ -61,9 +61,9 @@ public final class PagedPickaxeStorage {
      */
     private static java.util.Set<Long> specialSlotKeys(ItemStack pickaxe) {
         CompoundTag tag = pickaxe.getTag();
-        if (tag == null) return java.util.Set.of();
+        if (tag == null) return java.util.Collections.emptySet();
         ListTag layout = tag.getList("LoliSpecialLayout", 10);
-        if (layout.isEmpty()) return java.util.Set.of();
+        if (layout.isEmpty()) return java.util.Collections.emptySet();
         java.util.Set<Long> keys = new java.util.HashSet<>(Math.max(4, layout.size() * 2));
         for (int i = 0; i < layout.size(); i++) {
             CompoundTag e = layout.getCompound(i);
