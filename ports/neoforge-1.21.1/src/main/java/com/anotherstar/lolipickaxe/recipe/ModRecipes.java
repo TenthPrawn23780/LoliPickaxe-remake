@@ -37,13 +37,13 @@ public class ModRecipes {
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, LoliPickaxe.MODID);
 
-    public static final DeferredHolder<RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
             SERIALIZERS.register("small_loli_pickaxe_up", () -> new SimpleCraftingRecipeSerializer<>(SmallLoliUpgradeRecipe::new));
-    public static final DeferredHolder<RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
             SERIALIZERS.register("loli_pickaxe", () -> new SimpleCraftingRecipeSerializer<>(LoliPickaxeUpgradeRecipe::new));
-    public static final DeferredHolder<RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
             SERIALIZERS.register("loli_superposition", () -> new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
-    public static final DeferredHolder<RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
             SERIALIZERS.register("storage_link", () -> new SimpleCraftingRecipeSerializer<>(StorageLinkRecipe::new));
 
     private ModRecipes() {}
