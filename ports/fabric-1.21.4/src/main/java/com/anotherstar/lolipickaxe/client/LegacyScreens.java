@@ -714,7 +714,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Holder<Enchantment>> 
         registry.listElements().forEach(all::add);
         ItemStack stack = heldStack();
         for (var entry : stack.getEnchantments().entrySet()) {
-            initial.put(entry.getKey(), entry.getIntValue());
+            initial.put(entry.getKey(), entry.getValue());
         }
         for (Map.Entry<Holder<Enchantment>, Integer> e : initial.entrySet()) {
             selected.add(new Sel<>(e.getKey(), e.getValue()));

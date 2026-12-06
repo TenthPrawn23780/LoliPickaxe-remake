@@ -22,7 +22,8 @@ public class ModEntities {
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
                     // 1.21.4：EntityType.Builder.build(String) → build(ResourceKey<EntityType<?>>)。
-                    .build(ResourceKey.create(BuiltInRegistries.ENTITY_TYPE.key(),
+                    .build(net.minecraft.resources.ResourceKey.create(
+                            net.minecraft.core.registries.Registries.ENTITY_TYPE,
                             ResourceLocation.fromNamespaceAndPath(Constants.MODID, "loli")));
 
     /** 实体属性注册辅助，供入口 LoliPickaxe 通过 bus.addListener 注册。 */
