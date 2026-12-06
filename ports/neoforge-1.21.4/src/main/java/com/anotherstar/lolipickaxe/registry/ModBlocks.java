@@ -14,7 +14,7 @@ import java.util.function.Supplier;
 
 public class ModBlocks {
 
-    // 1.21.1：Registries.BLOCKS / ITEMS -> Registries.BLOCKS / ITEMS
+    // 1.21.4：Registries.BLOCK / Registries.ITEM
     public static final DeferredRegister<Block> BLOCKS =
             DeferredRegister.create(Registries.BLOCK, Constants.MODID);
 

@@ -68,7 +68,7 @@ public final class VirtualEngine {
     public static boolean clientProtected(Object entity) {
         if (!localProtected) return false;
         UUID id = localId;
-        return id != null && entity instanceof Player player && id.equals(player.getUUID());
+        return id != null && entity instanceof Player && id.equals(((Player) entity).getUUID());
     }
 
     /* ---------------- 统一读判定 ---------------- */
@@ -76,7 +76,7 @@ public final class VirtualEngine {
     /** 服务端读层：萝莉实体恒为真，玩家查快照。 */
     public static boolean readProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (entity instanceof Player player) return serverProtected(player.getUUID());
+        if (entity instanceof Player) return serverProtected(((Player) entity).getUUID());
         return false;
     }
 

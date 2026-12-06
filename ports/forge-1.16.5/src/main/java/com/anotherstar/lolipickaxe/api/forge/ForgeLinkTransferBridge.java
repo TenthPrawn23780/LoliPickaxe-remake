@@ -19,7 +19,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
 
     @Override
     public ItemStack extractItems(BlockEntity neighbor, Direction side, int count) {
-        var holder = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
+        net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> holder = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
         return holder.map(handler -> {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 ItemStack simulated = handler.extractItem(slot, count, true);
@@ -31,7 +31,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
 
     @Override
     public ItemStack insertItem(BlockEntity neighbor, Direction side, ItemStack stack) {
-        var holder = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
+        net.minecraftforge.common.util.LazyOptional<net.minecraftforge.items.IItemHandler> holder = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
         return holder.map(handler -> {
             ItemStack rest = stack.copy();
             for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {

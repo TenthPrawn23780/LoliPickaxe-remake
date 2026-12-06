@@ -1,11 +1,32 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import net.minecraft.resources.ResourceLocation;
 
-public final class UpdateEnchantmentsPacket {
+public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
+
+    /** 包 id：UpdateEnchantmentsPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<UpdateEnchantmentsPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p21"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, UpdateEnchantmentsPacket> STREAM_CODEC =
+            StreamCodec.of(UpdateEnchantmentsPacket::encode, UpdateEnchantmentsPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static UpdateEnchantmentsPacket decode(RegistryFriendlyByteBuf buf) { return new UpdateEnchantmentsPacket(buf); }
+
     private String enchantment = "";
     private int level;
     public UpdateEnchantmentsPacket() {}

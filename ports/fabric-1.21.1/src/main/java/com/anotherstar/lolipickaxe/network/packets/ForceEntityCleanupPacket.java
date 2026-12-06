@@ -1,10 +1,32 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.AABB;
 
-public final class ForceEntityCleanupPacket {
+public final class ForceEntityCleanupPacket implements CustomPacketPayload {
+
+    /** 包 id：ForceEntityCleanupPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<ForceEntityCleanupPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p23"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, ForceEntityCleanupPacket> STREAM_CODEC =
+            StreamCodec.of(ForceEntityCleanupPacket::encode, ForceEntityCleanupPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static ForceEntityCleanupPacket decode(RegistryFriendlyByteBuf buf) { return new ForceEntityCleanupPacket(buf); }
+
 
     enum Target { BUGGED, ALL }
 

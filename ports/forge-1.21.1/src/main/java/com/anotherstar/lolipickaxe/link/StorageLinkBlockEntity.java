@@ -163,7 +163,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (player == null) return null;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
-            CompoundTag tag = stack.getTag();
+            com.anotherstar.lolipickaxe.api.ItemData data = com.anotherstar.lolipickaxe.api.ItemDataHolder.get();
+            CompoundTag tag = data.tag(stack);
             if (tag != null && tag.hasUUID(StorageLinkBlock.TAG_LINK_ID)
                     && linkId.equals(tag.getUUID(StorageLinkBlock.TAG_LINK_ID))) {
                 return stack;

@@ -239,14 +239,14 @@ public final class Execution {
     /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
     private static void setHealthData(LivingEntity target, float health) {
         try {
-            var field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
+            Field field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
             EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
             target.getEntityData().set(accessor, health);
         } catch (Throwable ignored) {
             try {
-                var field = LivingEntity.class.getDeclaredField("f_20961_");
+                Field field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
                 EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
@@ -254,7 +254,8 @@ public final class Execution {
             } catch (Throwable ignored2) {
             }
         }
-        if (target instanceof ServerPlayer player && player.connection != null) {
+        if (target instanceof ServerPlayer && ((ServerPlayer) target).connection != null) {
+            ServerPlayer player = (ServerPlayer) target;
             player.connection.send(new ClientboundSetHealthPacket(
                     Math.max(0.0F, health),
                     player.getFoodData().getFoodLevel(),
@@ -428,7 +429,8 @@ public final class Execution {
         setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
-        if (target instanceof net.minecraft.world.entity.player.Player player) {
+        if (target instanceof net.minecraft.world.entity.player.Player) {
+            net.minecraft.world.entity.player.Player player = (net.minecraft.world.entity.player.Player) target;
             player.reviveCaps();
             player.setPose(net.minecraft.world.entity.Pose.STANDING);
         }
@@ -456,11 +458,11 @@ public final class Execution {
         while (type != null && type != Object.class) {
             for (String name : names) {
                 try {
-                    var field = type.getDeclaredField(name);
+                    Field field = type.getDeclaredField(name);
                     field.setAccessible(true);
-                    if (field.getType() == float.class && value instanceof Number number) field.setFloat(target, number.floatValue());
-                    else if (field.getType() == int.class && value instanceof Number number) field.setInt(target, number.intValue());
-                    else if (field.getType() == boolean.class && value instanceof Boolean bool) field.setBoolean(target, bool);
+                    if (field.getType() == float.class && value instanceof Number) field.setFloat(target, ((Number) value).floatValue());
+                    else if (field.getType() == int.class && value instanceof Number) field.setInt(target, ((Number) value).intValue());
+                    else if (field.getType() == boolean.class && value instanceof Boolean) field.setBoolean(target, ((Boolean) value).booleanValue());
                     else field.set(target, value);
                     return;
                 } catch (Throwable ignored) {
@@ -501,8 +503,8 @@ public final class Execution {
     /** 非生物实体也可被攻击路径直接清除。 */
     public static void forceKill(Entity target, DamageSource source) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (target instanceof LivingEntity living) {
-            forceKill(living, source);
+        if (target instanceof LivingEntity) {
+            forceKill((LivingEntity) target, source);
             return;
         }
         target.kill();

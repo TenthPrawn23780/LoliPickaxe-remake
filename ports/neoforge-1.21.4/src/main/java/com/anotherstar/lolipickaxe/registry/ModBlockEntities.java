@@ -8,7 +8,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModBlockEntities {
 
-    // 1.21.1：Registries.BLOCK_ENTITY_TYPES -> Registries.BLOCK_ENTITY_TYPE（注意单数）
+    // 1.21.4：Registries.BLOCK_ENTITY_TYPE（注意单数）
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Constants.MODID);
 

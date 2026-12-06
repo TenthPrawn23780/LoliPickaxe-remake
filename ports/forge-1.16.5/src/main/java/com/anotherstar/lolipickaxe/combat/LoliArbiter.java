@@ -33,7 +33,8 @@ public final class LoliArbiter {
     /** 攻击源是否来自萝莉（普通萝莉、氪金萝莉、实体萝莉）。 */
     public static boolean isLoliSource(Entity source) {
         if (source instanceof LoliEntity) return true;
-        if (!(source instanceof Player player)) return false;
+        if (!(source instanceof Player)) return false;
+        Player player = (Player) source;
         if (player.getInventory() == null) return false;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (stack.getItem() instanceof SmallLoliPickaxeItem) return true;

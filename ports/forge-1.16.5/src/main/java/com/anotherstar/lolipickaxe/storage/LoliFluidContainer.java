@@ -177,10 +177,10 @@ public class LoliFluidContainer implements Container {
 
     /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
     public BucketResult drainBucketResult(int slot, ItemStack carried, Player player) {
-        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem bucketItem)) {
+        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem)) {
             return new BucketResult(carried, false);
         }
-        Fluid fluid = bucketItem.getFluid();
+        Fluid fluid = ((net.minecraft.world.item.BucketItem) carried.getItem()).getFluid();
         if (fluid == Fluids.EMPTY || slot >= SLOTS) return new BucketResult(carried, false);
         int index = fluids.indexOf(fluid);
         if (index < 0) {

@@ -16,7 +16,7 @@ public class ModItems {
             DeferredRegister.create(Registries.ITEM, Constants.MODID);
 
     /**
-     * 1.21.1：物品数据全部走 DataComponents。
+     * 1.21.4：物品数据全部走 DataComponents（API 与 1.21.1 一致）。
      * 所有萝莉物品必须显式挂上 CUSTOM_DATA 组件，否则 set(DataComponents.CUSTOM_DATA, ...) 不生效，
      * 升级/伤害储存/储物页会全部丢失。详见 ports/DATA-COMPONENTS.md。
      */
@@ -70,7 +70,7 @@ public class ModItems {
     public static final DeferredHolder<Item> MAGIC_KEY = ITEMS.register("magic_key",
             () -> new Item(new Item.Properties().stacksTo(1)));
 
-    // 1.21.1：ForgeSpawnEggItem 的第一参数是 RegistryObject/Holder<EntityType<?>>，
+    // 1.21.4：DeferredSpawnEggItem 的第一参数是 RegistryObject/Holder<EntityType<?>>，
     // 不再是 Supplier；资源路径 loli_spawn_egg 保持不变。
     public static final DeferredHolder<Item> LOLI_SPAWN_EGG = ITEMS.register("loli_spawn_egg",
             () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(ModEntities.LOLI,

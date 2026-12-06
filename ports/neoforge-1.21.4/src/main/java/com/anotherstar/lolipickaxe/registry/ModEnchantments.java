@@ -12,12 +12,12 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 
 public class ModEnchantments {
 
-    // 1.21.1：Registries.ENCHANTMENTS -> Registries.ENCHANTMENTS
+    // 1.21.4：Registries.ENCHANTMENT（单数）
     public static final DeferredRegister<Enchantment> ENCHANTMENTS =
             DeferredRegister.create(Registries.ENCHANTMENT, Constants.MODID);
 
     /**
-     * 1.21.1：Enchantment 改为 record，旧的 `extends Enchantment` + (Rarity, Category, Slot[]) 构造器已不存在。
+     * 1.21.4：Enchantment 仍为 record（7 参 definition 重载保留），旧的 `extends Enchantment` + (Rarity, Category, Slot[]) 构造器已不存在。
      * 用 Enchantment.definition(supportedItems, minLevel, maxLevel, minCost, maxCost, anvilCost, slots)
      * + Enchantment.enchantment(...).build(id) 重建。
      * 语义对齐原 AutoFurnaceEnchantment：仅镐类（DIGGER/MAINHAND）、1 级、稀有（25/50 费用接近 RARE 档）。

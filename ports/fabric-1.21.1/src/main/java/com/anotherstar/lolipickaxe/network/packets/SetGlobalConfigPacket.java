@@ -1,10 +1,32 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import net.minecraft.network.FriendlyByteBuf;
 
 /** 客户端修改全局配置后同步到服务端，避免单人正常、联机/专用服务器仍读旧值。 */
-public final class SetGlobalConfigPacket {
+public final class SetGlobalConfigPacket implements CustomPacketPayload {
+
+    /** 包 id：SetGlobalConfigPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<SetGlobalConfigPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p26"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SetGlobalConfigPacket> STREAM_CODEC =
+            StreamCodec.of(SetGlobalConfigPacket::encode, SetGlobalConfigPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SetGlobalConfigPacket decode(RegistryFriendlyByteBuf buf) { return new SetGlobalConfigPacket(buf); }
+
     private String key = "";
     private String value = "";
 

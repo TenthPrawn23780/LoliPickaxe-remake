@@ -21,7 +21,7 @@ public class LoliCardAlbumItem extends Item {
     }
 
     public static String group(ItemStack stack) {
-        var tag = stack.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && !tag.getString("PictureGroup").isEmpty()) return tag.getString("PictureGroup");
         List<String> groups = LoliCards.groups();
         return groups.isEmpty() ? "" : groups.get(0);
