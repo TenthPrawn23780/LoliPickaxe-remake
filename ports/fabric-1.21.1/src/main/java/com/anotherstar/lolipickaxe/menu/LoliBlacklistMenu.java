@@ -92,7 +92,9 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
             entry.put(TAG_ITEM, stack.copyWithCount(1).save(new CompoundTag()));
             list.add(entry);
         }
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).put(LoliPickaxeLevels.TAG_BLACKLIST, list);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
+        tag.put(LoliPickaxeLevels.TAG_BLACKLIST, list);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         player.getInventory().setChanged();
     }
 

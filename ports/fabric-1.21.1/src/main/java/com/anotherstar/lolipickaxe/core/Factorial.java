@@ -181,7 +181,9 @@ public final class Factorial {
         if (level(stack) <= 0) return;
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putUUID(TAG_CREATOR, player.getUUID());
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putUUID(TAG_CREATOR, player.getUUID());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     public static boolean creatorOnly(ItemStack stack) {
@@ -193,7 +195,9 @@ public final class Factorial {
     public static void setCreator(ItemStack stack, Player player) {
         if (stack == null || stack.isEmpty() || player == null) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putUUID(TAG_CREATOR, player.getUUID());
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putUUID(TAG_CREATOR, player.getUUID());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     /** 是否绑定了制作者且制作者不是该玩家：这种萝莉不允许放进自己的储物室。 */
@@ -207,7 +211,9 @@ public final class Factorial {
     }
 
     public static void setCreatorOnly(ItemStack stack, boolean value) {
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putBoolean(TAG_CREATOR_ONLY, value);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putBoolean(TAG_CREATOR_ONLY, value);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     /** 四级起是否允许该玩家使用（配置关闭时任何人都能用）。 */

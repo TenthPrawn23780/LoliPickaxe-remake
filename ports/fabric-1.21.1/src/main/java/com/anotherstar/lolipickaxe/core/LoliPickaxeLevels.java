@@ -37,11 +37,16 @@ public final class LoliPickaxeLevels {
     public static ItemStack set(ItemStack stack, UpgradeType type, int level) {
         ItemStack out = stack.copy();
         if (level <= 0) {
-            CompoundTag tag = out.getTag();
-            if (tag != null) tag.remove(key(type));
+            CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(out);
+            if (tag != null) {
+                tag.remove(key(type));
+                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(out, tag);
+            }
             return out;
         }
-        out.getOrCreateTag().putInt(key(type), Math.min(level, type.maxLevel));
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(out);
+        tag.putInt(key(type), Math.min(level, type.maxLevel));
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(out, tag);
         return out;
     }
 }

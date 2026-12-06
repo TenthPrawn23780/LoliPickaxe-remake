@@ -31,7 +31,9 @@ public class LoliCardItem extends Item {
         List<LoliCards.Card> cards = LoliCards.cards();
         if (cards.isEmpty()) return;
         String id = cards.get(new Random().nextInt(cards.size())).id();
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putString("picture", id);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putString("picture", id);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     @Override
