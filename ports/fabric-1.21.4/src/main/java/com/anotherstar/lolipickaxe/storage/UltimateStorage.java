@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.storage;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.nbt.CompoundTag;

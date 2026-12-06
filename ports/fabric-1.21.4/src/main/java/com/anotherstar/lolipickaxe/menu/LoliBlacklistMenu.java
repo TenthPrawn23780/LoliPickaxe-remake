@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.menu;
 
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;

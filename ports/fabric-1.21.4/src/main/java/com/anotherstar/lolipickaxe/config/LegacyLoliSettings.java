@@ -24,7 +24,7 @@ public final class LegacyLoliSettings {
     public static LegacyLoliSettings read(ItemStack stack) {
         LegacyLoliSettings s = new LegacyLoliSettings();
         // 没有储存室升级（下界之星）时，自动存入默认关闭，避免把掉落塞进看不见的页。
-        boolean hasStorage = com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
+        boolean hasStorage = com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                 stack, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         s.autoStore = hasStorage;
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
@@ -99,7 +99,7 @@ public final class LegacyLoliSettings {
                     com.anotherstar.lolipickaxe.ability.Factorial.hitRange(stack));
         } else {
             max = com.anotherstar.lolipickaxe.ability.LoliValues.hitRange(
-                    com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
+                    com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                             stack, com.anotherstar.lolipickaxe.item.UpgradeType.QUARTZ));
         }
         return Math.min(v, Math.max(0, max));

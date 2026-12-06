@@ -13,7 +13,9 @@ public final class LoliTier implements Tier {
     @Override public int getUses() { return 0; }
     @Override public float getSpeed() { return 0.0F; }
     @Override public float getAttackDamageBonus() { return 0.0F; }
-    @Override public int getLevel() { return 333; }
     @Override public int getEnchantmentValue() { return 0; }
     @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
+    @Override public net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> getIncorrectBlocksForDrops() {
+        return net.minecraft.tags.BlockTags.INCORRECT_FOR_STONE_TOOL;
+    }
 }

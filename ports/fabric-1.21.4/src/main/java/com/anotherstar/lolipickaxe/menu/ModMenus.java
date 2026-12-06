@@ -23,11 +23,6 @@ public class ModMenus {
     public static final Reg<MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE = menu("ultimate_storage",
             (id, inv) -> new UltimateStorageMenu(id, inv));
 
-    /** 链接方块菜单：额外数据用 BlockPos。 */
-    public static final Reg<MenuType<com.anotherstar.lolipickaxe.link.StorageLinkMenu>> STORAGE_LINK =
-            Reg.of(BuiltInRegistries.MENU, "storage_link",
-                    new MenuType<>((id, inv, buf) ->
-                            new com.anotherstar.lolipickaxe.link.StorageLinkMenu(id, inv, buf.readBlockPos())));
 
     private static <T extends AbstractContainerMenu> Reg<MenuType<T>> menu(
             String name, MenuType.MenuSupplier<T> factory) {
