@@ -96,7 +96,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         // 延后一 tick 生成，避免在实体遍历/移除过程中直接改动实体列表。
         level.getServer().execute(() -> {
             if (level.isClientSide()) return;
-            LoliEntity reborn = ModEntities.LOLI.get().create(level);
+            LoliEntity reborn = ModEntities.LOLI.get().create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             if (reborn == null) return;
             reborn.moveTo(x, y, z, yRot, xRot);
             reborn.setYHeadRot(yRot);
