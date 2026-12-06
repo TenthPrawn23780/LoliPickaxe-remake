@@ -23,7 +23,8 @@
     "ClientVirtualHealthMixin",
     "EnchantmentHelperMixin",
     "ArmorSlotMixin",
-    "PlayerCurseMixin"
+    "PlayerCurseMixin",
+    "EntityEventPacketAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -6,6 +6,8 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
@@ -43,6 +45,17 @@ public abstract class ServerPacketFilterMixin {
             connection.send(new ClientboundSetHealthPacket(
                     Math.max(20.0F, receiver.getMaxHealth()),
                     health.getFood(), health.getSaturation()));
+            return;
+        }
+        // 受保护玩家不应收到自己的“战斗击杀”界面，否则客户端会进入死亡状态。
+        if (packet instanceof ClientboundPlayerCombatKillPacket kill) {
+            if (kill.getPlayerId() == receiver.getId()) ci.cancel();
+            return;
+        }
+        // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。
+        if (packet instanceof ClientboundEntityEventPacket event) {
+            int id = ((com.anotherstar.lolipickaxe.mixin.EntityEventPacketAccessor) event).loli$entityId();
+            if (id == receiver.getId()) ci.cancel();
             return;
         }
         if (packet instanceof ClientboundRemoveEntitiesPacket remove) {
