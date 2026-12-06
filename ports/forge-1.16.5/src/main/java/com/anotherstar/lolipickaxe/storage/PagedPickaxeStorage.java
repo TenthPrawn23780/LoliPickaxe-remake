@@ -174,9 +174,9 @@ public final class PagedPickaxeStorage {
     }
 
     private static int existingPageCount(ItemStack pickaxe) {
-        var tag = pickaxe.getTag();
+        CompoundTag tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return 1;
-        var list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
+        ListTag list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
         return Math.max(1, list.size());
     }
 

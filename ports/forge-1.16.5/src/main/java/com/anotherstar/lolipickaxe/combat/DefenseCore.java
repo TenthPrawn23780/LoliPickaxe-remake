@@ -27,7 +27,7 @@ public final class DefenseCore {
     private DefenseCore() {}
 
     /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
-    /* 由 record 降级为等价 final 类，保留同名访问器（含 player()）。 */
+    /* 由 Java 16 记录类型降级为等价 final 类，保留同名访问器。 */
     private static final class Watch {
         private final ResourceKey<Level> dimension;
         private final double x;

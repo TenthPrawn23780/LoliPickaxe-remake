@@ -68,7 +68,7 @@ public final class HealthGuard {
     private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** 血量锁条目（纯数据）。由 record 降级为等价 final 类，保留同名访问器。 */
+    /** 血量锁条目（纯数据）。由 Java 16 记录类型降级为等价 final 类，保留同名访问器。 */
     private static final class HealthLock {
         private final float health;
         private final long expire;

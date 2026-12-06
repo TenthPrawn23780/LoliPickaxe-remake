@@ -88,7 +88,7 @@ public final class Execution {
     /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
     private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** 击杀队列条目（纯数据）。由 record 降级为等价 final 类，保留同名访问器。 */
+    /** 击杀队列条目（纯数据）。由 Java 16 记录类型降级为等价 final 类，保留同名访问器。 */
     private static final class KillTask {
         private final LivingEntity target;
         private final DamageSource source;

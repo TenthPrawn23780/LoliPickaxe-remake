@@ -332,8 +332,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (owner != null) tag.putUUID("Owner", owner);
         if (linkId != null) tag.putUUID("LinkId", linkId);
         tag.putString("OwnerName", ownerName);
@@ -349,8 +349,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
         ownerName = tag.getString("OwnerName");
@@ -375,8 +375,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     @Override

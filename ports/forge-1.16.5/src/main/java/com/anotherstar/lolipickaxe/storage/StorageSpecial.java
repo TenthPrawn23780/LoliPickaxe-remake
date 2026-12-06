@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.storage;
 /**
  * 储物室中与物品共用格子的特殊条目：液体、气体、热量、能量。
  *
- * <p>由 Java 16+ 的 record 降级为等价的 final 类：保留同名访问器、equals/hashCode/toString，
+ * <p>由 Java 16 记录类型降级为等价的 final 类：保留同名访问器、equals/hashCode/toString，
  * 调用点无需改动。</p>
  */
 public final class StorageSpecial {

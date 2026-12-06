@@ -8,7 +8,6 @@ import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import java.util.UUID;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -62,9 +61,9 @@ public final class AttributeEvents {
             if (current != null) attr.removeModifier(id);
             return;
         }
-        if (current != null && current.getAmount() == amount) return;
+        if (current != null && current.amount() == amount) return;
         if (current != null) attr.removeModifier(id);
-        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
+        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADD_VALUE));
     }
 
     public static void syncFortune(Player player, ItemStack stack) {
@@ -74,10 +73,12 @@ public final class AttributeEvents {
         ItemStack held = player.getMainHandItem();
         // 1.21.1：Enchantments.BLOCK_FORTUNE/MOB_LOOTING 是 ResourceKey<Enchantment>，
         // getItemEnchantmentLevel / ItemStack.enchant 需要 Holder<Enchantment>，用注册表转换。
+        var enchantments = net.minecraft.core.RegistryAccess.EMPTY
+                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
-                BuiltInRegistries.ENCHANTMENT.getHolder(Enchantments.FORTUNE).orElse(null);
+                enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =
-                BuiltInRegistries.ENCHANTMENT.getHolder(Enchantments.LOOTING).orElse(null);
+                enchantments.getHolder(Enchantments.LOOTING).orElse(null);
         if (fortune == null || looting == null) return;
         int cur = EnchantmentHelper.getItemEnchantmentLevel(fortune, held);
         if (cur == target) return;

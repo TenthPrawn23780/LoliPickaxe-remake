@@ -121,7 +121,7 @@ public class LoliFluidContainer implements Container {
         tag.put(LoliFluidStorage.TAG_FLUIDS, list);
     }
 
-    /** 桶操作结果（纯数据）。由 record 降级为等价 final 类，保留同名访问器。 */
+    /** 桶操作结果（纯数据）。由 Java 16 记录类型降级为等价 final 类，保留同名访问器。 */
     public static final class BucketResult {
         private final ItemStack carried;
         private final boolean success;
