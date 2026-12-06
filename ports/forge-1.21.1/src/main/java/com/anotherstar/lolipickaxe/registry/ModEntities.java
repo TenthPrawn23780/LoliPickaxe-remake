@@ -18,8 +18,9 @@ public class ModEntities {
                     .of(com.anotherstar.lolipickaxe.entity.LoliEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
-                    // 1.21.1：build() 不再接受字符串 id，改为无参（id 由注册名提供）。
-                    .build());
+                    // 1.21.1：build() 参数是 ResourceKey<EntityType<?>>，不再是 String。
+                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Constants.MODID, "loli"))));
 
     /** 实体属性注册辅助，供入口 LoliPickaxe 通过 bus.addListener 注册。 */
     public static final class Attributes {

@@ -15,8 +15,8 @@ public class ModBlockEntities {
     public static final RegistryObject<BlockEntityType<com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity>> STORAGE_LINK =
             BLOCK_ENTITIES.register("storage_link", () -> BlockEntityType.Builder
                     .of(com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity::new, ModBlocks.STORAGE_LINK.get())
-                    // 1.21.1：BlockEntityType.Builder.build() 不再接受 Type<?> 参数。
-                    .build());
+                    // 1.21.1：仍需要传 DataFixer 类型参数（传 null，与主工程一致）。
+                    .build(null));
 
     private ModBlockEntities() {}
 }

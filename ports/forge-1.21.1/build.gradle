@@ -1,0 +1,91 @@
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
+}
+
+version = '1.0.0'
+group = 'com.pore.lolipickaxe'
+archivesBaseName = 'LoliPickaxe-remake-1.21.1'
+
+// 1.21.1 要求 Java 21（ForgeGradle 6 / MC 1.21.1）。
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+minecraft {
+    mappings channel: 'official', version: '1.21.1'
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'forge.enabledGameTestNamespaces', 'lolipickaxe'
+            mods { lolipickaxe { source sourceSets.main } }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            property 'forge.enabledGameTestNamespaces', 'lolipickaxe'
+            mods { lolipickaxe { source sourceSets.main } }
+        }
+    }
+}
+
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
+repositories {
+    // 官方仓库放最前，避免镜像 502 时 Forge 依赖解析失败。
+    maven { name 'MinecraftForge'; url 'https://maven.minecraftforge.net' }
+    maven { name 'Sponge'; url 'https://repo.spongepowered.org/repository/maven-public/' }
+    maven { name 'BlameJared'; url 'https://maven.blamejared.com/' }
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://maven.aliyun.com/repository/central' }
+    mavenCentral()
+}
+
+dependencies {
+    // forge_version 见 gradle.properties：1.21.1-52.0.20
+    minecraft "net.minecraftforge:forge:${project.forge_version}"
+    // JEI / Curios / Mekanism 为可选依赖，1.21.1 版本的 jar 需放到 libs/：
+    // compileOnly files('libs/jei-1.21.1-forge-xxx.jar')
+    // compileOnly files('libs/curios-forge-8.x+1.21.1.jar')
+    // compileOnly files('libs/mekanism-forge-1.21.1-xxx.jar')
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+}
+
+mixin {
+    add sourceSets.main, 'lolipickaxe.refmap.json'
+    config 'lolipickaxe.mixins.json'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:none']
+}
+
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
+}
+
+jar {
+    manifest {
+        attributes([
+            "Specification-Title"     : "lolipickaxe",
+            "Specification-Version"   : "1.0",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : project.version,
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+            "MixinConfigs"            : "lolipickaxe.mixins.json"
+        ])
+    }
+    finalizedBy 'reobfJar'
+}
+
+publishing { publications { register('mavenJava', MavenPublication) { from components.java } } }
