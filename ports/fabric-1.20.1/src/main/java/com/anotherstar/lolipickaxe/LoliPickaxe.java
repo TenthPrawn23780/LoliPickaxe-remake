@@ -41,6 +41,10 @@ public class LoliPickaxe implements ModInitializer {
                 com.anotherstar.lolipickaxe.fabric.FabricReflectionBridge.INSTANCE);
         com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.install(
                 com.anotherstar.lolipickaxe.fabric.FabricItemCapabilities.INSTANCE);
+        com.anotherstar.lolipickaxe.api.LinkTransferHolder.install(
+                com.anotherstar.lolipickaxe.fabric.FabricLinkTransferBridge.INSTANCE);
+        com.anotherstar.lolipickaxe.api.LoliSnapshotHolder.install(
+                player -> com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player));
 
         LoliConfig.load();
 

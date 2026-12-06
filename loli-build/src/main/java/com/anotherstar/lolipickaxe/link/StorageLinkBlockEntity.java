@@ -11,13 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.fluids.FluidStack;
 import net.minecraft.world.level.block.state.BlockState;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.fluids.FluidStack;
-import net.minecraftforge.fluids.capability.IFluidHandler;
-import net.minecraftforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -225,8 +222,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
             if (neighbor == null) continue;
             if (type == TYPE_ENERGY) {
                 if (mode != FACE_OUTPUT) continue;
-                neighbor.getCapability(ForgeCapabilities.ENERGY, direction.getOpposite()).ifPresent(energy ->
-                        energy.receiveEnergy(typeRate, false));
+                com.anotherstar.lolipickaxe.api.LinkTransferHolder.get()
+                        .receiveEnergy(neighbor, direction.getOpposite(), typeRate);
             } else if (type == TYPE_ITEM) {
                 if (mode == FACE_INPUT) pullItem(level, pos, neighbor, direction, loli, typeRate);
                 else pushItem(level, pos, neighbor, direction, loli, typeRate);
@@ -285,82 +282,52 @@ public class StorageLinkBlockEntity extends BlockEntity {
 
     private static void pullItem(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
                                  Direction direction, ItemStack loli, int count) {
-        neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            ItemStack stack = extractItems(handler, count);
-            if (stack.isEmpty()) return;
-            var left = PagedPickaxeStorage.insert(loli, java.util.List.of(stack));
-            for (ItemStack rest : left) net.minecraft.world.level.block.Block.popResource(level, pos, rest);
-        });
+        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        ItemStack stack = bridge.extractItems(neighbor, direction.getOpposite(), count);
+        if (stack.isEmpty()) return;
+        var left = PagedPickaxeStorage.insert(loli, java.util.List.of(stack));
+        for (ItemStack rest : left) net.minecraft.world.level.block.Block.popResource(level, pos, rest);
     }
 
     private static void pushItem(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
                                  Direction direction, ItemStack loli, int count) {
-        neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            ItemStack stack = PagedPickaxeStorage.extractAny(loli, count);
-            if (stack.isEmpty()) return;
-            ItemStack rest = insertItem(handler, stack);
-            if (!rest.isEmpty()) {
-                var left = PagedPickaxeStorage.insert(loli, java.util.List.of(rest));
-                for (ItemStack overflow : left) net.minecraft.world.level.block.Block.popResource(level, pos, overflow);
-            }
-        });
-    }
-
-    private static ItemStack extractItems(IItemHandler handler, int count) {
-        for (int slot = 0; slot < handler.getSlots(); slot++) {
-            ItemStack simulated = handler.extractItem(slot, count, true);
-            if (!simulated.isEmpty()) return handler.extractItem(slot, simulated.getCount(), false);
+        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        ItemStack stack = PagedPickaxeStorage.extractAny(loli, count);
+        if (stack.isEmpty()) return;
+        ItemStack rest = bridge.insertItem(neighbor, direction.getOpposite(), stack);
+        if (!rest.isEmpty()) {
+            var left = PagedPickaxeStorage.insert(loli, java.util.List.of(rest));
+            for (ItemStack overflow : left) net.minecraft.world.level.block.Block.popResource(level, pos, overflow);
         }
-        return ItemStack.EMPTY;
-    }
-
-    private static ItemStack insertItem(IItemHandler handler, ItemStack stack) {
-        ItemStack rest = stack.copy();
-        for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
-            rest = handler.insertItem(slot, rest, false);
-        }
-        return rest;
     }
 
     private static void pullFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
                                   Direction direction, ItemStack loli, int count) {
-        neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
-            if (simulated.isEmpty()) return;
-            java.math.BigInteger moved = LoliFluidStorage.insert(loli, simulated, java.math.BigInteger.valueOf(simulated.getAmount()));
-            if (moved.signum() <= 0) return;
-            // 必须按「同一种液体」抽取：drain(int) 在多罐容器里可能抽到别的液体，导致以 A 换 B。
-            FluidStack drained = handler.drain(new FluidStack(simulated.getFluid(), moved.intValue()),
-                    IFluidHandler.FluidAction.EXECUTE);
-            int actual = drained == null ? 0 : drained.getAmount();
-            int shortfall = moved.intValue() - actual;
-            if (shortfall > 0) {
-                // 实际没抽到那么多：把差额从储物室退回，避免凭空生成液体。
-                LoliFluidStorage.extract(loli, simulated.getFluid(), java.math.BigInteger.valueOf(shortfall));
-            }
-        });
+        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        var stored = LoliFluidStorage.extractAny(loli, count);
+        if (stored.isEmpty()) return;
+        String id = net.minecraft.core.registries.BuiltInRegistries.FLUID
+                .getKey(stored.getFluid()).toString();
+        long moved = bridge.extractFluid(neighbor, direction.getOpposite(), id, stored.getAmount());
+        if (moved > 0) {
+            LoliFluidStorage.insert(loli, new FluidStack(stored.getFluid(), (int) Math.min(moved, Integer.MAX_VALUE)),
+                    java.math.BigInteger.valueOf(moved));
+        }
     }
 
     private static void pushFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
                                   Direction direction, ItemStack loli, int count) {
-        neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, direction.getOpposite()).ifPresent(handler -> {
-            FluidStack stored = LoliFluidStorage.extractAny(loli, count);
-            if (stored.isEmpty()) return;
-            int accepted = handler.fill(stored, IFluidHandler.FluidAction.SIMULATE);
-            int filled = 0;
-            if (accepted > 0) {
-                FluidStack one = stored.copy();
-                one.setAmount(Math.min(accepted, stored.getAmount()));
-                filled = handler.fill(one, IFluidHandler.FluidAction.EXECUTE);
-            }
-            // 未接收的部分（含实际 fill 少于模拟值的情况）补回储物室，避免丢失。
-            int back = stored.getAmount() - Math.max(0, Math.min(filled, stored.getAmount()));
-            if (back > 0) {
-                FluidStack rest = stored.copy();
-                rest.setAmount(back);
-                LoliFluidStorage.insert(loli, rest, java.math.BigInteger.valueOf(back));
-            }
-        });
+        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        var stored = LoliFluidStorage.extractAny(loli, count);
+        if (stored.isEmpty()) return;
+        String id = net.minecraft.core.registries.BuiltInRegistries.FLUID
+                .getKey(stored.getFluid()).toString();
+        int accepted = bridge.insertFluid(neighbor, direction.getOpposite(), id, stored.getAmount());
+        int back = stored.getAmount() - Math.max(0, Math.min(accepted, stored.getAmount()));
+        if (back > 0) {
+            LoliFluidStorage.insert(loli, new FluidStack(stored.getFluid(), back),
+                    java.math.BigInteger.valueOf(back));
+        }
     }
 
     @Override

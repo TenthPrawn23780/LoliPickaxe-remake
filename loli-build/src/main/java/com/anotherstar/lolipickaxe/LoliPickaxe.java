@@ -38,6 +38,8 @@ public class LoliPickaxe {
                 com.anotherstar.lolipickaxe.api.forge.ForgeReflectionBridge.INSTANCE);
         com.anotherstar.lolipickaxe.api.LoliSnapshotHolder.install(
                 player -> com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player));
+        com.anotherstar.lolipickaxe.api.LinkTransferHolder.install(
+                com.anotherstar.lolipickaxe.api.forge.ForgeLinkTransferBridge.INSTANCE);
 
         LoliConfig.load();
 
