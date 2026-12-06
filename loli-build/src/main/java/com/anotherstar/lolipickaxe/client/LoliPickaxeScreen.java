@@ -47,6 +47,11 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     private final String[] countTexts = new String[LoliPickaxeMenu.STORAGE_SLOTS];
     private final int[] countWidths = new int[LoliPickaxeMenu.STORAGE_SLOTS];
 
+    /** EMC 总计文本缓存：真实数量与单价不变时不再每帧格式化大整数。 */
+    private final BigInteger[] emcValues = new BigInteger[LoliPickaxeMenu.STORAGE_SLOTS];
+    private final long[] emcUnits = new long[LoliPickaxeMenu.STORAGE_SLOTS];
+    private final String[] emcTexts = new String[LoliPickaxeMenu.STORAGE_SLOTS];
+
     /** 液体 id → Fluid 缓存，避免每帧新建 ResourceLocation。 */
     private final java.util.Map<String, net.minecraft.world.level.material.Fluid> fluidCache = new java.util.HashMap<>();
 
@@ -337,20 +342,45 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 .withStyle(ChatFormatting.AQUA));
         long unit = projecteValue(one);
         if (unit > 0L) {
-            BigInteger total = BigInteger.valueOf(unit).multiply(real);
-            lines.add(Component.translatable("tooltip.lolipickaxe.emc_total", formatExact(total))
+            lines.add(Component.translatable("tooltip.lolipickaxe.emc_total", emcTotalText(slot.index, real, unit))
                     .withStyle(ChatFormatting.YELLOW));
         }
         return lines;
     }
 
+    /** 同一格的真实数量/单价不变时复用 EMC 总计字符串。 */
+    private String emcTotalText(int slot, BigInteger real, long unit) {
+        if (real == emcValues[slot] && unit == emcUnits[slot] && emcTexts[slot] != null) {
+            return emcTexts[slot];
+        }
+        String text = formatExact(BigInteger.valueOf(unit).multiply(real));
+        emcValues[slot] = real;
+        emcUnits[slot] = unit;
+        emcTexts[slot] = text;
+        return text;
+    }
+
+    /** ProjectE 反射句柄只解析一次，避免悬停时每帧 Class.forName。 */
+    private static boolean projecteResolved;
+    private static Object projecteProxy;
+    private static Method projecteGetValue;
+
     /** 通过反射读取 ProjectE 的单价，未安装时返回 -1。 */
     private static long projecteValue(ItemStack stack) {
+        if (!projecteResolved) {
+            projecteResolved = true;
+            try {
+                Class<?> proxyClass = Class.forName("moze_intel.projecte.api.proxy.IEMCProxy");
+                projecteProxy = proxyClass.getField("INSTANCE").get(null);
+                projecteGetValue = proxyClass.getMethod("getValue", ItemStack.class);
+            } catch (Throwable ignored) {
+                projecteProxy = null;
+                projecteGetValue = null;
+            }
+        }
+        if (projecteProxy == null || projecteGetValue == null) return -1L;
         try {
-            Class<?> proxyClass = Class.forName("moze_intel.projecte.api.proxy.IEMCProxy");
-            Object proxy = proxyClass.getField("INSTANCE").get(null);
-            Method getValue = proxyClass.getMethod("getValue", ItemStack.class);
-            return (Long) getValue.invoke(proxy, stack);
+            return (Long) projecteGetValue.invoke(projecteProxy, stack);
         } catch (Throwable ignored) {
             return -1L;
         }

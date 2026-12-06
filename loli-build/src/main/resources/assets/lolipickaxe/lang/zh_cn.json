@@ -326,5 +326,15 @@
   "config.lolipickaxe.desc.linkAttackSpeedExponent": "链接方块攻速加成指数（默认 3，即 n³）",
   "config.lolipickaxe.desc.linkFactorialDivisor": "链接方块阶乘平方后的除数（默认 2）",
   "config.lolipickaxe.opt.counterAttack": "受击反击",
-  "config.lolipickaxe.desc.counterAttack": "被攻击后是否用氪金萝莉反击攻击者"
+  "config.lolipickaxe.desc.counterAttack": "被攻击后是否用氪金萝莉反击攻击者",
+  "config.lolipickaxe.opt.objectOutline": "物体描边",
+  "config.lolipickaxe.opt.leftKillRange": "左键范围攻击距离",
+  "config.lolipickaxe.opt.kickMessage": "踢出玩家时的消息",
+  "config.lolipickaxe.opt.debuffImmunity": "免疫负面效果",
+  "config.lolipickaxe.opt.clearAllLolis": "请出所有实体萝莉",
+  "tooltip.lolipickaxe.loli_altar": "按指定格式摆放祭坛后，用普通萝莉或氪金萝莉右键中心祭坛即可召唤萝莉",
+  "tooltip.lolipickaxe.password_workbench": "右键打开 9 格工作台",
+  "tooltip.lolipickaxe.blue_screen_tnt": "右键点燃；爆炸不破坏方块",
+  "tooltip.lolipickaxe.exit_tnt": "右键点燃；爆炸不破坏方块",
+  "tooltip.lolipickaxe.fail_respond_tnt": "右键点燃；爆炸不破坏方块"
 }

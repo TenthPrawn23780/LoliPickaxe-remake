@@ -92,6 +92,11 @@ public final class LoliArbiter {
         return player == null || !isProtected(player);
     }
 
+    /** 是否本模组的萝莉镐（只有这类物品才做“丢了才补回”）。 */
+    public static boolean isLoliItem(ItemStack stack) {
+        return stack != null && !stack.isEmpty() && stack.getItem() instanceof SmallLoliPickaxeItem;
+    }
+
     /** 背包/副手/饰品/光标里是否仍有同一件物品。 */
     public static boolean contains(Player player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
