@@ -19,7 +19,8 @@ public abstract class PlayerDropMixin {
     // 用短名 "drop" 会因重载歧义导致 mixin 注入失败，必须写全描述符。
     @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("HEAD"), cancellable = true)
-    private void loli$blockDrop(ItemStack stack, boolean throwRandomly, CallbackInfoReturnable<ItemEntity> cir) {
+    private void loli$blockDrop(ItemStack stack, boolean throwRandomly, boolean traceItem,
+                                CallbackInfoReturnable<ItemEntity> cir) {
         Player self = (Player) (Object) this;
         if (!LoliArbiter.allowDrop(self)) cir.setReturnValue(null);
     }
