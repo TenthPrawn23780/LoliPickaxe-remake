@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.storage;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
@@ -47,15 +48,16 @@ public final class UltimateStorage {
         if (value != null) return value;
         SimpleContainer container = new SimpleContainer(SLOTS);
         load(id, container);
-        boolean has = scan(container, onlyUltimate);
+        boolean has = scan(container, onlyUltimate, id);
         cache.put(id, has);
         return has;
     }
 
-    private static boolean scan(SimpleContainer container, boolean onlyUltimate) {
+    private static boolean scan(SimpleContainer container, boolean onlyUltimate, UUID holder) {
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = container.getItem(i);
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
+            if (!usableBy(stack, holder)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
             if (onlyUltimate) continue;
             if (LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel) return true;
@@ -63,8 +65,29 @@ public final class UltimateStorage {
         return false;
     }
 
+    private static boolean usableBy(ItemStack stack, UUID holder) {
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        if (Factorial.level(stack) < 4) return true;
+        if (!Factorial.creatorOnly(stack)) return true;
+        UUID creator = Factorial.creator(stack);
+        return creator == null || creator.equals(holder);
+    }
+
     private static Path dir() {
-        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("lolipickaxe_ultimate");
+        Path target = com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
+                .resolve("LoliPickaxe-remake").resolve("ultimate");
+        Path legacy = com.anotherstar.lolipickaxe.api.PlatformHolder.get().gameDir()
+                .resolve("lolipickaxe_ultimate");
+        if (!Files.exists(target) && Files.isDirectory(legacy)) {
+            try {
+                Files.createDirectories(target.getParent());
+                Files.move(legacy, target);
+            } catch (Exception ignored) {
+                // 迁移失败时继续用旧目录，避免数据丢失。
+                return legacy;
+            }
+        }
+        return target;
     }
 
     private static Path file(UUID id) {
@@ -75,9 +98,16 @@ public final class UltimateStorage {
         return dir().resolve((id == null ? "unknown" : id.toString()) + ".unlock");
     }
 
+    /** 已解锁玩家缓存：避免每 16 tick 就做一次磁盘 stat。 */
+    private static final java.util.Set<UUID> UNLOCKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** 玩家是否曾拥有过四级阶乘萝莉/氪金萝莉；解锁后永久有效，与当前背包无关。 */
     public static boolean isUnlocked(UUID id) {
-        return id != null && Files.exists(unlockFile(id));
+        if (id == null) return false;
+        if (UNLOCKED.contains(id)) return true;
+        if (!Files.exists(unlockFile(id))) return false;
+        UNLOCKED.add(id);
+        return true;
     }
 
     /** 永久解锁专属储物室；重复调用无副作用。 */
@@ -87,6 +117,7 @@ public final class UltimateStorage {
             Files.createDirectories(dir());
             Path marker = unlockFile(id);
             if (!Files.exists(marker)) Files.createFile(marker);
+            UNLOCKED.add(id);
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 专属储物室解锁记录写入失败", e);
         }
@@ -127,15 +158,21 @@ public final class UltimateStorage {
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室读取失败", e);
+            // 读失败时先留一份备份：之后关闭界面会重新保存，原文件会被覆盖。
+            try {
+                Path backup = path.resolveSibling(path.getFileName() + ".corrupt");
+                if (!Files.exists(backup)) Files.copy(path, backup);
+            } catch (Exception ignored) {
+                // 备份失败不影响主流程，至少日志里能查到。
+            }
         }
     }
 
     public static void save(UUID id, SimpleContainer container) {
-        if (id != null) {
-            // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
-            ULTIMATE_CACHE.put(id, scan(container, true));
-            PROTECTED_CACHE.put(id, scan(container, false));
-        }
+        if (id == null) return;
+        // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
+        ULTIMATE_CACHE.put(id, scan(container, true, id));
+        PROTECTED_CACHE.put(id, scan(container, false, id));
         try {
             Files.createDirectories(dir());
             CompoundTag root = new CompoundTag();
@@ -143,13 +180,22 @@ public final class UltimateStorage {
             for (int i = 0; i < SLOTS; i++) {
                 ItemStack stack = container.getItem(i);
                 if (stack.isEmpty()) continue;
-                CompoundTag entry = stack.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
+                CompoundTag entry = (CompoundTag) stack.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
                 entry.putByte("Slot", (byte) i);
                 list.add(entry);
             }
             root.put("Items", list);
-            try (OutputStream out = Files.newOutputStream(file(id))) {
+            Path target = file(id);
+            Path temp = target.resolveSibling(target.getFileName() + ".tmp");
+            try (OutputStream out = Files.newOutputStream(temp)) {
                 NbtIo.writeCompressed(root, out);
+            }
+            // 先写临时文件再原子替换：写到一半崩服不会把原文件截断成空文件（等于清空储物室）。
+            try {
+                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException notAtomic) {
+                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室保存失败", e);

@@ -57,8 +57,19 @@ public class LoliAltarBlock extends Block {
         return true;
     }
 
+    // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+            Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return BlockUseCompat.toItemResult(summonLegacy(state, level, pos, player, hand));
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return summonLegacy(state, level, pos, player, InteractionHand.MAIN_HAND);
+    }
+
+    private InteractionResult summonLegacy(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
         if (!(held.getItem() instanceof SmallLoliPickaxeItem)) {
@@ -75,10 +86,15 @@ public class LoliAltarBlock extends Block {
             return InteractionResult.CONSUME;
         }
         if (level instanceof ServerLevel server) {
-            LoliEntity loli = ModEntities.LOLI.get().create(server);
+            var loliType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
+            if (loliType == null) return InteractionResult.CONSUME;
+            @SuppressWarnings("unchecked")
+            net.minecraft.world.entity.EntityType<LoliEntity> type =
+                    (net.minecraft.world.entity.EntityType<LoliEntity>) loliType;
+            LoliEntity loli = type.create(server);
             if (loli != null) {
                 loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
-                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
                 server.addFreshEntity(loli);
             }
             level.playSound(null, pos, ModSounds.LOLICRAFT.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);

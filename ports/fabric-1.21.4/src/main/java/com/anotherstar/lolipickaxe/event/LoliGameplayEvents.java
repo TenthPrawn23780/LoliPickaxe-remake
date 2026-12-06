@@ -1,7 +1,8 @@
 package com.anotherstar.lolipickaxe.event;
 
+import net.minecraft.nbt.CompoundTag;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.ability.LoliValues;
+import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
@@ -267,7 +268,7 @@ public final class LoliGameplayEvents {
                 field.setAccessible(true);
                 double value = field.getDouble(attribute);
                 if (value > 0.0D) {
-                    field.setDouble(attribute, com.anotherstar.lolipickaxe.ability.Factorial.MAX);
+                    field.setDouble(attribute, com.anotherstar.lolipickaxe.core.Factorial.MAX);
                     LoliPickaxe.LOGGER.info("[LoliPickaxe] 已解除属性上限：{}", attribute.getDescriptionId());
                 }
             }

@@ -1,5 +1,6 @@
 package com.anotherstar.lolipickaxe.event;
 
+import net.minecraft.nbt.CompoundTag;
 import com.anotherstar.lolipickaxe.bridge.PlayerInteractEvent;
 import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
 import com.anotherstar.lolipickaxe.config.LoliConfig;

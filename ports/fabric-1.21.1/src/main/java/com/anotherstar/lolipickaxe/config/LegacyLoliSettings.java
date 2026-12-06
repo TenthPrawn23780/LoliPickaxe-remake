@@ -78,7 +78,7 @@ public final class LegacyLoliSettings {
                 }
                 // 专属性开关存在物品根 NBT。
                 case "creatorOnly" -> {
-                    com.anotherstar.lolipickaxe.ability.Factorial.setCreatorOnly(stack, Boolean.parseBoolean(value.trim()));
+                    com.anotherstar.lolipickaxe.core.Factorial.setCreatorOnly(stack, Boolean.parseBoolean(value.trim()));
                     return true;
                 }
                 default -> { return false; }
@@ -94,11 +94,11 @@ public final class LegacyLoliSettings {
     private static int clampRange(ItemStack stack, String value) {
         int v = Math.max(0, Integer.parseInt(value.trim()));
         int max;
-        if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0) {
-            max = com.anotherstar.lolipickaxe.ability.Factorial.toInt(
-                    com.anotherstar.lolipickaxe.ability.Factorial.hitRange(stack));
+        if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) {
+            max = com.anotherstar.lolipickaxe.core.Factorial.toInt(
+                    com.anotherstar.lolipickaxe.core.Factorial.hitRange(stack));
         } else {
-            max = com.anotherstar.lolipickaxe.ability.LoliValues.hitRange(
+            max = com.anotherstar.lolipickaxe.core.LoliValues.hitRange(
                     com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                             stack, com.anotherstar.lolipickaxe.item.UpgradeType.QUARTZ));
         }
@@ -116,7 +116,7 @@ public final class LegacyLoliSettings {
             case "debuffImmunity" -> String.valueOf(s.debuffImmunity);
             case "attackAllEntities" -> String.valueOf(s.attackAllEntities);
             case "diggingRange" -> String.valueOf(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.rangeOf(stack));
-            case "creatorOnly" -> String.valueOf(com.anotherstar.lolipickaxe.ability.Factorial.creatorOnly(stack));
+            case "creatorOnly" -> String.valueOf(com.anotherstar.lolipickaxe.core.Factorial.creatorOnly(stack));
             default -> "";
         };
     }
