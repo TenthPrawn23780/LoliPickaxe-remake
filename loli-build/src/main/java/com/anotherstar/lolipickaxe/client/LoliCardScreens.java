@@ -64,11 +64,16 @@ public final class LoliCardScreens {
         if (REMOTE_READY.contains(id) || !REMOTE_LOADING.add(id)) return;
         CompletableFuture.runAsync(() -> {
             try {
-                Path cacheDir = FMLPaths.GAMEDIR.get().resolve("lolipickaxe_card_cache");
+                Path cacheDir = FMLPaths.CONFIGDIR.get().resolve("LoliPickaxe-remake").resolve("card_cache");
                 Path cache = cacheDir.resolve(id + ".png");
+                Path legacyCache = FMLPaths.GAMEDIR.get().resolve("lolipickaxe_card_cache").resolve(id + ".png");
                 byte[] bytes;
                 if (Files.isRegularFile(cache)) {
                     bytes = Files.readAllBytes(cache);
+                } else if (Files.isRegularFile(legacyCache)) {
+                    bytes = Files.readAllBytes(legacyCache);
+                    Files.createDirectories(cacheDir);
+                    Files.write(cache, bytes);
                 } else {
                     bytes = download(id);
                     if (bytes == null) return;

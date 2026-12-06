@@ -185,10 +185,7 @@ public final class LoliConfig {
                 "failRespondAttack",
                 "debuffImmunity",
                 "clearAllLolis",
-                "loliPickaxeInfiniteBattery",
-                "objectOutline",
-                "linkItemPerTick", "linkFluidPerTick", "linkGasPerTick", "linkEnergyPerTick",
-                "linkHeatPerTick", "linkAttackSpeedExponent", "linkFactorialDivisor");
+                "loliPickaxeInfiniteBattery");
     }
 
     public static Type optionType(String name) {
