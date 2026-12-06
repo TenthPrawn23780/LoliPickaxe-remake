@@ -51,6 +51,11 @@ public final class AreaAttackEvents {
     public static void areaAttack(Player player, ItemStack stack, boolean leftClick) {
         if (player.level().isClientSide()) return;
         boolean loli = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+        // 普通萝莉没有石英/阶乘时没有范围攻击，左键包也不能绕过。
+        if (!loli && LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ) <= 0
+                && com.anotherstar.lolipickaxe.core.Factorial.level(stack) <= 0) {
+            return;
+        }
         // 氪金萝莉的强化范围攻击对全部生物生效（假人、动物、怪物），不再受配置限制。
         boolean allEntities = LoliConfig.attackAllEntities || loli;
         int radius;

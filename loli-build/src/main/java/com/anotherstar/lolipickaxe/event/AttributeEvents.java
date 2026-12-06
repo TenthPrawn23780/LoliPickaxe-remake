@@ -51,16 +51,23 @@ public final class AttributeEvents {
 
         double atk = 0.0D;
         double spdAmt = 0.0D;
-        boolean active = !stack.isEmpty() && com.anotherstar.lolipickaxe.core.Factorial.bonusesActive(stack, player);
+        boolean active = !stack.isEmpty() && com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player);
         if (active) {
-            boolean hasGold = com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0
-                    || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                    || LoliPickaxeLevels.get(stack, UpgradeType.GOLD) > 0;
-            boolean hasRed = com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0
-                    || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                    || LoliPickaxeLevels.get(stack, UpgradeType.REDSTONE) > 0;
-            if (hasGold) atk = com.anotherstar.lolipickaxe.core.Factorial.attack(stack);
-            if (hasRed) spdAmt = com.anotherstar.lolipickaxe.core.Factorial.attackSpeed(stack);
+            int gold = LoliPickaxeLevels.get(stack, UpgradeType.GOLD);
+            int redstone = LoliPickaxeLevels.get(stack, UpgradeType.REDSTONE);
+            boolean goldActive = gold > 0 || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+            boolean redActive = redstone > 0 || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+            // 有阶乘时走阶乘叠算；没有阶乘时直接按单级升级数值，不能把 GOLD/REDSTONE 吞掉。
+            if (goldActive) {
+                atk = com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0
+                        ? com.anotherstar.lolipickaxe.core.Factorial.attack(stack)
+                        : LoliValues.attackDamage(gold);
+            }
+            if (redActive) {
+                spdAmt = com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0
+                        ? com.anotherstar.lolipickaxe.core.Factorial.attackSpeed(stack)
+                        : LoliValues.attackSpeed(redstone);
+            }
         }
         setMod(dmg, ATK_UUID, "LoliAttackDamage", atk);
         setMod(spd, SPD_UUID, "LoliAttackSpeed", spdAmt);
