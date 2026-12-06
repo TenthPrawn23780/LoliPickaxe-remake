@@ -3,8 +3,8 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    // ForgeGradle 4：MC 1.16.5 / Forge 36.x 的官方 Gradle 插件线（FG4）。
-    id 'net.minecraftforge.gradle' version '[4.1,4.2)'
+    // ForgeGradle 5：支持 1.16.5-1.18.2，是 1.16.5 更稳妥的插件线（FG5 + Gradle 7.x）。
+    id 'net.minecraftforge.gradle' version '[5.1,5.2)'
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
