@@ -32,7 +32,7 @@ public abstract class ServerPlayerDefenseMixin {
             cir.setReturnValue(false);
             return;
         }
-        if (com.anotherstar.lolipickaxe.combat.Protection.isProtected(self)
+        if (com.anotherstar.lolipickaxe.combat.VirtualEngine.readProtected(self)
                 && !com.anotherstar.lolipickaxe.combat.HealthGuard.isForceKilling(self)) {
             cir.setReturnValue(true);
         }

@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.combat.ClientGuard;
+import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import com.anotherstar.lolipickaxe.combat.Protection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -22,11 +22,11 @@ public final class ClientDefenseEvents {
         if (event.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) {
-            ClientGuard.update(null, false);
+            VirtualEngine.clientRefresh(null, false);
             return;
         }
-        boolean guarded = Protection.isProtected(mc.player);
-        ClientGuard.update(mc.player, guarded);
+        boolean guarded = Protection.isProtectedExact(mc.player);
+        VirtualEngine.clientRefresh(mc.player, guarded);
         if (!guarded) return;
 
         var max = mc.player.getAttribute(Attributes.MAX_HEALTH);

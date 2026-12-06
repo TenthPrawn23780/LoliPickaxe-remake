@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.AbsoluteAttack;
 import com.anotherstar.lolipickaxe.combat.HealthGuard;
-import com.anotherstar.lolipickaxe.combat.ServerGuardCache;
+import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -29,7 +29,7 @@ public abstract class VirtualHealthMixin {
             cir.setReturnValue(0.0F);
             return;
         }
-        if (ServerGuardCache.isProtected(player.getUUID())) cir.setReturnValue(self.getMaxHealth());
+        if (VirtualEngine.serverProtected(player.getUUID())) cir.setReturnValue(self.getMaxHealth());
     }
 
     @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
@@ -42,6 +42,6 @@ public abstract class VirtualHealthMixin {
             return;
         }
         if (HealthGuard.isForceKilling(self)) return;
-        if (ServerGuardCache.isProtected(player.getUUID())) cir.setReturnValue(false);
+        if (VirtualEngine.serverProtected(player.getUUID())) cir.setReturnValue(false);
     }
 }

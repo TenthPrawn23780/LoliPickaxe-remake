@@ -15,27 +15,14 @@ import net.minecraft.world.item.ItemStack;
 public final class Protection {
 
     /**
-     * 同一 tick 内的保护判定缓存。
-     *
-     * <p>isProtected 会被 setHealth / getHealth / 各种事件反复调用，
-     * 每次都要扫背包与饰品。这里按 tick 缓存结果，热路径只做一次 Map 查询。</p>
+     * 热路径用：直接读 {@link VirtualEngine} 的每 tick 快照，O(1)。
+     * 快照由 {@code AbsoluteDefenseEvents} 每 tick 用 {@link #isProtectedExact} 刷新。
      */
-    private static final java.util.Map<java.util.UUID, Cached> TICK_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private record Cached(int tick, boolean value) {}
-
-    /** 热路径用：同一 tick 内复用结果。 */
     public static boolean isProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
         if (!(entity instanceof Player player)) return false;
         if (player.getInventory() == null) return false;
-        Cached cached = TICK_CACHE.get(player.getUUID());
-        if (cached != null && cached.tick() == player.tickCount) return cached.value();
-        boolean value = computeProtected(player);
-        if (TICK_CACHE.size() > 64) TICK_CACHE.clear();
-        TICK_CACHE.put(player.getUUID(), new Cached(player.tickCount, value));
-        return value;
+        return VirtualEngine.serverProtected(player.getUUID());
     }
 
     /** 伤害/死亡等低频且必须准确的路径用：不走缓存。 */

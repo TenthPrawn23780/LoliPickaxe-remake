@@ -94,7 +94,6 @@ public final class PassiveBonusEvents {
                 clearDebuffsAtMaxBuff(player, bags);
                 // 绝对防御：氪金萝莉（或勇气之霎满级）持有者每 tick 回满并清除负面状态。
                 if (LoliCombat.isProtected(player)) {
-                    LoliCombat.keepAlive(player);
                     if (player.tickCount % 10 == 0) {
                         for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
                             if (!instance.getEffect().isBeneficial()) player.removeEffect(instance.getEffect());

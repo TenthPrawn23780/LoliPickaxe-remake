@@ -79,7 +79,7 @@ public final class Execution {
      */
     public static void forceKill(LivingEntity target, DamageSource source) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (Protection.isProtected(target)) {
+        if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);
             return;
         }

@@ -2,7 +2,12 @@ package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import com.anotherstar.lolipickaxe.combat.Execution;
+import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import com.anotherstar.lolipickaxe.combat.Protection;
+import com.anotherstar.lolipickaxe.combat.VirtualEngine;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -45,84 +50,87 @@ public final class AbsoluteDefenseEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        MinecraftServer server = event.getServer();
         java.util.Set<UUID> protectedPlayers = new java.util.HashSet<>();
-        // 先把“谁受保护”刷新到线程安全快照，供网络包过滤使用。
-        for (ServerPlayer online : event.getServer().getPlayerList().getPlayers()) {
-            com.anotherstar.lolipickaxe.combat.ServerGuardCache.put(online.getUUID(), Protection.isProtected(online));
-        }
-        for (ServerLevel level : event.getServer().getAllLevels()) {
-            for (ServerPlayer player : level.players()) {
-                if (!Protection.isProtected(player)) continue;
-                protectedPlayers.add(player.getUUID());
-                WATCHED.put(player.getUUID(), new Watch(level.dimension(),
-                        player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
-                boolean wasRemoved = player.isRemoved();
-                boolean wasDead = player.deathTime > 0;
-                if (player.getAbilities().flying) WAS_FLYING.put(player.getUUID(), true);
-                var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
-                if (maxHealth != null) {
-                    for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
-                        maxHealth.removeModifier(modifier);
-                    }
-                    if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
+        java.util.Set<UUID> onlineIds = new java.util.HashSet<>();
+
+        // 单次遍历：一次实时判定，同时刷新虚拟引擎快照并完成恢复。
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            UUID id = player.getUUID();
+            onlineIds.add(id);
+            boolean guarded = Protection.isProtectedExact(player);
+            VirtualEngine.serverRefresh(player, guarded);
+            if (!guarded) continue;
+
+            protectedPlayers.add(id);
+            ServerLevel level = player.serverLevel();
+            WATCHED.put(id, new Watch(level.dimension(),
+                    player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
+
+            boolean wasRemoved = player.isRemoved();
+            boolean wasDead = player.deathTime > 0 || player.isDeadOrDying() || player.getHealth() <= 0.0F;
+
+            // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
+            var maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+            if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifiers().isEmpty())) {
+                for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
+                    maxHealth.removeModifier(modifier);
                 }
+                if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
+            }
+
+            if (wasDead) {
+                if (player.getAbilities().flying) WAS_FLYING.put(id, true);
                 revive(player);
-                com.anotherstar.lolipickaxe.combat.Execution.reviveFields(player);
-                player.setInvisible(false);
-                player.setInvulnerable(true);
-                // 被外部清掉碰撞/进入 noPhysics 时恢复，避免穿墙和“实体消失”。
-                player.noPhysics = false;
-                player.setNoGravity(false);
-                if (wasDead || player.deathTime > 0) {
-                    player.deathTime = 0;
-                    player.setPose(net.minecraft.world.entity.Pose.STANDING);
-                    if (Boolean.TRUE.equals(WAS_FLYING.get(player.getUUID()))
-                            && player.getAbilities().mayfly) {
-                        player.getAbilities().flying = true;
-                    }
+                Execution.reviveFields(player);
+                player.deathTime = 0;
+                player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.getAbilities().mayfly) {
+                    player.getAbilities().flying = true;
                 }
-                if (wasRemoved && player.connection != null
-                        && level.getEntity(player.getId()) == null) {
-                    // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
-                }
-                if ((player.tickCount % 20) == 0) {
-                    LOLI_SNAPSHOT.put(player.getUUID(), snapshotLolis(player));
-                }
-                Integer restoreAt = RESTORE_AT.get(player.getUUID());
-                if (restoreAt != null && player.tickCount >= restoreAt) {
-                    RESTORE_AT.remove(player.getUUID());
-                    for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(player.getUUID(), List.of())) {
-                        com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(player, stack);
-                    }
-                }
-                LoliCombat.keepAlive(player);
-                if (player.getHealth() != player.getMaxHealth()) {
-                    com.anotherstar.lolipickaxe.combat.Execution.setHealthRaw(player, player.getMaxHealth());
+            }
+
+            player.setInvisible(false);
+            player.setInvulnerable(true);
+            player.noPhysics = false;
+            player.setNoGravity(false);
+            LoliCombat.keepAlive(player);
+
+            if (wasRemoved && player.connection != null && level.getEntity(player.getId()) == null) {
+                // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+            }
+            if ((player.tickCount % 20) == 0) {
+                LOLI_SNAPSHOT.put(id, snapshotLolis(player));
+            }
+            Integer restoreAt = RESTORE_AT.get(id);
+            if (restoreAt != null && player.tickCount >= restoreAt) {
+                RESTORE_AT.remove(id);
+                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, List.of())) {
+                    LoliArbiter.restoreIfMissing(player, stack);
                 }
             }
         }
 
-        // 只保留当前仍受萝莉保护的玩家；失去萝莉后立即退出看门狗，避免影响普通玩家。
+        // 离线/失去保护的玩家从快照里移除，避免残留判定。
+        VirtualEngine.serverRetain(onlineIds);
         WATCHED.entrySet().removeIf(entry -> entry.getValue().player()
                 && !protectedPlayers.contains(entry.getKey()));
         WAS_FLYING.keySet().removeIf(id -> !protectedPlayers.contains(id));
         LOLI_SNAPSHOT.keySet().removeIf(id -> !protectedPlayers.contains(id));
         RESTORE_AT.keySet().removeIf(id -> !protectedPlayers.contains(id));
-        // 看门狗：服务器实体列表被外部清掉时，按 UUID/最后坐标恢复；只处理受保护萝莉/持有者。
+
+        // 看门狗：服务器实体列表被外部清掉时按 UUID 恢复；只处理受保护玩家。
         if (WATCHED.isEmpty()) return;
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Watch> entry = it.next();
-            UUID id = entry.getKey();
-            Watch watch = entry.getValue();
-            ServerLevel level = event.getServer().getLevel(watch.dimension());
-            if (level == null) continue;
-            if (watch.player()) {
-                ServerPlayer player = event.getServer().getPlayerList().getPlayer(id);
-                if (player == null) { it.remove(); continue; }
-                if (player.isRemoved()) com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(player);
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player == null) {
+                it.remove();
+                continue;
             }
+            if (player.isRemoved()) Execution.unsetRemoved(player);
         }
     }
 

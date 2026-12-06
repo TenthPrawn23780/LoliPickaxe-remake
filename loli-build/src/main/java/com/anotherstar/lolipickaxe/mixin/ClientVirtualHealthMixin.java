@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
-import com.anotherstar.lolipickaxe.combat.ClientGuard;
+import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -13,12 +13,12 @@ public abstract class ClientVirtualHealthMixin {
 
     @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
     private void loli$clientDead(CallbackInfoReturnable<Boolean> cir) {
-        if (ClientGuard.isProtectedLocal(this)) cir.setReturnValue(false);
+        if (VirtualEngine.clientProtected(this)) cir.setReturnValue(false);
     }
 
     @Inject(method = "getHealth", at = @At("HEAD"), cancellable = true)
     private void loli$clientHealth(CallbackInfoReturnable<Float> cir) {
-        if (ClientGuard.isProtectedLocal(this)) {
+        if (VirtualEngine.clientProtected(this)) {
             cir.setReturnValue(((LivingEntity) (Object) this).getMaxHealth());
         }
     }

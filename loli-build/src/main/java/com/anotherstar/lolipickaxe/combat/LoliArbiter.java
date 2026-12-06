@@ -61,7 +61,7 @@ public final class LoliArbiter {
         if (HealthGuard.isHealthWriteAllowed()) return true;
         // 真伤结算期间，外部任何写血都被仲裁层拒绝。
         if (DamageStore.hasActiveTrue(entity)) return false;
-        if (!isProtected(entity)) return true;
+        if (!Protection.isProtectedExact(entity)) return true;
         return false;
     }
 
