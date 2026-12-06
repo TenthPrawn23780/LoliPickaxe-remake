@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * 只作用于客户端本地萝莉持有者：覆盖 ArcaneVortex 的 FORCE_DEATH 读取，
+ * 只作用于客户端本地萝莉持有者：覆盖外部强制写入的死亡读取，
  * 避免客户端被强制判死、死亡界面、不能移动。
  */
 @Mixin(Entity.class)

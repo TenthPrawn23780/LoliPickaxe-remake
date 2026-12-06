@@ -22,7 +22,7 @@ public abstract class EntityRemoveMixin {
         if (!LoliArbiter.allowRemove(self)) ci.cancel();
     }
 
-    /** 外部直接 setRemoved（ArcaneVortex Native Agent 常见路径）也拦截。 */
+    /** 外部直接 setRemoved 也拦截。 */
     @Inject(method = "setRemoved", at = @At("HEAD"), cancellable = true)
     private void loli$blockSetRemoved(Entity.RemovalReason reason, CallbackInfo ci) {
         if (reason != Entity.RemovalReason.KILLED && reason != Entity.RemovalReason.DISCARDED) return;

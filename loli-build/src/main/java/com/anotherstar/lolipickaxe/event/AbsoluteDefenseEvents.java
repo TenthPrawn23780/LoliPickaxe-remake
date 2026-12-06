@@ -17,6 +17,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -35,6 +38,9 @@ public final class AbsoluteDefenseEvents {
                          float yaw, float pitch, boolean player) {}
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
+    /** 受保护玩家身上的萝莉快照，专门应对延迟 purge/强制掉落。 */
+    private static final Map<UUID, List<ItemStack>> LOLI_SNAPSHOT = new HashMap<>();
+    private static final Map<UUID, Integer> RESTORE_AT = new HashMap<>();
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -66,6 +72,16 @@ public final class AbsoluteDefenseEvents {
                 }
                 if (wasRemoved && player.connection != null) {
                     player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+                }
+                if ((player.tickCount % 20) == 0) {
+                    LOLI_SNAPSHOT.put(player.getUUID(), snapshotLolis(player));
+                }
+                Integer restoreAt = RESTORE_AT.get(player.getUUID());
+                if (restoreAt != null && player.tickCount >= restoreAt) {
+                    RESTORE_AT.remove(player.getUUID());
+                    for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(player.getUUID(), List.of())) {
+                        com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(player, stack);
+                    }
                 }
                 if ((player.tickCount % 20) == 0 && player.inventoryMenu != null) {
                     player.inventoryMenu.broadcastChanges();
@@ -103,6 +119,8 @@ public final class AbsoluteDefenseEvents {
         WATCHED.entrySet().removeIf(entry -> entry.getValue().player()
                 && !protectedPlayers.contains(entry.getKey()));
         WAS_FLYING.keySet().removeIf(id -> !protectedPlayers.contains(id));
+        LOLI_SNAPSHOT.keySet().removeIf(id -> !protectedPlayers.contains(id));
+        RESTORE_AT.keySet().removeIf(id -> !protectedPlayers.contains(id));
         // 看门狗：服务器实体列表被外部清掉时，按 UUID/最后坐标恢复；只处理受保护萝莉/持有者。
         if (WATCHED.isEmpty()) return;
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
@@ -133,6 +151,21 @@ public final class AbsoluteDefenseEvents {
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
     public static void onLeftClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
         if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
+    }
+
+    /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */
+    public static void markRestore(ServerPlayer player) {
+        if (player == null) return;
+        LOLI_SNAPSHOT.put(player.getUUID(), snapshotLolis(player));
+        RESTORE_AT.put(player.getUUID(), player.tickCount + 10);
+    }
+
+    private static List<ItemStack> snapshotLolis(ServerPlayer player) {
+        List<ItemStack> list = new ArrayList<>();
+        for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player)) {
+            if (!stack.isEmpty()) list.add(stack.copy());
+        }
+        return list;
     }
 
     private static void revive(Entity entity) {

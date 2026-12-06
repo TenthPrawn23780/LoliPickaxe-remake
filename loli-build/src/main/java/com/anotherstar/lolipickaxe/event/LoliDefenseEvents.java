@@ -28,6 +28,7 @@ public final class LoliDefenseEvents {
     public static void onAttack(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
         resync(event.getEntity());
@@ -38,6 +39,7 @@ public final class LoliDefenseEvents {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
         if (LoliCombat.isProtected(entity)) {
+            if (entity instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
             event.setCanceled(true);
             LoliCombat.keepAlive(entity);
             resync(entity);
@@ -54,6 +56,7 @@ public final class LoliDefenseEvents {
     public static void onDamage(LivingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
         resync(event.getEntity());
