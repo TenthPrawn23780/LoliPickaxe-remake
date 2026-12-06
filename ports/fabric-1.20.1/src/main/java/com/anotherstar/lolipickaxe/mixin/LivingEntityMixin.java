@@ -10,6 +10,7 @@ import com.anotherstar.lolipickaxe.bridge.LivingEvent;
 import com.anotherstar.lolipickaxe.bridge.LivingHealEvent;
 import com.anotherstar.lolipickaxe.bridge.LivingHurtEvent;
 import com.anotherstar.lolipickaxe.bridge.MobEffectEvent;
+import com.anotherstar.lolipickaxe.util.DropCapture;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
