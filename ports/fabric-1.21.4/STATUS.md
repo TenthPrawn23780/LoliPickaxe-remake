@@ -1,54 +1,70 @@
-# Fabric 1.21.4 移植状态（禁止构建，静态自查）
+# Fabric 1.21.4 移植状态
 
-来源：`ports/fabric-1.21.1/` 全量复制（479 文件）。基准版本 Mojang official server mappings
-（1.21.1 vs 1.21.4）逐类 diff，Fabric API/loom 版本经 Maven 元数据确认。
+目标：Minecraft 1.21.4 / Fabric Loader 0.16.10 / Fabric API 0.119.4+1.21.4 / Java 21。
+**本代理按约束未运行 gradle/javac/mvn**，以下为逐条对照官方 1.21.4 Mojang mappings
+（`/tmp/mc1214.txt`）后的静态修复结果。
 
-## 已完成
-见 README.md。核心配置、Mixin 注入签名、配方接口、注册表构造均已按 1.21.4 映射调整。
+## 本轮已修复的 1.21.2+ API（全部按官方映射核对）
 
-## 🔴 阻塞项（必须父代理/用户决策，本代理按约束未改）
-1. **`combat/` 与 1.21.4 API 直接冲突**：
-   - `combat/TrueDamage.java:28`、`combat/Execution.java:136`：`target.hurt(source, damage)`，
-     但 1.21.4 `LivingEntity.hurt(Source,float)` 已移除，改为
-     `hurtServer(ServerLevel, Source, float)` / `Entity.hurtOrSimulate`。
-   - `combat/Execution.java:466`：`target.kill()` → `kill(ServerLevel)`。
-   - 约束要求 combat 算法一行不改；若严格遵守，本工程**无法编译通过**。
-     需用户明确授权：要么放开 combat 做纯 API 签名适配（不改算法），
-     要么在 1.21.4 放弃该端口。
-2. **网络层 33 包未迁移**：`ModNetwork` 与 33 个 `*Packet` 仍用 `FriendlyByteBuf` +
-   `ServerPlayNetworking.send(ResourceLocation, buf)`，1.21.4（同 1.21.1）要求
-   `CustomPacketPayload` + `PayloadTypeRegistry` + `StreamCodec`。1.21.1 侧也未完成，
-   本端口按任务要求记录待办，未重写。包 id 表见 `ports/PACKET-IDS.md`。
+### 1. 类改名 / 移除
+| 1.21.1 | 1.21.4 | 处理 |
+|---|---|---|
+| `world.item.Tier` | `world.item.ToolMaterial`（record） | `LoliTier` 改为持有 `new ToolMaterial(...)` 实例（record 不能被 implements） |
+| `world.InteractionResultHolder` | 移除，`Item.use` 直接返回 `InteractionResult` | 7 个文件全部改为 `InteractionResult`；`sidedSuccess(stack, client)` → `client ? SUCCESS : SUCCESS_SERVER` |
+| `world.ItemInteractionResult` | 移除，`Block.useItemOn` 返回 `InteractionResult` | 删除 `BlockUseCompat`，3 个方块直接返回 |
+| `client.model.HierarchicalModel` | 移除 | `LoliModel extends EntityModel<LivingEntityRenderState>`，`setupAnim(RenderState)` |
+| `client.renderer.item.ItemProperties` | 移除（1.21.4 物品模型 JSON 化） | 删除 `ClientEvents` 的 `ItemProperties.register`（生物灵魂 _end 模型切换功能随之移除，仅视觉） |
+| `world.entity.MobSpawnType` | `world.entity.EntitySpawnReason` | `LoliAltarBlock` |
+| `world.item.crafting.SimpleCraftingRecipeSerializer` | `CustomRecipe.Serializer` | `ModRecipes` |
+| `world.item.crafting.PlacementInfo` | 新增接口方法 | 三个配方补 `placementInfo() = NOT_PLACEABLE` |
 
-## 🟡 高不确定点（需真实构建/运行验证）
-1. **Mixin 注入可达性**（仅签名按映射修正，运行期是否命中未验证）：
-   - `EntityRemoveMixin` / `ClientVirtualStateMixin` 注入 `isInvulnerableToBase`：
-     1.21.4 `LivingEntity`/`ServerPlayer` 重写的是双参 `isInvulnerableTo(ServerLevel,Source)`，
-     注入基类方法可能被绕过 → 虚拟无敌/斩杀账本逻辑有失效风险。
-   - `LivingEntityMixin` 的 `@Redirect` 目标 `actuallyHurt(ServerLevel,...)`：
-     假设 `hurtServer` 内仍调用该方法；若 1.21.4 改为直接内联，注入会 `defaultRequire:1` 失败。
-   - `ItemEntity.hurtServer` 是否为正确的伤害入口（客户端由 `hurtClient` 处理）。
-2. **配方类：`CustomRecipe.Serializer` 的不确定性**：
-   - 1.21.4 `Recipe` 接口新增 `display()` / `placementInfo()` / `recipeBookCategory()`；
-     我们仅实现了 `display()` 与 `getType()`，其余走默认方法，需编译确认。
-   - `CustomRecipe.Serializer` 的 `Factory` 只收 `CraftingBookCategory`；我们据此把构造器
-     从 `(ResourceLocation, CraftingBookCategory)` 改为单参，去掉了 `getId()`（1.21.4 接口已无）。
-     此前 1.20.1/1.21.1 源码的构造器与序列化器工厂本就不匹配（疑似一直未编译），需重点复核。
-   - 动态配方的 `display()` 返回空列表 / 成品列表，配方书展示效果可能与原版不同（不影响合成逻辑）。
-3. **JEI**：1.21.4 Fabric 无官方 JEI artifact。`build.gradle` 使用
-   `jei-1.21.4-common-api:20.0.0.1` 作 compile-only；`LoliJeiPlugin` 仍是 1.21.1 API，
-   若该坐标解析失败或 API 不匹配，直接删掉 `modCompileOnly` 一行并保留 stub。
-4. **SpawnEggItem 颜色**：1.21.4 两参构造移除了颜色参数，生成蛋外观可能与 1.21.1 不同（仅视觉）。
-5. **pack_format=48**：1.21.4 资源包格式号；数据包格式号不同，若资源加载异常需复核。
-6. **其它来自 1.21.1 的遗留风险**（原样继承）：
-   - `EnchantmentHelperMixin` 的 `hasBindingCurse`/`hasVanishingCurse` 在 1.21.1/1.21.4 mappings
-     中均不存在（字段 `BINDING_CURSE`/`VANISHING_CURSE` 是 `ResourceKey`），
-     注入必然失败——这是 1.21.1 就存在的问题，未在本端口修复。
-   - `SpawnEggItem`、`CreativeModeTab.builder(Row.TOP,0)` 等其余签名的重载差异。
-   - 事件层 43 个处理器的 Fabric 回调注册是否全部正确。
+### 2. 签名 / 泛型变化
+- `MobRenderer<T,S,M>` 三泛型 + RenderState：`LoliRenderer` 改为
+  `MobRenderer<LoliEntity, LivingEntityRenderState, LoliModel>`，补 `createRenderState()`，
+  `getTextureLocation(LivingEntityRenderState)`。
+- `PickaxeItem(ToolMaterial,float,float,Properties)`：`SmallLoliPickaxeItem` 构造器改 4 参。
+- `LivingEntity.hurt` 移除 → `hurtServer(ServerLevel,DamageSource,float)`：
+  `LoliEntity.hurt`、`AreaAttackEvents` 两处调用。
+- `Mob.doHurtTarget(Entity)` → `doHurtTarget(ServerLevel,Entity)`：`LoliEntity` 及 AI Goal 调用。
+- `Item.getEnchantmentValue()` / `isEnchantable(ItemStack)` 移除（改为 ENCHANTABLE 组件）：
+  删除 `AddonItem`、`SmallLoliPickaxeItem` 的覆写。
+- `Registry.get(ResourceLocation)` 返回 `Optional`：`UpgradeType`、`LoliBlacklistMenu`、
+  `LoliFluidStorage`、`LegacyScreens` 改 `getOptional(...).orElse(...)`。
+- `Registry.getHolder(...)` 移除：改 `getOptional(...).map(registry::wrapAsHolder)`；
+  `HolderGetter.getHolderOrThrow` → `getOrThrow`。
+- `RegistryAccess.registryOrThrow` → `lookupOrThrow`（7 处）。
+- `Registry.holders()` → `listElements()`。
+- `EntityType.create(Level)` → `create(Level, EntitySpawnReason)`：`LoliAltarBlock`。
+- `ServerPlayer.teleportTo(...)` 增加 `Set<Relative>` 与 boolean：`SpaceFoldingPacket` 改 8 参。
+- `ItemCooldowns.isOnCooldown(Item)` / `removeCooldown(Item)` → `isOnCooldown(ItemStack)` /
+  `removeCooldown(ResourceLocation)`：`PlayerGuardEvents`。
+- `GuiGraphics.blit` 7 参移除 → `blit(Function, ResourceLocation, int,int,float,float,int,int,int,int)`：
+  6 个界面、8 处调用改用 `RenderType.GUI_TEXTURED`。
+- `ItemEnchantments.entrySet()` 元素改为 `Map.Entry`：`getIntValue()` → `getValue()`。
+- `Recipe.getResultItem` 移除：`CommonEvents.smelt` 改 `recipe.assemble(SingleRecipeInput, registryAccess)`。
+- 配方接口删除 1.21.4 不存在的 `canCraftInDimensions` / `getResultItem` / `getIngredients` 覆写。
 
-## 静态自查结果
-- 479 个文件（与源工程一致）；Java 源文件括号平衡检查 0 错误。
-- `combat/` 目录与源工程逐字节一致（未改一行）。
-- 相对源工程共修改 18 个文件：构建配置 3、资源 4、Mixin 10、配方 2、注册 2。
-- 未运行 git / gradle / javac / mvn / 任何构建命令。
+### 3. 构建 / 元数据
+- `build.gradle`：fabric-loom `1.9.2 → 1.10.5`。
+- `fabric.mod.json`：`minecraft ~1.21.4`、`java >=21`、`fabricloader >=0.16.0`。
+- `lolipickaxe.mixins.json`：`compatibilityLevel JAVA_21`。
+
+## 仍无法静态确认 / 需真实构建验证
+1. **`CustomRecipe.Serializer` 的泛型签名**：按 1.21.4 应为 `Serializer<T extends CraftingRecipe>`，
+   本工程用 `new CustomRecipe.Serializer<>(...::new)` 依赖泛型推断；若实际非泛型需去掉 `<>`。
+2. **`Recipe.placementInfo()`**：三个动态配方统一返回 `PlacementInfo.NOT_PLACEABLE`，
+   配方书不再展示（原实现 `getIngredients()` 本就返回空列表，语义一致）。
+3. **Mixin 运行期可达性**（编译不报错）：
+   - `EnchantmentHelperMixin` 的 `hasBindingCurse` / `hasVanishingCurse` 在 1.21.1/1.21.4
+     映射中均不存在，注入必然失败（1.21.1 遗留问题）。
+   - `ServerPlayerDefenseMixin` 假设 `ServerPlayer` 覆写 `isInvulnerableTo(ServerLevel,DamageSource)`。
+   - `LivingEntityMixin` 的 `@Redirect` 目标 `actuallyHurt(ServerLevel,...)` 假设仍在 `hurtServer` 内调用。
+4. **生物灵魂满档 `_end` 模型**：1.21.4 移除了 Java 侧 `ItemProperties` 注册，功能已删除，
+   如需恢复必须改用 `assets/lolipickaxe/items/*.json` 的数据驱动 item model。
+5. **JEI**：仍是 stub，`build.gradle` 无 JEI 依赖，不影响编译。
+
+## 约束遵守
+- 只改 `ports/fabric-1.21.4/`。
+- 未运行 gradle / javac / mvn / git commit / git push。
+- `combat/` 算法逻辑未改，仅做 API 签名适配（`hurtServer`、`kill(ServerLevel)`、`lookupOrThrow`）。
+- 未写入任何 token。

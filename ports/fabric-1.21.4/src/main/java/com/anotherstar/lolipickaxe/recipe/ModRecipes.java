@@ -8,13 +8,11 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.PlacementInfo;
@@ -33,13 +31,13 @@ public class ModRecipes {
 
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
-                    "small_loli_pickaxe_up", new CustomRecipe.Serializer(SmallLoliUpgradeRecipe::new));
+                    "small_loli_pickaxe_up", new CustomRecipe.Serializer<>(SmallLoliUpgradeRecipe::new));
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
-                    "loli_pickaxe", new CustomRecipe.Serializer(LoliPickaxeUpgradeRecipe::new));
+                    "loli_pickaxe", new CustomRecipe.Serializer<>(LoliPickaxeUpgradeRecipe::new));
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
-                    "loli_superposition", new CustomRecipe.Serializer(SuperpositionRecipe::new));
+                    "loli_superposition", new CustomRecipe.Serializer<>(SuperpositionRecipe::new));
 
     public static void bootstrap() {}
 
