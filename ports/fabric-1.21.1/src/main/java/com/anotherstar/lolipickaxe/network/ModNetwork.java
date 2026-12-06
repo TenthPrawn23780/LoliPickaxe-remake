@@ -111,7 +111,7 @@ public class ModNetwork {
             void clientReceiver(net.minecraft.network.protocol.common.custom.CustomPacketPayload.Type<T> type,
                                 java.util.function.BiConsumer<T, com.anotherstar.lolipickaxe.api.PacketContext> h) {
         ClientPlayNetworking.registerGlobalReceiver(type, (payload, context) ->
-                h.accept(payload, PacketContextHolder.ofClient(context)));
+                h.accept(payload, PacketContextHolder.client()));
     }
 
     // ---- 发包门面（保持原 Fabric 版所有方法签名与业务语义不变） ----

@@ -43,7 +43,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
 
     @Override
     public long extractFluid(BlockEntity neighbor, Direction side, String fluidId, int count) {
-        var holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
+        net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
         return holder.map(handler -> {
             FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) return 0L;
@@ -54,7 +54,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
 
     @Override
     public int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount) {
-        var holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
+        net.minecraftforge.common.util.LazyOptional<net.minecraftforge.fluids.capability.IFluidHandler> holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
         return holder.map(handler -> {
             net.minecraft.world.level.material.Fluid fluid = LoliFluidStorage.byKey(fluidId);
             if (fluid == null) return 0;
@@ -64,7 +64,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
 
     @Override
     public boolean receiveEnergy(BlockEntity neighbor, Direction side, int amount) {
-        var holder = neighbor.getCapability(ForgeCapabilities.ENERGY, side);
+        net.minecraftforge.common.util.LazyOptional<net.minecraftforge.energy.IEnergyStorage> holder = neighbor.getCapability(ForgeCapabilities.ENERGY, side);
         return holder.map(energy -> {
             energy.receiveEnergy(amount, false);
             return true;
