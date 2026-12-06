@@ -149,7 +149,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
         menu.refresh();
         refreshNeighbors(false);
         updateBindText();
-        this.renderBackground(graphics);
+        this.renderBackground(graphics, mouseX, mouseY, partialTick);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (sideView) renderCardTooltip(graphics, mouseX, mouseY);
     }

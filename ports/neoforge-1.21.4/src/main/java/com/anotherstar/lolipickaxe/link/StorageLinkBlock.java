@@ -38,6 +38,12 @@ public class StorageLinkBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
+        // 1.21 新增抽象方法；本方块没有可配置属性，用 unit 承载当前属性即可。
+        return com.mojang.serialization.MapCodec.unit(this);
+    }
+
+    @Override
     public RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
     }
