@@ -48,6 +48,12 @@ public class StorageLinkRecipe implements CraftingRecipe {
     @Override public java.util.List<ItemStack> display() {
         return java.util.List.of(new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()));
     }
+    @Override
+    public net.minecraft.world.item.crafting.RecipePlacementInfo placementInfo() {
+        // 1.21.2+ 新增抽象方法：普通工作台合成，无额外限制。
+        return net.minecraft.world.item.crafting.RecipePlacementInfo.SMITHING_ONLY;
+    }
+
     @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         return NonNullList.withSize(inv.size(), ItemStack.EMPTY);

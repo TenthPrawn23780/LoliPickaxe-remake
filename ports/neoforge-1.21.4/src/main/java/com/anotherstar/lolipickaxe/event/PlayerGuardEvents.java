@@ -88,8 +88,8 @@ public final class PlayerGuardEvents {
         if (!hasFactorial3(player)) return;
         var small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
         var ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
-        if (player.getCooldowns().isOnCooldown(small)) player.getCooldowns().removeCooldown(small);
-        if (player.getCooldowns().isOnCooldown(ultimate)) player.getCooldowns().removeCooldown(ultimate);
+        if (player.getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(small))) player.getCooldowns().removeCooldown(new net.minecraft.world.item.ItemStack(small));
+        if (player.getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(ultimate))) player.getCooldowns().removeCooldown(new net.minecraft.world.item.ItemStack(ultimate));
     }
 
     private static boolean hasUltimateLoli(Player player) {
