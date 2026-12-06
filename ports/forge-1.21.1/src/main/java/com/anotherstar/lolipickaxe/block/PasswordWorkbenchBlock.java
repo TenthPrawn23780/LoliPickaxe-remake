@@ -18,8 +18,19 @@ public class PasswordWorkbenchBlock extends Block {
 
     public PasswordWorkbenchBlock(Properties props) { super(props); }
 
+    // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+            Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return BlockUseCompat.toItemResult(openLegacy(state, level, pos, player));
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return openLegacy(state, level, pos, player);
+    }
+
+    private InteractionResult openLegacy(BlockState state, Level level, BlockPos pos, Player player) {
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.passwordEnabled) {
             return InteractionResult.FAIL;
         }

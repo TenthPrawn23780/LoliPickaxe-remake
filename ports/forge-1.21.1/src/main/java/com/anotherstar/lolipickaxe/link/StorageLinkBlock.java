@@ -65,9 +65,20 @@ public class StorageLinkBlock extends BaseEntityBlock {
         };
     }
 
+    // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                 InteractionHand hand, BlockHitResult hit) {
+    public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+            Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.anotherstar.lolipickaxe.block.BlockUseCompat.toItemResult(
+                interactLegacy(state, level, pos, player, hand));
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return interactLegacy(state, level, pos, player, InteractionHand.MAIN_HAND);
+    }
+
+    private InteractionResult interactLegacy(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
