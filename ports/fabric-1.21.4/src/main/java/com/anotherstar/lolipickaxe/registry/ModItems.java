@@ -66,7 +66,8 @@ public class ModItems {
             new Item(new Item.Properties().stacksTo(1)));
 
     public static final Reg<Item> LOLI_SPAWN_EGG = Reg.of(BuiltInRegistries.ITEM, "loli_spawn_egg",
-            new net.minecraft.world.item.SpawnEggItem(ModEntities.LOLI.get(), 0xFF88AA, 0xFFFFFF,
+            // 1.21.4：SpawnEggItem 构造函数移除颜色参数，改为实体类型自带/组件。
+            new net.minecraft.world.item.SpawnEggItem(ModEntities.LOLI.get(),
                     new Item.Properties()));
 
     private static Reg<Item> addon(UpgradeType type) {
