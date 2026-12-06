@@ -26,6 +26,15 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
     private EditBox searchField;
     private String search = "";
 
+    /** 彩虹标题每个字符的文本与宽度只在标题变化时重建。 */
+    private String titleText = "";
+    private String[] titleChars = new String[0];
+    private int[] titleWidths = new int[0];
+
+    /** 搜索遮罩的名称缓存：同一个 ItemStack 实例不重复取显示名。 */
+    private final ItemStack[] searchStacks = new ItemStack[UltimateStorageMenu.STORAGE_SLOTS];
+    private final String[] searchNames = new String[UltimateStorageMenu.STORAGE_SLOTS];
+
     public UltimateStorageScreen(UltimateStorageMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
@@ -39,8 +48,11 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
                 Component.translatable("gui.lolipickaxe.search"));
         searchField.setMaxLength(48);
         searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
+        // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder。
+        searchField.setValue(search);
         searchField.setResponder(text -> search = text == null ? "" : text.toLowerCase(Locale.ROOT));
         addRenderableWidget(searchField);
+        rebuildTitle(this.title.getString());
     }
 
     private boolean matches(Slot slot) {
@@ -48,7 +60,17 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
         if (search.isEmpty()) return true;
         ItemStack stack = slot.getItem();
         if (stack.isEmpty()) return false;
-        return stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(search);
+        int index = slot.index;
+        if (index < 0 || index >= searchStacks.length) {
+            return stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(search);
+        }
+        if (searchStacks[index] == stack && searchNames[index] != null) {
+            return searchNames[index].contains(search);
+        }
+        String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
+        searchStacks[index] = stack;
+        searchNames[index] = name;
+        return name.contains(search);
     }
 
 
@@ -81,22 +103,33 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        drawRainbowTitle(graphics, this.title.getString(), 8, -10);
+        drawRainbowTitle(graphics, 8, -10);
+    }
+
+    /** 标题变化时重建逐字符缓存，渲染阶段只做取色与绘制。 */
+    private void rebuildTitle(String text) {
+        titleText = text;
+        int len = text.length();
+        titleChars = new String[len];
+        titleWidths = new int[len];
+        for (int i = 0; i < len; i++) {
+            titleChars[i] = String.valueOf(text.charAt(i));
+            titleWidths[i] = this.font.width(titleChars[i]);
+        }
     }
 
     /** 与氪金萝莉名称一致的流动彩虹字。 */
-    private void drawRainbowTitle(GuiGraphics graphics, String text, int x, int y) {
-        if (text.isEmpty()) return;
+    private void drawRainbowTitle(GuiGraphics graphics, int x, int y) {
+        int len = titleChars.length;
+        if (len == 0) return;
         long time = System.currentTimeMillis();
         float offset = (time % 4000L) / 4000.0F;
         int drawX = x;
-        int len = text.length();
         for (int i = 0; i < len; i++) {
-            String ch = String.valueOf(text.charAt(i));
             float hue = (offset + (float) i / len) % 1.0F;
             int rgb = Mth.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
-            graphics.drawString(this.font, ch, drawX, y, rgb, true);
-            drawX += this.font.width(ch);
+            graphics.drawString(this.font, titleChars[i], drawX, y, rgb, true);
+            drawX += titleWidths[i];
         }
     }
 

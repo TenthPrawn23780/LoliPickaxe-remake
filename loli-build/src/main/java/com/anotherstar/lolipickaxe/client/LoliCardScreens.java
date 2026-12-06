@@ -49,6 +49,8 @@ public final class LoliCardScreens {
     private static final Set<String> REMOTE_READY = ConcurrentHashMap.newKeySet();
     private static final Set<String> REMOTE_LOADING = ConcurrentHashMap.newKeySet();
     private static final Map<String, int[]> REMOTE_SIZE = new ConcurrentHashMap<>();
+    /** 远端图片尺寸未知时的默认值；避免每帧 new int[]。 */
+    private static final int[] DEFAULT_REMOTE_SIZE = {1024, 1024};
 
     private static void ensureTexture(String id) {
         if (LoliCards.isRemote(id)) {
@@ -135,7 +137,7 @@ public final class LoliCardScreens {
     static int[] size(String id) {
         if (LoliCards.isRemote(id)) {
             requestRemote(id);
-            return REMOTE_SIZE.getOrDefault(id, new int[]{1024, 1024});
+            return REMOTE_SIZE.getOrDefault(id, DEFAULT_REMOTE_SIZE);
         }
         return SIZE_CACHE.computeIfAbsent(id, key -> {
             ResourceLocation rl = LoliCards.texture(key);
@@ -176,6 +178,7 @@ public final class LoliCardScreens {
 
         private final ItemStack stack;
         private String id;
+        private LoliCards.Card card;
 
         CardScreen(ItemStack stack) {
             super(stack.getHoverName());
@@ -190,6 +193,7 @@ public final class LoliCardScreens {
                 id = cards.get(new Random().nextInt(cards.size())).id();
                 stack.getOrCreateTag().putString("picture", id);
             }
+            card = LoliCards.byId(id);
             addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
                     .bounds(width / 2 - 50, height - 32, 100, 20).build());
         }
@@ -199,7 +203,7 @@ public final class LoliCardScreens {
             renderBackground(graphics);
             graphics.fill(0, 0, width, height, 0xCC000000);
             drawFit(graphics, id, width, height, 1.0F, 0, 0);
-            graphics.drawCenteredString(font, LoliCards.byId(id).display(), width / 2, 12, 0xFFFFFFFF);
+            graphics.drawCenteredString(font, card.display(), width / 2, 12, 0xFFFFFFFF);
             super.render(graphics, mouseX, mouseY, partialTick);
         }
 
@@ -210,16 +214,23 @@ public final class LoliCardScreens {
 
         private final ItemStack stack;
         private final List<LoliCards.Card> cards;
+        /** 卡册分组在构造时读一次，渲染时不再反复读 NBT / 构建分组列表。 */
+        private final String group;
         private int index;
         private float zoom = 1.0F;
         private int panX, panY;
         private boolean dragging;
         private int lastMouseX, lastMouseY;
+        /** 顶部“分组 序号/总数”文案缓存，索引或分组变化时重建。 */
+        private String headerText = "";
+        private int headerIndex = -1;
+        private String headerGroup;
 
         AlbumScreen(ItemStack stack) {
             super(stack.getHoverName());
             this.stack = stack;
-            this.cards = LoliCards.groupCards(LoliCardAlbumItem.group(stack));
+            this.group = LoliCardAlbumItem.group(stack);
+            this.cards = LoliCards.groupCards(group);
         }
 
         @Override
@@ -283,9 +294,12 @@ public final class LoliCardScreens {
             if (cards.isEmpty()) return;
             LoliCards.Card card = cards.get(index);
             drawFit(graphics, card.id(), width, height, zoom, panX, panY);
-            String group = LoliCardAlbumItem.group(stack);
-            graphics.drawCenteredString(font, group + "  " + (index + 1) + "/" + cards.size(),
-                    width / 2, 12, 0xFFFFFFFF);
+            if (headerIndex != index || !group.equals(headerGroup)) {
+                headerIndex = index;
+                headerGroup = group;
+                headerText = group + "  " + (index + 1) + "/" + cards.size();
+            }
+            graphics.drawCenteredString(font, headerText, width / 2, 12, 0xFFFFFFFF);
             super.render(graphics, mouseX, mouseY, partialTick);
         }
 
