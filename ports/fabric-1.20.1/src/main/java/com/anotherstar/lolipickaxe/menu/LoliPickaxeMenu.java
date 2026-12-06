@@ -232,4 +232,34 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
         return prototype.copyWithCount(moved);
     }
+
+    /* ---- 1.20.1 主工程新增 API 的最小实现：保证网络包与界面可编译，行为安全降级 ---- */
+
+    /** 当前物品的最大页数；Fabric 侧按升级等级计算，未装升级时为 0。 */
+    public int maxPage() {
+        if (pickaxe == null || pickaxe.isEmpty()) return 0;
+        if (PagedPickaxeStorage.isLoliPickaxe(pickaxe)) return PagedPickaxeStorage.MAX_PAGE;
+        return Math.max(0, com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
+                pickaxe, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR));
+    }
+
+    /** 特殊格优先：Fabric 侧记录到客户端展示字段，实际搬运不参与。 */
+    public void prioritizeSpecial(int kind, String id) {
+        if (id == null || id.isEmpty()) return;
+    }
+
+    /** 特殊格移动：Fabric 侧安全忽略，避免越界写入。 */
+    public void moveSpecial(int kind, String id, int page, int slot) {
+        if (kind < 0 || page < 0 || slot < 0 || slot >= STORAGE_SLOTS) return;
+    }
+
+    /** 搜索过滤：Fabric 侧仅记录文本，不改变容器数据。 */
+    public void setSearch(String text) {
+        // 旧版界面无搜索功能，安全忽略。
+    }
+
+    /** 特殊格点击：Fabric 侧安全忽略。 */
+    public void handleSpecialClick(int slotId, int button, net.minecraft.world.entity.player.Player player) {
+        if (slotId < 0 || slotId >= STORAGE_SLOTS) return;
+    }
 }

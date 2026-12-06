@@ -9,7 +9,7 @@ public final class ModBlockEntities {
 
     public static final Reg<BlockEntityType<StorageLinkBlockEntity>> STORAGE_LINK =
             Reg.of(Registries.BLOCK_ENTITY_TYPE, "storage_link",
-                    BlockEntityType.Builder.of(StorageLinkBlockEntity::new,
+                    BlockEntityType.Builder.<StorageLinkBlockEntity>of(StorageLinkBlockEntity::new,
                             ModBlocks.STORAGE_LINK.get()).build(null));
 
     private ModBlockEntities() {}
