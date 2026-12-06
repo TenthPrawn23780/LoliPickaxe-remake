@@ -5,6 +5,7 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -12,6 +13,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -35,9 +37,9 @@ import com.anotherstar.lolipickaxe.core.LoliValues;
 /* 与原版 1.12 一致的界面：配置页 / 附魔 / 药水 / 空间折叠 / 在线卡配置。 */
 
 final class LegacyTextures {
-    static final ResourceLocation CONFIG = new ResourceLocation("lolipickaxe", "textures/gui/loli_pickaxe_config.png");
-    static final ResourceLocation SPACE_FOLDING = new ResourceLocation("lolipickaxe", "textures/gui/loli_pickaxe_space_folding.png");
-    static final ResourceLocation CARD_ONLINE_CONFIG = new ResourceLocation("lolipickaxe", "textures/gui/loli_card_online_config.png");
+    static final ResourceLocation CONFIG = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_pickaxe_config.png");
+    static final ResourceLocation SPACE_FOLDING = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_pickaxe_space_folding.png");
+    static final ResourceLocation CARD_ONLINE_CONFIG = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_card_online_config.png");
 
     private LegacyTextures() {}
 }
@@ -191,7 +193,7 @@ class LegacyLoliConfigScreen extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        graphics.blit(RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
         if (!names.isEmpty()) {
             // 选项名（opt）在描述上方，和 1.12 原版配置页一致。
             if (showTitle) {
@@ -404,7 +406,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        graphics.blit(RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
         if (keys.isEmpty()) {
             graphics.drawCenteredString(font, EMPTY_LABEL, width / 2, height / 2 - 60, 0xFFCCCCCC);
         } else {
@@ -660,10 +662,10 @@ abstract class LegacyDualListScreen<T> extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
         if (allList != null && allList.mouseScrolled(mouseX, mouseY, delta)) return true;
         if (selectedList != null && selectedList.mouseScrolled(mouseX, mouseY, delta)) return true;
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, horizontalDelta, delta);
     }
 
     @Override
@@ -697,9 +699,9 @@ abstract class LegacyDualListScreen<T> extends Screen {
 }
 
 /** 原版 GUILoliEnchantment：左侧全部附魔、中间已选、右侧添加/移除与等级。 */
-class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
+class LegacyEnchantmentScreen extends LegacyDualListScreen<Holder<Enchantment>> {
 
-    private final Map<Enchantment, Integer> initial = new LinkedHashMap<>();
+    private final Map<Holder<Enchantment>, Integer> initial = new LinkedHashMap<>();
 
     LegacyEnchantmentScreen() {
         super(Component.translatable("screen.lolipickaxe.enchantment"), "gui.loliEnch", "1", 4);
@@ -707,10 +709,14 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void loadInitial() {
-        for (Enchantment ench : BuiltInRegistries.ENCHANTMENT) all.add(ench);
+        var registry = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        registry.listElements().forEach(all::add);
         ItemStack stack = heldStack();
-        initial.putAll(EnchantmentHelper.getEnchantments(stack));
-        for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
+        for (var entry : stack.getEnchantments().entrySet()) {
+            initial.put(entry.getKey(), entry.getValue());
+        }
+        for (Map.Entry<Holder<Enchantment>, Integer> e : initial.entrySet()) {
             selected.add(new Sel<>(e.getKey(), e.getValue()));
         }
     }
@@ -720,9 +726,9 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
     }
 
-    @Override protected Component label(Enchantment ench) { return Component.translatable(ench.getDescriptionId()); }
+    @Override protected Component label(Holder<Enchantment> ench) { return Enchantment.getFullname(ench, 1); }
 
-    @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
+    @Override protected String searchText(Holder<Enchantment> ench) { return label(ench).getString(); }
 
     @Override
     protected int parseLevel() {
@@ -737,11 +743,11 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
     @Override
     protected List<Component> selectedLabels() {
         List<Component> out = new ArrayList<>(selected.size());
-        for (Sel<Enchantment> entry : selected) {
-            Enchantment ench = entry.value();
-            Component name = Component.translatable(ench.getDescriptionId());
-            if (ench.isCurse()) name = name.copy().withStyle(ChatFormatting.RED);
-            int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
+        for (Sel<Holder<Enchantment>> entry : selected) {
+            Holder<Enchantment> ench = entry.value();
+            Component name = Enchantment.getFullname(ench, 1);
+            int max = ench.value().getMaxLevel();
+            int shown = max == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
                 out.add(Component.empty().append(name)
                         .append(Component.literal(" " + RomanNumerals.toRoman(shown)).withStyle(ChatFormatting.GOLD)));
@@ -754,17 +760,17 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void apply() {
-        Set<Enchantment> keys = new LinkedHashSet<>(initial.keySet());
-        for (Sel<Enchantment> entry : selected) keys.add(entry.value());
-        for (Enchantment ench : keys) {
+        Set<Holder<Enchantment>> keys = new LinkedHashSet<>(initial.keySet());
+        for (Sel<Holder<Enchantment>> entry : selected) keys.add(entry.value());
+        for (Holder<Enchantment> ench : keys) {
             int before = initial.getOrDefault(ench, 0);
             int now = 0;
-            for (Sel<Enchantment> entry : selected) {
+            for (Sel<Holder<Enchantment>> entry : selected) {
                 if (entry.value() == ench) { now = entry.level(); break; }
             }
             if (before != now) {
-                ResourceLocation id = BuiltInRegistries.ENCHANTMENT.getKey(ench);
-                if (id != null) ModNetwork.sendEnchant(id.toString(), now);
+                var key = ench.unwrapKey().orElse(null);
+                if (key != null) ModNetwork.sendEnchant(key.location().toString(), now);
             }
         }
     }
@@ -791,7 +797,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
         ListTag list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
-            MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
+            MobEffect effect = BuiltInRegistries.MOB_EFFECT.getOptional(ResourceLocation.tryParse(entry.getString("id"))).orElse(null);
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }
@@ -1010,14 +1016,14 @@ class LegacySpaceFoldingScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
         if (dropdownOpen && mouseX >= barX && mouseX < barX + barW && mouseY >= barY
                 && mouseY < barY + barH + VISIBLE_ROWS * ROW) {
             int max = Math.max(0, dimensions.size() - VISIBLE_ROWS);
             dropdownScroll = Math.max(0, Math.min(max, dropdownScroll - (int) Math.signum(delta)));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, horizontalDelta, delta);
     }
 
     @Override
@@ -1123,7 +1129,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
+        graphics.blit(RenderType::guiTextured, LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0.0F, 0.0F, 220, 90, 256, 256);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);
     }

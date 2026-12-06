@@ -77,8 +77,8 @@ public final class Execution {
     public static DamageSource killSource(DamageSource fallback) {
         if (fallback != null && fallback.getEntity() instanceof Player player) {
             var holder = player.level().registryAccess()
-                    .registryOrThrow(Registries.DAMAGE_TYPE)
-                    .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
+                    .lookupOrThrow(Registries.DAMAGE_TYPE)
+                    .getOrThrow(ModDamageTypes.LOLI_KILL);
             return new DamageSource(holder, player, player);
         }
         return fallback;
@@ -387,7 +387,7 @@ public final class Execution {
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
         if (target instanceof net.minecraft.world.entity.player.Player player) {
-            ((net.neoforged.neoforge.common.extensions.IEntityExtension) player).revive();
+            com.anotherstar.lolipickaxe.util.Compat.reviveCaps(player);
             player.setPose(net.minecraft.world.entity.Pose.STANDING);
         }
     }

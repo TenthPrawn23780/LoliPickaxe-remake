@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.item;
 
 import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
-import com.anotherstar.lolipickaxe.event.AreaAttackEvents;
+import com.anotherstar.lolipickaxe.event.LoliGameplayEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -35,7 +35,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
             if (!level.isClientSide()) {
-                AreaAttackEvents.areaAttack(player, stack);
+                LoliGameplayEvents.areaAttack(player, stack);
             }
             return InteractionResult.SUCCESS;
         }
