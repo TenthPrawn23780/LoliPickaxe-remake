@@ -104,6 +104,7 @@ public final class LoliAttackEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
+        if (DamageStore.isSettling()) return;
         // forceKill / hitWithLoli 内部会主动 hurt，这里必须跳过，否则递归/取消会打断原版死亡流程。
         if (LoliCombat.isResolvingLoliHit()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
@@ -139,6 +140,7 @@ public final class LoliAttackEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onFactorialTrueDamage(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
+        if (DamageStore.isSettling()) return;
         if (LoliCombat.isResolvingLoliHit()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
         var src = event.getSource();

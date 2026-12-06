@@ -35,12 +35,20 @@ public final class DamageStore {
     private static final String TAG_EXECUTE = "Execute";
 
     public static final BigDecimal PER_TICK = BigDecimal.TEN.pow(307);
+    /** 超过这个数值才进入 NBT 储存；以下直接结算。 */
+    public static final BigDecimal STORE_THRESHOLD = BigDecimal.TEN.pow(305);
     public static final BigDecimal MAX = Factorial.MAX_BIG;
 
     /** UUID -> 维度索引；NBT 才是数据源，这里只用于快速找到已加载实体。 */
     private static final Map<UUID, ResourceKey<Level>> INDEX = new HashMap<>();
+    /** 立即结算期间禁止再次进入伤害事件，避免事件递归。 */
+    private static final ThreadLocal<Boolean> SETTLING = ThreadLocal.withInitial(() -> false);
 
     private DamageStore() {}
+
+    public static boolean isSettling() {
+        return SETTLING.get();
+    }
 
     private static BigDecimal clamp(BigDecimal value) {
         if (value == null || value.signum() <= 0) return BigDecimal.ZERO;
@@ -56,6 +64,26 @@ public final class DamageStore {
         if (target instanceof Player player && LoliCombat.isProtected(player)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
+        if (n.signum() <= 0 && t.signum() <= 0) return;
+
+        // 1e305 以下直接结算；超过部分才进 NBT，每 tick 最多 1e307。
+        BigDecimal immediateNormal = n.min(STORE_THRESHOLD);
+        BigDecimal immediateTrue = t.min(STORE_THRESHOLD);
+        n = n.subtract(immediateNormal);
+        t = t.subtract(immediateTrue);
+        boolean previous = SETTLING.get();
+        SETTLING.set(true);
+        try {
+            if (immediateNormal.signum() > 0) LoliCombat.dealNormal(target, attacker, immediateNormal);
+            if (immediateTrue.signum() > 0) LoliCombat.dealTrue(target, attacker, immediateTrue);
+        } finally {
+            SETTLING.set(previous);
+        }
+        if (execute && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+            if (attacker != null) AbsoluteAttack.start(target, attacker);
+            else LoliCombat.forceKill(target, target.damageSources().genericKill());
+            return;
+        }
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
         CompoundTag data = target.getPersistentData();
