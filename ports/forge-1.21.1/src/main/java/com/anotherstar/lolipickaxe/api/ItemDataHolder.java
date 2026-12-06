@@ -23,12 +23,27 @@ public final class ItemDataHolder {
         }
     }
 
-    /** 1.20.1 默认实现：直接走 ItemStack 的 NBT。 */
+    /** 1.21.x 默认实现：DataComponents.CUSTOM_DATA；1.20.1 的 NBT 逻辑由 CUSTOM_DATA 内的 CompoundTag 承载。 */
     private static final class NbtItemData implements ItemData {
-        @Override public CompoundTag tag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack); }
-        @Override public CompoundTag editableTag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack); }
-        @Override public void setTag(ItemStack stack, CompoundTag tag) { com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag); }
-        @Override public boolean hasTag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().hasTag(stack); }
+        @Override public CompoundTag tag(ItemStack stack) {
+            if (stack == null) return null;
+            var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            return data == null ? null : data.copyTag();
+        }
+        @Override public CompoundTag editableTag(ItemStack stack) {
+            if (stack == null) return new CompoundTag();
+            var data = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            return data == null ? new CompoundTag() : data.copyTag();
+        }
+        @Override public void setTag(ItemStack stack, CompoundTag tag) {
+            if (stack == null) return;
+            if (tag == null || tag.isEmpty()) stack.remove(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+            else stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.of(tag));
+        }
+        @Override public boolean hasTag(ItemStack stack) {
+            return stack != null && stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
+        }
     }
 
 }
