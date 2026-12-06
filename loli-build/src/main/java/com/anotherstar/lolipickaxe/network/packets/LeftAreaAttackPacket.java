@@ -13,8 +13,12 @@ public final class LeftAreaAttackPacket {
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = player.getMainHandItem();
-            // 氪金与普通萝莉都接受左键范围攻击；areaAttack 内部按类型分支。
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
+            if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) return;
+            boolean ultimate = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+            if (!ultimate && com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
+                    stack, com.anotherstar.lolipickaxe.item.UpgradeType.QUARTZ) <= 0
+                    && com.anotherstar.lolipickaxe.core.Factorial.level(stack) <= 0) return;
             com.anotherstar.lolipickaxe.event.AreaAttackEvents.leftAreaAttack(player, stack);
         });
     }

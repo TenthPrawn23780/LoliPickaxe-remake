@@ -81,8 +81,8 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) return Float.MAX_VALUE;
         int lv = LoliPickaxeLevels.get(stack, UpgradeType.IRON);
         if (lv > 0) return Float.MAX_VALUE;
-        // 没有任何升级：等同于空手，不提供挖掘速度加成。
-        return hasAnyUpgrade(stack) ? 64.0F : 1.0F;
+        // 没有 IRON / 阶乘时不得因为其他升级而获得挖掘速度。
+        return 1.0F;
     }
 
     /** 第一次获得带阶乘集合的物品的玩家即成为制作者。 */
