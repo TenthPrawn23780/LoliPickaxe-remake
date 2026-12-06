@@ -9,7 +9,7 @@ description='''氪金萝莉 重制版（NeoForge 1.21.4）'''
 [[dependencies.lolipickaxe]]
     modId="neoforge"
     type="required"
-    versionRange="[21.1,)"
+    versionRange="[21.4,)"
     ordering="NONE"
     side="BOTH"
 [[dependencies.lolipickaxe]]
