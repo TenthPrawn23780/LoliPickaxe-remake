@@ -37,7 +37,8 @@ public class ModNetwork {
 
     /** 包注册：C→S 与 S→C 都注册，按 id 分发。 */
     public static void register() {
-        for (int id = 0; id < PACKET_COUNT; id++) {
+        for (int packetId = 0; packetId < PACKET_COUNT; packetId++) {
+            final int id = packetId;
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
                     id(id), (server, player, handler, buf, response) -> {
                         byte[] bytes = new byte[buf.readableBytes()];
@@ -49,7 +50,8 @@ public class ModNetwork {
 
     /** 客户端注册（在 Fabric 客户端入口调用）。 */
     public static void registerClient() {
-        for (int id = 0; id < PACKET_COUNT; id++) {
+        for (int packetId = 0; packetId < PACKET_COUNT; packetId++) {
+            final int id = packetId;
             net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
                     id(id), (client, handler, buf, response) -> {
                         byte[] bytes = new byte[buf.readableBytes()];
