@@ -16,7 +16,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -61,8 +61,8 @@ public final class FabricEvents {
             ItemStack stack = player.getItemInHand(hand);
             PlayerInteractEvent.RightClickItem event = new PlayerInteractEvent.RightClickItem(player, hand, stack);
             EventBus.post(event);
-            if (event.isCanceled()) return InteractionResultHolder.success(stack);
-            return InteractionResultHolder.pass(stack);
+            if (event.isCanceled()) return InteractionResult.SUCCESS;
+            return InteractionResult.PASS;
         });
         UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             ItemStack stack = player.getItemInHand(hand);

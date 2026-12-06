@@ -26,7 +26,7 @@ public final class CommonEvents {
                 .map(net.minecraft.world.item.crafting.RecipeHolder::value)
                 .orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
-        ItemStack out = recipe.getResultItem(level.registryAccess()).copy();
+        ItemStack out = recipe.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(input), level.registryAccess()).copy();
         out.setCount(input.getCount());
         return out;
     }

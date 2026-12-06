@@ -76,7 +76,7 @@ public final class AttributeEvents {
         // 1.21.1：Enchantments.BLOCK_FORTUNE/MOB_LOOTING 是 ResourceKey<Enchantment>，
         // getItemEnchantmentLevel / ItemStack.enchant 需要 Holder<Enchantment>，用注册表转换。
         var enchantments = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
-                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
                 enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =
