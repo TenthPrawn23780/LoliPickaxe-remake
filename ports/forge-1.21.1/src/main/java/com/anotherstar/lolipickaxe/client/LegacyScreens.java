@@ -786,7 +786,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
     private void readStoredPotions() {
         ItemStack stack = Minecraft.getInstance().player == null
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
+        CompoundTag tag = stack.getTag();
         if (tag == null || !tag.contains("LoliPotion", 9)) return;
         ListTag list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
@@ -1110,7 +1110,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
         int cy = height / 2;
         urlField = new EditBox(font, cx - 80, cy - 20, 160, 20, Component.empty());
         urlField.setMaxLength(500);
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
+        CompoundTag tag = stack.getTag();
         if (tag != null && tag.contains("ImageUrl")) urlField.setValue(tag.getString("ImageUrl"));
         urlField.setFocused(true);
         addRenderableWidget(urlField);
