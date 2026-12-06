@@ -18,6 +18,8 @@ public final class ClearAllLolisPacket {
             // 黑名单：氪金萝莉与普通萝莉都可以打开，使用各自物品的 Blacklist NBT。
             if (!(ModNetwork.heldPickaxe(player).getItem()
                     instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+            // 清场会删除全服实体萝莉，必须管理员权限。
+            if (!player.hasPermissions(2)) return;
             int removed = 0;
             var server = player.getServer();
             if (server == null) return;

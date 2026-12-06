@@ -19,6 +19,12 @@ public final class SetGlobalConfigPacket {
         com.anotherstar.lolipickaxe.network.packets.PacketHelper.work(ctx, player -> {
             if (key == null || key.isBlank()) return;
             if (!LoliConfig.guiOptionNames().contains(key)) return;
+            // 全局配置影响所有玩家，只有服务器管理员可以修改；单人游戏里玩家本身就是管理员。
+            if (!player.hasPermissions(2)) {
+                player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable("message.lolipickaxe.not_operator"), true);
+                return;
+            }
             LoliConfig.set(key, value);
         });
     }
