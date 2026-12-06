@@ -1,13 +1,20 @@
-# Fabric 1.21.4 移植
+# Fabric 1.21.1 移植工程
 
-## 进度
-工程骨架已建，代码尚未迁移。
+从 `ports/fabric-1.20.1/`（218 个 Java，CI 绿）整体复制升级而来，目标 Minecraft 1.21.1 / Java 21。
 
-## 移植路线
-1. 以 `fabric-1.20.1`（已完成的 Fabric 工程）为基础
-2. 按 `ports/DATA-COMPONENTS.md` 用 ItemData 抽象替换 NBT 入口
-3. 1.21.4 事件 API 与 1.20.1 差异按 `ports/EVENT-ADAPT.md` 适配
-4. 饰品栏按用户要求暂不适配（CuriosCompat 保持空实现）
+## 已完成的适配
+1. `gradle.properties`：minecraft 1.21.1、loader 0.16.14、fabric-api 0.115.0+1.21.1、JEI 换 1.21.1 坐标。
+2. `build.gradle`：fabric-loom 1.9.2、Java 21 toolchain / release 21。
+3. `fabric.mod.json`：`minecraft ~1.21.1`、`java >=21`。
+4. DataComponents 迁移：跑 `ports/tools/nbt-to-components.py`，NBT 入口全部收敛到 `ItemDataHolder`；
+   已手工修正默认实现（改用 `DataComponents.CUSTOM_DATA`，避免递归）与所有「读-改-写」回写点。
+5. 1.21.1 API：删 `MobType`、`RecordItem` 改继承 `Item`、Holder 化（MobEffect/Attribute/Enchantment）、
+   `new ResourceLocation` → `fromNamespaceAndPath` 等。
 
-## 复用
-- 攻击/防御核心 `combat/` 完全共享，强度不变
+## 约束
+- `combat/` 攻击/防御算法一行不改，只做 API 适配。
+- 可选模组（Curios / JEI / Mekanism / ProjectE）保持 1.20.1 的 stub 空实现，不引入前置。
+- 饰品栏按用户要求不适配。
+
+## 编译状态
+未构建（按任务约束禁止运行任何构建命令），仅完成源码通读自查。剩余风险见给主代理的简报。

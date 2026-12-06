@@ -1,0 +1,56 @@
+package com.anotherstar.lolipickaxe.network.packets;
+
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+
+public final class KillFacingPacket implements CustomPacketPayload {
+
+    /** 包 id：KillFacingPacket（见 PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<KillFacingPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "kill_facing"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, KillFacingPacket> STREAM_CODEC =
+            StreamCodec.of(KillFacingPacket::encode, KillFacingPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static KillFacingPacket decode(RegistryFriendlyByteBuf buf) { return new KillFacingPacket(buf); }
+    public KillFacingPacket() {}
+    public KillFacingPacket(FriendlyByteBuf buf) {}
+    public void encode(FriendlyByteBuf buf) {}
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
+        PacketHelper.work(ctx, player -> {
+            if (!(player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
+            Vec3 eye = player.getEyePosition();
+            Vec3 look = player.getLookAngle();
+            Vec3 end = eye.add(look.scale(LoliConfig.killRange));
+            Entity best = null;
+            double bestDist = Double.MAX_VALUE;
+            for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class,
+                    new AABB(eye, end).inflate(1.0D), e -> e != player)) {
+                if (e.getBoundingBox().inflate(0.3D).clip(eye, end).isPresent()) {
+                    double d = e.distanceToSqr(player);
+                    if (d < bestDist) { bestDist = d; best = e; }
+                }
+            }
+            if (best != null) {
+                com.anotherstar.lolipickaxe.combat.LoliCombat.forceKill((LivingEntity) best,
+                        player.damageSources().playerAttack(player));
+            }
+        });
+    }
+}
