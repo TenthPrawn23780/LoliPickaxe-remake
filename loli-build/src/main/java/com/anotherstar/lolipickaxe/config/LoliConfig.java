@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.config;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Option;
 import com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Type;
@@ -12,7 +13,10 @@ import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** 47 项配置。字段名即配置键，注解供 GUI 反射生成。 */
+/**
+ * 54 项配置（数量以 {@link #optionCount()} 为准）。字段名即配置键，注解供 GUI 反射生成。
+ * 读写一律走 {@link #optionField(String)}，非法值只做兜底、不抛异常。
+ */
 public final class LoliConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -103,16 +107,26 @@ public final class LoliConfig {
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
                 if (!json.has(f.getName())) continue;
-                Type type = f.getAnnotation(Option.class).type();
-                switch (type) {
-                    case INT -> f.setInt(null, json.get(f.getName()).getAsInt());
-                    case DOUBLE -> f.setDouble(null, json.get(f.getName()).getAsDouble());
-                    case BOOLEAN -> f.setBoolean(null, json.get(f.getName()).getAsBoolean());
-                    case STRING -> f.set(null, json.get(f.getName()).getAsString());
+                // 单项写坏（类型不对、溢出、非法数字）只跳过这一项，其它配置照常读取。
+                try {
+                    readField(f, json.get(f.getName()));
+                } catch (Exception e) {
+                    LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置项 {} 读取失败，保留默认值", f.getName(), e);
                 }
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置读取失败，使用默认值", e);
+        }
+    }
+
+    /** 把 JSON 里的一项写回字段；非法值交给 clampInt / clampDouble 兜底。 */
+    private static void readField(Field f, JsonElement element) throws IllegalAccessException {
+        if (element == null || element.isJsonNull()) return;
+        switch (f.getAnnotation(Option.class).type()) {
+            case INT -> f.setInt(null, clampInt(f.getName(), element.getAsInt()));
+            case DOUBLE -> f.setDouble(null, clampDouble(f.getName(), element.getAsDouble()));
+            case BOOLEAN -> f.setBoolean(null, element.getAsBoolean());
+            case STRING -> f.set(null, element.getAsString());
         }
     }
 
@@ -143,28 +157,100 @@ public final class LoliConfig {
         return n;
     }
 
-    public static String get(String name) {
+    /** 按名字取配置字段；名字为空、字段不存在或不是配置项时返回 null。 */
+    private static Field optionField(String name) {
+        if (name == null || name.isBlank()) return null;
         try {
             Field f = LoliConfig.class.getDeclaredField(name);
-            return String.valueOf(f.get(null));
+            return f.isAnnotationPresent(Option.class) ? f : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /**
+     * 整数兜底。各消费方本来就有 max(1, x) / max(0, x) 之类的保护，
+     * 这里只是把同样的规则提前到配置层，因此任何合法配置的效果与原来完全一致。
+     */
+    private static int clampInt(String name, int value) {
+        // 采掘范围按边长算，23 即半径 11；更大的值在 MiningEvents.configRangeCap 里也会被截成 11。
+        if ("maxRange".equals(name)) return Math.max(1, Math.min(23, value));
+        // 其余数值项（计数、时长、范围、EMC）负数没有意义，统一按 0 处理。
+        return Math.max(0, value);
+    }
+
+    /** 浮点兜底：NaN / Infinity 归零；概率与音量钳到 0~1（超出的部分本来也没有意义）。 */
+    private static double clampDouble(String name, double value) {
+        if (!Double.isFinite(value)) return 0.0D;
+        if ("entitySoulDropProbability".equals(name) || "recordVolume".equals(name)) {
+            return Math.max(0.0D, Math.min(1.0D, value));
+        }
+        return value;
+    }
+
+    /** 布尔只认 true / false（忽略大小写）；其它写法一律视为非法值。 */
+    private static Boolean parseBooleanStrict(String text) {
+        if ("true".equalsIgnoreCase(text)) return Boolean.TRUE;
+        if ("false".equalsIgnoreCase(text)) return Boolean.FALSE;
+        return null;
+    }
+
+    /** 读取配置；名字不是配置项时返回空串，不会抛异常。 */
+    public static String get(String name) {
+        Field f = optionField(name);
+        if (f == null) return "";
+        try {
+            Object value = f.get(null);
+            return value == null ? "" : String.valueOf(value);
         } catch (Exception e) {
             return "";
         }
     }
 
-    /** 设置并保存；按类型解析。 */
+    /**
+     * 设置并保存；按类型解析。
+     * 非法值（数字格式错误、超出 int 范围、NaN / Infinity、非 true/false 的布尔）一律保持原值，
+     * 合法但越界的数值按 {@link #clampInt} / {@link #clampDouble} 兜底，绝不把异常抛给调用方。
+     */
     public static void set(String name, String value) {
+        Field f = optionField(name);
+        if (f == null || value == null) return;
         try {
-            Field f = LoliConfig.class.getDeclaredField(name);
             Type type = f.getAnnotation(Option.class).type();
-            switch (type) {
-                case INT -> f.setInt(null, Integer.parseInt(value.trim()));
-                case DOUBLE -> f.setDouble(null, Double.parseDouble(value.trim()));
-                case BOOLEAN -> f.setBoolean(null, Boolean.parseBoolean(value.trim()));
-                case STRING -> f.set(null, value);
+            if (type == Type.STRING) {
+                // 字符串允许为空：清空密码、清空踢出消息都是合法操作。
+                f.set(null, value);
+                save();
+                return;
             }
-            save();
-        } catch (Exception ignored) {}
+            String text = value.trim();
+            if (text.isEmpty()) return;
+            switch (type) {
+                case INT -> {
+                    // 先用 long 解析：超出 int 范围的写法直接判非法，不会溢出成负数。
+                    long parsed = Long.parseLong(text);
+                    if (parsed < Integer.MIN_VALUE || parsed > Integer.MAX_VALUE) return;
+                    f.setInt(null, clampInt(name, (int) parsed));
+                }
+                case DOUBLE -> {
+                    double parsed = Double.parseDouble(text);
+                    if (!Double.isFinite(parsed)) return;
+                    f.setDouble(null, clampDouble(name, parsed));
+                }
+                case BOOLEAN -> {
+                    Boolean parsed = parseBooleanStrict(text);
+                    if (parsed == null) return;
+                    f.setBoolean(null, parsed);
+                }
+                default -> {
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            // 数字格式错误等情况：保留原值。
+            return;
+        }
+        save();
     }
 
     /** 原版配置页只暴露原版 GUI 中存在的项，其余仅在配置文件里。 */
@@ -189,8 +275,10 @@ public final class LoliConfig {
     }
 
     public static Type optionType(String name) {
+        Field f = optionField(name);
+        if (f == null) return Type.STRING;
         try {
-            return LoliConfig.class.getDeclaredField(name).getAnnotation(Option.class).type();
+            return f.getAnnotation(Option.class).type();
         } catch (Exception e) {
             return Type.STRING;
         }

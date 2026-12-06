@@ -60,8 +60,8 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
     /** 绑定信息缓存，绑定玩家/萝莉名字变化时才重建。 */
     private String bindText = "";
     private boolean bindBound;
-    private String bindOwner = "";
-    private String bindLoli = "";
+    private String bindOwner;
+    private String bindLoli;
 
     public StorageLinkScreen(StorageLinkMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);

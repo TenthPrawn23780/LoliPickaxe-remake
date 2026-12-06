@@ -1,9 +1,11 @@
 package com.anotherstar.lolipickaxe.item;
 
+import com.anotherstar.lolipickaxe.LoliPickaxe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * 升级类型。字段与数值公式严格按实施手册：lv = 级数 - 1。
@@ -43,7 +45,10 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            item = BuiltInRegistries.ITEM.get(new ResourceLocation("lolipickaxe", itemName));
+            Item found = BuiltInRegistries.ITEM.get(new ResourceLocation(LoliPickaxe.MODID, itemName));
+            // 注册前查询只会拿到空气；这种情况不缓存，避免把空气永久记下来。
+            if (found == Items.AIR) return found;
+            item = found;
         }
         return item;
     }
