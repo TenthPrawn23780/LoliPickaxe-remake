@@ -244,7 +244,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     /** 只有安装通用机械时才启用气体端口，避免类加载失败。 */
-    private static final boolean gasAvailable = net.minecraftforge.fml.ModList.get().isLoaded("mekanism");
+    private static final boolean gasAvailable =
+            com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("mekanism");
 
     private static void pullGas(net.minecraft.world.level.block.entity.BlockEntity neighbor,
                                 Direction direction, ItemStack loli, int count) {

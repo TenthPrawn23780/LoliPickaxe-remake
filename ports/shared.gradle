@@ -1,0 +1,35 @@
+// 多平台共享源码机制
+// ------------------------------------------------------------------
+// 设计：ports/ 下的每个平台工程都不复制业务代码，而是通过一个独立的
+// `shared` sourceSet 直接编译 loli-build 里「不依赖 Forge/NeoForge API」的文件。
+// 这样：
+//   * 共享部分只有一份源码，修一次全平台生效，不会出现各平台行为漂移；
+//   * 平台工程只写适配层（事件、注册、网络、能力），改动量小且可审阅；
+//   * 主工程 loli-build 完全不受影响，仍然是可构建的 1.20.1 Forge 版本。
+//
+// shared-sources.txt 是白名单：只列真正与 loader 无关的文件。
+// 新增文件后，用下面这条命令重新生成，保证清单不会漏：
+//   grep -rL 'net\.minecraftforge\|net\.neoforged\|DistExecutor\|ForgeCapabilities' \
+//       --include='*.java' loli-build/src/main/java/com/anotherstar/lolipickaxe \
+//     | sed 's|.*/lolipickaxe/||' | sort > ports/shared-sources.txt
+// ------------------------------------------------------------------
+
+ext.sharedRoot = file("${rootProject.projectDir}/../loli-build/src/main/java")
+
+def sharedList = file("${rootProject.projectDir}/../shared-sources.txt")
+ext.sharedIncludes = sharedList.readLines()
+        .collect { it.trim() }
+        .findAll { !it.isEmpty() && !it.startsWith('#') }
+        .collect { "com/anotherstar/lolipickaxe/${it}" }
+
+ext.applySharedSources = { org.gradle.api.tasks.SourceSetContainer sourceSets ->
+    sourceSets.create('shared') { ss ->
+        java {
+            srcDir sharedRoot
+            // 白名单外的一律不编译：这些文件引用 Forge/NeoForge API，属于平台适配层。
+            include sharedIncludes
+        }
+        // 共享层不产出资源，避免和平台工程自己的 assets 冲突。
+        resources.srcDirs = []
+    }
+}

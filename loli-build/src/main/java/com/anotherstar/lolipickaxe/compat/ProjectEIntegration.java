@@ -6,7 +6,6 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.fml.InterModComms;
-import net.minecraftforge.fml.ModList;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
@@ -36,7 +35,7 @@ public final class ProjectEIntegration {
      * 萝莉条目（含任意 NBT 变体）整体删除，普通萝莉无论装没装升级，EMC 都是 0。</p>
      */
     public static void init() {
-        if (!ModList.get().isLoaded("projecte")) return;
+        if (!com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("projecte")) return;
         try {
             @SuppressWarnings("unchecked")
             Class<? extends net.minecraftforge.eventbus.api.Event> eventClass =
@@ -52,7 +51,7 @@ public final class ProjectEIntegration {
 
     /** 删除 EMC 映射表里的全部萝莉条目，服务端登录同步后客户端也会拿到 0。 */
     public static void purge() {
-        if (!ModList.get().isLoaded("projecte")) return;
+        if (!com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("projecte")) return;
         try {
             Class<?> handler = Class.forName("moze_intel.projecte.emc.EMCMappingHandler");
             java.lang.reflect.Field field = handler.getDeclaredField("emc");
@@ -83,7 +82,7 @@ public final class ProjectEIntegration {
     }
 
     public static void register() {
-        if (!ModList.get().isLoaded("projecte")) return;
+        if (!com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("projecte")) return;
         try {
             Class<?> nssItemClass = Class.forName("moze_intel.projecte.api.nss.NSSItem");
             Class<?> nssClass = Class.forName("moze_intel.projecte.api.nss.NormalizedSimpleStack");
