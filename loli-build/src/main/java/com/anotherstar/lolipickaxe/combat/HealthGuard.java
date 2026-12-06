@@ -20,6 +20,23 @@ public final class HealthGuard {
         return HEALTH_WRITE.get();
     }
 
+    /** 本模组内部需要读取“真实血量”时置位，虚拟读层会直接放行。 */
+    private static final ThreadLocal<Boolean> RAW_READ = ThreadLocal.withInitial(() -> false);
+
+    public static boolean isRawRead() {
+        return RAW_READ.get();
+    }
+
+    public static boolean beginRawRead() {
+        boolean previous = RAW_READ.get();
+        RAW_READ.set(true);
+        return previous;
+    }
+
+    public static void endRawRead(boolean previous) {
+        RAW_READ.set(previous);
+    }
+
     /** 进入本模组写血放行区，返回之前的值供恢复。 */
     public static boolean beginHealthWrite() {
         boolean previous = HEALTH_WRITE.get();

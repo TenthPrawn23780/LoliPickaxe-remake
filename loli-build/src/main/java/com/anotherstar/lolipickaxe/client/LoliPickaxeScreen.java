@@ -33,6 +33,20 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     private EditBox pageField;
     private String search = "";
 
+    /** 页码输入框上次同步到的页码；-1 表示尚未同步。 */
+    private int syncedPage = -1;
+    /** 标题栏页码文案缓存，只在页码变化时重建。 */
+    private int labelPage = -1;
+    private Component pageLabel = Component.empty();
+
+    /** 数量文本缓存：BigInteger 不变时不再每帧 format。 */
+    private final BigInteger[] countValues = new BigInteger[LoliPickaxeMenu.STORAGE_SLOTS];
+    private final String[] countTexts = new String[LoliPickaxeMenu.STORAGE_SLOTS];
+    private final int[] countWidths = new int[LoliPickaxeMenu.STORAGE_SLOTS];
+
+    /** 液体 id → Fluid 缓存，避免每帧新建 ResourceLocation。 */
+    private final java.util.Map<String, net.minecraft.world.level.material.Fluid> fluidCache = new java.util.HashMap<>();
+
     public LoliPickaxeScreen(LoliPickaxeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 240;
@@ -52,6 +66,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 Component.translatable("gui.lolipickaxe.search"));
         searchField.setMaxLength(48);
         searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
+        // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder，避免清空或重复发包。
+        searchField.setValue(search);
         searchField.setResponder(text -> {
             search = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
             ModNetwork.sendSearch(text == null ? "" : text);
@@ -62,6 +78,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 Component.translatable("gui.lolipickaxe.page"));
         pageField.setMaxLength(6);
         pageField.setValue(String.valueOf(menu.page() + 1));
+        syncedPage = menu.page();
         addRenderableWidget(pageField);
         addRenderableWidget(Button.builder(Component.translatable("gui.lolipickaxe.go"), b -> {
             try {
@@ -79,6 +96,33 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         return stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(search);
     }
 
+    @Override
+    protected void containerTick() {
+        super.containerTick();
+        syncPageField();
+    }
+
+    /** 服务端翻页后同步页码输入框；用户正在输入时不抢焦点里的内容。 */
+    private void syncPageField() {
+        if (pageField == null) return;
+        int page = menu.page();
+        if (page == syncedPage) return;
+        if (pageField.isFocused()) return;
+        syncedPage = page;
+        pageField.setValue(String.valueOf(page + 1));
+    }
+
+    /** 当前页才有效的特殊条目；翻页后旧页条目会短暂残留在客户端列表里。 */
+    private com.anotherstar.lolipickaxe.storage.StorageSpecial specialAt(int slot) {
+        var special = menu.specialAt(slot);
+        return special != null && special.page() == menu.page() ? special : null;
+    }
+
+    /** 液体查表按 id 缓存：LoliFluidStorage.byKey 每次都新建 ResourceLocation。 */
+    private net.minecraft.world.level.material.Fluid fluid(String id) {
+        return fluidCache.computeIfAbsent(id, com.anotherstar.lolipickaxe.storage.LoliFluidStorage::byKey);
+    }
+
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
@@ -88,8 +132,12 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     @Override
     protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
         graphics.drawString(this.font, this.title, 173, 8, 0xFF404040, false);
-        Component page = Component.literal(String.valueOf(menu.page() + 1));
-        graphics.drawCenteredString(this.font, page, 203, 27, 0xFF404040);
+        int page = menu.page();
+        if (labelPage != page) {
+            labelPage = page;
+            pageLabel = Component.literal(String.valueOf(page + 1));
+        }
+        graphics.drawCenteredString(this.font, pageLabel, 203, 27, 0xFF404040);
     }
 
     @Override
@@ -126,6 +174,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         for (var special : menu.specials()) {
             int index = special.slot();
             if (index < 0 || index >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
+            if (special.page() != menu.page()) continue;
             Slot slot = menu.getSlot(index);
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
@@ -136,7 +185,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
 
     private java.util.List<Component> specialTooltip(com.anotherstar.lolipickaxe.storage.StorageSpecial special) {
         if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
-            var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+            var fluid = fluid(special.id());
             if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                 return java.util.List.of(
                         new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
@@ -172,12 +221,13 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         for (var special : menu.specials()) {
             int slotIndex = special.slot();
             if (slotIndex < 0 || slotIndex >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
+            if (special.page() != menu.page()) continue;
             Slot slot = menu.getSlot(slotIndex);
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
 
             if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
-                var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+                var fluid = fluid(special.id());
                 if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
                 IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
                 var still = ext.getStillTexture();
@@ -212,8 +262,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
             BigInteger count = menu.virtualCount(i);
             if (count.compareTo(BigInteger.ONE) <= 0) continue;
 
-            String text = format(count);
-            int width = this.font.width(text);
+            String text = countText(i, count);
+            int width = countWidths[i];
             // 短数字与原版同大小；长数字（科学记数法）等比缩小，避免重叠和溢出。
             float scale = width > 20 ? 20.0F / width : 1.0F;
             int x = leftPos + slot.x;
@@ -227,6 +277,16 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
     }
 
+    /** 数量文本按 BigInteger 实例缓存：数量没变时不再每帧 toString/format。 */
+    private String countText(int slot, BigInteger count) {
+        if (count == countValues[slot] && countTexts[slot] != null) return countTexts[slot];
+        String text = format(count);
+        countValues[slot] = count;
+        countTexts[slot] = text;
+        countWidths[slot] = this.font.width(text);
+        return text;
+    }
+
     /**
      * 原版 ItemStack 的 Count 是 byte，储藏格最多只能同步 127，
      * ProjectE 会按 127 计算“整组 EMC”。这里改为按真实 BigInteger 数量显示总价。
@@ -235,11 +295,11 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     protected List<Component> getTooltipFromContainerItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
         if (slot != null && slot.index < LoliPickaxeMenu.STORAGE_SLOTS) {
-            var special = menu.specialAt(slot.index);
+            var special = specialAt(slot.index);
             if (special != null) {
                 String amount = special.amount();
                 if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
-                    var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+                    var fluid = fluid(special.id());
                     if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                         return List.of(
                                 new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
@@ -269,7 +329,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }
         ItemStack one = stack.copyWithCount(1);
         List<Component> lines = super.getTooltipFromContainerItem(one);
-        lines.add(Component.translatable("tooltip.lolipickaxe.real_count", format(real))
+        lines.add(Component.translatable("tooltip.lolipickaxe.real_count", countText(slot.index, real))
                 .withStyle(ChatFormatting.AQUA));
         long unit = projecteValue(one);
         if (unit > 0L) {

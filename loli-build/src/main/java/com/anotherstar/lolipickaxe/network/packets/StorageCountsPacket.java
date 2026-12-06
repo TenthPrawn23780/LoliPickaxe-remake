@@ -19,7 +19,7 @@ public final class StorageCountsPacket {
     public StorageCountsPacket(FriendlyByteBuf buf) {
         this.containerId = buf.readVarInt();
         this.page = buf.readVarInt();
-        int size = Math.min(buf.readVarInt(), 81);
+        int size = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.counts = new String[size];
         for (int i = 0; i < size; i++) this.counts[i] = buf.readUtf(160);
     }

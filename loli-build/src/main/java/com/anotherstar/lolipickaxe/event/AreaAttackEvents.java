@@ -91,7 +91,10 @@ public final class AreaAttackEvents {
         int count = 0;
         double damage = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
         boolean trueDmg = !loli && com.anotherstar.lolipickaxe.core.Factorial.bonusesActive(stack, player);
-        double extra = trueDmg ? com.anotherstar.lolipickaxe.core.Factorial.trueDamage(stack) : 0.0D;
+        // 真实伤害与目标无关，循环外算一次即可。
+        java.math.BigDecimal extraBig = trueDmg
+                ? com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack)
+                : java.math.BigDecimal.ZERO;
         for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
@@ -112,10 +115,9 @@ public final class AreaAttackEvents {
                 // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
                 target.invulnerableTime = 0;
                 target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
-                if (extra > 0.0D) {
+                if (extraBig.signum() > 0) {
                     com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,
-                            java.math.BigDecimal.ZERO,
-                            com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack));
+                            java.math.BigDecimal.ZERO, extraBig);
                 }
             }
             player.swingTime = cooldown;

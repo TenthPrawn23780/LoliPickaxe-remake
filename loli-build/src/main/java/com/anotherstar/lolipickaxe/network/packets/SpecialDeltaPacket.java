@@ -23,10 +23,10 @@ public final class SpecialDeltaPacket {
 
     public SpecialDeltaPacket(FriendlyByteBuf buf) {
         this.containerId = buf.readVarInt();
-        int r = Math.min(buf.readVarInt(), 81);
+        int r = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.removed = new int[r];
         for (int i = 0; i < r; i++) removed[i] = buf.readVarInt();
-        int c = Math.min(buf.readVarInt(), 81);
+        int c = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.changed = new StorageSpecial[c];
         for (int i = 0; i < c; i++) {
             changed[i] = new StorageSpecial(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),

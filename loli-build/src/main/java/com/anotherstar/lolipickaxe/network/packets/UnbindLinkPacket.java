@@ -23,7 +23,10 @@ public final class UnbindLinkPacket {
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
             if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
-            if (player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) link.unbind();
+            if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;
+            // 解绑会把别人的自动化直接停掉：只有所有者（或 OP）可以操作。
+            if (!link.canConfigure(player)) return;
+            link.unbind();
         });
     }
 }

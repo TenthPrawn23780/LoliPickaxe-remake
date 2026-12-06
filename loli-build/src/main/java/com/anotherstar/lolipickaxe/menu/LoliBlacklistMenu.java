@@ -38,7 +38,8 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
         for (int i = 0; i < SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 @Override public int getMaxStackSize() { return 1; }
-                @Override public boolean mayPlace(ItemStack stack) { return true; }
+                /** 只允许 clicked() 里的专用逻辑写入；原版交换/拖拽直接覆盖会吞掉光标物品。 */
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
             });
         }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
@@ -106,7 +107,8 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (slotId >= 0 && slotId < SLOTS && clickType == ClickType.PICKUP) {
+        boolean ownSlot = slotId >= 0 && slotId < SLOTS;
+        if (ownSlot && clickType == ClickType.PICKUP) {
             ItemStack cursor = getCarried();
             if (!cursor.isEmpty()) {
                 // 已存在同一物品时不重复添加，也不消耗光标。
@@ -123,8 +125,14 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
                 return;
             }
         }
+        // 黑名单格每格只记 1 个物品：交换、拖拽、复制这类点击方式会把整叠物品换进去而只存 1 个，
+        // 直接忽略；只放行取出类操作（空手左键、Shift 移动、Q 丢弃）。
+        if (ownSlot && clickType != ClickType.PICKUP
+                && clickType != ClickType.QUICK_MOVE && clickType != ClickType.THROW) {
+            return;
+        }
         super.clicked(slotId, button, clickType, player);
-        if (slotId >= 0 && slotId < SLOTS) {
+        if (ownSlot) {
             slots.get(slotId).setChanged();
             save();
             broadcastChanges();

@@ -68,7 +68,9 @@ public final class AbsoluteDefenseEvents {
                     player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
 
             boolean wasRemoved = player.isRemoved();
-            boolean wasDead = player.deathTime > 0 || player.isDeadOrDying() || player.getHealth() <= 0.0F;
+            // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。
+            boolean wasDead = player.deathTime > 0 || player.isDeadOrDying()
+                    || Execution.readHealthRaw(player) <= 0.0F;
 
             // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
             var maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
@@ -134,20 +136,13 @@ public final class AbsoluteDefenseEvents {
         }
     }
 
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
-    public static void onRightClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickBlock event) {
-        if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
-    }
-
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
-    public static void onRightClickItem(net.minecraftforge.event.entity.player.PlayerInteractEvent.RightClickItem event) {
-        if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
-    }
-
-    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST, receiveCanceled = true)
-    public static void onLeftClickBlock(net.minecraftforge.event.entity.player.PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getEntity() instanceof ServerPlayer player && Protection.isProtected(player)) event.setCanceled(false);
-    }
+    /*
+     * 这里刻意不接管 PlayerInteractEvent 的取消状态。
+     *
+     * 本模组自己的挖掘/范围攻击处理器已经带 receiveCanceled = true，外部取消不会阻止它们；
+     * 而在这里无条件 setCanceled(false) 会把「我们自己刚取消掉的事件」重新放行，
+     * 导致原版逻辑再跑一遍：左键双倍破坏、蹲下右键双倍范围攻击。
+     */
 
     /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */
     public static void markRestore(ServerPlayer player) {
@@ -169,7 +164,7 @@ public final class AbsoluteDefenseEvents {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
         if (entity instanceof ServerPlayer player
-                && (player.isRemoved() || player.deathTime > 0 || player.getHealth() <= 0.0F)) {
+                && (player.isRemoved() || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
             player.reviveCaps();
         }
     }

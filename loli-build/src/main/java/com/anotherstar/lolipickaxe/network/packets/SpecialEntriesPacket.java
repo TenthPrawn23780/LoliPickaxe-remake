@@ -21,7 +21,7 @@ public final class SpecialEntriesPacket {
 
     public SpecialEntriesPacket(FriendlyByteBuf buf) {
         this.containerId = buf.readVarInt();
-        int size = Math.min(buf.readVarInt(), 81);
+        int size = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.entries = new StorageSpecial[size];
         for (int i = 0; i < size; i++) {
             entries[i] = new StorageSpecial(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),

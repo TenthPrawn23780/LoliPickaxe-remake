@@ -58,6 +58,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (isSpecialSlot(slotIndex)) return false;
                     if (isFiltered()) return false;
+                    // 非同种物品不能覆盖整格：原版交换只把「显示数量」（≤127）还给玩家，
+                    // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
+                    if (!container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
@@ -84,7 +87,14 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
         addDataSlot(new net.minecraft.world.inventory.DataSlot() {
             @Override public int get() { return page; }
-            @Override public void set(int value) { page = value; }
+
+            /** 客户端收到页码同步：钳到安全区间，并丢掉上一页的高精度数量，等待服务端全量覆盖。 */
+            @Override public void set(int value) {
+                int next = PagedPickaxeStorage.clampPage(value);
+                if (next == page) return;
+                page = next;
+                syncedCounts = null;
+            }
         });
         if (!inventory.player.level().isClientSide()) {
             try {
@@ -105,30 +115,44 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         // 格子里已经有物品时按普通物品格处理，避免物品卡死拿不出来。
         if (slot < 0 || slot >= STORAGE_SLOTS || !container.prototype(slot).isEmpty()) return null;
         for (StorageSpecial special : specials) {
-            if (special.slot() == slot) return special;
+            // 只认当前页的条目：客户端在页码同步到达前可能还留着上一页的列表，按页过滤可避免幽灵格。
+            if (special.slot() == slot && special.page() == page) return special;
         }
         return null;
     }
 
     /** 是否是特殊条目保留格（即使当前被物品占用，也不允许再放入物品）。 */
     public boolean isSpecialSlot(int slot) {
+        if (slot < 0 || slot >= STORAGE_SLOTS) return false;
         for (StorageSpecial special : specials) {
-            if (special.slot() == slot) return true;
+            if (special.slot() == slot && special.page() == page) return true;
         }
         return false;
     }
 
     public void setSpecials(StorageSpecial[] entries) {
         specialBySerial.clear();
-        for (StorageSpecial e : entries) specialBySerial.put(e.serial(), e);
+        if (entries != null) {
+            for (StorageSpecial e : entries) {
+                if (e == null || !e.isValid()) continue;
+                specialBySerial.put(e.serial(), e);
+            }
+        }
         rebuildSpecials();
         this.lastSpecialSignature = signature(entries);
     }
 
     /** 客户端应用特殊条目增量。 */
     public void applySpecialDelta(int[] removed, StorageSpecial[] changed) {
-        for (int serial : removed) specialBySerial.remove(serial);
-        for (StorageSpecial e : changed) specialBySerial.put(e.serial(), e);
+        if (removed != null) {
+            for (int serial : removed) specialBySerial.remove(serial);
+        }
+        if (changed != null) {
+            for (StorageSpecial e : changed) {
+                if (e == null || !e.isValid()) continue;
+                specialBySerial.put(e.serial(), e);
+            }
+        }
         rebuildSpecials();
     }
 
@@ -140,12 +164,25 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     /** 服务端把特殊条目置顶，链接方块输出时优先取它。 */
     public void prioritizeSpecial(int kind, String id) {
+        if (pickaxe.isEmpty() || id == null || isFiltered()) return;
+        // 只允许操作当前页真实存在的条目，避免客户端用伪造 kind/id 反复触发全量重建与发包。
+        boolean exists = false;
+        for (StorageSpecial special : specials) {
+            if (special.kind() == kind && id.equals(special.id())) {
+                exists = true;
+                break;
+            }
+        }
+        if (!exists) return;
         if (kind == StorageSpecial.FLUID) {
             var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(id);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
             com.anotherstar.lolipickaxe.storage.LoliFluidStorage.prioritize(pickaxe, fluid);
             fluids.reload();
         } else if (kind == StorageSpecial.GAS) {
             com.anotherstar.lolipickaxe.storage.LoliGasStorage.prioritize(pickaxe, id);
+        } else {
+            return;
         }
         broadcastChanges();
         if (player instanceof ServerPlayer sp) {
@@ -155,17 +192,24 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     /** 服务端把特殊条目移动到目标页/格，并写回 NBT。 */
     public void moveSpecial(int kind, String id, int page, int slot) {
+        if (pickaxe.isEmpty() || id == null || isFiltered()) return;
+        if (kind < StorageSpecial.FLUID || kind > StorageSpecial.ENERGY) return;
         if (slot < 0 || slot >= STORAGE_SLOTS) return;
+        int targetPage = PagedPickaxeStorage.clampPage(page);
+        // 普通萝莉的页数由升级等级决定，超出上限的页码直接忽略。
+        if (!PagedPickaxeStorage.unlimitedPages(pickaxe) && targetPage > maxPage()) return;
+        // 目标页就是当前页时，不能把特殊条目压到已有物品的格子上（否则会出现拿不出来的幽灵格）。
+        if (targetPage == this.page && !container.prototype(slot).isEmpty()) return;
         net.minecraft.nbt.ListTag layout = layout();
         net.minecraft.nbt.CompoundTag target = null;
         net.minecraft.nbt.CompoundTag moving = null;
         for (int i = 0; i < layout.size(); i++) {
             net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
             if (e.getInt("Kind") == kind && e.getString("Id").equals(id)) moving = e;
-            if (e.getInt("Page") == page && e.getInt("Slot") == slot) target = e;
+            if (e.getInt("Page") == targetPage && e.getInt("Slot") == slot) target = e;
         }
         if (moving == null || target != null) return;
-        moving.putInt("Page", page);
+        moving.putInt("Page", targetPage);
         moving.putInt("Slot", slot);
         pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
         broadcastChanges();
@@ -174,45 +218,82 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         }
     }
 
-    /** 服务端生成条目并分配到空格；液体优先，其次气体、热量、能量。 */
-    /** 特殊条目在 NBT 中固定页/格；首次出现时分配，之后换页不再重复出现。 */
+    /** 服务端认可的页码上限：普通萝莉按升级等级，氪金/阶乘集合按 MAX_PAGE。 */
+    public int maxPage() {
+        if (pickaxe.isEmpty()) return 0;
+        int pages = PagedPickaxeStorage.pageCount(pickaxe);
+        if (pages <= 0) return 0;
+        return Math.min(pages - 1, PagedPickaxeStorage.MAX_PAGE);
+    }
+
+    /**
+     * 服务端生成条目并分配到空格；液体优先，其次气体、热量、能量。
+     * 特殊条目在 NBT 中固定页/格：首次出现时分配，之后换页不再重复出现。
+     * 服务端与客户端（经同步包）用的是同一份布局，避免出现「服务端有物品、客户端显示特殊格」的幽灵格。
+     */
     public StorageSpecial[] buildSpecials() {
         net.minecraft.nbt.ListTag layout = layout();
-        java.util.List<StorageSpecial> out = new java.util.ArrayList<>();
-        int f = 0;
+        // 1) 先算出当前真实存在的条目（顺序与原实现一致：液体 -> 气体 -> 热量 -> 能量）。
+        java.util.List<String[]> fluidEntries = new java.util.ArrayList<>();
         for (int i = 0; i < fluids.size(); i++) {
             var fluid = fluids.fluid(i);
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-            String id = net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString();
-            String name = new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName().getString();
-            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.FLUID, id);
-            if (entry != null && entry.getInt("Page") == page) {
-                out.add(new StorageSpecial(StorageSpecial.FLUID, entry.getInt("Slot"), page, f,
-                        id, name, fluids.amount(i).toString()));
-            }
-            f++;
+            fluidEntries.add(new String[] {
+                    net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString(),
+                    new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName().getString(),
+                    fluids.amount(i).toString()});
         }
+        java.util.List<String[]> gasEntries = new java.util.ArrayList<>();
         if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) {
             for (var gas : LoliGasStorage.list(pickaxe)) {
-            String id = gas.getTypeRegistryName().toString();
-            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.GAS, id);
-            if (entry != null && entry.getInt("Page") == page) {
-                out.add(new StorageSpecial(StorageSpecial.GAS, entry.getInt("Slot"), page, -1,
-                        id, gas.getTextComponent().getString(), String.valueOf(gas.getAmount())));
-                }
+                gasEntries.add(new String[] {
+                        gas.getTypeRegistryName().toString(),
+                        gas.getTextComponent().getString(),
+                        String.valueOf(gas.getAmount())});
             }
         }
         var heat = LoliHeatStorage.amount(pickaxe);
-        if (heat.signum() > 0) {
+        boolean hasHeat = heat.signum() > 0;
+
+        // 2) 清掉已经消失的占位（液体被抽空 / 气体用尽 / 热量归零）。
+        //    不清理的话这些格子在 PagedPickaxeStorage.insert 里会永久被当作特殊格跳过，变成死格。
+        java.util.Set<String> alive = new java.util.HashSet<>();
+        for (String[] e : fluidEntries) alive.add(StorageSpecial.FLUID + ":" + e[0]);
+        for (String[] e : gasEntries) alive.add(StorageSpecial.GAS + ":" + e[0]);
+        if (hasHeat) alive.add(StorageSpecial.HEAT + ":heat");
+        alive.add(StorageSpecial.ENERGY + ":energy");
+        for (int i = layout.size() - 1; i >= 0; i--) {
+            net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
+            if (!alive.contains(e.getInt("Kind") + ":" + e.getString("Id"))) layout.remove(i);
+        }
+
+        // 3) 分配/复用占位，只把「当前页」的条目发给客户端。
+        java.util.List<StorageSpecial> out = new java.util.ArrayList<>();
+        for (int f = 0; f < fluidEntries.size(); f++) {
+            String[] e = fluidEntries.get(f);
+            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.FLUID, e[0]);
+            if (entry != null && entry.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.FLUID, entry.getInt("Slot"), page, f,
+                        e[0], e[1], e[2]));
+            }
+        }
+        for (String[] e : gasEntries) {
+            net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.GAS, e[0]);
+            if (entry != null && entry.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.GAS, entry.getInt("Slot"), page, -1,
+                        e[0], e[1], e[2]));
+            }
+        }
+        if (hasHeat) {
             net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.HEAT, "heat");
             if (entry != null && entry.getInt("Page") == page) {
                 out.add(new StorageSpecial(StorageSpecial.HEAT, entry.getInt("Slot"), page, -1,
                         "", "热量", heat.toString()));
             }
         }
-        net.minecraft.nbt.CompoundTag entry = assign(layout, StorageSpecial.ENERGY, "energy");
-        if (entry != null && entry.getInt("Page") == page) {
-            out.add(new StorageSpecial(StorageSpecial.ENERGY, entry.getInt("Slot"), page, -1,
+        net.minecraft.nbt.CompoundTag energy = assign(layout, StorageSpecial.ENERGY, "energy");
+        if (energy != null && energy.getInt("Page") == page) {
+            out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
                     "", "能量", "∞ FE"));
         }
         pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
@@ -255,7 +336,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     private static String signature(StorageSpecial[] entries) {
         StringBuilder sb = new StringBuilder();
+        if (entries == null) return "";
         for (StorageSpecial e : entries) {
+            if (e == null) continue;
             sb.append(e.kind()).append(':').append(e.slot()).append(':').append(e.id())
               .append(':').append(e.amount()).append('|');
         }
@@ -273,18 +356,57 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     /** 把当前页内容写回物品 NBT。 */
     public void savePage() {
-        if (isFiltered()) return;
-        if (!pickaxe.isEmpty()) PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
+        if (isFiltered() || pickaxe.isEmpty()) return;
+        if (page < 0 || page > PagedPickaxeStorage.MAX_PAGE) return;
+        PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
     }
 
     public ItemStack pickaxe() { return pickaxe; }
 
+    /**
+     * 切页。页码先由服务端钳制（客户端传来的数字不可信），然后立刻重发全量同步包：
+     * 只靠 broadcastChanges 里每 10 tick 的增量，客户端会停在上一个页面的内容上，
+     * 表现就是「改页数必须重新打开界面才生效」。
+     */
     public void setPage(int page) {
-        this.page = page;
+        int target = PagedPickaxeStorage.clampPage(page);
+        this.page = target;
         container.clearContent();
-        PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        PagedPickaxeStorage.loadVirtual(pickaxe, target, container);
         syncedCounts = null;
         lastSentCounts = null;
+        lastFluidSignature = null;
+        lastSpecialMap = null;
+        lastSpecialSignature = null;
+        specials = new java.util.ArrayList<>();
+        specialBySerial.clear();
+        syncStorage();
+    }
+
+    /**
+     * 服务端：把当前页的槽位内容、真实数量、液体、特殊条目一次性全量下发。
+     * 只在服务端调用；客户端调用不会做任何事。
+     */
+    public void syncStorage() {
+        if (player.level().isClientSide() || pickaxe.isEmpty()) return;
+        // 液体是直接写 NBT 的，先把视图重读一遍，否则桶交互后界面上的储量会是旧值。
+        fluids.reload();
+        super.broadcastChanges();
+        if (!(player instanceof ServerPlayer sp) || sp.hasDisconnected()) return;
+        String[] counts = container.countStrings();
+        lastSentCounts = counts;
+        ModNetwork.sendStorageCounts(sp, containerId, page, counts);
+        String[] ids = fluids.ids();
+        String[] amounts = fluids.amounts();
+        lastFluidSignature = String.join("|", ids) + "#" + String.join("|", amounts);
+        ModNetwork.sendFluidCounts(sp, containerId, ids, amounts);
+        StorageSpecial[] built = buildSpecials();
+        java.util.Map<Integer, StorageSpecial> current = new java.util.HashMap<>();
+        for (StorageSpecial e : built) current.put(e.serial(), e);
+        lastSpecialMap = current;
+        specials = new java.util.ArrayList<>(current.values());
+        lastSpecialSignature = signature(built);
+        ModNetwork.sendSpecials(sp, containerId, built);
     }
 
     private String[] lastSentCounts;
@@ -304,6 +426,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     /** 服务端设置搜索：先把当前页写回，再按名称过滤并压缩显示。 */
     public void setSearch(String text) {
         String next = text == null ? "" : text.trim().toLowerCase(java.util.Locale.ROOT);
+        // 搜索词只用于显示，长度与包上限一致，避免被超长字符串拖慢逐格名称比较。
+        if (next.length() > 64) next = next.substring(0, 64);
         if (next.equals(search)) return;
         if (search.isEmpty() && !next.isEmpty()) savePage();
         search = next;
@@ -323,7 +447,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         }
         syncedCounts = null;
         lastSentCounts = null;
-        broadcastChanges();
+        lastFluidSignature = null;
+        lastSpecialMap = null;
+        syncStorage();
     }
 
     /** 客户端收到的高精度数量；未收到时退回容器里的真实值。 */
@@ -335,11 +461,17 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     /** 客户端应用增量数量。 */
     public void applyCountDelta(int[] slots, String[] counts) {
+        if (slots == null || counts == null) return;
+        // 全量包还没到就先忽略增量，避免空指针；全量包一定先于增量包发出。
+        if (syncedCounts == null) return;
         for (int i = 0; i < slots.length && i < counts.length; i++) {
             int slot = slots[i];
             if (slot < 0 || slot >= STORAGE_SLOTS) continue;
             try {
-                syncedCounts[slot] = new java.math.BigInteger(counts[i]);
+                java.math.BigInteger value = new java.math.BigInteger(counts[i]);
+                syncedCounts[slot] = value.signum() < 0
+                        ? java.math.BigInteger.ZERO
+                        : value.min(PagedPickaxeStorage.MAX_COUNT);
             } catch (NumberFormatException ignored) {
                 syncedCounts[slot] = java.math.BigInteger.ZERO;
             }
@@ -349,8 +481,11 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     public void setVirtualCounts(String[] counts) {
         BigInteger[] parsed = new BigInteger[STORAGE_SLOTS];
         for (int i = 0; i < STORAGE_SLOTS; i++) {
+            parsed[i] = BigInteger.ZERO;
+            if (counts == null || i >= counts.length || counts[i] == null) continue;
             try {
-                parsed[i] = i < counts.length ? new BigInteger(counts[i]) : BigInteger.ZERO;
+                BigInteger value = new BigInteger(counts[i]);
+                if (value.signum() > 0) parsed[i] = value.min(PagedPickaxeStorage.MAX_COUNT);
             } catch (NumberFormatException ignored) {
                 parsed[i] = BigInteger.ZERO;
             }
@@ -360,6 +495,10 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
 
     /** 服务端统一结算特殊格点击。 */
     public void handleSpecialClick(int slotId, int button, Player player) {
+        // 包里的槽位/按键一律当不可信输入：越界直接忽略，不抛异常。
+        if (player == null || pickaxe.isEmpty() || isFiltered()) return;
+        if (slotId < 0 || slotId >= STORAGE_SLOTS) return;
+        if (button < 0 || button > 2) return;
         StorageSpecial special = specialAt(slotId);
         if (special == null) return;
         ItemStack carried = getCarried();
@@ -424,15 +563,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private void syncAll(Player player) {
-        broadcastChanges();
-        if (player instanceof ServerPlayer sp) {
-            if (sp.connection != null) {
-                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                        containerId, 0, -1, getCarried()));
-            }
-            ModNetwork.sendStorageCounts(sp, containerId, page, container.countStrings());
-            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
-        }
+        // 槽位内容与光标由 super.broadcastChanges 同步，数量/液体/特殊条目用全量包一次性覆盖。
+        syncStorage();
     }
 
     @Override
@@ -442,6 +574,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             handleSpecialClick(slotId, button, player);
             return;
         }
+        // 搜索过滤时容器里只是「压缩后的显示副本」，任何取出/放入都不会写回 NBT：
+        // 取出会变成复制，放入会直接丢失。这里统一拦掉储藏格的点击（背包格照常）。
+        if (isFiltered() && slotId >= 0 && slotId < STORAGE_SLOTS) return;
         super.clicked(slotId, button, clickType, player);
     }
 
@@ -531,17 +666,26 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
      */
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        // 搜索过滤状态下容器只是显示副本，任何移动都不会写回 NBT：直接拒绝，避免复制/丢失。
+        if (isFiltered()) return ItemStack.EMPTY;
         if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
+        // 特殊格（液体/气体/热量/能量）不是物品格，永远不参与快速移动。
+        if (index < STORAGE_SLOTS && (isSpecialSlot(index) || container.prototype(index).isEmpty())) {
+            return ItemStack.EMPTY;
+        }
 
         ItemStack moved = index < STORAGE_SLOTS ? moveOutOfStorage(index) : moveIntoStorage(slot);
         if (!moved.isEmpty()) {
             slot.setChanged();
             container.setChanged();
-            this.broadcastChanges();
+            broadcastChanges();
             if (player instanceof ServerPlayer serverPlayer) {
-                ModNetwork.sendStorageCounts(serverPlayer, containerId, page, container.countStrings());
+                // 立刻下发全量数量，避免客户端要等最多 10 tick 才刷新数字。
+                String[] counts = container.countStrings();
+                lastSentCounts = counts;
+                ModNetwork.sendStorageCounts(serverPlayer, containerId, page, counts);
             }
         }
         return moved;
@@ -577,6 +721,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         }
         int moved = real.subtract(remaining).min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
         if (moved <= 0) return ItemStack.EMPTY;
+        // 先确定能搬多少再扣储藏室，扣掉的量与放进背包的量完全一致，不会复制也不会丢。
         container.removeItem(slotIndex, moved);
         inventory.setChanged();
         return one.copyWithCount(moved);
@@ -591,6 +736,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
             if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 6) return ItemStack.EMPTY;
+            // 与 Slot#mayPlace 保持一致：别人绑定的萝莉不能靠 Shift 移动绕过限制塞进来。
+            if (com.anotherstar.lolipickaxe.core.Factorial.belongsToOther(stack, player)) return ItemStack.EMPTY;
         }
 
         ItemStack prototype = stack.copy();

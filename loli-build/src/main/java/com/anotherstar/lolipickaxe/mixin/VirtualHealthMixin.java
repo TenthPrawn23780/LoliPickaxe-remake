@@ -23,6 +23,7 @@ public abstract class VirtualHealthMixin {
     private void loli$virtualHealth(CallbackInfoReturnable<Float> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level() == null || self.level().isClientSide()) return;
+        if (HealthGuard.isRawRead()) return;
         if (!(self instanceof Player player)) return;
         if (HealthGuard.isForceKilling(self)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
@@ -38,6 +39,7 @@ public abstract class VirtualHealthMixin {
     private void loli$virtualDead(CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level() == null || self.level().isClientSide()) return;
+        if (HealthGuard.isRawRead()) return;
         if (!(self instanceof Player player)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(true);

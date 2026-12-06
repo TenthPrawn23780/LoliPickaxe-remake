@@ -21,7 +21,10 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
     public UltimateStorageMenu(int id, Inventory inventory) {
         super(ModMenus.ULTIMATE_STORAGE.get(), id);
         this.player = inventory.player;
-        UltimateStorage.load(player.getUUID(), container);
+        // 只有服务端读盘：客户端读的是玩家本机的同名文件，既浪费 IO 也会和服务器内容对不上。
+        if (!inventory.player.level().isClientSide()) {
+            UltimateStorage.load(player.getUUID(), container);
+        }
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
@@ -83,8 +86,9 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
             // 储藏室 -> 玩家背包
             if (!this.moveItemStackTo(stack, STORAGE_SLOTS, this.slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // 玩家背包 -> 储藏室（只接受萝莉镐，且不能是自己）
+            // 玩家背包 -> 储藏室（只接受萝莉镐；别人绑定的、以及不可放置的槽一律跳过）
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return ItemStack.EMPTY;
+            if (Factorial.belongsToOther(stack, player)) return ItemStack.EMPTY;
             if (!this.moveItemStackTo(stack, 0, STORAGE_SLOTS, false)) return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();

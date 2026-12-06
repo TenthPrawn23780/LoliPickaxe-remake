@@ -30,7 +30,9 @@ public class LoliFluidContainer implements Container {
 
     public static int capacity() {
         int limit = Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeSlotStackLimit);
-        return BASE_CAPACITY * Math.max(1, limit / 64);
+        // 用 long 计算再钳制：配置被手改成极大值时，int 乘法会溢出成负数，罐容量会变成负数。
+        long value = (long) BASE_CAPACITY * Math.max(1, limit / 64);
+        return (int) Math.min(Integer.MAX_VALUE, value);
     }
 
     public void bind(ItemStack pickaxe) {
@@ -83,12 +85,13 @@ public class LoliFluidContainer implements Container {
     public void setFrom(String[] ids, String[] amounts) {
         fluids.clear();
         this.amounts.clear();
-        for (int i = 0; i < ids.length; i++) {
+        if (ids == null) return;
+        for (int i = 0; i < ids.length && i < SLOTS; i++) {
             Fluid fluid = LoliFluidStorage.byKey(ids[i]);
             if (fluid == Fluids.EMPTY) continue;
             BigInteger amount;
             try {
-                amount = i < amounts.length ? new BigInteger(amounts[i]) : BigInteger.ZERO;
+                amount = amounts != null && i < amounts.length ? new BigInteger(amounts[i]) : BigInteger.ZERO;
             } catch (Exception e) {
                 amount = BigInteger.ZERO;
             }

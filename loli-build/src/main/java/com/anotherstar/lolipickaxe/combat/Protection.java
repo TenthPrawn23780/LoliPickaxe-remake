@@ -122,8 +122,10 @@ public final class Protection {
      * 不动 AI、背包与交互状态。
      */
     public static void keepAlive(LivingEntity entity) {
-        if (entity.getHealth() < entity.getMaxHealth()) {
-            Execution.setHealthRaw(entity, entity.getMaxHealth());
+        // 必须读真实血量：虚拟读层会让 getHealth() 恒为满血，否则这里永远不会回血。
+        float max = Math.max(1.0F, entity.getMaxHealth());
+        if (Execution.readHealthRaw(entity) < max) {
+            Execution.setHealthRaw(entity, max);
         }
         entity.hurtTime = 0;
         entity.deathTime = 0;

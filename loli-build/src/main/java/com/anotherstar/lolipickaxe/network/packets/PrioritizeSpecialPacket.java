@@ -31,6 +31,10 @@ public final class PrioritizeSpecialPacket {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
+            // kind / id 来自客户端：只接受合法种类与非空 id，menu 内部还会确认条目真实存在。
+            if (kind < com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID
+                    || kind > com.anotherstar.lolipickaxe.storage.StorageSpecial.ENERGY) return;
+            if (id == null || id.isEmpty() || id.length() > 256) return;
             if (player.containerMenu instanceof LoliPickaxeMenu menu) {
                 menu.prioritizeSpecial(kind, id);
             }

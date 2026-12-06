@@ -14,8 +14,16 @@ public final class CuriosCompat {
 
     private CuriosCompat() {}
 
+    /** ModList 查询结果固定不变，缓存一次即可；避免每次读饰品都查模组列表。 */
+    private static Boolean loadedCache;
+
     private static boolean loaded() {
-        return ModList.get().isLoaded("curios");
+        Boolean cached = loadedCache;
+        if (cached == null) {
+            cached = ModList.get().isLoaded("curios");
+            loadedCache = cached;
+        }
+        return cached;
     }
 
     public static List<ItemStack> stacks(Player player) {
