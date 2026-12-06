@@ -11,7 +11,8 @@
 // 新增文件后，用下面这条命令重新生成，保证清单不会漏：
 //   grep -rL 'net\.minecraftforge\|net\.neoforged\|DistExecutor\|ForgeCapabilities' \
 //       --include='*.java' loli-build/src/main/java/com/anotherstar/lolipickaxe \
-//     | sed 's|.*/lolipickaxe/||' | sort > ports/shared-sources.txt
+//     | sed 's|.*/lolipickaxe/||' | grep -v '^api/forge/' \
+//     | sort > ports/shared-sources.txt
 // ------------------------------------------------------------------
 
 ext.sharedRoot = file("${rootProject.projectDir}/../loli-build/src/main/java")

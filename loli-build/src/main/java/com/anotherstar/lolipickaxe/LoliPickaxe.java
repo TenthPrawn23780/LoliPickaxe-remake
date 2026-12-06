@@ -21,7 +21,7 @@ import org.slf4j.Logger;
 @Mod(LoliPickaxe.MODID)
 public class LoliPickaxe {
 
-    public static final String MODID = "lolipickaxe";
+    public static final String MODID = com.anotherstar.lolipickaxe.api.Constants.MODID;
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public LoliPickaxe() {

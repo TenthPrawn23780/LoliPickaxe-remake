@@ -1,9 +1,15 @@
+api/Constants.java
+api/LoliRegistry.java
+api/LoliRegistryHolder.java
+api/Platform.java
+api/PlatformHolder.java
 block/LoliAltarBlock.java
 block/PasswordWorkbenchBlock.java
 block/SafeEffectTntBlock.java
 client/ClientEffects.java
 client/LegacyScreens.java
 client/LoliBlacklistScreen.java
+client/LoliCardScreens.java
 client/LoliModel.java
 client/LoliRenderer.java
 client/PasswordWorkbenchScreen.java
@@ -21,9 +27,11 @@ compat/MekanismGas.java
 compat/MekanismHeat.java
 config/LegacyGuiConfig.java
 config/LegacyLoliSettings.java
+config/LoliConfig.java
 core/Factorial.java
 core/LoliPickaxeLevels.java
 core/LoliValues.java
+curios/CuriosCompat.java
 curios/CuriosDirect.java
 entity/LoliEntity.java
 item/AddonItem.java
@@ -69,3 +77,4 @@ storage/LoliHeatStorage.java
 storage/LoliStorageContainer.java
 storage/PagedPickaxeStorage.java
 storage/StorageSpecial.java
+storage/UltimateStorage.java
