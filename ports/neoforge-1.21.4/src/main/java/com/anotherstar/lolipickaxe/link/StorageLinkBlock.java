@@ -39,7 +39,7 @@ public class StorageLinkBlock extends BaseEntityBlock {
 
     @Override
     protected com.mojang.serialization.MapCodec<? extends net.minecraft.world.level.block.BaseEntityBlock> codec() {
-        // 1.21 新增抽象方法；本方块没有可配置属性，用 unit 承载当前属性即可。
+        // 1.21.1 新增抽象方法；本方块没有可配置属性，用 unit 承载当前属性即可。
         return com.mojang.serialization.MapCodec.unit(this);
     }
 
@@ -65,9 +65,20 @@ public class StorageLinkBlock extends BaseEntityBlock {
         };
     }
 
+    // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player,
-                                 InteractionHand hand, BlockHitResult hit) {
+    public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+            Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return com.anotherstar.lolipickaxe.block.BlockUseCompat.toItemResult(
+                interactLegacy(state, level, pos, player, hand));
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return interactLegacy(state, level, pos, player, InteractionHand.MAIN_HAND);
+    }
+
+    private InteractionResult interactLegacy(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(level.getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
@@ -82,6 +93,7 @@ public class StorageLinkBlock extends BaseEntityBlock {
             UUID id = UUID.randomUUID();
             CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(held);
             tag.putUUID(TAG_LINK_ID, id);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(held, tag);
             link.bind(player.getUUID(), id, player.getGameProfile().getName(), held.getHoverName().getString());
             player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound",
                     held.getHoverName()), true);
@@ -91,10 +103,9 @@ public class StorageLinkBlock extends BaseEntityBlock {
         // 空手右键或潜行右键都打开六面配置界面。
         if (held.isEmpty() || player.isShiftKeyDown()) {
             if (player instanceof ServerPlayer serverPlayer) {
-                net.neoforged.neoforge.network.NetworkHooks.openScreen(serverPlayer,
-                        new SimpleMenuProvider(
-                                (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
-                                Component.translatable("container.lolipickaxe.storage_link")), pos);
+                serverPlayer.openMenu(new SimpleMenuProvider(
+                        (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
+                        Component.translatable("container.lolipickaxe.storage_link")));
             }
             return InteractionResult.CONSUME;
         }

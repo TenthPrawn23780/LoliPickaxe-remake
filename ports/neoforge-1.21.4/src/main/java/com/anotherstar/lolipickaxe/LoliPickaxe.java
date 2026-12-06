@@ -46,7 +46,6 @@ public class LoliPickaxe {
 
         ModSounds.SOUNDS.register(bus);
         ModRecipes.SERIALIZERS.register(bus);
-        ModEnchantments.ENCHANTMENTS.register(bus);
         ModCreativeTabs.TABS.register(bus);
         ModItems.ITEMS.register(bus);
         ModBlocks.BLOCKS.register(bus);
