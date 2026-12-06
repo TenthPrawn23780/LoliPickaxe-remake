@@ -50,7 +50,7 @@ public class ModNetwork {
     /** 客户端注册（在 Fabric 客户端入口调用）。 */
     public static void registerClient() {
         for (int id = 0; id < PACKET_COUNT; id++) {
-            net.fabricmc.fabric.api.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
                     id(id), (client, handler, buf, response) -> {
                         byte[] bytes = new byte[buf.readableBytes()];
                         buf.readBytes(bytes);
@@ -135,7 +135,7 @@ public class ModNetwork {
     private static void sendToServer(int id, java.util.function.Consumer<net.minecraft.network.FriendlyByteBuf> writer) {
         net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         writer.accept(buf);
-        net.fabricmc.fabric.api.networking.v1.ClientPlayNetworking.send(id(id), buf);
+        net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(id(id), buf);
     }
 
     /** 服务端 → 客户端发包。 */

@@ -16,6 +16,15 @@ public final class LoliConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+
+    /* ---- 储物室链接方块传输参数（只在配置文件修改，不进游戏内配置页） ---- */
+    @Option(name = "linkItemPerTick", category = "feature") public static int linkItemPerTick = 3;
+    @Option(name = "linkFluidPerTick", category = "feature") public static int linkFluidPerTick = 50;
+    @Option(name = "linkGasPerTick", category = "feature") public static int linkGasPerTick = 50;
+    @Option(name = "linkEnergyPerTick", category = "feature") public static int linkEnergyPerTick = 50;
+    @Option(name = "linkHeatPerTick", category = "feature") public static int linkHeatPerTick = 50;
+    @Option(name = "linkAttackSpeedExponent", category = "feature") public static int linkAttackSpeedExponent = 3;
+    @Option(name = "linkFactorialDivisor", category = "feature") public static int linkFactorialDivisor = 2;
     /* ---- 萝莉镐 ---- */
     @Option(name = "loliPickaxeMaxPage", category = "pickaxe") public static int loliPickaxeMaxPage = 5;
     @Option(name = "loliPickaxeSlotStackLimit", type = Type.INT, category = "pickaxe") public static int loliPickaxeSlotStackLimit = 64;
