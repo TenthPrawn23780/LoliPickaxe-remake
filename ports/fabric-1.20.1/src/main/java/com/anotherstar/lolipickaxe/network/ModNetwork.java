@@ -1,17 +1,18 @@
 package com.anotherstar.lolipickaxe.network;
 
+import com.anotherstar.lolipickaxe.network.packets.*;
+
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
+import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
+import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
+import net.minecraft.core.BlockPos;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import io.netty.buffer.Unpooled;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -23,513 +24,324 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.function.Consumer;
+import java.util.function.Supplier;
+import com.anotherstar.lolipickaxe.core.Factorial;
 
-/** 网络层：单个 Fabric 通道 + 消息 id，内部保留与原版一致的 19 个消息。 */
+/** 网络包注册与定义。 */
 public class ModNetwork {
 
-    public static final ResourceLocation CHANNEL = new ResourceLocation(LoliPickaxe.MODID, "main");
+    /** Fabric 网络通道；包 id 与 PACKET-IDS.md 完全一致。 */
+    public static final net.minecraft.resources.ResourceLocation CHANNEL =
+            new net.minecraft.resources.ResourceLocation(
+                    com.anotherstar.lolipickaxe.api.Constants.MODID, "main");
 
-    private ModNetwork() {}
-
-    /* ================= 注册 ================= */
-
+    /** 包注册：C→S 与 S→C 都注册，按 id 分发。 */
     public static void register() {
-        ServerPlayNetworking.registerGlobalReceiver(CHANNEL, (server, player, handler, buf, sender) -> {
-            int id = buf.readVarInt();
-            byte[] data = buf.readByteArray(1 << 20);
-            server.execute(() -> handleServer(id, new FriendlyByteBuf(Unpooled.wrappedBuffer(data)), player));
-        });
+        for (int id = 0; id < PACKET_COUNT; id++) {
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(
+                    id(id), (server, player, handler, buf, response) -> {
+                        byte[] bytes = new byte[buf.readableBytes()];
+                        buf.readBytes(bytes);
+                        server.execute(() -> handleServer(player, id, bytes));
+                    });
+        }
     }
 
+    /** 客户端注册（在 Fabric 客户端入口调用）。 */
     public static void registerClient() {
-        ClientPlayNetworking.registerGlobalReceiver(CHANNEL, (client, handler, buf, sender) -> {
-            int id = buf.readVarInt();
-            byte[] data = buf.readByteArray(1 << 20);
-            client.execute(() -> handleClient(id, new FriendlyByteBuf(Unpooled.wrappedBuffer(data))));
-        });
-    }
-
-    private static void handleServer(int id, FriendlyByteBuf buf, ServerPlayer player) {
-        switch (id) {
-            case 0 -> new OpenPickaxeMenuPacket(buf).handle(player);
-            case 1 -> new OpenBlacklistMenuPacket(buf).handle(player);
-            case 2 -> new ChangePagePacket(buf).handle(player);
-            case 3 -> new SpaceFoldingPacket(buf).handle(player);
-            case 4 -> new UpdatePasswordPacket(buf).handle(player);
-            case 5 -> new SetPotionsPacket(buf).handle(player);
-            case 6 -> new UpdateCardUrlPacket(buf).handle(player);
-            case 7 -> new UpdateLoliSettingsPacket(buf).handle(player);
-            case 8 -> new UpdateEnchantmentsPacket(buf).handle(player);
-            case 9 -> new KillFacingPacket(buf).handle(player);
-            case 10 -> new ForceEntityCleanupPacket(buf).handle(player);
-            case 11 -> new RefreshHeldItemPacket(buf).handle(player);
-            case 12 -> new SetSmallLoliConfigPacket(buf).handle(player);
-            case 15 -> new FlightSyncPacket(buf).handle(player);
-            case 16 -> new LeftAreaAttackPacket(buf).handle(player);
-            case 17 -> new ClearAllLolisPacket(buf).handle(player);
-            case 18 -> new OpenUltimateStoragePacket(buf).handle(player);
-            default -> { }
+        for (int id = 0; id < PACKET_COUNT; id++) {
+            net.fabricmc.fabric.api.networking.v1.ClientPlayNetworking.registerGlobalReceiver(
+                    id(id), (client, handler, buf, response) -> {
+                        byte[] bytes = new byte[buf.readableBytes()];
+                        buf.readBytes(bytes);
+                        client.execute(() -> handleClient(id, bytes));
+                    });
         }
     }
 
-    private static void handleClient(int id, FriendlyByteBuf buf) {
-        switch (id) {
-            case 13 -> new ClientEffectPacket(buf).handleClient();
-            case 14 -> new StorageCountsPacket(buf).handleClient();
-            default -> { }
+    private static final int PACKET_COUNT = 33;
+
+    private static net.minecraft.resources.ResourceLocation id(int id) {
+        return new net.minecraft.resources.ResourceLocation(
+                com.anotherstar.lolipickaxe.api.Constants.MODID, "p" + id);
+    }
+
+    /** 按 id 解码并交给包的 handle；由各包自己的 PacketContext 适配。 */
+    private static void handleServer(net.minecraft.server.level.ServerPlayer player, int id, byte[] bytes) {
+        try {
+            net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(
+                    io.netty.buffer.Unpooled.wrappedBuffer(bytes));
+            var packet = decode(id, buf);
+            if (packet == null) return;
+            packet.handle(com.anotherstar.lolipickaxe.fabric.FabricPacketContext.server(player));
+        } catch (Throwable t) {
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("包解码失败 id={}", id, t);
         }
     }
 
-    /* ================= 发送辅助 ================= */
-
-    static void sendToServer(int id, Consumer<FriendlyByteBuf> writer) {
-        FriendlyByteBuf body = new FriendlyByteBuf(Unpooled.buffer());
-        writer.accept(body);
-        byte[] data = new byte[body.readableBytes()];
-        body.readBytes(data);
-        var payload = PacketByteBufs.create();
-        payload.writeVarInt(id);
-        payload.writeByteArray(data);
-        ClientPlayNetworking.send(CHANNEL, payload);
+    private static void handleClient(int id, byte[] bytes) {
+        try {
+            net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(
+                    io.netty.buffer.Unpooled.wrappedBuffer(bytes));
+            var packet = decode(id, buf);
+            if (packet == null) return;
+            packet.handle(com.anotherstar.lolipickaxe.fabric.FabricPacketContext.client());
+        } catch (Throwable ignored) {
+        }
     }
 
-    static void sendToPlayer(ServerPlayer player, int id, Consumer<FriendlyByteBuf> writer) {
+    /** 包解码分发表。 */
+    private static com.anotherstar.lolipickaxe.api.PacketHandler<?> decode(int id, net.minecraft.network.FriendlyByteBuf buf) {
+        return switch (id) {
+            case 0 -> new OpenPickaxeMenuPacket(buf);
+            case 1 -> new OpenBlacklistMenuPacket(buf);
+            case 2 -> new ChangePagePacket(buf);
+            case 3 -> new SetPagePacket(buf);
+            case 4 -> new SetLinkFacePacket(buf);
+            case 5 -> new SetSearchPacket(buf);
+            case 6 -> new MineFluidPacket(buf);
+            case 7 -> new FluidCountsPacket(buf);
+            case 8 -> new UnbindLinkPacket(buf);
+            case 9 -> new SpecialEntriesPacket(buf);
+            case 10 -> new MoveSpecialPacket(buf);
+            case 11 -> new PrioritizeSpecialPacket(buf);
+            case 12 -> new SpecialClickPacket(buf);
+            case 13 -> new StorageDeltaPacket(buf);
+            case 14 -> new SpecialDeltaPacket(buf);
+            case 15 -> new UltimateAttackPacket(buf);
+            case 16 -> new SpaceFoldingPacket(buf);
+            case 17 -> new UpdatePasswordPacket(buf);
+            case 18 -> new SetPotionsPacket(buf);
+            case 19 -> new UpdateCardUrlPacket(buf);
+            case 20 -> new UpdateLoliSettingsPacket(buf);
+            case 21 -> new UpdateEnchantmentsPacket(buf);
+            case 22 -> new KillFacingPacket(buf);
+            case 23 -> new ForceEntityCleanupPacket(buf);
+            case 24 -> new RefreshHeldItemPacket(buf);
+            case 25 -> new SetSmallLoliConfigPacket(buf);
+            case 26 -> new SetGlobalConfigPacket(buf);
+            case 27 -> new ClientEffectPacket(buf);
+            case 28 -> new StorageCountsPacket(buf);
+            case 29 -> new FlightSyncPacket(buf);
+            case 30 -> new LeftAreaAttackPacket(buf);
+            case 31 -> new ClearAllLolisPacket(buf);
+            case 32 -> new OpenUltimateStoragePacket(buf);
+            default -> null;
+        };
+    }
+
+    /** 客户端 → 服务端发包。 */
+    private static void sendToServer(int id, java.util.function.Consumer<net.minecraft.network.FriendlyByteBuf> writer) {
+        net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        writer.accept(buf);
+        net.fabricmc.fabric.api.networking.v1.ClientPlayNetworking.send(id(id), buf);
+    }
+
+    /** 服务端 → 客户端发包。 */
+    private static void sendToPlayer(net.minecraft.server.level.ServerPlayer player, int id,
+                                     java.util.function.Consumer<net.minecraft.network.FriendlyByteBuf> writer) {
         if (player == null || player.hasDisconnected()) return;
-        FriendlyByteBuf body = new FriendlyByteBuf(Unpooled.buffer());
-        writer.accept(body);
-        byte[] data = new byte[body.readableBytes()];
-        body.readBytes(data);
-        var payload = PacketByteBufs.create();
-        payload.writeVarInt(id);
-        payload.writeByteArray(data);
-        ServerPlayNetworking.send(player, CHANNEL, payload);
+        net.minecraft.network.FriendlyByteBuf buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        writer.accept(buf);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player, id(id), buf);
     }
 
     public static void sendOpenMenu() { sendToServer(0, new OpenPickaxeMenuPacket()::encode); }
+
     public static void sendOpenBlacklist() { sendToServer(1, new OpenBlacklistMenuPacket()::encode); }
+
     public static void sendChangePage(int delta) { sendToServer(2, new ChangePagePacket(delta)::encode); }
-    public static void sendEnchant(String id, int level) { sendToServer(8, new UpdateEnchantmentsPacket(id, level)::encode); }
+
+    public static void sendSetPage(int page) { sendToServer(3, new SetPagePacket(page)::encode); }
+
+    public static void sendSearch(String text) { sendToServer(5, new SetSearchPacket(text)::encode); }
+
+    public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
+        sendToServer(6, new MineFluidPacket(pos)::encode);
+    }
+
+    public static void sendSpecialClick(int slot, int button) {
+        sendToServer(12, new SpecialClickPacket(slot, button)::encode);
+    }
+
+    public static void sendPrioritizeSpecial(int kind, String id) {
+        sendToServer(11, new PrioritizeSpecialPacket(kind, id)::encode);
+    }
+
+    public static void sendMoveSpecial(int kind, String id, int page, int slot) {
+        sendToServer(10, new MoveSpecialPacket(kind, id, page, slot)::encode);
+    }
+
+    public static void sendUltimateAttack(int entityId) {
+        sendToServer(15, new UltimateAttackPacket(entityId)::encode);
+    }
+
+    public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
+                                        com.anotherstar.lolipickaxe.storage.StorageSpecial[] changed) {
+        if (player == null || player.hasDisconnected()) return;
+        sendToPlayer(player, 14, new SpecialDeltaPacket(containerId, removed, changed)::encode);
+    }
+
+    public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
+        if (player == null || player.hasDisconnected()) return;
+        sendToPlayer(player, 9, new SpecialEntriesPacket(containerId, entries)::encode);
+    }
+
+    public static void sendFluidCounts(ServerPlayer player, int containerId, String[] ids, String[] amounts) {
+        if (player == null || player.hasDisconnected()) return;
+        sendToPlayer(player, 7, new FluidCountsPacket(containerId, ids, amounts)::encode);
+    }
+
+    public static void sendUnbindLink(BlockPos pos) {
+        sendToServer(8, new UnbindLinkPacket(pos)::encode);
+    }
+
+    public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
+        sendToServer(4, new SetLinkFacePacket(pos, face, mode, type)::encode);
+    }
+
+    public static void sendEnchant(String id, int level) { sendToServer(21, new UpdateEnchantmentsPacket(id, level)::encode); }
 
     public static void sendPotions(java.util.List<String> effects, java.util.List<Integer> levels) {
-        sendToServer(5, new SetPotionsPacket(effects, levels)::encode);
+        sendToServer(18, new SetPotionsPacket(effects, levels)::encode);
     }
 
     public static void sendSpaceFolding(String dim, double x, double y, double z) {
-        sendToServer(3, new SpaceFoldingPacket(dim, x, y, z)::encode);
+        sendToServer(16, new SpaceFoldingPacket(dim, x, y, z)::encode);
     }
 
-    public static void sendCardUrl(String url) { sendToServer(6, new UpdateCardUrlPacket(url)::encode); }
-    public static void sendLeftAreaAttack() { sendToServer(16, new LeftAreaAttackPacket()::encode); }
-    public static void sendClearAllLolis() { sendToServer(17, new ClearAllLolisPacket()::encode); }
-    public static void sendOpenUltimateStorage() { sendToServer(18, new OpenUltimateStoragePacket()::encode); }
-    public static void sendFlightSync(boolean flying) { sendToServer(15, new FlightSyncPacket(flying)::encode); }
+    public static void sendCardUrl(String url) {
+        sendToServer(19, new UpdateCardUrlPacket(url)::encode);
+    }
+
+    public static void sendLeftAreaAttack() { sendToServer(30, new LeftAreaAttackPacket()::encode); }
+
+    public static void sendClearAllLolis() { sendToServer(31, new ClearAllLolisPacket()::encode); }
+
+    public static void sendOpenUltimateStorage() { sendToServer(32, new OpenUltimateStoragePacket()::encode); }
+
+    /** 客户端 -> 服务端：同步萝莉持有者的飞行状态，服务端以此为准。 */
+    public static void sendFlightSync(boolean flying) { sendToServer(29, new FlightSyncPacket(flying)::encode); }
 
     public static void sendSmallLoliConfig(String key, String value) {
-        sendToServer(12, new SetSmallLoliConfigPacket(key, value)::encode);
+        sendToServer(25, new SetSmallLoliConfigPacket(key, value)::encode);
     }
 
-    /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击。 */
+    public static void sendGlobalConfig(String key, String value) {
+        sendToServer(26, new SetGlobalConfigPacket(key, value)::encode);
+    }
+
+    /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */
     public static void sendClientEffect(ServerPlayer player, int type, int ticks) {
-        sendToPlayer(player, 13, new ClientEffectPacket(type, ticks)::encode);
+        if (player == null || player.hasDisconnected()) return;
+        sendToPlayer(player, 27, new ClientEffectPacket(type, ticks)::encode);
     }
 
-    /** 同步储藏室每格的真实大数量。 */
+    /** 同步储藏室每格的真实大数量（字符串形式，支持超过 long）。 */
+    public static void sendStorageDelta(ServerPlayer player, int containerId, int[] slots, String[] counts) {
+        if (player == null || player.hasDisconnected()) return;
+        sendToPlayer(player, 13, new StorageDeltaPacket(containerId, slots, counts)::encode);
+    }
+
     public static void sendStorageCounts(ServerPlayer player, int containerId, int page, String[] counts) {
-        sendToPlayer(player, 14, new StorageCountsPacket(containerId, page, counts)::encode);
+        if (player == null || player.hasDisconnected()) return;
+        sendToPlayer(player, 28, new StorageCountsPacket(containerId,
+                com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.clampPage(page), counts)::encode);
+    }
+
+    /** 服务端包统一入口：包只依赖 PacketContext。 */
+    public static void work(com.anotherstar.lolipickaxe.api.PacketContext ctx,
+                            java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action) {
+        try {
+            ctx.enqueueWork(() -> {
+                net.minecraft.server.level.ServerPlayer player = ctx.player();
+                if (player == null || player.hasDisconnected() || player.isRemoved()) return;
+                action.accept(player);
+            });
+        } finally {
+            ctx.setHandled();
+        }
+    }
+    }
+
+    /** 翻页 / 搜索类包的节流表：同一 tick 每个通道只处理一次，防止伪造包刷屏让服务端反复读写 NBT。 */
+    private static final java.util.Map<java.util.UUID, int[]> LAST_MENU_ACTION_TICK =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 通道 0 = 翻页，通道 1 = 搜索；两条通道互不影响。 */
+    public static final int ACTION_PAGE = 0;
+    public static final int ACTION_SEARCH = 1;
+
+    /**
+     * 服务端限流：每个玩家每 tick 每个通道最多处理一个储物室菜单动作。
+     * 正常点击 / 打字远低于这个频率，被限制的只会是异常发包。
+     * 只会从 enqueueWork（主线程）里调用，因此数组写入不需要额外同步。
+     */
+    public static boolean allowMenuAction(ServerPlayer player, int channel) {
+        if (player == null || channel < 0 || channel > 1) return false;
+        java.util.UUID id = player.getUUID();
+        int tick = player.tickCount;
+        int[] last = LAST_MENU_ACTION_TICK.get(id);
+        if (last == null) {
+            if (LAST_MENU_ACTION_TICK.size() > 256) LAST_MENU_ACTION_TICK.clear();
+            last = new int[] {Integer.MIN_VALUE, Integer.MIN_VALUE};
+            LAST_MENU_ACTION_TICK.put(id, last);
+        }
+        if (last[channel] == tick) return false;
+        last[channel] = tick;
+        return true;
     }
 
     /** 服务端校验：玩家身上（快捷栏/背包/副手）是否真的有一把萝莉镐。 */
-    static ItemStack heldPickaxe(ServerPlayer player) {
+    public static net.minecraft.world.item.ItemStack heldPickaxe(ServerPlayer player) {
         var main = player.getMainHandItem();
-        if (main.getItem() instanceof SmallLoliPickaxeItem) return main;
+        if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
         var off = player.getOffhandItem();
-        if (off.getItem() instanceof SmallLoliPickaxeItem) return off;
+        if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             var st = player.getInventory().getItem(i);
-            if (st.getItem() instanceof SmallLoliPickaxeItem) return st;
+            if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return st;
         }
-        return ItemStack.EMPTY;
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    /** 只取主手/副手，用于“手持哪把就开哪把”的储物室路由。 */
+    static net.minecraft.world.item.ItemStack handPickaxe(ServerPlayer player) {
+        var main = player.getMainHandItem();
+        if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
+        var off = player.getOffhandItem();
+        if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
+        return net.minecraft.world.item.ItemStack.EMPTY;
+    }
+
+    public static void openUltimateStorage(ServerPlayer player) {
+        if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
+                Component.translatable("container.lolipickaxe.ultimate_storage")));
+    }
+
+    public static void openLoliStorage(ServerPlayer player, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
+                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        Component title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                ? Component.translatable("container.lolipickaxe.loli_pickaxe")
+                : Component.translatable("container.lolipickaxe.small_loli_pickaxe");
+        player.openMenu(new SimpleMenuProvider(
+                (id, inv, p) -> new LoliPickaxeMenu(id, inv, stack), title));
     }
 
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
-    static boolean carriesFlightPickaxe(ServerPlayer player) {
+    public static boolean carriesFlightPickaxe(ServerPlayer player) {
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             var st = player.getInventory().getItem(i);
-            if (st.getItem() instanceof SmallLoliPickaxeItem
+            if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                     && LoliPickaxeLevels.get(st, UpgradeType.FLY) > 0) return true;
         }
         return false;
     }
-}
 
-/* ================= C -> S ================= */
-
-class OpenPickaxeMenuPacket {
-    OpenPickaxeMenuPacket() {}
-    OpenPickaxeMenuPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        ItemStack held = ModNetwork.heldPickaxe(player);
-        if (held.isEmpty()) return;
-        if (!(held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
-                && LoliPickaxeLevels.get(held, UpgradeType.NETHER_STAR) <= 0) {
-            return;
-        }
-        Component title = held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                ? Component.translatable("container.lolipickaxe.loli_pickaxe")
-                : Component.translatable("container.lolipickaxe.small_loli_pickaxe");
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new LoliPickaxeMenu(id, inv), title));
-    }
-}
-
-class OpenBlacklistMenuPacket {
-    OpenBlacklistMenuPacket() {}
-    OpenBlacklistMenuPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        if (!(ModNetwork.heldPickaxe(player).getItem()
-                instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-        player.openMenu(new SimpleMenuProvider((id, inv, p) -> new LoliBlacklistMenu(id, inv),
-                Component.translatable("container.lolipickaxe.blacklist")));
-    }
-}
-
-class ChangePagePacket {
-    private int delta;
-    ChangePagePacket() { this(1); }
-    ChangePagePacket(int delta) { this.delta = delta; }
-    ChangePagePacket(FriendlyByteBuf buf) { this.delta = buf.readVarInt(); }
-    void encode(FriendlyByteBuf buf) { buf.writeVarInt(delta); }
-    void handle(ServerPlayer player) {
-        if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
-        if (menu.pickaxe().isEmpty()) return;
-        int page;
-        if (PagedPickaxeStorage.isLoliPickaxe(menu.pickaxe())) {
-            page = Math.max(0, menu.page() + delta);
-        } else {
-            int pages = PagedPickaxeStorage.pageCount(menu.pickaxe());
-            page = Math.floorMod(menu.page() + delta, Math.max(1, pages));
-        }
-        menu.savePage();
-        menu.setPage(page);
-        PagedPickaxeStorage.setCurPage(menu.pickaxe(), page);
-    }
-}
-
-class SpaceFoldingPacket {
-    private String dim = "";
-    private double x, y, z;
-    SpaceFoldingPacket() {}
-    SpaceFoldingPacket(String dim, double x, double y, double z) {
-        this.dim = dim == null ? "" : dim; this.x = x; this.y = y; this.z = z;
-    }
-    SpaceFoldingPacket(FriendlyByteBuf buf) {
-        this.dim = buf.readUtf(256); this.x = buf.readDouble(); this.y = buf.readDouble(); this.z = buf.readDouble();
-    }
-    void encode(FriendlyByteBuf buf) {
-        buf.writeUtf(dim, 256); buf.writeDouble(x); buf.writeDouble(y); buf.writeDouble(z);
-    }
-    void handle(ServerPlayer player) {
-        if (!(ModNetwork.heldPickaxe(player).getItem()
-                instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-        if (dim.isEmpty()) return;
-        if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return;
-        if (Math.abs(x) > 3.0E7D || Math.abs(y) > 3.0E7D || Math.abs(z) > 3.0E7D) return;
-        ResourceLocation rl = ResourceLocation.tryParse(dim);
-        if (rl == null) return;
-        var server = player.getServer();
-        if (server == null) return;
-        var level = server.getLevel(net.minecraft.resources.ResourceKey.create(
-                net.minecraft.core.registries.Registries.DIMENSION, rl));
-        if (level == null) return;
-        player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
-        player.displayClientMessage(Component.translatable("message.lolipickaxe.space_folding"), true);
-    }
-}
-
-class UpdateCardUrlPacket {
-    private String url = "";
-    UpdateCardUrlPacket() {}
-    UpdateCardUrlPacket(String url) { this.url = url == null ? "" : url; }
-    UpdateCardUrlPacket(FriendlyByteBuf buf) { this.url = buf.readUtf(500); }
-    void encode(FriendlyByteBuf buf) { buf.writeUtf(url, 500); }
-    void handle(ServerPlayer player) {
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.OnlineCardItem)) return;
-        if (url.isEmpty()) {
-            if (stack.getTag() != null) stack.getTag().remove("ImageUrl");
-        } else {
-            stack.getOrCreateTag().putString("ImageUrl", url);
-        }
-        player.getInventory().setChanged();
-    }
-}
-
-class UpdatePasswordPacket {
-    private String password = "";
-    UpdatePasswordPacket() {}
-    UpdatePasswordPacket(String password) { this.password = password; }
-    UpdatePasswordPacket(FriendlyByteBuf buf) { this.password = buf.readUtf(64); }
-    void encode(FriendlyByteBuf buf) { buf.writeUtf(password, 64); }
-    void handle(ServerPlayer player) {
-        if (!player.hasPermissions(2)) return;
-        LoliConfig.passwordValue = password.length() > 64 ? password.substring(0, 64) : password;
-    }
-}
-
-class SetPotionsPacket {
-    private java.util.List<String> effects = new java.util.ArrayList<>();
-    private java.util.List<Integer> levels = new java.util.ArrayList<>();
-    SetPotionsPacket() {}
-    SetPotionsPacket(java.util.List<String> effects, java.util.List<Integer> levels) {
-        this.effects = effects; this.levels = levels;
-    }
-    SetPotionsPacket(FriendlyByteBuf buf) {
-        int n = Math.min(buf.readVarInt(), 64);
-        for (int i = 0; i < n; i++) {
-            effects.add(buf.readUtf(128));
-            levels.add(buf.readVarInt());
-        }
-    }
-    void encode(FriendlyByteBuf buf) {
-        int n = Math.min(effects.size(), 64);
-        buf.writeVarInt(n);
-        for (int i = 0; i < n; i++) {
-            buf.writeUtf(effects.get(i), 128);
-            buf.writeVarInt(levels.get(i));
-        }
-    }
-    void handle(ServerPlayer player) {
-        ItemStack stack = ModNetwork.heldPickaxe(player);
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-        int n = Math.min(effects.size(), 64);
-        for (int i = 0; i < n; i++) {
-            var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                    .get(ResourceLocation.tryParse(effects.get(i)));
-            if (effect == null) continue;
-            int amp = Math.max(0, Math.min(levels.get(i), 10));
-            net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-            tag.putString("id", effects.get(i));
-            tag.putInt("lvl", amp);
-            list.add(tag);
-        }
-        stack.getOrCreateTag().put("LoliPotion", list);
-        player.getInventory().setChanged();
-        player.displayClientMessage(Component.translatable("message.lolipickaxe.potions_updated"), true);
-    }
-}
-
-class UpdateLoliSettingsPacket {
-    UpdateLoliSettingsPacket() {}
-    UpdateLoliSettingsPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
-        menu.savePage();
-    }
-}
-
-class UpdateEnchantmentsPacket {
-    private String enchantment = "";
-    private int level;
-    UpdateEnchantmentsPacket() {}
-    UpdateEnchantmentsPacket(String enchantment, int level) { this.enchantment = enchantment; this.level = level; }
-    UpdateEnchantmentsPacket(FriendlyByteBuf buf) { this.enchantment = buf.readUtf(128); this.level = buf.readVarInt(); }
-    void encode(FriendlyByteBuf buf) { buf.writeUtf(enchantment, 128); buf.writeVarInt(level); }
-    void handle(ServerPlayer player) {
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-        var ench = net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.get(ResourceLocation.tryParse(enchantment));
-        if (ench == null) return;
-        var map = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack);
-        if (level <= 0) map.remove(ench);
-        else map.put(ench, Math.min(level, LoliConfig.enchantmentCap));
-        net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(map, stack);
-        player.getInventory().setChanged();
-    }
-}
-
-class KillFacingPacket {
-    KillFacingPacket() {}
-    KillFacingPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        if (!(player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-        Vec3 eye = player.getEyePosition();
-        Vec3 look = player.getLookAngle();
-        Vec3 end = eye.add(look.scale(LoliConfig.killRange));
-        Entity best = null;
-        double bestDist = Double.MAX_VALUE;
-        for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class,
-                new AABB(eye, end).inflate(1.0D), e -> e != player)) {
-            if (e.getBoundingBox().inflate(0.3D).clip(eye, end).isPresent()) {
-                double d = e.distanceToSqr(player);
-                if (d < bestDist) { bestDist = d; best = e; }
-            }
-        }
-        if (best != null) {
-            com.anotherstar.lolipickaxe.event.LoliCombat.forceKill((LivingEntity) best,
-                    player.damageSources().playerAttack(player));
-        }
-    }
-}
-
-class ForceEntityCleanupPacket {
-
-    enum Target { BUGGED, ALL }
-
-    private Target target = Target.BUGGED;
-
-    ForceEntityCleanupPacket() {}
-    ForceEntityCleanupPacket(Target target) { this.target = target; }
-    ForceEntityCleanupPacket(FriendlyByteBuf buf) { this.target = Target.values()[buf.readVarInt()]; }
-    void encode(FriendlyByteBuf buf) { buf.writeVarInt(target.ordinal()); }
-
-    void handle(ServerPlayer player) {
-        if (!(player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.BugEntityClearItem)) return;
-        int removed = 0;
-        for (com.anotherstar.lolipickaxe.entity.LoliEntity e :
-                player.level().getEntitiesOfClass(com.anotherstar.lolipickaxe.entity.LoliEntity.class,
-                        new AABB(player.blockPosition()).inflate(128))) {
-            if (target == Target.ALL || e.isBugged()) { e.discard(); removed++; }
-        }
-        player.displayClientMessage(Component.translatable("message.lolipickaxe.cleanup", removed), true);
-    }
-}
-
-class FlightSyncPacket {
-    private boolean flying;
-    FlightSyncPacket() {}
-    FlightSyncPacket(boolean flying) { this.flying = flying; }
-    FlightSyncPacket(FriendlyByteBuf buf) { this.flying = buf.readBoolean(); }
-    void encode(FriendlyByteBuf buf) { buf.writeBoolean(flying); }
-    void handle(ServerPlayer player) {
-        if (!LoliConfig.flyEnabled || !ModNetwork.carriesFlightPickaxe(player)) return;
-        var abilities = player.getAbilities();
-        boolean changed = !abilities.mayfly || abilities.flying != flying;
-        abilities.mayfly = true;
-        abilities.flying = flying;
-        if (changed) player.onUpdateAbilities();
-    }
-}
-
-class LeftAreaAttackPacket {
-    LeftAreaAttackPacket() {}
-    LeftAreaAttackPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        ItemStack stack = player.getMainHandItem();
-        if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        com.anotherstar.lolipickaxe.event.LoliGameplayEvents.leftAreaAttack(player, stack);
-    }
-}
-
-class ClearAllLolisPacket {
-    ClearAllLolisPacket() {}
-    ClearAllLolisPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        if (!(ModNetwork.heldPickaxe(player).getItem()
-                instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-        int removed = 0;
-        var server = player.getServer();
-        if (server == null) return;
-        for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
-            for (com.anotherstar.lolipickaxe.entity.LoliEntity entity :
-                    level.getEntitiesOfClass(com.anotherstar.lolipickaxe.entity.LoliEntity.class,
-                            new AABB(-3.0E7D, -3.0E7D, -3.0E7D, 3.0E7D, 3.0E7D, 3.0E7D))) {
-                entity.discard();
-                removed++;
-            }
-        }
-        LoliConfig.clearAllLolis = false;
-        player.displayClientMessage(Component.translatable("message.lolipickaxe.clear_all_lolis", removed), false);
-    }
-}
-
-class OpenUltimateStoragePacket {
-    OpenUltimateStoragePacket() {}
-    OpenUltimateStoragePacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) {
-        if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
-        player.openMenu(new SimpleMenuProvider((id, inv, p) ->
-                new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
-                Component.translatable("container.lolipickaxe.ultimate_storage")));
-    }
-}
-
-/* ================= S -> C ================= */
-
-class SetSmallLoliConfigPacket {
-    private String key = "";
-    private String value = "";
-    SetSmallLoliConfigPacket() {}
-    SetSmallLoliConfigPacket(String key, String value) { this.key = key; this.value = value; }
-    SetSmallLoliConfigPacket(FriendlyByteBuf buf) { this.key = buf.readUtf(32); this.value = buf.readUtf(32); }
-    void encode(FriendlyByteBuf buf) { buf.writeUtf(key, 32); buf.writeUtf(value, 32); }
-    void handle(ServerPlayer player) {
-        ItemStack stack = ModNetwork.heldPickaxe(player);
-        if (stack.isEmpty() || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return;
-        if (com.anotherstar.lolipickaxe.config.LegacyLoliSettings.set(stack, key, value)) {
-            player.getInventory().setChanged();
-        }
-    }
-}
-
-class RefreshHeldItemPacket {
-    RefreshHeldItemPacket() {}
-    RefreshHeldItemPacket(FriendlyByteBuf buf) {}
-    void encode(FriendlyByteBuf buf) {}
-    void handle(ServerPlayer player) { }
-}
-
-/** S -> C：触发「崩溃 / 蓝屏 / 无响应」打击。 */
-class ClientEffectPacket {
-    private int type;
-    private int ticks;
-    ClientEffectPacket() {}
-    ClientEffectPacket(int type, int ticks) { this.type = type; this.ticks = ticks; }
-    ClientEffectPacket(FriendlyByteBuf buf) { this.type = buf.readVarInt(); this.ticks = buf.readVarInt(); }
-    void encode(FriendlyByteBuf buf) { buf.writeVarInt(type); buf.writeVarInt(ticks); }
-    void handleClient() {
-        com.anotherstar.lolipickaxe.client.ClientEffects.show(type, ticks);
-    }
-}
-
-/** S -> C：储藏室大数量同步。 */
-class StorageCountsPacket {
-    private int containerId;
-    private int page;
-    private String[] counts = new String[0];
-
-    StorageCountsPacket() {}
-    StorageCountsPacket(int containerId, int page, String[] counts) {
-        this.containerId = containerId;
-        this.page = page;
-        this.counts = counts;
-    }
-    StorageCountsPacket(FriendlyByteBuf buf) {
-        this.containerId = buf.readVarInt();
-        this.page = buf.readVarInt();
-        int size = Math.min(buf.readVarInt(), 81);
-        this.counts = new String[size];
-        for (int i = 0; i < size; i++) this.counts[i] = buf.readUtf(160);
-    }
-    void encode(FriendlyByteBuf buf) {
-        buf.writeVarInt(containerId);
-        buf.writeVarInt(page);
-        int size = Math.min(counts.length, 81);
-        buf.writeVarInt(size);
-        for (int i = 0; i < size; i++) buf.writeUtf(counts[i], 160);
-    }
-    void handleClient() {
-        var mc = net.minecraft.client.Minecraft.getInstance();
-        if (mc.player != null && mc.player.containerMenu instanceof LoliPickaxeMenu menu
-                && menu.containerId == containerId) {
-            menu.setVirtualCounts(counts);
-        }
-    }
+    private ModNetwork() {}
 }
