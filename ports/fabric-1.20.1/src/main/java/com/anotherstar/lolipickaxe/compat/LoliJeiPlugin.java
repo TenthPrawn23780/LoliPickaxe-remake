@@ -40,30 +40,20 @@ public class LoliJeiPlugin implements IModPlugin {
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         // 先把两把萝莉的 NBT 差异全部视为子类型：无升级与任意升级组合在 JEI 中分别展示。
+        // JEI 15 的 useNbtForSubtypes 内部会注册 NbtSubtypeInterpreter，
+        // 不能再对这些物品调用 registerSubtypeInterpreter，否则会抛
+        // "An interpreter is already registered for this item" 导致 JEI 启动失败。
         registration.useNbtForSubtypes(
                 com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
                 com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get());
+        // 每种材料的每个等级在 JEI 中视为独立子类型（这些物品未被 useNbtForSubtypes 覆盖，可安全注册）。
         for (UpgradeType type : UpgradeType.values()) {
-            // 每种材料的每个等级在 JEI 中视为独立子类型。
             registration.registerSubtypeInterpreter(type.item(),
                     (stack, context) -> String.valueOf(stack.getDamageValue()));
         }
-        // 萝莉本身按「已有升级组合」区分子类型，否则 JEI 会把无升级样本与满级样本合并成一条。
-        registration.registerSubtypeInterpreter(
-                com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
-                (stack, context) -> loliKey(stack));
-        registration.registerSubtypeInterpreter(
-                com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get(),
-                (stack, context) -> loliKey(stack));
-    }
-
-    private static String loliKey(ItemStack stack) {
-        StringBuilder sb = new StringBuilder();
-        for (UpgradeType type : UpgradeType.values()) {
-            int level = com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(stack, type);
-            if (level > 0) sb.append(type.name()).append('=').append(level).append(';');
-        }
-        return sb.length() == 0 ? "base" : sb.toString();
+        // 两把萝莉的 NBT 差异已由 useNbtForSubtypes 处理。loliKey 用到的升级等级
+        // 实际写在物品 NBT 中（见 LoliPickaxeLevels），因此 useNbtForSubtypes 已足够，
+        // 不需要、也不能再注册解释器。
     }
 
     @Override
