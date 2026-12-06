@@ -52,6 +52,7 @@ public final class LoliConfig {
     @Option(name = "linkHeatPerTick", category = "feature") public static int linkHeatPerTick = 50;
     @Option(name = "linkAttackSpeedExponent", category = "feature") public static int linkAttackSpeedExponent = 3;
     @Option(name = "linkFactorialDivisor", category = "feature") public static int linkFactorialDivisor = 2;
+    @Option(name = "counterAttack", type = Type.BOOLEAN, category = "pickaxe") public static boolean counterAttack = true;
     @Option(name = "objectOutline", type = Type.BOOLEAN, category = "client") public static boolean objectOutline = true;
     @Option(name = "passwordEnabled", type = Type.BOOLEAN, category = "feature") public static boolean passwordEnabled = true;
     @Option(name = "passwordValue", type = Type.STRING, category = "feature") public static String passwordValue = "";
@@ -171,6 +172,8 @@ public final class LoliConfig {
         return java.util.List.of(
                 "loliPickaxeMandatoryDrop",
                 "loliPickaxeAutoAccept",
+                "counterAttack",
+                "objectOutline",
                 "killRange",
                 "leftKillRange",
                 "rootAttack",

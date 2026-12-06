@@ -33,6 +33,16 @@ public final class ClientOutlineEvents {
         if (!LoliConfig.objectOutline) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
+        boolean allowed = false;
+        for (var stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(mc.player)) {
+            if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                    || com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
+                            stack, com.anotherstar.lolipickaxe.item.UpgradeType.DIAMOND) >= 3) {
+                allowed = true;
+                break;
+            }
+        }
+        if (!allowed) return;
 
         double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.gameMode.getPickRange());
         Vec3 eye = mc.player.getEyePosition(event.getPartialTick());

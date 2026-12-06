@@ -62,6 +62,10 @@ public abstract class ServerPacketFilterMixin {
         if (packet instanceof ClientboundEntityEventPacket event) {
             Entity eventEntity = event.getEntity(receiver.level());
             LivingEntity entity = eventEntity instanceof LivingEntity living ? living : null;
+            if (entity == null) {
+                int id = ((com.anotherstar.lolipickaxe.mixin.EntityEventPacketAccessor) event).loli$entityId();
+                entity = livingById(receiver, null, id);
+            }
             if (entity != null && Protection.isProtected(entity)) {
                 ci.cancel();
                 return;
