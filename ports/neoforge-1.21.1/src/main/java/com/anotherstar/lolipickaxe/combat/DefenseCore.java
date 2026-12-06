@@ -87,10 +87,8 @@ public final class DefenseCore {
 
             if (wasRemoved && player.connection != null && level.getEntity(player.getId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                // 1.21.1：ClientboundAddPlayerPacket 已移除，玩家统一用 ClientboundAddEntityPacket 生成。
-                net.minecraft.server.level.ServerEntity tracker = new net.minecraft.server.level.ServerEntity(
-                        level, player, 10, true, ignored -> { });
-                player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(player, tracker));
+                player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(player,
+                        new net.minecraft.server.level.ServerEntity(serverLevel, player, 10, true, ignored -> { })));
             }
             if ((player.tickCount % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));
@@ -155,7 +153,7 @@ public final class DefenseCore {
         }
         if (entity instanceof ServerPlayer player
                 && (player.isRemoved() || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
-            com.anotherstar.lolipickaxe.util.Compat.reviveCaps(player);
+            ((net.neoforged.neoforge.common.extensions.IEntityExtension) player).revive();
         }
     }
 }
