@@ -14,7 +14,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Player.class)
 public abstract class PlayerDropMixin {
 
-    @Inject(method = "drop", at = @At("HEAD"), cancellable = true)
+    // 1.20.1 的 Player 有两个 drop 重载：(ItemStack,boolean) 与 (ItemStack,boolean,boolean)。
+    // 两参重载内部会委托给三参重载，因此只需拦三参入口即可同时覆盖两者；
+    // 用短名 "drop" 会因重载歧义导致 mixin 注入失败，必须写全描述符。
+    @Inject(method = "drop(Lnet/minecraft/world/item/ItemStack;ZZ)Lnet/minecraft/world/entity/item/ItemEntity;",
+            at = @At("HEAD"), cancellable = true)
     private void loli$blockDrop(ItemStack stack, boolean throwRandomly, CallbackInfoReturnable<ItemEntity> cir) {
         Player self = (Player) (Object) this;
         if (!LoliArbiter.allowDrop(self)) cir.setReturnValue(null);
