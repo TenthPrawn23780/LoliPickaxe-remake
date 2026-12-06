@@ -6,6 +6,7 @@ modId="lolipickaxe"
 version="1.0.0"
 displayName="LoliPickaxe-remake"
 description='''氪金萝莉 重制版（Forge 1.21.1）'''
+authors="TenthPrawn23780"
 [[dependencies.lolipickaxe]]
     modId="forge"
     mandatory=true

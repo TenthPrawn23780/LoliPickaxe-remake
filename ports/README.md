@@ -94,8 +94,13 @@
   - `PacketContext` / `ClientPacketHandlers`：网络包与客户端 UI
   - `ItemCapabilities` / `ReflectionBridge`：物品能力与反射桥
 - **共享源码**：`shared-sources.txt` 现有 **122 个文件**（含全部 33 个网络包、处决核心 `Execution`、全部 `combat/`）
-- **Fabric 1.20.1**：入口 + 平台实现已落地；事件适配层由代理进行中
-- **其余 6 个目标**：仅有工程骨架与移植文档
+- **Fabric 1.20.1**：**代码基本完成**（`ports/fabric-1.20.1/`，190+ Java 文件）
+  - 事件层 14 个新类 + bridge 扩展已落地
+  - 攻击/防御核心共用 `DefenseCore` / `AbsoluteAttack`，强度与 Forge 一致
+  - 类引用完整性检查：0 缺失；语法检查：0 错误
+  - CI 已新增 Fabric job，正在验证真实编译
+- **Forge 1.21.1**：工程骨架 + DataComponents 迁移工具就绪，代码待迁移
+- **其余 5 个目标**：仅有工程骨架与移植文档
 
 ### 工作量收敛（关键结论）
 一开始测得「71 个文件可复用、88 个要重写」。经过平台抽象层重构后，
