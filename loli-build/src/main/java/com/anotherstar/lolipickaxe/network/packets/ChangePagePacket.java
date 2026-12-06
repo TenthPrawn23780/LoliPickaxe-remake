@@ -1,11 +1,9 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import java.util.function.Supplier;
 
 public final class ChangePagePacket {
 
@@ -22,7 +20,7 @@ public final class ChangePagePacket {
 
     public void encode(FriendlyByteBuf buf) { buf.writeVarInt(delta); }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
             if (menu.pickaxe().isEmpty()) return;

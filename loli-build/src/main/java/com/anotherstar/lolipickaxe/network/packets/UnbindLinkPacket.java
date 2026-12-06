@@ -3,9 +3,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
 /** 删除链接方块绑定。 */
 public final class UnbindLinkPacket {
@@ -20,7 +18,7 @@ public final class UnbindLinkPacket {
 
     public void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
             if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;

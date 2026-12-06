@@ -3,8 +3,6 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.network.NetworkEvent;
-import java.util.function.Supplier;
 import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.resources.ResourceLocation;
@@ -31,7 +29,7 @@ public final class SetPotionsPacket {
             buf.writeVarInt(levels.get(i));
         }
     }
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = ModNetwork.heldPickaxe(player);
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;

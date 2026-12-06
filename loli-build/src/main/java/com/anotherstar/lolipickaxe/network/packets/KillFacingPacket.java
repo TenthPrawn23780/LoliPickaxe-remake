@@ -1,9 +1,7 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -14,7 +12,7 @@ public final class KillFacingPacket {
     public KillFacingPacket() {}
     public KillFacingPacket(FriendlyByteBuf buf) {}
     public void encode(FriendlyByteBuf buf) {}
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (!(player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
             Vec3 eye = player.getEyePosition();

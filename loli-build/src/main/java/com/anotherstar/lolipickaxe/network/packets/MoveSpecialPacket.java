@@ -2,9 +2,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
 /** 在储物室内移动特殊条目到另一个空格。 */
 public final class MoveSpecialPacket {
@@ -37,7 +35,7 @@ public final class MoveSpecialPacket {
         buf.writeVarInt(slot);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // kind / page / slot / id 全部来自客户端：先粗校验，menu 内部还会再按当前页校验一次。
             if (kind < com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID
