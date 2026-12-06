@@ -307,6 +307,7 @@
   "message.lolipickaxe.kicked": "你被氪金萝莉踢出了游戏",
   "message.lolipickaxe.not_creator": "§c你不是该萝莉的制作者，无法获得任何加成",
   "message.lolipickaxe.not_creator_config": "§c只有制作者可以修改「非制作者使用」配置",
+  "message.lolipickaxe.not_operator": "§c只有服务器管理员可以修改全局配置",
   "gui.lolipickaxe.card_loading": "图片加载中…",
   "gui.lolipickaxe.search": "搜索",
   "gui.lolipickaxe.page": "页码",
