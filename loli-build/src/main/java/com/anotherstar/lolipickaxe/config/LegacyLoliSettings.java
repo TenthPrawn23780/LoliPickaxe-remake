@@ -3,9 +3,6 @@ package com.anotherstar.lolipickaxe.config;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
-import com.anotherstar.lolipickaxe.core.Factorial;
-import com.anotherstar.lolipickaxe.core.LoliValues;
-import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 
 /**
  * 单把「普通萝莉」的独立配置，存在物品 NBT 的 LoliSettings 下。
