@@ -7,9 +7,6 @@ import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import com.anotherstar.lolipickaxe.storage.LoliGasStorage;
 import com.anotherstar.lolipickaxe.storage.LoliHeatStorage;
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
-import com.anotherstar.lolipickaxe.storage.FluidSlotHandler;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.FluidActionResult;
 import com.anotherstar.lolipickaxe.storage.LoliStorageContainer;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.server.level.ServerPlayer;
@@ -62,7 +59,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
                     if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.isSameItemSameComponents(stack, pickaxe)) return false;
+                    if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
                     if (com.anotherstar.lolipickaxe.core.Factorial.belongsToOther(stack, player)) return false;
                     return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 6;
@@ -211,7 +208,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (moving == null || target != null) return;
         moving.putInt("Page", targetPage);
         moving.putInt("Slot", slot);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).put("LoliSpecialLayout", layout);
+        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
         broadcastChanges();
         if (player instanceof ServerPlayer sp) {
             ModNetwork.sendSpecials(sp, containerId, buildSpecials());
@@ -240,7 +237,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
             fluidEntries.add(new String[] {
                     net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString(),
-                    new net.neoforged.neoforge.fluids.FluidStack(fluid, 1).getDisplayName().getString(),
+                    fluid.getBucket().getDescription().getString(),
                     fluids.amount(i).toString()});
         }
         // 气体只按「注册名 + 数量」显示：LoliGasStorage 是纯数据实现，
@@ -293,7 +290,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
                     "", "能量", "∞ FE"));
         }
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).put("LoliSpecialLayout", layout);
+        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
         return out.toArray(new StorageSpecial[0]);
     }
 
@@ -308,7 +305,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private net.minecraft.nbt.ListTag layout() {
-        net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
+        net.minecraft.nbt.CompoundTag tag = pickaxe.getOrCreateTag();
         return tag.getList("LoliSpecialLayout", 10);
     }
 
@@ -528,35 +525,28 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (special.kind() == StorageSpecial.FLUID) {
             var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
-            var handler = new FluidSlotHandler(pickaxe, fluid);
-
-            // 和 Sophisticated 一样：只通过物品的 IFluidHandlerItem 能力交互，不猜桶。
-            // 先判断能不能“完全装满/完全倒空”，避免只转移一部分。
-            boolean emptyContainer = true;
-            int needed = 0;
-            var itemCap = carried.copyWithCount(1).getCapability(
-                    net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM).resolve();
-            if (itemCap.isPresent()) {
-                var itemHandler = itemCap.get();
-                var content = itemHandler.getFluidInTank(0);
-                if (!content.isEmpty()) {
-                    emptyContainer = false;
-                    needed = content.getAmount();
-                } else {
-                    needed = itemHandler.getTankCapacity(0);
-                }
+            // Fabric 没有 Forge 的物品流体能力（IFluidHandlerItem）：
+            // 这里只处理原版桶与「液体对应的桶」，不猜测模组容器，避免依赖任何前置。
+            final BigInteger bucket = BigInteger.valueOf(1000);
+            BigInteger stored = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.amount(pickaxe, fluid);
+            if (carried.is(net.minecraft.world.item.Items.BUCKET)) {
+                // 空桶 → 从储物室注入 1000 mB，得到对应液体的桶。
+                if (stored.compareTo(bucket) < 0) return;
+                ItemStack filled = new ItemStack(fluid.getBucket());
+                if (filled.isEmpty()) return;
+                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.extract(pickaxe, fluid, bucket);
+                applyContainerResult(carried, filled, player);
+                syncAll(player);
+                return;
             }
-            if (!emptyContainer && needed > handler.storedAmount()) return;
-            if (emptyContainer && needed > handler.space()) return;
-
-            FluidActionResult result = FluidUtil.tryEmptyContainer(
-                    carried, handler, handler.getTankCapacity(0), player, true);
-            if (!result.isSuccess()) {
-                result = FluidUtil.tryFillContainer(
-                        carried, handler, handler.getTankCapacity(0), player, true);
-            }
-            if (result.isSuccess()) {
-                applyContainerResult(carried, result.getResult(), player);
+            ItemStack filledBucket = new ItemStack(fluid.getBucket());
+            if (!filledBucket.isEmpty() && carried.is(filledBucket.getItem())) {
+                // 液体桶 → 倒空进储物室。
+                if (com.anotherstar.lolipickaxe.storage.LoliFluidStorage.amount(pickaxe, fluid)
+                        .add(bucket).compareTo(com.anotherstar.lolipickaxe.storage.LoliFluidStorage.MAX) > 0) return;
+                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.insert(pickaxe,
+                        new net.minecraftforge.fluids.FluidStack(fluid, (int) bucket.longValue()), bucket);
+                applyContainerResult(carried, new ItemStack(net.minecraft.world.item.Items.BUCKET), player);
                 syncAll(player);
                 return;
             }
@@ -736,7 +726,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             int space;
             if (target.isEmpty()) {
                 space = max;
-            } else if (ItemStack.isSameItemSameComponents(target, one)) {
+            } else if (ItemStack.isSameItemSameTags(target, one)) {
                 space = max - target.getCount();
             } else {
                 continue;
@@ -764,7 +754,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         // 萝莉镐不能放进自己的仓库（避免物品消失）；可以放进别的萝莉仓库。
         // 终极（四级）的萝莉镐防遗失，任何普通仓库都不接收。
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
-            boolean same = stack == pickaxe || ItemStack.isSameItemSameComponents(stack, pickaxe);
+            boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
             if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 6) return ItemStack.EMPTY;
             // 与 Slot#mayPlace 保持一致：别人绑定的萝莉不能靠 Shift 移动绕过限制塞进来。
@@ -778,7 +768,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (isSpecialSlot(i)) continue;
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
-            if (have.signum() > 0 && !ItemStack.isSameItemSameComponents(existing, prototype)) continue;
+            if (have.signum() > 0 && !ItemStack.isSameItemSameTags(existing, prototype)) continue;
             BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);
