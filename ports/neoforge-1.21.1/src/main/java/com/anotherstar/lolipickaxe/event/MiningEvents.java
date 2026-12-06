@@ -57,7 +57,7 @@ public final class MiningEvents {
         // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
 
-        event.setCanceled(true);
+        event.setResult(net.neoforged.bus.api.Event.Result.DENY);
         BlockPos center = event.getPos();
         breakBlock(level, player, stack, center, level.getBlockState(center));
         breakArea(level, player, stack, center);
@@ -81,7 +81,7 @@ public final class MiningEvents {
         if (state.isAir()) return;
         // 氪金萝莉：只要开始挖掘就立刻破坏，不看挖掘速度与硬度，也不受其他模组拦截影响。
 
-        event.setCanceled(true);
+        event.setResult(net.neoforged.bus.api.Event.Result.DENY);
         breakBlock(level, player, stack, center, state);
         breakArea(level, player, stack, center);
     }

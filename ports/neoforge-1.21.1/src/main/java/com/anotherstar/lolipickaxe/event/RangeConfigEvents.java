@@ -47,7 +47,7 @@ public final class RangeConfigEvents {
         if (player.isSecondaryUseActive()) {
             if (!hasRangeAttack) return;
             AreaAttackEvents.areaAttack(player, stack);
-            event.setCanceled(true);
+            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
             return;
         }
 
@@ -62,7 +62,7 @@ public final class RangeConfigEvents {
         player.displayClientMessage(Component.translatable("smallLoliPickaxe.loliPickaxe.range", side, side, side), true);
         level.playSound(null, player.blockPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
                 net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
-        event.setCanceled(true);
+        event.setResult(net.neoforged.bus.api.Event.Result.DENY);
     }
 
     private static void setRange(Player player, InteractionHand hand, ItemStack stack, int range) {

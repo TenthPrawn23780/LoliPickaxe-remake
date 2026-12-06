@@ -6,9 +6,7 @@ import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import java.util.UUID;
 import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -23,8 +21,11 @@ public final class AttributeEvents {
 
     private AttributeEvents() {}
 
-    private static final UUID ATK_UUID = UUID.fromString("3d1a1000-0000-4000-8000-000000000001");
-    private static final UUID SPD_UUID = UUID.fromString("3d1a1000-0000-4000-8000-000000000002");
+    // 1.21.1：AttributeModifier 的 id 从 UUID 改为 ResourceLocation。
+    private static final net.minecraft.resources.ResourceLocation ATK_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lolipickaxe", "attack_damage");
+    private static final net.minecraft.resources.ResourceLocation SPD_ID =
+            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("lolipickaxe", "attack_speed");
 
     public static void applyAttributes(Player player, ItemStack stack) {
         // 1.21.1：Attributes.ATTACK_DAMAGE / ATTACK_SPEED 变成 Holder<Attribute>。
@@ -52,19 +53,19 @@ public final class AttributeEvents {
                         : LoliValues.attackSpeed(redstone);
             }
         }
-        setMod(dmg, ATK_UUID, "LoliAttackDamage", atk);
-        setMod(spd, SPD_UUID, "LoliAttackSpeed", spdAmt);
+        setMod(dmg, ATK_ID, atk);
+        setMod(spd, SPD_ID, spdAmt);
     }
 
-    private static void setMod(AttributeInstance attr, UUID id, String name, double amount) {
+    private static void setMod(AttributeInstance attr, net.minecraft.resources.ResourceLocation id, double amount) {
         AttributeModifier current = attr.getModifier(id);
         if (amount == 0.0D) {
             if (current != null) attr.removeModifier(id);
             return;
         }
-        if (current != null && current.getAmount() == amount) return;
+        if (current != null && current.amount() == amount) return;
         if (current != null) attr.removeModifier(id);
-        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
+        attr.addPermanentModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_VALUE));
     }
 
     public static void syncFortune(Player player, ItemStack stack) {
@@ -74,10 +75,12 @@ public final class AttributeEvents {
         ItemStack held = player.getMainHandItem();
         // 1.21.1：Enchantments.BLOCK_FORTUNE/MOB_LOOTING 是 ResourceKey<Enchantment>，
         // getItemEnchantmentLevel / ItemStack.enchant 需要 Holder<Enchantment>，用注册表转换。
+        var enchantments = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
-                BuiltInRegistries.ENCHANTMENT.getHolder(Enchantments.FORTUNE).orElse(null);
+                enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =
-                BuiltInRegistries.ENCHANTMENT.getHolder(Enchantments.LOOTING).orElse(null);
+                enchantments.getHolder(Enchantments.LOOTING).orElse(null);
         if (fortune == null || looting == null) return;
         int cur = EnchantmentHelper.getItemEnchantmentLevel(fortune, held);
         if (cur == target) return;

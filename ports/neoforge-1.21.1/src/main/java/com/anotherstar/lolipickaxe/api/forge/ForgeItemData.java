@@ -11,8 +11,8 @@ public final class ForgeItemData implements ItemData {
 
     private ForgeItemData() {}
 
-    @Override public CompoundTag tag(ItemStack stack) { return stack.getTag(); }
-    @Override public CompoundTag editableTag(ItemStack stack) { return stack.getOrCreateTag(); }
+    @Override public CompoundTag tag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack); }
+    @Override public CompoundTag editableTag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack); }
     @Override public void setTag(ItemStack stack, CompoundTag tag) { stack.setTag(tag); }
     @Override public boolean hasTag(ItemStack stack) { return stack.hasTag(); }
 }
