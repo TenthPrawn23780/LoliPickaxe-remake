@@ -245,8 +245,11 @@ public final class PassiveBonusEvents {
             for (int i = 0; i < list.size(); i++) {
                 net.minecraft.nbt.CompoundTag entry = list.getCompound(i);
                 // 1.21.1：内置注册表返回 Holder<MobEffect>，不再返回 MobEffect 实例。
-                Holder<MobEffect> effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                        .getHolder(net.minecraft.resources.ResourceLocation.tryParse(entry.getString("id")))
+                // 1.21.2+：Registry.getHolder 移除，改 get(...).map(registry::wrapAsHolder)。
+                var mobEffectRegistry = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT;
+                Holder<MobEffect> effect = mobEffectRegistry
+                        .getOptional(net.minecraft.resources.ResourceLocation.tryParse(entry.getString("id")))
+                        .map(mobEffectRegistry::wrapAsHolder)
                         .orElse(null);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));

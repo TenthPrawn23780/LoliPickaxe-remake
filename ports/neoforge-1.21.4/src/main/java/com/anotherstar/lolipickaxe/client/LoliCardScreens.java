@@ -4,6 +4,7 @@ import com.anotherstar.lolipickaxe.item.LoliCardAlbumItem;
 import com.anotherstar.lolipickaxe.item.LoliCardItem;
 import com.anotherstar.lolipickaxe.item.LoliCards;
 import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -180,7 +181,7 @@ public final class LoliCardScreens {
         int y = (int) (screenH * 0.46F) - h / 2 + panY;
         ensureTexture(id);
         // 目标尺寸 w×h，UV 从 0,0 取完整原图 size[0]×size[1]，再按纹理尺寸缩放。
-        graphics.blit(texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
+        graphics.blit(RenderType::guiTextured, texture(id), x, y, 0.0F, 0.0F, w, h, size[0], size[1]);
     }
 
     static final class CardScreen extends Screen {
@@ -264,7 +265,7 @@ public final class LoliCardScreens {
         }
 
         @Override
-        public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
             zoom = Math.max(0.5F, Math.min(5.0F, zoom + (float) delta * 0.15F));
             return true;
         }
