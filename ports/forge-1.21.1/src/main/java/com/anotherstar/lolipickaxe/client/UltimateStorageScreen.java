@@ -20,7 +20,7 @@ import java.util.Locale;
 public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStorageMenu> {
 
     private static final ResourceLocation TEXTURE =
-            new ResourceLocation("lolipickaxe", "textures/gui/container/ultimate_storage.png");
+            ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/container/ultimate_storage.png");
     private static final int HEADER = 14;
 
     private EditBox searchField;

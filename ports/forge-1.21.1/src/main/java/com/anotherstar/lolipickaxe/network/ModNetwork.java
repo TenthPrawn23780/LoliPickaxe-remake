@@ -33,7 +33,7 @@ public class ModNetwork {
 
     private static final String VERSION = "1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(LoliPickaxe.MODID, "main"),
+            ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "main"),
             () -> VERSION, VERSION::equals, VERSION::equals);
 
     public static void register() {

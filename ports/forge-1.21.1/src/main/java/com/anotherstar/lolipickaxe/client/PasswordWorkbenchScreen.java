@@ -10,7 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class PasswordWorkbenchScreen extends AbstractContainerScreen<PasswordWorkbenchMenu> {
 
     /** 贴图位置固定，做成静态常量，避免每帧 new ResourceLocation。 */
-    private static final ResourceLocation TEXTURE = new ResourceLocation("lolipickaxe",
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("lolipickaxe",
             "textures/gui/container/password_crafting_table.png");
 
     public PasswordWorkbenchScreen(PasswordWorkbenchMenu menu, Inventory inventory, Component title) {

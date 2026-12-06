@@ -121,7 +121,37 @@ public class LoliFluidContainer implements Container {
         tag.put(LoliFluidStorage.TAG_FLUIDS, list);
     }
 
-    public record BucketResult(ItemStack carried, boolean success) {}
+    /** 桶操作结果（纯数据）。由 record 降级为等价 final 类，保留同名访问器。 */
+    public static final class BucketResult {
+        private final ItemStack carried;
+        private final boolean success;
+
+        public BucketResult(ItemStack carried, boolean success) {
+            this.carried = carried;
+            this.success = success;
+        }
+
+        public ItemStack carried() { return carried; }
+        public boolean success() { return success; }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof BucketResult)) return false;
+            BucketResult other = (BucketResult) o;
+            return success == other.success && java.util.Objects.equals(carried, other.carried);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(carried, success);
+        }
+
+        @Override
+        public String toString() {
+            return "BucketResult[carried=" + carried + ", success=" + success + "]";
+        }
+    }
 
     /** 空桶取液：消耗一个空桶；光标只剩一个时直接把光标换成液体桶。 */
     public BucketResult fillBucketResult(int slot, ItemStack carried, Player player) {

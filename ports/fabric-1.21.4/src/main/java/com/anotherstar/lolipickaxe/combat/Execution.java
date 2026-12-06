@@ -133,7 +133,7 @@ public final class Execution {
             if (target.isAlive()) {
                 float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
                 // 先 hurt（保留掉落/经验/事件），再在同一个 tick 内强制压 0。
-                target.hurt(trueSource, amount);
+                target.hurtServer((net.minecraft.server.level.ServerLevel) target.level(), trueSource, amount);
                 if (!target.isRemoved() && target.isAlive()) {
                     setHealthRaw(target, 0.0F);
                     target.die(trueSource);
@@ -463,7 +463,7 @@ public final class Execution {
             forceKill(living, source);
             return;
         }
-        target.kill();
+        target.kill((net.minecraft.server.level.ServerLevel) target.level());
         if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
         if (!target.isRemoved()) target.discard();
     }

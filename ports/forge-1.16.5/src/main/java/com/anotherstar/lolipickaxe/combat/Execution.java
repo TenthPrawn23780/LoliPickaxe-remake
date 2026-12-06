@@ -87,7 +87,46 @@ public final class Execution {
     /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
     private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.concurrent.ConcurrentHashMap<>();
 
-    private record KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {}
+    /** 击杀队列条目（纯数据）。由 record 降级为等价 final 类，保留同名访问器。 */
+    private static final class KillTask {
+        private final LivingEntity target;
+        private final DamageSource source;
+        private final int ticks;
+        private final boolean remove;
+
+        KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {
+            this.target = target;
+            this.source = source;
+            this.ticks = ticks;
+            this.remove = remove;
+        }
+
+        LivingEntity target() { return target; }
+        DamageSource source() { return source; }
+        int ticks() { return ticks; }
+        boolean remove() { return remove; }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof KillTask)) return false;
+            KillTask other = (KillTask) o;
+            return ticks == other.ticks && remove == other.remove
+                    && java.util.Objects.equals(target, other.target)
+                    && java.util.Objects.equals(source, other.source);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hash(target, source, ticks, remove);
+        }
+
+        @Override
+        public String toString() {
+            return "KillTask[target=" + target + ", source=" + source
+                    + ", ticks=" + ticks + ", remove=" + remove + "]";
+        }
+    }
 
     /**
      * 通用判死：所有攻击路径（近战、左键范围、潜行右键范围、朝面向击杀、实体萝莉、反击）的唯一出口。

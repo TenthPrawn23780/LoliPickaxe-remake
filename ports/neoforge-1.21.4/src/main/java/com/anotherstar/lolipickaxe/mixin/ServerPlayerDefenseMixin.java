@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.mixin;
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.combat.AbsoluteAttack;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,8 +26,9 @@ public abstract class ServerPlayerDefenseMixin {
         }
     }
 
+    /** 1.21.4：ServerPlayer#isInvulnerableTo 增加 ServerLevel 首参。 */
     @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
-    private void loli$blockPlayerDamage(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+    private void loli$blockPlayerDamage(ServerLevel level, DamageSource source, CallbackInfoReturnable<Boolean> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(false);

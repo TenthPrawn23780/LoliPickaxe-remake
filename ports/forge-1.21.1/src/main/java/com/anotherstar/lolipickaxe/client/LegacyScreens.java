@@ -35,9 +35,9 @@ import com.anotherstar.lolipickaxe.core.LoliValues;
 /* 与原版 1.12 一致的界面：配置页 / 附魔 / 药水 / 空间折叠 / 在线卡配置。 */
 
 final class LegacyTextures {
-    static final ResourceLocation CONFIG = new ResourceLocation("lolipickaxe", "textures/gui/loli_pickaxe_config.png");
-    static final ResourceLocation SPACE_FOLDING = new ResourceLocation("lolipickaxe", "textures/gui/loli_pickaxe_space_folding.png");
-    static final ResourceLocation CARD_ONLINE_CONFIG = new ResourceLocation("lolipickaxe", "textures/gui/loli_card_online_config.png");
+    static final ResourceLocation CONFIG = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_pickaxe_config.png");
+    static final ResourceLocation SPACE_FOLDING = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_pickaxe_space_folding.png");
+    static final ResourceLocation CARD_ONLINE_CONFIG = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_card_online_config.png");
 
     private LegacyTextures() {}
 }

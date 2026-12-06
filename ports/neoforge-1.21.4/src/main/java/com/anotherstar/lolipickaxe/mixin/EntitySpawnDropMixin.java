@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.Protection;
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -14,11 +15,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** 绝对防御：外部模组用 Entity#spawnAtLocation 强制掉落时也拒绝。 */
+/* 1.21.4：spawnAtLocation 各重载新增 ServerLevel 首参，描述符与注入方法签名同步调整。 */
 @Mixin(Entity.class)
 public abstract class EntitySpawnDropMixin {
 
-    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
-    private void loli$blockSpawnDropItemLike(ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItemLike(ServerLevel level, ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player) {
             if (!LoliArbiter.allowDrop(player)) {
@@ -35,8 +37,8 @@ public abstract class EntitySpawnDropMixin {
         }
     }
 
-    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
-    private void loli$blockSpawnDropItem(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItem(ServerLevel level, ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
             if (LoliArbiter.isLoliItem(stack)) LoliArbiter.restoreIfMissing(player, stack);
@@ -47,8 +49,8 @@ public abstract class EntitySpawnDropMixin {
         }
     }
 
-    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
-    private void loli$blockSpawnDropItemAmount(ItemLike stack, int amount, CallbackInfoReturnable<ItemEntity> cir) {
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItemAmount(ServerLevel level, ItemLike stack, int amount, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
             ItemStack item = new ItemStack(stack.asItem());
@@ -60,8 +62,8 @@ public abstract class EntitySpawnDropMixin {
         }
     }
 
-    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
-    private void loli$blockSpawnDropItemOffset(ItemStack stack, float offset, CallbackInfoReturnable<ItemEntity> cir) {
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
+    private void loli$blockSpawnDropItemOffset(ServerLevel level, ItemStack stack, float offset, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
         if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
             if (LoliArbiter.isLoliItem(stack)) LoliArbiter.restoreIfMissing(player, stack);
