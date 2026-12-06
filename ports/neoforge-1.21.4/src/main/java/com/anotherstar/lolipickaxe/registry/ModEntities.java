@@ -1,7 +1,10 @@
 package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.api.Constants;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -18,8 +21,9 @@ public class ModEntities {
                     .of(com.anotherstar.lolipickaxe.entity.LoliEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
-                    // 1.21.1 Forge：EntityType.Builder.build(String) 签名不变（NeoForge 才改成 ResourceKey）。
-                    .build(Constants.MODID + ":loli"));
+                    // 1.21.4：EntityType.Builder.build(String) → build(ResourceKey<EntityType<?>>)。
+                    .build(ResourceKey.create(BuiltInRegistries.ENTITY_TYPE.key(),
+                            ResourceLocation.fromNamespaceAndPath(Constants.MODID, "loli")));
 
     /** 实体属性注册辅助，供入口 LoliPickaxe 通过 bus.addListener 注册。 */
     public static final class Attributes {

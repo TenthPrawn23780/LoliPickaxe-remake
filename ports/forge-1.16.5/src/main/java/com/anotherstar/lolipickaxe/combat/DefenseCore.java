@@ -109,9 +109,11 @@ public final class DefenseCore {
                     || Execution.readHealthRaw(player) <= 0.0F;
 
             // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
-            var maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+            net.minecraft.world.entity.ai.attributes.AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifiers().isEmpty())) {
-                for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
+                // List.copyOf 是 Java 10+ API：改用 ArrayList 快照，语义一致，算法不变。
+                for (net.minecraft.world.entity.ai.attributes.AttributeModifier modifier
+                        : new java.util.ArrayList<net.minecraft.world.entity.ai.attributes.AttributeModifier>(maxHealth.getModifiers())) {
                     maxHealth.removeModifier(modifier);
                 }
                 if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
@@ -144,7 +146,8 @@ public final class DefenseCore {
             Integer restoreAt = RESTORE_AT.get(id);
             if (restoreAt != null && player.tickCount >= restoreAt) {
                 RESTORE_AT.remove(id);
-                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, List.of())) {
+                // List.of 是 Java 9+ API：改用 Collections.emptyList()，语义一致。
+                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, java.util.Collections.<ItemStack>emptyList())) {
                     LoliArbiter.restoreIfMissing(player, stack);
                 }
             }
@@ -199,9 +202,10 @@ public final class DefenseCore {
         if (entity.isRemoved()) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
-        if (entity instanceof ServerPlayer player
-                && (player.isRemoved() || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
-            player.reviveCaps();
+        if (entity instanceof ServerPlayer
+                && (((ServerPlayer) entity).isRemoved() || ((ServerPlayer) entity).deathTime > 0
+                || Execution.readHealthRaw((ServerPlayer) entity) <= 0.0F)) {
+            ((ServerPlayer) entity).reviveCaps();
         }
     }
 }

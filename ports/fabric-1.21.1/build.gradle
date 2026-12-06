@@ -23,9 +23,6 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
-    // 生成 refmap，避免运行时 No refMap loaded 崩溃
-    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
-
     // JEI（Fabric 1.21.1，编译期可选；运行时存在才加载插件）。
     modCompileOnly "mezz.jei:jei-1.21.1-fabric-api:${project.jei_version}"
 }
@@ -54,5 +51,12 @@ java {
 jar {
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+// Fabric Loom 自动生成 refmap；显式指定名字与 mixins.json 的 refmap 字段一致。
+loom {
+    mixin {
+        defaultRefmapName = "lolipickaxe.refmap.json"
     }
 }
