@@ -76,7 +76,7 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
         if (name.isEmpty()) return ItemStack.EMPTY;
         ResourceLocation rl = ResourceLocation.tryParse(name);
         if (rl == null) return ItemStack.EMPTY;
-        var item = BuiltInRegistries.ITEM.get(rl);
+        var item = BuiltInRegistries.ITEM.getOptional(rl).orElse(net.minecraft.world.item.Items.AIR);
         return item == net.minecraft.world.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 

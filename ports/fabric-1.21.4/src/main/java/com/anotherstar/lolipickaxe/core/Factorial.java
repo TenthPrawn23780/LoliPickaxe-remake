@@ -144,7 +144,7 @@ public final class Factorial {
     public static DamageSource trueDamageSource(Player player) {
         var holder = player.level().registryAccess()
                 .lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(com.anotherstar.lolipickaxe.registry.ModDamageTypes.LOLI_AREA);
+                .getOrThrow(com.anotherstar.lolipickaxe.registry.ModDamageTypes.LOLI_AREA);
         return new DamageSource(holder, player, player);
     }
 

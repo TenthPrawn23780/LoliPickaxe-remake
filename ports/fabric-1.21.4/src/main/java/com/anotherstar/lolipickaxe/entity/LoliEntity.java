@@ -45,12 +45,10 @@ public class LoliEntity extends Monster implements DispersibleLoli {
 
     @Override public boolean isPersistenceRequired() { return true; }
 
-    /** 与氪金萝莉同级的绝对防御：不接受任何伤害。 */
+    /** 与氪金萝莉同级的绝对防御：不接受任何伤害（1.21.4 服务端伤害入口为 hurtServer）。 */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide()) {
-            LoliCombat.keepAlive(this);
-        }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        LoliCombat.keepAlive(this);
         return false;
     }
 
@@ -107,7 +105,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
 
     /** 近战等同氪金萝莉：命中直接由服务端判定死亡。 */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         if (target instanceof LivingEntity living) {
             LoliCombat.forceKill(living, this.damageSources().mobAttack(this));
             return true;
@@ -150,7 +148,9 @@ public class LoliEntity extends Monster implements DispersibleLoli {
             }
             this.loli.getLookControl().setLookAt(target, 30.0F, 30.0F);
             this.loli.teleportTo(target.getX(), target.getY(), target.getZ());
-            this.loli.doHurtTarget(target);
+            if (this.loli.level() instanceof ServerLevel serverLevel) {
+                this.loli.doHurtTarget(serverLevel, target);
+            }
             // 攻击间隔 2 tick = 0.1 秒。
             this.cooldown = 2;
             return false;

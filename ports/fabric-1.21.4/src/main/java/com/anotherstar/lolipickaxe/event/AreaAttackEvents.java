@@ -78,6 +78,8 @@ public final class AreaAttackEvents {
 
     private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
         if (!HeldLoliEvents.hasAnyUpgrade(stack)) return 0;
+        // 1.21.4：LivingEntity 的服务端伤害入口改为 hurtServer(ServerLevel, ...)。
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel serverLevel)) return 0;
         boolean allowed = Factorial.canUse(stack, player);
         int cooldown = player.swingTime;
         int count = 0;
@@ -95,10 +97,10 @@ public final class AreaAttackEvents {
                 LoliCombat.hitWithLoli(target, player, true);
             } else if (loli) {
                 target.invulnerableTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
+                target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damageToFloat(damage));
             } else {
                 target.invulnerableTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
+                target.hurtServer(serverLevel, player.damageSources().playerAttack(player), damageToFloat(damage));
                 if (extraBig.signum() > 0) {
                     DamageStore.submit(player, target, BigDecimal.ZERO, extraBig);
                 }

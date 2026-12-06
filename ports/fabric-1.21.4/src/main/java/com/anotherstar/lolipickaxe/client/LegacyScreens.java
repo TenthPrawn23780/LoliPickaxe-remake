@@ -797,7 +797,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
         ListTag list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
-            MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
+            MobEffect effect = BuiltInRegistries.MOB_EFFECT.getOptional(ResourceLocation.tryParse(entry.getString("id"))).orElse(null);
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }

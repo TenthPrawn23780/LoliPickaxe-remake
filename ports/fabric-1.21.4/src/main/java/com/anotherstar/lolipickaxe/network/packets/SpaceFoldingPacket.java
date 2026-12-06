@@ -55,7 +55,7 @@ public final class SpaceFoldingPacket implements CustomPacketPayload {
             var level = server.getLevel(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.DIMENSION, rl));
             if (level == null) return;
-            player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
+            player.teleportTo(level, x, y, z, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
             player.displayClientMessage(Component.translatable("message.lolipickaxe.space_folding"), true);
         });
     }

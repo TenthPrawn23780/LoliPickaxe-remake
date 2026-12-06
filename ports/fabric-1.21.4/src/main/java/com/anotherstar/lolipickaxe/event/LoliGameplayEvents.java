@@ -297,7 +297,7 @@ public final class LoliGameplayEvents {
             for (int i = 0; i < list.size(); i++) {
                 net.minecraft.nbt.CompoundTag entry = list.getCompound(i);
                 Holder<MobEffect> effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                        .getHolder(net.minecraft.resources.ResourceLocation.tryParse(entry.getString("id")))
+                        .getOptional(net.minecraft.resources.ResourceLocation.tryParse(entry.getString("id"))).map(net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT::wrapAsHolder)
                         .orElse(null);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));

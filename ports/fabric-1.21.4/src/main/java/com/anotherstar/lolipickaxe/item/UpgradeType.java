@@ -43,7 +43,7 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("lolipickaxe", itemName));
+            item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.fromNamespaceAndPath("lolipickaxe", itemName)).orElse(net.minecraft.world.item.Items.AIR);
         }
         return item;
     }
