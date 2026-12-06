@@ -1,7 +1,6 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import java.util.function.Supplier;
 
@@ -33,19 +32,16 @@ public final class StorageCountsPacket {
         buf.writeVarInt(size);
         for (int i = 0; i < size; i++) buf.writeUtf(counts[i], COUNT_UTF);
     }
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context c = ctx.get();
-        if (c.getDirection().getReceptionSide().isClient()) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                    net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> c.enqueueWork(() -> {
-                        var mc = net.minecraft.client.Minecraft.getInstance();
-                        if (mc.player != null && mc.player.containerMenu instanceof com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu menu
-                                && menu.containerId == containerId) {
-                            menu.setVirtualCounts(counts);
-                        }
-                    }));
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
+        try {
+            if (!ctx.serverSide()) {
+                ctx.enqueueWork(() -> {
+                    var h = com.anotherstar.lolipickaxe.api.ClientHandlersHolder.get();
+                    h.setStorageCounts(containerId, counts);
+                });
+            }
+        } finally {
+            ctx.setHandled();
         }
-        c.setPacketHandled(true);
     }
 }

@@ -2,7 +2,6 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -53,19 +52,16 @@ public final class SpecialDeltaPacket {
         }
     }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
-        NetworkEvent.Context c = ctx.get();
-        if (c.getDirection().getReceptionSide().isClient()) {
-            net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                    net.minecraftforge.api.distmarker.Dist.CLIENT,
-                    () -> () -> c.enqueueWork(() -> {
-                        var mc = net.minecraft.client.Minecraft.getInstance();
-                        if (mc.player != null && mc.player.containerMenu instanceof com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu menu
-                                && menu.containerId == containerId) {
-                            menu.applySpecialDelta(removed, changed);
-                        }
-                    }));
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
+        try {
+            if (!ctx.serverSide()) {
+                ctx.enqueueWork(() -> {
+                    var h = com.anotherstar.lolipickaxe.api.ClientHandlersHolder.get();
+                    h.setSpecialDelta(containerId, removed, changed);
+                });
+            }
+        } finally {
+            ctx.setHandled();
         }
-        c.setPacketHandled(true);
     }
 }
