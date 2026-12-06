@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -697,9 +698,9 @@ abstract class LegacyDualListScreen<T> extends Screen {
 }
 
 /** 原版 GUILoliEnchantment：左侧全部附魔、中间已选、右侧添加/移除与等级。 */
-class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
+class LegacyEnchantmentScreen extends LegacyDualListScreen<Holder<Enchantment>> {
 
-    private final Map<Enchantment, Integer> initial = new LinkedHashMap<>();
+    private final Map<Holder<Enchantment>, Integer> initial = new LinkedHashMap<>();
 
     LegacyEnchantmentScreen() {
         super(Component.translatable("screen.lolipickaxe.enchantment"), "gui.loliEnch", "1", 4);
@@ -707,10 +708,14 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void loadInitial() {
-        for (Enchantment ench : BuiltInRegistries.ENCHANTMENT) all.add(ench);
+        var registry = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        registry.holders().forEach(all::add);
         ItemStack stack = heldStack();
-        initial.putAll(EnchantmentHelper.getEnchantments(stack));
-        for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
+        for (var entry : stack.getEnchantments().entrySet()) {
+            initial.put(entry.getKey(), entry.getIntValue());
+        }
+        for (Map.Entry<Holder<Enchantment>, Integer> e : initial.entrySet()) {
             selected.add(new Sel<>(e.getKey(), e.getValue()));
         }
     }
@@ -720,9 +725,9 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
     }
 
-    @Override protected Component label(Enchantment ench) { return Component.translatable(ench.getDescriptionId()); }
+    @Override protected Component label(Holder<Enchantment> ench) { return Enchantment.getFullname(ench, 1); }
 
-    @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
+    @Override protected String searchText(Holder<Enchantment> ench) { return label(ench).getString(); }
 
     @Override
     protected int parseLevel() {
@@ -737,11 +742,11 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
     @Override
     protected List<Component> selectedLabels() {
         List<Component> out = new ArrayList<>(selected.size());
-        for (Sel<Enchantment> entry : selected) {
-            Enchantment ench = entry.value();
-            Component name = Component.translatable(ench.getDescriptionId());
-            if (ench.isCurse()) name = name.copy().withStyle(ChatFormatting.RED);
-            int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
+        for (Sel<Holder<Enchantment>> entry : selected) {
+            Holder<Enchantment> ench = entry.value();
+            Component name = Enchantment.getFullname(ench, 1);
+            int max = ench.value().getMaxLevel();
+            int shown = max == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
                 out.add(Component.empty().append(name)
                         .append(Component.literal(" " + RomanNumerals.toRoman(shown)).withStyle(ChatFormatting.GOLD)));
@@ -754,17 +759,17 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void apply() {
-        Set<Enchantment> keys = new LinkedHashSet<>(initial.keySet());
-        for (Sel<Enchantment> entry : selected) keys.add(entry.value());
-        for (Enchantment ench : keys) {
+        Set<Holder<Enchantment>> keys = new LinkedHashSet<>(initial.keySet());
+        for (Sel<Holder<Enchantment>> entry : selected) keys.add(entry.value());
+        for (Holder<Enchantment> ench : keys) {
             int before = initial.getOrDefault(ench, 0);
             int now = 0;
-            for (Sel<Enchantment> entry : selected) {
+            for (Sel<Holder<Enchantment>> entry : selected) {
                 if (entry.value() == ench) { now = entry.level(); break; }
             }
             if (before != now) {
-                ResourceLocation id = BuiltInRegistries.ENCHANTMENT.getKey(ench);
-                if (id != null) ModNetwork.sendEnchant(id.toString(), now);
+                var key = ench.unwrapKey().orElse(null);
+                if (key != null) ModNetwork.sendEnchant(key.location().toString(), now);
             }
         }
     }

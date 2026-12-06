@@ -115,7 +115,7 @@ public final class PagedPickaxeStorage {
     public static CompoundTag saveVirtualEntry(ItemStack prototype, BigInteger count) {
         ItemStack one = prototype.copy();
         one.setCount(1);
-        CompoundTag entry = one.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
+        CompoundTag entry = (CompoundTag) one.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
         entry.putString(TAG_COUNT_BIG, count.toString());
         return entry;
     }

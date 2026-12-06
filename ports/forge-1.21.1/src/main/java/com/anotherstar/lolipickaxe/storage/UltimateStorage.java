@@ -180,7 +180,7 @@ public final class UltimateStorage {
             for (int i = 0; i < SLOTS; i++) {
                 ItemStack stack = container.getItem(i);
                 if (stack.isEmpty()) continue;
-                CompoundTag entry = stack.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
+                CompoundTag entry = (CompoundTag) stack.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
                 entry.putByte("Slot", (byte) i);
                 list.add(entry);
             }
