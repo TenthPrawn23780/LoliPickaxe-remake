@@ -1,0 +1,16 @@
+name: list-neoforge-versions
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 列出 NeoForge 21.4.x 版本
+        run: |
+          curl -s https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml -o meta.xml
+          echo "=== 21.4.x 版本 ==="
+          grep -oE '<version>21\.4\.[0-9]+</version>' meta.xml | sed 's/<[^>]*>//g' | tail -30
+          echo "=== 21.1.x 版本 ==="
+          grep -oE '<version>21\.1\.[0-9]+</version>' meta.xml | sed 's/<[^>]*>//g' | tail -10

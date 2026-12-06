@@ -78,9 +78,9 @@ public final class AttributeEvents {
         var enchantments = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
                 .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
-                enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
+                enchantments.getOptional(Enchantments.FORTUNE).map(enchantments::wrapAsHolder).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =
-                enchantments.getHolder(Enchantments.LOOTING).orElse(null);
+                enchantments.getOptional(Enchantments.LOOTING).map(enchantments::wrapAsHolder).orElse(null);
         if (fortune == null || looting == null) return;
         int cur = EnchantmentHelper.getItemEnchantmentLevel(fortune, held);
         if (cur == target) return;

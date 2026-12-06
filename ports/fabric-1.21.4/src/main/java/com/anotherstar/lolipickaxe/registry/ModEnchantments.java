@@ -20,7 +20,7 @@ public final class ModEnchantments {
     public static Enchantment autoFurnace() {
         return com.anotherstar.lolipickaxe.api.Registries121.VANILLA
                 .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                .get(AUTO_FURNACE_ID);
+                .getOptional(AUTO_FURNACE_ID).orElse(null);
     }
 
     public static void bootstrap() {}
