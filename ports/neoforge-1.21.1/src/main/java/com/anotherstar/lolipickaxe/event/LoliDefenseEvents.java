@@ -27,7 +27,7 @@ public final class LoliDefenseEvents {
         if (event.getEntity().level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
-        event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+        event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
         resync(event.getEntity());
     }
@@ -38,7 +38,7 @@ public final class LoliDefenseEvents {
         LivingEntity entity = event.getEntity();
         if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) {
             if (entity instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
-            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+            event.setCanceled(true);
             LoliCombat.keepAlive(entity);
             resync(entity);
             return;
@@ -80,7 +80,7 @@ public final class LoliDefenseEvents {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) return;
-        event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+        event.setCanceled(true);
         LoliCombat.keepAlive(entity);
         if (entity instanceof Player player) {
             // 1.21.1：Player.reviveCaps() 已移除，改为 NeoForge 的 IEntityExtension.revive()。

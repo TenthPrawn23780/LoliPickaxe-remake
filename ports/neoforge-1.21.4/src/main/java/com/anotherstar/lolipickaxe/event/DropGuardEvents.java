@@ -213,13 +213,13 @@ public final class DropGuardEvents {
      */
     @SubscribeEvent
     public static void onLevelTick(LevelTickEvent.Post event) {
-        boolean client = event.level.isClientSide();
+        boolean client = event.getLevel().isClientSide();
         if (!FIRE_GUARDED.isEmpty()) {
             Iterator<ItemEntity> it = FIRE_GUARDED.iterator();
             while (it.hasNext()) {
                 ItemEntity entity = it.next();
                 if (entity.isRemoved()) { it.remove(); continue; }
-                if (entity.level() == event.level) {
+                if (entity.level() == event.getLevel()) {
                     entity.clearFire();
                     entity.setRemainingFireTicks(0);
                 }
@@ -233,7 +233,7 @@ public final class DropGuardEvents {
                     it.remove();
                     continue;
                 }
-                if (entity.level() != event.level) continue;
+                if (entity.level() != event.getLevel()) continue;
                 if (!entity.isNoGravity()) entity.setNoGravity(true);
                 if (entity.getY() < -60.0D) {
                     double x = entity.getX();
@@ -250,7 +250,7 @@ public final class DropGuardEvents {
                 }
             }
         }
-        if (!client && !KILL_GUARD.isEmpty()) restoreKilled(event.level);
+        if (!client && !KILL_GUARD.isEmpty()) restoreKilled(event.getLevel());
     }
 
     /**

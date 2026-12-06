@@ -113,7 +113,7 @@ public final class PlayerGuardEvents {
     @SubscribeEvent
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (blockUltimateLoliIntoTarget(event.getTarget(), event.getItemStack())) {
-            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+            event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }
     }
@@ -121,7 +121,7 @@ public final class PlayerGuardEvents {
     @SubscribeEvent
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
         if (blockUltimateLoliIntoTarget(event.getTarget(), event.getItemStack())) {
-            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+            event.setCanceled(true);
             event.setCancellationResult(InteractionResult.FAIL);
         }
     }
@@ -144,7 +144,7 @@ public final class PlayerGuardEvents {
     public static void onHeal(LivingHealEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (LoliCombat.isHealthLocked(event.getEntity()) || DamageStore.hasActiveTrue(event.getEntity())) {
-            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+            event.setCanceled(true);
         }
     }
 
