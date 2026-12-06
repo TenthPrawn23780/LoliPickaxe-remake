@@ -324,5 +324,7 @@
   "config.lolipickaxe.desc.linkEnergyPerTick": "链接方块每 tick 基础能量传输量（FE）",
   "config.lolipickaxe.desc.linkHeatPerTick": "链接方块每 tick 基础热量传输量（J）",
   "config.lolipickaxe.desc.linkAttackSpeedExponent": "链接方块攻速加成指数（默认 3，即 n³）",
-  "config.lolipickaxe.desc.linkFactorialDivisor": "链接方块阶乘平方后的除数（默认 2）"
+  "config.lolipickaxe.desc.linkFactorialDivisor": "链接方块阶乘平方后的除数（默认 2）",
+  "config.lolipickaxe.opt.counterAttack": "受击反击",
+  "config.lolipickaxe.desc.counterAttack": "被攻击后是否用氪金萝莉反击攻击者"
 }

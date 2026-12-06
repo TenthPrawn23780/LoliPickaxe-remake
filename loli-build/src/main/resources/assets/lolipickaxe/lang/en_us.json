@@ -324,5 +324,7 @@
   "config.lolipickaxe.desc.linkEnergyPerTick": "Base energy transferred per tick (FE)",
   "config.lolipickaxe.desc.linkHeatPerTick": "Base heat transferred per tick (J)",
   "config.lolipickaxe.desc.linkAttackSpeedExponent": "Attack-speed exponent for link transfer (default 3, n^3)",
-  "config.lolipickaxe.desc.linkFactorialDivisor": "Divisor applied after squaring for each factorial level (default 2)"
+  "config.lolipickaxe.desc.linkFactorialDivisor": "Divisor applied after squaring for each factorial level (default 2)",
+  "config.lolipickaxe.opt.counterAttack": "Counterattack",
+  "config.lolipickaxe.desc.counterAttack": "Whether the ultimate loli counterattacks its attacker"
 }
