@@ -122,7 +122,7 @@ public final class UltimateStorage {
                 CompoundTag entry = list.getCompound(i);
                 int slot = entry.getByte("Slot") & 255;
                 if (slot >= SLOTS) continue;
-                ItemStack stack = ItemStack.of(entry);
+                ItemStack stack = ItemStack.parseOptional(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, entry);
                 if (!stack.isEmpty()) container.setItem(slot, stack);
             }
         } catch (Exception e) {
@@ -143,7 +143,7 @@ public final class UltimateStorage {
             for (int i = 0; i < SLOTS; i++) {
                 ItemStack stack = container.getItem(i);
                 if (stack.isEmpty()) continue;
-                CompoundTag entry = stack.save(new CompoundTag());
+                CompoundTag entry = stack.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
                 entry.putByte("Slot", (byte) i);
                 list.add(entry);
             }

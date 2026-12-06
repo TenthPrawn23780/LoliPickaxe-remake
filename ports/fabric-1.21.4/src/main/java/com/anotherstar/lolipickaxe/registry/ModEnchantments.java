@@ -1,35 +1,26 @@
 package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.Enchantment;
 
-public class ModEnchantments {
+/**
+ * 1.21 起附魔是「数据驱动注册表」（datapack registry），不能在代码里 Registry.register，
+ * 必须由数据包 data/lolipickaxe/enchantment/auto_furnace.json 定义。
+ *
+ * <p>这里只提供按 id 查询的入口，语义与 1.20.1 的自动熔炼附魔一致：
+ * 仅镐类、1 级、主手、费用 25/50、铁砧消耗 8。</p>
+ */
+public final class ModEnchantments {
 
-    /**
-     * 1.21.1：Enchantment 已是 record，旧的 `extends Enchantment` + (Rarity, Category, Slot[])
-     * 构造器被移除。用 Enchantment.definition + enchantment(...).build(id) 重建，
-     * 语义对齐原 AutoFurnaceEnchantment（仅镐类、1 级、稀有费用、主手）。
-     */
-    public static final Reg<Enchantment> AUTO_FURNACE = Reg.of(BuiltInRegistries.ENCHANTMENT, "auto_furnace",
-            makeEnchantment("auto_furnace"));
+    private static final ResourceLocation AUTO_FURNACE_ID =
+            ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "auto_furnace");
 
-    private static Enchantment makeEnchantment(String name) {
-        HolderSet<net.minecraft.world.item.Item> pickaxes =
-                BuiltInRegistries.ITEM.getOrCreateTag(ItemTags.PICKAXES);
-        Enchantment.EnchantmentDefinition definition = Enchantment.definition(
-                pickaxes,
-                1, 1,
-                Enchantment.constantCost(25),
-                Enchantment.constantCost(50),
-                8,
-                EquipmentSlotGroup.MAINHAND);
-        return Enchantment.enchantment(definition)
-                .build(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, name));
+    /** 附魔由数据包提供，可能为 null（数据包缺失时）。调用方需判空。 */
+    public static Enchantment autoFurnace() {
+        return com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .get(AUTO_FURNACE_ID);
     }
 
     public static void bootstrap() {}

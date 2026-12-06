@@ -109,7 +109,7 @@ public final class LoliArbiter {
         if (ItemStack.isSame(player.getMainHandItem(), stack)) return true;
         if (ItemStack.isSame(player.getOffhandItem(), stack)) return true;
         if (player.containerMenu != null
-                && ItemStack.isSame(player.containerMenu.getCarried(), stack)) return true;
+                && ItemStack.isSame(player.inventory.getCarried(), stack)) return true;
         for (ItemStack curio : CuriosCompat.stacks(player)) {
             if (ItemStack.isSame(curio, stack)) return true;
         }

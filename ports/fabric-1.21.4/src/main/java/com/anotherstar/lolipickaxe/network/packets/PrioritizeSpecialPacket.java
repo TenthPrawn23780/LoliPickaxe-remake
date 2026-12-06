@@ -19,7 +19,7 @@ public final class PrioritizeSpecialPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, PrioritizeSpecialPacket> STREAM_CODEC =
-            StreamCodec.of(PrioritizeSpecialPacket::encode, PrioritizeSpecialPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), PrioritizeSpecialPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

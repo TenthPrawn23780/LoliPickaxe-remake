@@ -111,7 +111,7 @@ public final class Protection {
         }
         // 整理背包时萝莉被举在光标上，或放在合成栏里，同样视为「持有」。
         if (player.containerMenu != null
-                && player.containerMenu.getCarried().getItem() instanceof LoliPickaxeItem) return true;
+                && player.inventory.getCarried().getItem() instanceof LoliPickaxeItem) return true;
         for (ItemStack stack : HeldLoliEvents.menuPickaxes(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }

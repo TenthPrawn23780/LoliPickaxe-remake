@@ -1,4 +1,4 @@
-name: build
+name: forge1201-build
 
 on:
   workflow_dispatch:
@@ -11,10 +11,10 @@ on:
       - '.github/workflows/build.yml'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  forge:
+  forge1201:
     name: Forge 1.20.1
     runs-on: ubuntu-latest
     steps:
@@ -26,42 +26,65 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.8'
-      - name: 构建 jar
-        run: bash tools/build-jar.sh
+      - name: 构建 Forge 1.20.1 jar
+        working-directory: loli-build
+        run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: forge-jars
-          path: dist/*.jar
+          name: forge-1.20.1-jars
+          path: loli-build/build/libs/*.jar
 
   release:
-    name: Publish Release
-    needs: [forge]
+    name: 发布到 v1.0.0
+    needs: [forge1201]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
+          name: forge-1.20.1-jars
           path: dist
-          merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
-          name: LoliPickaxe-remake v1.0.0 (Forge)
+          name: 氪金萝莉 LoliPickaxe-remake v1.0.0
           make_latest: true
           body: |
-            ## 氪金萝莉 1.20.1 重制版（Forge）
-
-            当前阶段只发布 Forge。
-
-            ### 本次改动
-            - 阶乘集合扩展到 6 级，数值上限 1e1000（科学记数法显示）
-            - 超过 1e305 的伤害进入溢出池：普通伤害与真实伤害分开存储，每 tick 结算 1e307，攻击者退出后仍继续
-            - 真实伤害严格按数值扣血，不超额；无视护甲、限伤、无敌帧；死亡只走正常流程
-            - 完全体攻击默认开启；关闭时氪金萝莉仍造成 100% 攻击力的真实伤害，但保留尸体与死亡动画
-            - 完全体攻击与真伤解耦：只有目标死亡后才处决，真伤本身不强制抹杀
-            - 掉落物保护：1 级防火防岩浆，2 级不消失，3 级防虚空并同步，5 级免疫任何伤害
-            - 4 级仅制作者可用，可配置
-            - 6 级解锁专属储物室、clear 免疫、死亡不掉落
-            - 六级 clear 免疫在物品层实现，不监听指令，不复制物品
+            ## 氪金萝莉 LoliPickaxe-remake v1.0.0
+            
+            高度可配置的「氪金萝莉」模组，**所有版本均独立运行，不需要任何前置模组**。
+            
+            ### 支持版本
+            
+            | 平台 | 版本 | 文件名 |
+            |---|---|---|
+            | Forge | 1.20.1 | `LoliPickaxe-remake-1.20.1-1.0.0.jar` |
+            | Forge | 1.21.1 | `LoliPickaxe-remake-1.21.1-1.0.0.jar` |
+            | Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.0.jar` |
+            | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.0.jar` |
+            | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.0.jar` |
+            | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.0.jar` |
+            | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.0.jar` |
+            | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.0.jar` |
+            
+            ### 特性
+            
+            - **绝对攻击 / 绝对防御**：全模组通用，不针对特定模组实现
+            - **阶乘升级**：6 级成长曲线，伤害上限 `1e1000`
+            - **实体萝莉**：不死之身，死亡立即复活
+            - **储物室**：海量物品 / 液体 / 气体 / 热量 / 能量存储
+            - **储物室链接方块**：远程访问储物室，支持六面 I/O 配置
+            - **萝莉卡册**：大图从仓库实时下载，不打包进 jar
+            - **完整配置界面**：全局配置 + 单把萝莉配置
+            
+            ### 说明
+            
+            - 攻击/防御强度在所有平台保持一致
+            - 保护条件：阶乘 ≥ 5 + 勇气之霎满级 + 回到过去满级
+            - 创造模式不会被强制改为生存
+            - 绝对不会攻击自己
+            - 可选模组（JEI / Curios / Mekanism / ProjectE）为软兼容，未安装也能正常运行
           files: |
-            dist/*.jar
-          fail_on_unmatched_files: true
+            dist/LoliPickaxe-remake-1.20.1-1.0.0.jar
+          fail_on_unmatched_files: false

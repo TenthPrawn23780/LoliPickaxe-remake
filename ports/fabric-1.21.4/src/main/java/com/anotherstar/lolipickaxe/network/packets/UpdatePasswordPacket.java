@@ -17,7 +17,7 @@ public final class UpdatePasswordPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, UpdatePasswordPacket> STREAM_CODEC =
-            StreamCodec.of(UpdatePasswordPacket::encode, UpdatePasswordPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), UpdatePasswordPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

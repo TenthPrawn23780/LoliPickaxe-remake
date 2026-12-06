@@ -43,7 +43,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 /** 不允许放入自己；四级（终极）防遗失，任何普通仓库都不接收。 */
                 @Override public boolean mayPlace(ItemStack stack) {
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
+                    if (ItemStack.isSameItemSameComponents(stack, pickaxe)) return false;
                     return com.anotherstar.lolipickaxe.ability.Factorial.level(stack) < 4;
                 }
 
@@ -180,7 +180,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             int space;
             if (target.isEmpty()) {
                 space = max;
-            } else if (ItemStack.isSameItemSameTags(target, one)) {
+            } else if (ItemStack.isSameItemSameComponents(target, one)) {
                 space = max - target.getCount();
             } else {
                 continue;
@@ -207,7 +207,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         // 萝莉镐不能放进自己的仓库（避免物品消失）；可以放进别的萝莉仓库。
         // 终极（四级）的萝莉镐防遗失，任何普通仓库都不接收。
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
-            boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
+            boolean same = stack == pickaxe || ItemStack.isSameItemSameComponents(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
             if (com.anotherstar.lolipickaxe.ability.Factorial.level(stack) >= 4) return ItemStack.EMPTY;
         }
@@ -218,7 +218,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         for (int i = 0; i < STORAGE_SLOTS && remaining.signum() > 0; i++) {
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
-            if (have.signum() > 0 && !ItemStack.isSameItemSameTags(existing, prototype)) continue;
+            if (have.signum() > 0 && !ItemStack.isSameItemSameComponents(existing, prototype)) continue;
             BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);
