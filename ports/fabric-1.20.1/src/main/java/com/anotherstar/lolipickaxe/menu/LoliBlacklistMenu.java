@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.menu;
 
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -38,18 +38,17 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
         for (int i = 0; i < SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 @Override public int getMaxStackSize() { return 1; }
-                @Override public boolean mayPlace(ItemStack stack) { return true; }
+                /** 只允许 clicked() 里的专用逻辑写入；原版交换/拖拽直接覆盖会吞掉光标物品。 */
+                @Override public boolean mayPlace(ItemStack stack) { return false; }
             });
         }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
     }
 
     private static ItemStack findPickaxe(Player player) {
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
+        // 与加成检测一致：主手、副手、背包、光标、Curios；非制作者不计入。
+        for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
+            return stack;
         }
         return ItemStack.EMPTY;
     }
@@ -108,7 +107,8 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
 
     @Override
     public void clicked(int slotId, int button, ClickType clickType, Player player) {
-        if (slotId >= 0 && slotId < SLOTS && clickType == ClickType.PICKUP) {
+        boolean ownSlot = slotId >= 0 && slotId < SLOTS;
+        if (ownSlot && clickType == ClickType.PICKUP) {
             ItemStack cursor = getCarried();
             if (!cursor.isEmpty()) {
                 // 已存在同一物品时不重复添加，也不消耗光标。
@@ -125,8 +125,14 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
                 return;
             }
         }
+        // 黑名单格每格只记 1 个物品：交换、拖拽、复制这类点击方式会把整叠物品换进去而只存 1 个，
+        // 直接忽略；只放行取出类操作（空手左键、Shift 移动、Q 丢弃）。
+        if (ownSlot && clickType != ClickType.PICKUP
+                && clickType != ClickType.QUICK_MOVE && clickType != ClickType.THROW) {
+            return;
+        }
         super.clicked(slotId, button, clickType, player);
-        if (slotId >= 0 && slotId < SLOTS) {
+        if (ownSlot) {
             slots.get(slotId).setChanged();
             save();
             broadcastChanges();

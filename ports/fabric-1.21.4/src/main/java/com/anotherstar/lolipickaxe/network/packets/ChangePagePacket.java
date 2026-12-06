@@ -1,11 +1,33 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 
-public final class ChangePagePacket {
+public final class ChangePagePacket implements CustomPacketPayload {
+
+    /** 包 id：ChangePagePacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<ChangePagePacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p2"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, ChangePagePacket> STREAM_CODEC =
+            StreamCodec.of(ChangePagePacket::encode, ChangePagePacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static ChangePagePacket decode(RegistryFriendlyByteBuf buf) { return new ChangePagePacket(buf); }
+
 
     /** 客户端一次只该发 ±1；伪造的大跨度按 ±MAX_DELTA 处理，避免瞬间跳到极远页。 */
     private static final int MAX_DELTA = 64;

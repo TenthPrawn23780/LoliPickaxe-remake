@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.entity;
 
-import com.anotherstar.lolipickaxe.event.LoliCombat;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.item.DispersibleLoli;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +20,9 @@ import net.minecraft.world.level.Level;
 
 /** 萝莉实体与近战 AI。 */
 public class LoliEntity extends Monster implements DispersibleLoli {
+
+    /** 防止外部模组连续移除导致同一位置瞬间刷出大量萝莉。 */
+    private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<>();
 
     private boolean respawned;
 
@@ -60,8 +63,10 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     public void tick() {
         super.tick();
         if (!this.level().isClientSide()) {
-            if (this.getHealth() < this.getMaxHealth()) {
-                this.setHealth(this.getMaxHealth());
+            this.setInvisible(false);
+            // 只有真的进入死亡/空血状态才走反射恢复，避免每 tick 全字段扫描。
+            if (this.isRemoved() || this.deathTime > 0 || this.getHealth() < this.getMaxHealth()) {
+                com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
             }
             // 与氪金萝莉持有者一致的火焰免疫。
             this.clearFire();
@@ -69,12 +74,11 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         }
     }
 
-    /** 死亡时在原地补生成一个，直接生成不受刷怪上限/生成规则限制。 */
+    /** 实体萝莉不进入死亡流程：直接清死血/死亡动画，避免被看到“死亡”。 */
     @Override
     public void die(DamageSource source) {
-        boolean respawn = !this.level().isClientSide() && !this.respawned;
-        super.die(source);
-        if (respawn) this.spawnReplacement();
+        if (this.level().isClientSide()) return;
+        com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
     }
 
     /** /kill 等直接 KILLED 移除也视为死亡，同样补生成。 */
@@ -90,6 +94,11 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         if (this.respawned) return;
         this.respawned = true;
         if (!(this.level() instanceof ServerLevel level)) return;
+        long key = this.blockPosition().asLong();
+        long now = level.getGameTime();
+        Long last = LAST_REPLACEMENT.get(key);
+        if (last != null && now - last < 20L) return;
+        LAST_REPLACEMENT.put(key, now);
         double x = this.getX();
         double y = this.getY();
         double z = this.getZ();
@@ -98,7 +107,10 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         // 延后一 tick 生成，避免在实体遍历/移除过程中直接改动实体列表。
         level.getServer().execute(() -> {
             if (level.isClientSide()) return;
-            LoliEntity reborn = ModEntities.LOLI.get().create(level);
+            var rebornType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
+            if (rebornType == null) return;
+            @SuppressWarnings("unchecked")
+            LoliEntity reborn = ((net.minecraft.world.entity.EntityType<LoliEntity>) rebornType).create(level);
             if (reborn == null) return;
             reborn.moveTo(x, y, z, yRot, xRot);
             reborn.setYHeadRot(yRot);

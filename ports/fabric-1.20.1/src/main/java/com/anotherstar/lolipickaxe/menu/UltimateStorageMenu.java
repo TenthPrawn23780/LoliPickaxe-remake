@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.menu;
 
-import com.anotherstar.lolipickaxe.ability.Factorial;
+import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.world.SimpleContainer;
@@ -21,12 +21,17 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
     public UltimateStorageMenu(int id, Inventory inventory) {
         super(ModMenus.ULTIMATE_STORAGE.get(), id);
         this.player = inventory.player;
-        UltimateStorage.load(player.getUUID(), container);
+        // 只有服务端读盘：客户端读的是玩家本机的同名文件，既浪费 IO 也会和服务器内容对不上。
+        if (!inventory.player.level().isClientSide()) {
+            UltimateStorage.load(player.getUUID(), container);
+        }
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 @Override public boolean mayPlace(ItemStack stack) {
-                    return stack.getItem() instanceof SmallLoliPickaxeItem;
+                    if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
+                    // 别人绑定的萝莉不能放进自己的专属储物室。
+                    return !Factorial.belongsToOther(stack, player);
                 }
                 @Override public int getMaxStackSize() { return 1; }
             });
@@ -39,9 +44,10 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
      */
     public static boolean qualifies(Player player) {
         if (player == null) return false;
+        // 一旦解锁就永久拥有，不因等级变化、丢失萝莉或制作者限制而回收。
         if (UltimateStorage.isUnlocked(player.getUUID())) return true;
         for (ItemStack stack : allStacks(player)) {
-            if (Factorial.level(stack) >= 4) {
+            if (Factorial.canUse(stack, player) && Factorial.level(stack) >= 6) {
                 UltimateStorage.unlock(player.getUUID());
                 return true;
             }
@@ -80,8 +86,9 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
             // 储藏室 -> 玩家背包
             if (!this.moveItemStackTo(stack, STORAGE_SLOTS, this.slots.size(), true)) return ItemStack.EMPTY;
         } else {
-            // 玩家背包 -> 储藏室（只接受萝莉镐，且不能是自己）
+            // 玩家背包 -> 储藏室（只接受萝莉镐；别人绑定的、以及不可放置的槽一律跳过）
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return ItemStack.EMPTY;
+            if (Factorial.belongsToOther(stack, player)) return ItemStack.EMPTY;
             if (!this.moveItemStackTo(stack, 0, STORAGE_SLOTS, false)) return ItemStack.EMPTY;
         }
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();

@@ -1,5 +1,11 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.network.chat.Component;
@@ -7,7 +13,23 @@ import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 
-public final class OpenBlacklistMenuPacket {
+public final class OpenBlacklistMenuPacket implements CustomPacketPayload {
+
+    /** 包 id：OpenBlacklistMenuPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<OpenBlacklistMenuPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p1"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, OpenBlacklistMenuPacket> STREAM_CODEC =
+            StreamCodec.of(OpenBlacklistMenuPacket::encode, OpenBlacklistMenuPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static OpenBlacklistMenuPacket decode(RegistryFriendlyByteBuf buf) { return new OpenBlacklistMenuPacket(buf); }
+
     public OpenBlacklistMenuPacket() {}
     public OpenBlacklistMenuPacket(FriendlyByteBuf buf) {}
     public void encode(FriendlyByteBuf buf) {}

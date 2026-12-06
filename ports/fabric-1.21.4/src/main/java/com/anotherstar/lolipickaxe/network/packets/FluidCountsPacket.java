@@ -1,11 +1,33 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.function.Supplier;
 
 /** 服务端 -> 客户端：同步储物室液体格（注册名 + BigInteger 字符串数量）。 */
-public final class FluidCountsPacket {
+public final class FluidCountsPacket implements CustomPacketPayload {
+
+    /** 包 id：FluidCountsPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<FluidCountsPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p7"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, FluidCountsPacket> STREAM_CODEC =
+            StreamCodec.of(FluidCountsPacket::encode, FluidCountsPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static FluidCountsPacket decode(RegistryFriendlyByteBuf buf) { return new FluidCountsPacket(buf); }
+
 
     /** BigInteger 数量字符串最长约 1001 位（MAX_COUNT = 10^1000），上限必须大于它，否则数字会被截断成错误值。 */
     private static final int COUNT_UTF = 1200;

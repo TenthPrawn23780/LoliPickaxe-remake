@@ -86,14 +86,11 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
         // 氪金萝莉不显示普通萝莉的升级行，只显示自身功能提示。
         raw.add(Component.literal("已在GitHub上开源"));
 
-        int range = 1 + 2 * com.anotherstar.lolipickaxe.event.LegacyMiningEvents.rangeOf(stack);
+        int range = 1 + 2 * com.anotherstar.lolipickaxe.event.MiningEvents.rangeOf(stack);
         raw.add(Component.translatable("loliPickaxe.curRange", range, range, range));
 
         feature(raw, LoliConfig.loliPickaxeMandatoryDrop, "loliPickaxe.mandatoryDrop");
         feature(raw, LoliConfig.loliPickaxeAutoAccept, "loliPickaxe.autoAccept");
-        if (LoliConfig.blockReachDistance > 0) {
-            raw.add(Component.translatable("loliPickaxe.blockReachDistance", LoliConfig.blockReachDistance));
-        }
         if (LoliConfig.killRange > 0) {
             int k = LoliConfig.killRange * 2 + 1;
             raw.add(Component.translatable("loliPickaxe.killRange", k, k, k));

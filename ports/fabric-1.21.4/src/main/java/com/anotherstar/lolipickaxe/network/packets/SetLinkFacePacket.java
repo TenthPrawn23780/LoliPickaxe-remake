@@ -1,11 +1,33 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.core.BlockPos;
 import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
 import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 
-public final class SetLinkFacePacket {
+public final class SetLinkFacePacket implements CustomPacketPayload {
+
+    /** 包 id：SetLinkFacePacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<SetLinkFacePacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p4"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SetLinkFacePacket> STREAM_CODEC =
+            StreamCodec.of(SetLinkFacePacket::encode, SetLinkFacePacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SetLinkFacePacket decode(RegistryFriendlyByteBuf buf) { return new SetLinkFacePacket(buf); }
+
     private BlockPos pos = BlockPos.ZERO;
     private int face;
     private int mode;

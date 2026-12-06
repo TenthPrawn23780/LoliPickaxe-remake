@@ -1,12 +1,34 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import com.anotherstar.lolipickaxe.api.Constants;
+
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import net.minecraft.network.FriendlyByteBuf;
 
 import java.util.function.Supplier;
 
 /** 服务端 -> 客户端：储物室特殊条目（液体/气体/热量/能量）及其占用格。 */
-public final class SpecialEntriesPacket {
+public final class SpecialEntriesPacket implements CustomPacketPayload {
+
+    /** 包 id：SpecialEntriesPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
+    public static final CustomPacketPayload.Type<SpecialEntriesPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p9"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpecialEntriesPacket> STREAM_CODEC =
+            StreamCodec.of(SpecialEntriesPacket::encode, SpecialEntriesPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SpecialEntriesPacket decode(RegistryFriendlyByteBuf buf) { return new SpecialEntriesPacket(buf); }
+
 
     /** 热量等数量字符串可能长达 1001 位（10^1000），上限必须大于它，否则会被截断成错误值。 */
     private static final int COUNT_UTF = 1200;

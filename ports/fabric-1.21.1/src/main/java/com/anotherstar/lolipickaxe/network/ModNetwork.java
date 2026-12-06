@@ -126,7 +126,7 @@ public class ModNetwork {
 
     public static void sendSearch(String text) { ClientPlayNetworking.send(new SetSearchPacket(text)); }
 
-    public static void sendMineFluid(BlockPos pos) { ClientPlayNetworking.send(new MineFluidPacket(pos)); }
+    public static void sendMineFluid(net.minecraft.core.BlockPos pos) { ClientPlayNetworking.send(new MineFluidPacket(pos)); }
 
     public static void sendSpecialClick(int slot, int button) {
         ClientPlayNetworking.send(new SpecialClickPacket(slot, button));
@@ -218,7 +218,7 @@ public class ModNetwork {
 
     /** 服务端包统一入口：包只依赖 PacketContext。 */
     public static void work(com.anotherstar.lolipickaxe.api.PacketContext ctx,
-                            java.util.function.Consumer<ServerPlayer> action) {
+                            java.util.function.Consumer<net.minecraft.server.level.ServerPlayer> action) {
         try {
             ctx.enqueueWork(() -> {
                 ServerPlayer player = ctx.player();
