@@ -163,7 +163,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
         if (player == null) return null;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
-            CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
+            com.anotherstar.lolipickaxe.api.ItemData data = com.anotherstar.lolipickaxe.api.ItemDataHolder.get();
+            CompoundTag tag = data.tag(stack);
             if (tag != null && tag.hasUUID(StorageLinkBlock.TAG_LINK_ID)
                     && linkId.equals(tag.getUUID(StorageLinkBlock.TAG_LINK_ID))) {
                 return stack;
@@ -331,8 +332,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag) {
-        super.saveAdditional(tag);
+    protected void saveAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
         if (owner != null) tag.putUUID("Owner", owner);
         if (linkId != null) tag.putUUID("LinkId", linkId);
         tag.putString("OwnerName", ownerName);
@@ -348,8 +349,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     @Override
-    public void load(CompoundTag tag) {
-        super.load(tag);
+    protected void loadAdditional(CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
         ownerName = tag.getString("OwnerName");
@@ -374,8 +375,8 @@ public class StorageLinkBlockEntity extends BlockEntity {
     }
 
     @Override
-    public CompoundTag getUpdateTag() {
-        return saveWithoutMetadata();
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
+        return saveWithoutMetadata(registries);
     }
 
     @Override
