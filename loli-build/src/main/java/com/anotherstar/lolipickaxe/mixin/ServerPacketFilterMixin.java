@@ -5,6 +5,7 @@ import com.anotherstar.lolipickaxe.combat.Protection;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
@@ -31,6 +32,11 @@ public abstract class ServerPacketFilterMixin {
     @Shadow @Final private Connection connection;
 
     private static final ThreadLocal<Boolean> LOLI_FILTERING = ThreadLocal.withInitial(() -> false);
+
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V", at = @At("HEAD"), cancellable = true)
+    private void loli$filterPacketWithListener(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
+        loli$filterPacket(packet, ci);
+    }
 
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)V", at = @At("HEAD"), cancellable = true)
     private void loli$filterPacket(Packet<?> packet, CallbackInfo ci) {
