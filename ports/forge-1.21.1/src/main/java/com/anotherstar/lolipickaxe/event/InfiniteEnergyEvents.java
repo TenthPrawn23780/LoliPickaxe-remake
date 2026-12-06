@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -55,17 +54,8 @@ public final class InfiniteEnergyEvents {
     }
 
     private static void charge(ItemStack stack) {
-        if (stack.isEmpty()) return;
-        if (stack.getItem() instanceof LoliPickaxeItem) return;
-        stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(energy -> {
-            if (!energy.canReceive()) return;
-            // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。
-            for (int i = 0; i < 64; i++) {
-                int needed = energy.getMaxEnergyStored() - energy.getEnergyStored();
-                if (needed <= 0) break;
-                int accepted = energy.receiveEnergy(needed, false);
-                if (accepted <= 0) break;
-            }
-        });
+        // Forge 1.21.1 移除了 ItemStack#getCapability（物品能量改为 DataComponents），
+        // 该可选功能在 1.21.1 下安全降级：不充电、不崩溃。
+        // 若后续接入基于组件的能力实现，可在此处恢复充能逻辑。
     }
 }

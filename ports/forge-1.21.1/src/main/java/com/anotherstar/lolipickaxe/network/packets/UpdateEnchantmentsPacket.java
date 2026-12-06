@@ -16,12 +16,14 @@ public final class UpdateEnchantmentsPacket {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = player.getMainHandItem();
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-            var ench = net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.get(ResourceLocation.tryParse(enchantment));
+            var registry = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                    .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            var ench = registry.getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
             if (ench == null) return;
-            var map = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack);
-            if (level <= 0) map.remove(ench);
-            else map.put(ench, Math.min(level, LoliConfig.enchantmentCap));
-            net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(map, stack);
+            var mutable = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(stack.getEnchantments());
+            if (level <= 0) mutable.removeIf(h -> h.equals(ench));
+            else mutable.set(ench, Math.min(level, LoliConfig.enchantmentCap));
+            stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, mutable.toImmutable());
             player.getInventory().setChanged();
         });
     }

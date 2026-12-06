@@ -32,9 +32,12 @@ import com.anotherstar.lolipickaxe.core.Factorial;
 public class ModNetwork {
 
     private static final String VERSION = "1";
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "main"),
-            () -> VERSION, VERSION::equals, VERSION::equals);
+    public static final SimpleChannel CHANNEL = net.minecraftforge.network.ChannelBuilder
+            .named(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "main"))
+            .networkProtocolVersion(Integer.parseInt(VERSION))
+            .clientAcceptedVersions(VERSION::equals)
+            .serverAcceptedVersions(VERSION::equals)
+            .simpleChannel();
 
     public static void register() {
         int i = 0;
@@ -140,34 +143,34 @@ public class ModNetwork {
                 .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(OpenUltimateStoragePacket::handle)).add();
     }
 
-    public static void sendOpenMenu() { CHANNEL.sendToServer(new OpenPickaxeMenuPacket()); }
+    public static void sendOpenMenu() { CHANNEL.send(new OpenPickaxeMenuPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
-    public static void sendOpenBlacklist() { CHANNEL.sendToServer(new OpenBlacklistMenuPacket()); }
+    public static void sendOpenBlacklist() { CHANNEL.send(new OpenBlacklistMenuPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
-    public static void sendChangePage(int delta) { CHANNEL.sendToServer(new ChangePagePacket(delta)); }
+    public static void sendChangePage(int delta) { CHANNEL.send(new ChangePagePacket(delta), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
-    public static void sendSetPage(int page) { CHANNEL.sendToServer(new SetPagePacket(page)); }
+    public static void sendSetPage(int page) { CHANNEL.send(new SetPagePacket(page), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
-    public static void sendSearch(String text) { CHANNEL.sendToServer(new SetSearchPacket(text)); }
+    public static void sendSearch(String text) { CHANNEL.send(new SetSearchPacket(text), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
     public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
-        CHANNEL.sendToServer(new MineFluidPacket(pos));
+        CHANNEL.send(new MineFluidPacket(pos), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendSpecialClick(int slot, int button) {
-        CHANNEL.sendToServer(new SpecialClickPacket(slot, button));
+        CHANNEL.send(new SpecialClickPacket(slot, button), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendPrioritizeSpecial(int kind, String id) {
-        CHANNEL.sendToServer(new PrioritizeSpecialPacket(kind, id));
+        CHANNEL.send(new PrioritizeSpecialPacket(kind, id), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendMoveSpecial(int kind, String id, int page, int slot) {
-        CHANNEL.sendToServer(new MoveSpecialPacket(kind, id, page, slot));
+        CHANNEL.send(new MoveSpecialPacket(kind, id, page, slot), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendUltimateAttack(int entityId) {
-        CHANNEL.sendToServer(new UltimateAttackPacket(entityId));
+        CHANNEL.send(new UltimateAttackPacket(entityId), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
@@ -190,42 +193,42 @@ public class ModNetwork {
     }
 
     public static void sendUnbindLink(BlockPos pos) {
-        CHANNEL.sendToServer(new UnbindLinkPacket(pos));
+        CHANNEL.send(new UnbindLinkPacket(pos), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
-        CHANNEL.sendToServer(new SetLinkFacePacket(pos, face, mode, type));
+        CHANNEL.send(new SetLinkFacePacket(pos, face, mode, type), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
-    public static void sendEnchant(String id, int level) { CHANNEL.sendToServer(new UpdateEnchantmentsPacket(id, level)); }
+    public static void sendEnchant(String id, int level) { CHANNEL.send(new UpdateEnchantmentsPacket(id, level), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
     public static void sendPotions(java.util.List<String> effects, java.util.List<Integer> levels) {
-        CHANNEL.sendToServer(new SetPotionsPacket(effects, levels));
+        CHANNEL.send(new SetPotionsPacket(effects, levels), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendSpaceFolding(String dim, double x, double y, double z) {
-        CHANNEL.sendToServer(new SpaceFoldingPacket(dim, x, y, z));
+        CHANNEL.send(new SpaceFoldingPacket(dim, x, y, z), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendCardUrl(String url) {
-        CHANNEL.sendToServer(new UpdateCardUrlPacket(url));
+        CHANNEL.send(new UpdateCardUrlPacket(url), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
-    public static void sendLeftAreaAttack() { CHANNEL.sendToServer(new LeftAreaAttackPacket()); }
+    public static void sendLeftAreaAttack() { CHANNEL.send(new LeftAreaAttackPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
-    public static void sendClearAllLolis() { CHANNEL.sendToServer(new ClearAllLolisPacket()); }
+    public static void sendClearAllLolis() { CHANNEL.send(new ClearAllLolisPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
-    public static void sendOpenUltimateStorage() { CHANNEL.sendToServer(new OpenUltimateStoragePacket()); }
+    public static void sendOpenUltimateStorage() { CHANNEL.send(new OpenUltimateStoragePacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
     /** 客户端 -> 服务端：同步萝莉持有者的飞行状态，服务端以此为准。 */
-    public static void sendFlightSync(boolean flying) { CHANNEL.sendToServer(new FlightSyncPacket(flying)); }
+    public static void sendFlightSync(boolean flying) { CHANNEL.send(new FlightSyncPacket(flying), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
 
     public static void sendSmallLoliConfig(String key, String value) {
-        CHANNEL.sendToServer(new SetSmallLoliConfigPacket(key, value));
+        CHANNEL.send(new SetSmallLoliConfigPacket(key, value), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     public static void sendGlobalConfig(String key, String value) {
-        CHANNEL.sendToServer(new SetGlobalConfigPacket(key, value));
+        CHANNEL.send(new SetGlobalConfigPacket(key, value), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
     }
 
     /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */
