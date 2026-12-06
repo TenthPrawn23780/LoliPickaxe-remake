@@ -237,7 +237,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
             fluidEntries.add(new String[] {
                     net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString(),
-                    fluid.getBucket().getDescription().getString(),
+                    new ItemStack(fluid.getBucket()).getHoverName().getString(),
                     fluids.amount(i).toString()});
         }
         // 气体只按「注册名 + 数量」显示：LoliGasStorage 是纯数据实现，
