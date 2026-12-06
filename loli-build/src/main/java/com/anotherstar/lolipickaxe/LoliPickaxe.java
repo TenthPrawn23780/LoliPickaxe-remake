@@ -30,6 +30,8 @@ public class LoliPickaxe {
         // 平台抽象必须最先注入：配置路径、模组探测都依赖它。
         com.anotherstar.lolipickaxe.api.PlatformHolder.install(
                 com.anotherstar.lolipickaxe.api.forge.ForgePlatform.INSTANCE);
+        com.anotherstar.lolipickaxe.api.LoliRegistryHolder.install(
+                com.anotherstar.lolipickaxe.api.forge.ForgeRegistry.INSTANCE);
 
         LoliConfig.load();
 

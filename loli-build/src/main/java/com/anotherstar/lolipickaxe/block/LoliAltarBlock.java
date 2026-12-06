@@ -75,7 +75,10 @@ public class LoliAltarBlock extends Block {
             return InteractionResult.CONSUME;
         }
         if (level instanceof ServerLevel server) {
-            LoliEntity loli = ModEntities.LOLI.get().create(server);
+            var loliType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
+            if (!(loliType instanceof net.minecraft.world.entity.EntityType<?> type)) return;
+            @SuppressWarnings("unchecked")
+            LoliEntity loli = ((net.minecraft.world.entity.EntityType<LoliEntity>) type).create(server);
             if (loli != null) {
                 loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
                 loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
