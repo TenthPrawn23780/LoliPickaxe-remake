@@ -21,6 +21,7 @@ client/LoliModel.java
 client/LoliRenderer.java
 client/PasswordWorkbenchScreen.java
 client/UltimateStorageScreen.java
+combat/AbsoluteAttack.java
 combat/CurseRules.java
 combat/DamageStore.java
 combat/Execution.java

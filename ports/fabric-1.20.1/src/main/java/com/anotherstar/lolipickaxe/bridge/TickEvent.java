@@ -1,5 +1,6 @@
 package com.anotherstar.lolipickaxe.bridge;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -13,7 +14,15 @@ public abstract class TickEvent extends Event {
     protected TickEvent(Phase phase) { this.phase = phase; }
 
     public static class ServerTickEvent extends TickEvent {
-        public ServerTickEvent(Phase phase) { super(phase); }
+        /** 为 null 时表示测试/无服务端上下文，处理器自行跳过。 */
+        public final MinecraftServer server;
+
+        public ServerTickEvent(Phase phase) { this(phase, null); }
+
+        public ServerTickEvent(Phase phase, MinecraftServer server) {
+            super(phase);
+            this.server = server;
+        }
     }
 
     public static class ClientTickEvent extends TickEvent {

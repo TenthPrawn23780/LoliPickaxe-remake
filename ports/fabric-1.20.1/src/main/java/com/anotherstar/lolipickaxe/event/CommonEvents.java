@@ -8,6 +8,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 /** 主总线：自动熔炼与周期任务。 */
@@ -32,14 +33,35 @@ public final class CommonEvents {
                 && LoliPickaxeLevels.get(pickaxe, UpgradeType.AUTO_FURNACE) > 0;
     }
 
-    /** 服务端 tick：判死清理队列与特效 TNT 引信。 */
+    /** 服务端 tick：判死清理队列、伤害储存结算、特效 TNT 引信、低频离线索引清理。 */
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
+            com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
             for (var level : server.getAllLevels()) {
                 com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
+                if (level.getGameTime() % 200 == 0) {
+                    com.anotherstar.lolipickaxe.combat.DamageStore.discardOffline(level);
+                }
+            }
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            for (var level : server.getAllLevels()) {
+                for (var entity : level.getAllEntities()) {
+                    if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                        com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
+                    }
+                }
             }
         });
+    }
+
+    /** 实体重新加载时恢复 NBT 伤害储存索引。 */
+    @SubscribeEvent
+    public static void onEntityJoin(com.anotherstar.lolipickaxe.bridge.EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
+        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+            com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
+        }
     }
 
     /** 生物死亡概率掉落生物灵魂（原版 LoliDropEvent）。 */
