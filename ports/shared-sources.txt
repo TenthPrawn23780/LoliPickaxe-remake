@@ -2,8 +2,12 @@ api/ClientHandlersHolder.java
 api/Constants.java
 api/ItemCapabilities.java
 api/ItemCapabilitiesHolder.java
+api/ItemData.java
+api/ItemDataHolder.java
 api/LoliRegistry.java
 api/LoliRegistryHolder.java
+api/LoliSnapshotHolder.java
+api/LoliSnapshotProvider.java
 api/PacketContext.java
 api/PacketHandler.java
 api/Platform.java
@@ -24,6 +28,7 @@ client/UltimateStorageScreen.java
 combat/AbsoluteAttack.java
 combat/CurseRules.java
 combat/DamageStore.java
+combat/DefenseCore.java
 combat/Execution.java
 combat/HealthGuard.java
 combat/LoliArbiter.java
