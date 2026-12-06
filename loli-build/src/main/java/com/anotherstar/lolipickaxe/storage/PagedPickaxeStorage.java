@@ -26,6 +26,19 @@ public final class PagedPickaxeStorage {
     /** 「无限页」的逻辑页码上限；页数据按需惰性创建，不会预先分配。 */
     public static final int LOGICAL_UNLIMITED = Integer.MAX_VALUE / 4;
 
+    /**
+     * 服务端硬上限：任何来源的页码（NBT 里的 CurPage、客户端包里的 page/delta）都必须落在
+     * [0, MAX_PAGE]。saveVirtual 会按 page 补齐 PageList，不钳制的话客户端只要发一个
+     * SetPagePacket(2^31-1) 再放一件物品，服务端就会尝试分配上亿个 CompoundTag 直接 OOM。
+     */
+    public static final int MAX_PAGE = 4096;
+
+    /** 把任意来源（NBT / 客户端包）的页码钳到安全区间；负数一律视为第 0 页。 */
+    public static int clampPage(int page) {
+        if (page <= 0) return 0;
+        return Math.min(page, MAX_PAGE);
+    }
+
     private PagedPickaxeStorage() {}
 
     /** 该页该格是否被特殊条目（液体/气体/热量/能量）保留。 */
@@ -111,8 +124,9 @@ public final class PagedPickaxeStorage {
         container.clearContent();
         CompoundTag tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return;
+        if (page < 0 || page > MAX_PAGE) return;
         ListTag list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
-        if (page < 0 || page >= list.size()) return;
+        if (page >= list.size()) return;
         ListTag items = list.getCompound(page).getList(TAG_ITEMS, 10);
         for (int i = 0; i < items.size(); i++) {
             CompoundTag entry = items.getCompound(i);
@@ -125,6 +139,8 @@ public final class PagedPickaxeStorage {
     }
 
     public static void saveVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
+        // 页码先做服务端钳制：超界页既不写数据也不补齐 PageList（否则会被伪造页码撑爆内存）。
+        if (page < 0 || page > MAX_PAGE) return;
         CompoundTag tag = pickaxe.getOrCreateTag();
         CompoundTag pages = tag.getCompound(TAG_PAGES);
         ListTag list = pages.getList(TAG_PAGE_LIST, 10);
@@ -179,32 +195,48 @@ public final class PagedPickaxeStorage {
     public static int curPage(ItemStack pickaxe) {
         CompoundTag tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return 0;
-        return tag.getCompound(TAG_PAGES).getInt(TAG_CUR_PAGE);
+        return clampPage(tag.getCompound(TAG_PAGES).getInt(TAG_CUR_PAGE));
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
         CompoundTag pages = pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
-        pages.putInt(TAG_CUR_PAGE, Math.max(0, page));
+        pages.putInt(TAG_CUR_PAGE, clampPage(page));
         pickaxe.getOrCreateTag().put(TAG_PAGES, pages);
     }
 
-    /** 从任意已存在的页中取出最多 max 个物品；用于链接方块输出。 */
+    /**
+     * 从任意已存在的页中取出最多 max 个物品；用于链接方块输出。
+     * 直接改 NBT 条目，不再「载入整页 → 改 → 整页重写」，避免每个 tick 都全量序列化。
+     */
     public static ItemStack extractAny(ItemStack pickaxe, int max) {
         if (max <= 0 || pickaxe == null || pickaxe.isEmpty()) return ItemStack.EMPTY;
         CompoundTag tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return ItemStack.EMPTY;
         CompoundTag pages = tag.getCompound(TAG_PAGES);
         ListTag list = pages.getList(TAG_PAGE_LIST, 10);
-        for (int p = 0; p < list.size(); p++) {
-            LoliStorageContainer container = new LoliStorageContainer();
-            loadVirtual(pickaxe, p, container);
-            for (int i = 0; i < SLOTS_PER_PAGE; i++) {
-                ItemStack proto = container.prototype(i);
-                BigInteger count = container.count(i);
+        int pagesLimit = Math.min(list.size(), MAX_PAGE);
+        for (int p = 0; p < pagesLimit; p++) {
+            CompoundTag pageTag = list.getCompound(p);
+            ListTag items = pageTag.getList(TAG_ITEMS, 10);
+            for (int i = 0; i < items.size(); i++) {
+                CompoundTag entry = items.getCompound(i);
+                ItemStack proto = readPrototype(entry);
+                BigInteger count = readCount(entry);
                 if (proto.isEmpty() || count.signum() <= 0) continue;
                 int take = count.min(BigInteger.valueOf(max)).intValue();
-                container.setRaw(i, proto, count.subtract(BigInteger.valueOf(take)));
-                saveVirtual(pickaxe, p, container);
+                if (take <= 0) continue;
+                BigInteger left = count.subtract(BigInteger.valueOf(take));
+                if (left.signum() <= 0) {
+                    // 取空就删条目，避免留下 0 数量的幽灵格。
+                    items.remove(i);
+                } else {
+                    entry.putString(TAG_COUNT_BIG, left.toString());
+                    entry.remove(TAG_COUNT);
+                }
+                pageTag.put(TAG_ITEMS, items);
+                list.set(p, pageTag);
+                pages.put(TAG_PAGE_LIST, list);
+                tag.put(TAG_PAGES, pages);
                 ItemStack out = proto.copy();
                 out.setCount(take);
                 return out;
@@ -293,8 +325,8 @@ public final class PagedPickaxeStorage {
                 }
             }
 
-            // 无限页：放不下就按需开新页（阶乘集合 / 氪金萝莉）。
-            while (left.signum() > 0 && unlimited) {
+            // 无限页：放不下就按需开新页（阶乘集合 / 氪金萝莉）；页数受 MAX_PAGE 硬上限保护。
+            while (left.signum() > 0 && unlimited && protos.size() < MAX_PAGE) {
                 int newPage = protos.size();
                 ItemStack[] slotProtos = new ItemStack[SLOTS_PER_PAGE];
                 java.util.Arrays.fill(slotProtos, ItemStack.EMPTY);

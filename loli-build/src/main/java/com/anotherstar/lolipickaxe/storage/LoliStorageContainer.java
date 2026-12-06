@@ -22,15 +22,18 @@ public class LoliStorageContainer implements Container {
     }
 
     public ItemStack prototype(int slot) {
+        if (slot < 0 || slot >= prototypes.length) return ItemStack.EMPTY;
         return prototypes[slot];
     }
 
     public BigInteger count(int slot) {
+        if (slot < 0 || slot >= counts.length) return BigInteger.ZERO;
         return counts[slot];
     }
 
     public void setRaw(int slot, ItemStack prototype, BigInteger count) {
-        if (prototype.isEmpty() || count == null || count.signum() <= 0) {
+        if (slot < 0 || slot >= prototypes.length) return;
+        if (prototype == null || prototype.isEmpty() || count == null || count.signum() <= 0) {
             prototypes[slot] = ItemStack.EMPTY;
             counts[slot] = BigInteger.ZERO;
         } else {
@@ -100,7 +103,8 @@ public class LoliStorageContainer implements Container {
             counts[slot] = BigInteger.ZERO;
             return;
         }
-        int incoming = Math.max(1, stack.getCount());
+        // 对外显示上限就是 DISPLAY_LIMIT；超过它的 Count 只可能来自异常数据，钳掉避免凭空放大真实数量。
+        int incoming = Math.max(1, Math.min(stack.getCount(), DISPLAY_LIMIT));
         if (prototypes[slot].isEmpty()) {
             ItemStack one = stack.copy();
             one.setCount(1);
