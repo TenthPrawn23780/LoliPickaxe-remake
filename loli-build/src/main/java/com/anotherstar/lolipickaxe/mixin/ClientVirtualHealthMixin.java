@@ -19,7 +19,9 @@ public abstract class ClientVirtualHealthMixin {
     @Inject(method = "getHealth", at = @At("HEAD"), cancellable = true)
     private void loli$clientHealth(CallbackInfoReturnable<Float> cir) {
         if (VirtualEngine.clientProtected(this)) {
-            cir.setReturnValue(((LivingEntity) (Object) this).getMaxHealth());
+            // 最大生命可能被外部改成 0，这里给一个下限，避免血条显示为空。
+            LivingEntity self = (LivingEntity) (Object) this;
+            cir.setReturnValue(Math.max(20.0F, self.getMaxHealth()));
         }
     }
 }

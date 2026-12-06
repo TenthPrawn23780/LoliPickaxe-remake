@@ -267,13 +267,14 @@ public final class PagedPickaxeStorage {
                 ItemStack[] slotProtos = protos.get(p);
                 BigInteger[] slotCounts = counts.get(p);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
-                    if (isSpecialSlot(pickaxe, p, i)) continue;
+                    if (specialSlots.contains(slotKey(p, i))) continue;
                     if (slotProtos[i].isEmpty() || !ItemStack.isSameItemSameTags(slotProtos[i], proto)) continue;
                     BigInteger space = MAX_COUNT.subtract(slotCounts[i]);
                     if (space.signum() <= 0) continue;
                     BigInteger move = left.min(space);
                     slotCounts[i] = slotCounts[i].add(move);
                     left = left.subtract(move);
+                    dirtyPages.set(p);
                 }
             }
 
@@ -282,23 +283,25 @@ public final class PagedPickaxeStorage {
                 ItemStack[] slotProtos = protos.get(p);
                 BigInteger[] slotCounts = counts.get(p);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
-                    if (isSpecialSlot(pickaxe, p, i)) continue;
+                    if (specialSlots.contains(slotKey(p, i))) continue;
                     if (!slotProtos[i].isEmpty()) continue;
                     BigInteger move = left.min(MAX_COUNT);
                     slotProtos[i] = proto.copy();
                     slotCounts[i] = move;
                     left = left.subtract(move);
+                    dirtyPages.set(p);
                 }
             }
 
             // 无限页：放不下就按需开新页（阶乘集合 / 氪金萝莉）。
             while (left.signum() > 0 && unlimited) {
+                int newPage = protos.size();
                 ItemStack[] slotProtos = new ItemStack[SLOTS_PER_PAGE];
                 java.util.Arrays.fill(slotProtos, ItemStack.EMPTY);
                 BigInteger[] slotCounts = new BigInteger[SLOTS_PER_PAGE];
                 java.util.Arrays.fill(slotCounts, BigInteger.ZERO);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
-                    if (isSpecialSlot(pickaxe, protos.size(), i)) continue;
+                    if (specialSlots.contains(slotKey(newPage, i))) continue;
                     BigInteger move = left.min(MAX_COUNT);
                     slotProtos[i] = proto.copy();
                     slotCounts[i] = move;
@@ -306,6 +309,7 @@ public final class PagedPickaxeStorage {
                 }
                 protos.add(slotProtos);
                 counts.add(slotCounts);
+                dirtyPages.set(newPage);
             }
 
             if (left.signum() > 0) {
@@ -318,6 +322,8 @@ public final class PagedPickaxeStorage {
         pageCount = protos.size();
         while (list.size() < pageCount) list.add(new CompoundTag());
         for (int p = 0; p < pageCount; p++) {
+            // 没被改动过的页跳过重写：旧实现每次收纳都会把所有页重新序列化一遍。
+            if (!dirtyPages.get(p)) continue;
             ListTag items = new ListTag();
             ItemStack[] slotProtos = protos.get(p);
             BigInteger[] slotCounts = counts.get(p);
