@@ -102,6 +102,8 @@ public final class Protection {
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
+        // 收纳进专属储物室后仍视为持有，避免“放进储物室就被秒”。
+        if (com.anotherstar.lolipickaxe.storage.UltimateStorage.hasUltimateLoli(player.getUUID())) return true;
         return false;
     }
 
