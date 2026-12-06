@@ -18,7 +18,7 @@ public final class SpecialClickPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, SpecialClickPacket> STREAM_CODEC =
-            StreamCodec.of(SpecialClickPacket::encode, SpecialClickPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SpecialClickPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

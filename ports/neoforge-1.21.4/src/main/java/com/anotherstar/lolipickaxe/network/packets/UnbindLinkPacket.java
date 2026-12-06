@@ -19,7 +19,7 @@ public final class UnbindLinkPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, UnbindLinkPacket> STREAM_CODEC =
-            StreamCodec.of(UnbindLinkPacket::encode, UnbindLinkPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), UnbindLinkPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

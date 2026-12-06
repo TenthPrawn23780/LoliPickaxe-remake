@@ -3,11 +3,12 @@ package com.anotherstar.lolipickaxe.item;
 import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.event.AreaAttackEvents;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -28,29 +29,26 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         if (stack == null || stack.isEmpty()) return false;
         if (stack.getItem() instanceof LoliPickaxeItem) return true;
         for (UpgradeType type : UpgradeType.values()) {
-            if (com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack, type) > 0) return true;
+            if (LoliPickaxeLevels.get(stack, type) > 0) return true;
         }
         return false;
     }
 
     public SmallLoliPickaxeItem(Item.Properties props) {
-        super(LoliTier.INSTANCE, props);
+        super(LoliTier.INSTANCE, 0.0F, 0.0F, props);
     }
-
-    @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isBarVisible(ItemStack stack) { return false; }
-    @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
 
     /** 潜行右键兜底：即使 RightClickItem 事件被其他模组拦截，也能触发范围攻击。 */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
             if (!level.isClientSide()) {
                 AreaAttackEvents.areaAttack(player, stack);
             }
-            return InteractionResultHolder.success(stack);
+            return InteractionResult.SUCCESS;
         }
         return super.use(level, player, hand);
     }
