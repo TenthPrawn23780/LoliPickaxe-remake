@@ -20,7 +20,7 @@ public final class OpenBlacklistMenuPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, OpenBlacklistMenuPacket> STREAM_CODEC =
-            StreamCodec.of(OpenBlacklistMenuPacket::encode, OpenBlacklistMenuPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), OpenBlacklistMenuPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
