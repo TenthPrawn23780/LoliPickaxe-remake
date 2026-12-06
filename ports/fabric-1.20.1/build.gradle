@@ -23,6 +23,10 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
+    // Mixin annotation processor：生成 lolipickaxe.refmap.json，
+    // 没有它运行时会报 "No refMap loaded" 并使 @Inject 找不到目标而崩溃。
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+
     // JEI（Fabric，编译期可选；运行时存在才加载插件）。
     modCompileOnly "mezz.jei:jei-1.20.1-fabric-api:${project.jei_version}"
 }
