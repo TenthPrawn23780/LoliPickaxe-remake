@@ -23,7 +23,10 @@ public final class CommonEvents {
     public static ItemStack smelt(Level level, ItemStack input) {
         if (level.isClientSide() || input.isEmpty()) return ItemStack.EMPTY;
         // 1.21：getRecipeFor 需要 RecipeInput；单个物品用 SingleRecipeInput。
-        SmeltingRecipe recipe = level.getRecipeManager()
+        // 1.21.2+：Level 不再直接暴露 getRecipeManager，改从服务端取。
+        var recipeManager = level.getServer() != null ? level.getServer().getRecipeManager() : null;
+        if (recipeManager == null) return ItemStack.EMPTY;
+        SmeltingRecipe recipe = recipeManager
                 .getRecipeFor(RecipeType.SMELTING,
                         new net.minecraft.world.item.crafting.SingleRecipeInput(input), level)
                 .map(net.minecraft.world.item.crafting.RecipeHolder::value)
