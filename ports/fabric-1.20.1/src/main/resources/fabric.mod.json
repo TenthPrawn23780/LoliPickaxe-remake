@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "lolipickaxe",
+  "version": "${version}",
+  "name": "LoliPickaxe-remake",
+  "description": "氪金萝莉 重制版（Fabric）：主武器、升级插件、萝莉卡片、储物室、链接方块。",
+  "authors": ["TenthPrawn23780"],
+  "license": "All Rights Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.anotherstar.lolipickaxe.fabric.LoliPickaxeFabric"],
+    "client": ["com.anotherstar.lolipickaxe.fabric.LoliPickaxeFabricClient"]
+  },
+  "mixins": [
+    "lolipickaxe.mixins.json",
+    "lolipickaxe.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

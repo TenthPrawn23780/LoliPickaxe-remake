@@ -8,6 +8,9 @@ import java.util.function.Supplier;
 /** 只同步发生变化的储物格数量（BigInteger 字符串）。 */
 public final class StorageDeltaPacket {
 
+    /** BigInteger 数量字符串最长约 1001 位（MAX_COUNT = 10^1000），上限必须大于它，否则数字会被截断成错误值。 */
+    private static final int COUNT_UTF = 1200;
+
     private int containerId;
     private int[] slots = new int[0];
     private String[] counts = new String[0];
@@ -27,7 +30,7 @@ public final class StorageDeltaPacket {
         this.counts = new String[size];
         for (int i = 0; i < size; i++) {
             slots[i] = buf.readVarInt();
-            counts[i] = buf.readUtf(160);
+            counts[i] = buf.readUtf(COUNT_UTF);
         }
     }
 
@@ -37,7 +40,7 @@ public final class StorageDeltaPacket {
         buf.writeVarInt(size);
         for (int i = 0; i < size; i++) {
             buf.writeVarInt(slots[i]);
-            buf.writeUtf(i < counts.length ? counts[i] : "0", 160);
+            buf.writeUtf(i < counts.length ? counts[i] : "0", COUNT_UTF);
         }
     }
 

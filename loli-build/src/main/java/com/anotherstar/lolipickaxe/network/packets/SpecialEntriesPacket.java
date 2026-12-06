@@ -9,6 +9,9 @@ import java.util.function.Supplier;
 /** 服务端 -> 客户端：储物室特殊条目（液体/气体/热量/能量）及其占用格。 */
 public final class SpecialEntriesPacket {
 
+    /** 热量等数量字符串可能长达 1001 位（10^1000），上限必须大于它，否则会被截断成错误值。 */
+    private static final int COUNT_UTF = 1200;
+
     private int containerId;
     private StorageSpecial[] entries = new StorageSpecial[0];
 
@@ -25,7 +28,7 @@ public final class SpecialEntriesPacket {
         this.entries = new StorageSpecial[size];
         for (int i = 0; i < size; i++) {
             entries[i] = new StorageSpecial(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt(), buf.readUtf(256), buf.readUtf(256), buf.readUtf(256));
+                    buf.readVarInt(), buf.readUtf(256), buf.readUtf(256), buf.readUtf(COUNT_UTF));
         }
     }
 
@@ -41,7 +44,7 @@ public final class SpecialEntriesPacket {
             buf.writeVarInt(e.fluidIndex());
             buf.writeUtf(e.id(), 256);
             buf.writeUtf(e.name(), 256);
-            buf.writeUtf(e.amount(), 256);
+            buf.writeUtf(e.amount(), COUNT_UTF);
         }
     }
 

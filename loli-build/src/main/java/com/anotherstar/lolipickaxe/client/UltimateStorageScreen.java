@@ -24,10 +24,12 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
     private static final int HEADER = 14;
 
     private EditBox searchField;
+    /** 归一化后的搜索词，用于名称匹配。 */
     private String search = "";
+    /** 输入框里的原始文本，重新 init 时原样恢复。 */
+    private String searchInput = "";
 
     /** 彩虹标题每个字符的文本与宽度只在标题变化时重建。 */
-    private String titleText = "";
     private String[] titleChars = new String[0];
     private int[] titleWidths = new int[0];
 
@@ -49,8 +51,11 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
         searchField.setMaxLength(48);
         searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder。
-        searchField.setValue(search);
-        searchField.setResponder(text -> search = text == null ? "" : text.toLowerCase(Locale.ROOT));
+        searchField.setValue(searchInput);
+        searchField.setResponder(text -> {
+            searchInput = text == null ? "" : text;
+            search = searchInput.toLowerCase(Locale.ROOT);
+        });
         addRenderableWidget(searchField);
         rebuildTitle(this.title.getString());
     }
@@ -108,7 +113,6 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
 
     /** 标题变化时重建逐字符缓存，渲染阶段只做取色与绘制。 */
     private void rebuildTitle(String text) {
-        titleText = text;
         int len = text.length();
         titleChars = new String[len];
         titleWidths = new int[len];

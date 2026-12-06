@@ -31,7 +31,10 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
 
     private EditBox searchField;
     private EditBox pageField;
+    /** 归一化后的搜索词，用于名称匹配。 */
     private String search = "";
+    /** 输入框里的原始文本，重新 init 时原样恢复。 */
+    private String searchInput = "";
 
     /** 页码输入框上次同步到的页码；-1 表示尚未同步。 */
     private int syncedPage = -1;
@@ -67,10 +70,11 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         searchField.setMaxLength(48);
         searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder，避免清空或重复发包。
-        searchField.setValue(search);
+        searchField.setValue(searchInput);
         searchField.setResponder(text -> {
-            search = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
-            ModNetwork.sendSearch(text == null ? "" : text);
+            searchInput = text == null ? "" : text;
+            search = searchInput.trim().toLowerCase(Locale.ROOT);
+            ModNetwork.sendSearch(searchInput);
         });
         addRenderableWidget(searchField);
 

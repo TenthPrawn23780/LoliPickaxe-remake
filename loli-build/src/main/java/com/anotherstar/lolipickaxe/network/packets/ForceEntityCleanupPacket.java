@@ -14,7 +14,12 @@ public final class ForceEntityCleanupPacket {
 
     public ForceEntityCleanupPacket() {}
     public ForceEntityCleanupPacket(Target target) { this.target = target; }
-    public ForceEntityCleanupPacket(FriendlyByteBuf buf) { this.target = Target.values()[buf.readVarInt()]; }
+    public ForceEntityCleanupPacket(FriendlyByteBuf buf) {
+        // 伪造的下标会让 Target.values()[i] 抛 ArrayIndexOutOfBounds，直接在主线程崩服，这里先兜底。
+        int ordinal = buf.readVarInt();
+        Target[] values = Target.values();
+        this.target = ordinal >= 0 && ordinal < values.length ? values[ordinal] : Target.BUGGED;
+    }
     public void encode(FriendlyByteBuf buf) { buf.writeVarInt(target.ordinal()); }
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {

@@ -577,6 +577,14 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         // 搜索过滤时容器里只是「压缩后的显示副本」，任何取出/放入都不会写回 NBT：
         // 取出会变成复制，放入会直接丢失。这里统一拦掉储藏格的点击（背包格照常）。
         if (isFiltered() && slotId >= 0 && slotId < STORAGE_SLOTS) return;
+        // 光标上有东西、且目标格是「不同种物品」时，原版交换只把显示数量（≤127）还给玩家，
+        // 会把整格 BigInteger 真实数量销毁。这里再兜一层（Slot#mayPlace 之外）。
+        if (clickType == net.minecraft.world.inventory.ClickType.PICKUP
+                && slotId >= 0 && slotId < STORAGE_SLOTS
+                && !getCarried().isEmpty()
+                && !container.mayReplace(slotId, getCarried())) {
+            return;
+        }
         super.clicked(slotId, button, clickType, player);
     }
 
@@ -584,6 +592,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     public void broadcastChanges() {
         super.broadcastChanges();
         if (!pickaxe.isEmpty() && player instanceof ServerPlayer serverPlayer && serverPlayer.tickCount % 10 == 0) {
+            // 液体是直接写 NBT 的（链接方块、桶交互），每 10 tick 重读一次，界面上的储量才不会停在旧值。
+            fluids.reload();
             // 只有数量真的变化时才同步，避免每 10 tick 都发 81 个字符串造成卡顿。
             String[] counts = container.countStrings();
             if (lastSentCounts == null) {
@@ -672,9 +682,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         Slot slot = this.slots.get(index);
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
         // 特殊格（液体/气体/热量/能量）不是物品格，永远不参与快速移动。
-        if (index < STORAGE_SLOTS && (isSpecialSlot(index) || container.prototype(index).isEmpty())) {
-            return ItemStack.EMPTY;
-        }
+        // 注意用 specialAt 而不是 isSpecialSlot：格子里已经有物品时按普通物品格处理，不能卡住取物。
+        if (index < STORAGE_SLOTS && specialAt(index) != null) return ItemStack.EMPTY;
 
         ItemStack moved = index < STORAGE_SLOTS ? moveOutOfStorage(index) : moveIntoStorage(slot);
         if (!moved.isEmpty()) {
