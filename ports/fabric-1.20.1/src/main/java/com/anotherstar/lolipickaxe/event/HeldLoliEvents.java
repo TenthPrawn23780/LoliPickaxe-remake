@@ -121,6 +121,16 @@ public final class HeldLoliEvents {
         return result;
     }
 
+    /** 任意升级已装（主工程 SmallLoliPickaxeItem.hasAnyUpgrade 的等价实现）。 */
+    public static boolean hasAnyUpgrade(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        for (com.anotherstar.lolipickaxe.item.UpgradeType type
+                : com.anotherstar.lolipickaxe.item.UpgradeType.values()) {
+            if (com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack, type) > 0) return true;
+        }
+        return com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0;
+    }
+
     /** 登出时主动清掉缓存，避免 UUID 复用导致的陈旧命中。 */
     public static void forget(UUID id) {
         if (id != null) TICK_CACHE.remove(id);

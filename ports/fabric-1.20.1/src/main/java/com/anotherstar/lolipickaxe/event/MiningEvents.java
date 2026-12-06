@@ -76,7 +76,7 @@ public final class MiningEvents {
     public static void onBreak(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        if (!(stack.getItem() instanceof LoliPickaxeItem) && !SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
+        if (!(stack.getItem() instanceof LoliPickaxeItem) && !HeldLoliEvents.hasAnyUpgrade(stack)) return;
         breakBlock(level, player, stack, pos, state);
         breakArea(level, player, stack, pos);
     }

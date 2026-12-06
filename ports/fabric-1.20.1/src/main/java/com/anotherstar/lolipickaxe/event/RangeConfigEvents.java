@@ -27,7 +27,7 @@ public final class RangeConfigEvents {
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (level.isClientSide()) return;
-        if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
+        if (!HeldLoliEvents.hasAnyUpgrade(stack)) return;
         if (!Factorial.canUse(stack, player)) return;
 
         int max = MiningEvents.maxRangeOf(stack);
