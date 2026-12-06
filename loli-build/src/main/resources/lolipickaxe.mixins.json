@@ -17,11 +17,13 @@
     "VirtualHealthMixin",
     "ServerPacketFilterMixin",
     "EntityLookupMixin",
-    "EntityEventPacketAccessor",
     "ServerPlayerDefenseMixin",
     "ServerMovementMixin",
     "ClientVirtualStateMixin",
-    "ClientVirtualHealthMixin"
+    "ClientVirtualHealthMixin",
+    "EnchantmentHelperMixin",
+    "ArmorSlotMixin",
+    "PlayerCurseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

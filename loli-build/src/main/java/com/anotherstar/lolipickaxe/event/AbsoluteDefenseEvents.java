@@ -46,6 +46,10 @@ public final class AbsoluteDefenseEvents {
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         java.util.Set<UUID> protectedPlayers = new java.util.HashSet<>();
+        // 先把“谁受保护”刷新到线程安全快照，供网络包过滤使用。
+        for (ServerPlayer online : event.getServer().getPlayerList().getPlayers()) {
+            com.anotherstar.lolipickaxe.combat.ServerGuardCache.put(online.getUUID(), Protection.isProtected(online));
+        }
         for (ServerLevel level : event.getServer().getAllLevels()) {
             for (ServerPlayer player : level.players()) {
                 if (!Protection.isProtected(player)) continue;
@@ -55,6 +59,13 @@ public final class AbsoluteDefenseEvents {
                 boolean wasRemoved = player.isRemoved();
                 boolean wasDead = player.deathTime > 0;
                 if (player.getAbilities().flying) WAS_FLYING.put(player.getUUID(), true);
+                var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+                if (maxHealth != null) {
+                    for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
+                        maxHealth.removeModifier(modifier);
+                    }
+                    if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
+                }
                 revive(player);
                 com.anotherstar.lolipickaxe.combat.Execution.reviveFields(player);
                 player.setInvisible(false);
@@ -85,17 +96,10 @@ public final class AbsoluteDefenseEvents {
                         com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(player, stack);
                     }
                 }
-                var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
-                if (maxHealth != null) {
-                    // 外部神器可能给最大生命加负修正或直接把基础值改成 0。
-                    for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
-                        maxHealth.removeModifier(modifier);
-                    }
-                    if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
-                    if (maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
-                }
                 LoliCombat.keepAlive(player);
-                com.anotherstar.lolipickaxe.combat.Execution.setHealthRaw(player, player.getMaxHealth());
+                if (player.getHealth() != player.getMaxHealth()) {
+                    com.anotherstar.lolipickaxe.combat.Execution.setHealthRaw(player, player.getMaxHealth());
+                }
             }
         }
 
@@ -156,7 +160,8 @@ public final class AbsoluteDefenseEvents {
         if (entity.isRemoved()) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
-        if (entity instanceof ServerPlayer player) {
+        if (entity instanceof ServerPlayer player
+                && (player.isRemoved() || player.deathTime > 0 || player.getHealth() <= 0.0F)) {
             player.reviveCaps();
         }
     }
