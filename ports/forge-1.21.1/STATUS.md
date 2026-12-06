@@ -1,6 +1,6 @@
 # Forge 1.21.1 移植状态
 
-## 已完成
+## 已完成（更新：177 个 Java 文件，类引用 0 真缺口）
 - 工程骨架：`gradle.properties`、`mods.toml`、`README.md`
 - **128 个共享源码**已复制到 src/main/java（combat 11、core 3、mixin 20、network 34、storage 6、api 16 等）
 - **DataComponents 迁移**：`nbt-to-components.py` 已跑，13 个文件的 NBT 入口替换为 `ItemDataHolder`
@@ -21,3 +21,11 @@
 ## 强度保证
 `combat/` 与 `core/` 已是主工程最新代码（虚拟引擎、绝对攻击、伤害储存、防御核心），
 移植时不会改动这些文件的算法，只做 1.21 API 适配，确保攻击/防御强度不变。
+
+
+## 最新进展（代理完成后）
+- registry 7 个、event 16 个已由代理完成（逐条核对官方 1.21.1 API）
+- 代理权限外的 27 个类已由主代理补齐：入口 LoliPickaxe、api/forge 全部实现、
+  item/menu/link/sound/fluid/recipe 等
+- 静态自检：177 个文件，0 个真实类缺口（剩余 4 项为枚举常量/内部类误报）
+- **尚未做 1.21.1 的真实编译验证**（需把本工程加入 CI 或本地 Gradle）
