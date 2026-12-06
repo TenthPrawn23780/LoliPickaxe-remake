@@ -15,27 +15,52 @@ import net.minecraft.world.item.ItemStack;
 public final class Protection {
 
     /**
-     * 是否处于「绝对防御」：
+     * 同一 tick 内的保护判定缓存。
+     *
+     * <p>isProtected 会被 setHealth / getHealth / 各种事件反复调用，
+     * 每次都要扫背包与饰品。这里按 tick 缓存结果，热路径只做一次 Map 查询。</p>
+     */
+    private static final java.util.Map<java.util.UUID, Cached> TICK_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record Cached(int tick, boolean value) {}
+
+    /** 热路径用：同一 tick 内复用结果。 */
+    public static boolean isProtected(LivingEntity entity) {
+        if (entity instanceof LoliEntity) return true;
+        if (!(entity instanceof Player player)) return false;
+        if (player.getInventory() == null) return false;
+        Cached cached = TICK_CACHE.get(player.getUUID());
+        if (cached != null && cached.tick() == player.tickCount) return cached.value();
+        boolean value = computeProtected(player);
+        if (TICK_CACHE.size() > 64) TICK_CACHE.clear();
+        TICK_CACHE.put(player.getUUID(), new Cached(player.tickCount, value));
+        return value;
+    }
+
+    /** 伤害/死亡等低频且必须准确的路径用：不走缓存。 */
+    public static boolean isProtectedExact(LivingEntity entity) {
+        if (entity instanceof LoliEntity) return true;
+        if (!(entity instanceof Player player)) return false;
+        if (player.getInventory() == null) return false;
+        return computeProtected(player);
+    }
+
+    /**
+     * 绝对防御判定：
      * - 萝莉实体；
      * - 氪金萝莉持有者；
      * - 同一把普通萝莉同时满足：阶乘集合 ≥5、勇气之霎满级、回到过去满级。
-     * 只满级其中一个不给绝对防御，伤害减免仍另行计算。
      */
-    public static boolean isProtected(LivingEntity entity) {
-        if (entity instanceof LoliEntity) return true;
-        if (entity instanceof Player player) {
-            // 构造期（LivingEntity.<init> 调 setHealth）背包/容器尚未初始化，直接跳过。
-            if (player.getInventory() == null) return false;
-            // 氪金萝莉持有者从代码层完全免疫伤害与死亡。
-            if (isUltimateHolder(player)) return true;
-            for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
-                // 必须是同一把普通萝莉同时满足：阶乘 ≥5、勇气之霎满级、回到过去满级。
-                // 单独满级不再给绝对防御；伤害减免仍由 LoliDefenseEvents 单独处理。
-                if (Factorial.level(pick) >= 5
-                        && LoliPickaxeLevels.get(pick, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel
-                        && LoliPickaxeLevels.get(pick, UpgradeType.COAL) >= UpgradeType.COAL.maxLevel) {
-                    return true;
-                }
+    private static boolean computeProtected(Player player) {
+        // 氪金萝莉持有者从代码层完全免疫伤害与死亡。
+        if (isUltimateHolder(player)) return true;
+        for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
+            // 必须是同一把普通萝莉同时满足三个条件；单独满级不给绝对防御。
+            if (Factorial.level(pick) >= 5
+                    && LoliPickaxeLevels.get(pick, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel
+                    && LoliPickaxeLevels.get(pick, UpgradeType.COAL) >= UpgradeType.COAL.maxLevel) {
+                return true;
             }
         }
         return false;

@@ -45,6 +45,8 @@ public final class PlayerGuardEvents {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.player instanceof ServerPlayer player)) return;
         if (player.level().isClientSide()) return;
+        // 容器扫描开销与槽位数成正比，没必要每 tick 做。
+        if ((player.tickCount % 5) != 0) return;
         AbstractContainerMenu menu = player.containerMenu;
         if (menu == null) return;
         if (menu instanceof UltimateStorageMenu) return;
@@ -89,38 +91,22 @@ public final class PlayerGuardEvents {
             UltimateStorage.unlock(player.getUUID());
         }
         if (!hasFactorial3(player)) return;
-        player.getCooldowns().removeCooldown(
-                com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get());
-        player.getCooldowns().removeCooldown(
-                com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get());
+        var small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
+        var ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
+        if (player.getCooldowns().isOnCooldown(small)) player.getCooldowns().removeCooldown(small);
+        if (player.getCooldowns().isOnCooldown(ultimate)) player.getCooldowns().removeCooldown(ultimate);
     }
 
     private static boolean hasUltimateLoli(Player player) {
-        for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
-            if (Factorial.canUse(stack, player) && Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) return true;
-        }
-        if (Factorial.canUse(player.getMainHandItem(), player)
-                && Factorial.level(player.getMainHandItem()) >= UpgradeType.FACTORIAL.maxLevel) return true;
-        if (Factorial.canUse(player.getOffhandItem(), player)
-                && Factorial.level(player.getOffhandItem()) >= UpgradeType.FACTORIAL.maxLevel) return true;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (Factorial.canUse(stack, player) && Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) return true;
+        for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
+            if (Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) return true;
         }
         return false;
     }
 
     private static boolean hasFactorial3(Player player) {
-        for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
-            if (Factorial.canUse(stack, player) && Factorial.level(stack) >= 3) return true;
-        }
-        if (Factorial.canUse(player.getMainHandItem(), player)
-                && Factorial.level(player.getMainHandItem()) >= 3) return true;
-        if (Factorial.canUse(player.getOffhandItem(), player)
-                && Factorial.level(player.getOffhandItem()) >= 3) return true;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (Factorial.canUse(stack, player) && Factorial.level(stack) >= 3) return true;
+        for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
+            if (Factorial.level(stack) >= 3) return true;
         }
         return false;
     }

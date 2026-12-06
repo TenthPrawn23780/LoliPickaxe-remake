@@ -27,7 +27,7 @@ public final class LoliDefenseEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
@@ -38,7 +38,7 @@ public final class LoliDefenseEvents {
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
-        if (LoliCombat.isProtected(entity)) {
+        if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) {
             if (entity instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
             event.setCanceled(true);
             LoliCombat.keepAlive(entity);
@@ -55,7 +55,7 @@ public final class LoliDefenseEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onDamage(LivingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
@@ -75,7 +75,7 @@ public final class LoliDefenseEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
-        if (!LoliCombat.isProtected(entity)) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) return;
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
         if (entity instanceof Player player) {

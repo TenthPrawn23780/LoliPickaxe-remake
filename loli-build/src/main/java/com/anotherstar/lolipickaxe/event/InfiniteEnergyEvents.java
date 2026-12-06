@@ -23,6 +23,8 @@ public final class InfiniteEnergyEvents {
         Player player = event.player;
         if (player.level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeInfiniteBattery) return;
+        // 充满是幂等的，没必要每 tick 扫一遍背包；每 8 tick 一次足够。
+        if ((player.tickCount & 7) != 0) return;
         if (!holdsLoliPickaxe(player)) return;
         for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
             charge(player.getInventory().getItem(i));
