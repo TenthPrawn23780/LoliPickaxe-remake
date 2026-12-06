@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
-import com.anotherstar.lolipickaxe.combat.ServerGuardCache;
+import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.network.Connection;
@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * 包层过滤：只处理“受保护玩家自己”的移除包与血量包。
  *
- * <p>过滤逻辑运行在网络线程，因此只读 {@link ServerGuardCache} 的布尔快照，
+ * <p>过滤逻辑运行在网络线程，因此只读 {@link VirtualEngine} 的布尔快照，
  * 不访问背包、饰品、实体列表或任何可能加锁的对象。</p>
  */
 @Mixin(ServerGamePacketListenerImpl.class)
@@ -36,7 +36,7 @@ public abstract class ServerPacketFilterMixin {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
         ServerPlayer receiver = self.player;
         if (receiver == null) return;
-        if (!ServerGuardCache.isProtected(receiver.getUUID())) return;
+        if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
 
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。

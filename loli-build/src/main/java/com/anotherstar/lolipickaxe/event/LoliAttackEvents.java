@@ -115,7 +115,7 @@ public final class LoliAttackEvents {
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
 
         LivingEntity target = event.getEntity();
-        if (target == attacker || LoliCombat.isProtected(target)) return;
+        if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
 
         event.setCanceled(true);
 
@@ -156,7 +156,7 @@ public final class LoliAttackEvents {
         java.math.BigDecimal extra = com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(weapon);
         if (extra.signum() <= 0) return;
         LivingEntity target = event.getEntity();
-        if (target == attacker || LoliCombat.isProtected(target)) return;
+        if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
         DamageStore.submit(attacker, target, java.math.BigDecimal.ZERO, extra);
     }
 }

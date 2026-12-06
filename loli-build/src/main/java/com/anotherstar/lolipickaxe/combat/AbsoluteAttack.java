@@ -49,7 +49,7 @@ public final class AbsoluteAttack {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
         if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
         // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
-        if (Protection.isProtected(target)) return;
+        if (Protection.isProtectedExact(target)) return;
         if (TASKS.size() >= 64) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
                 target.level().dimension(), attacker.getUUID(), MAX_TICKS));

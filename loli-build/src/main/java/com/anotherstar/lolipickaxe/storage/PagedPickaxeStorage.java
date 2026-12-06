@@ -41,6 +41,28 @@ public final class PagedPickaxeStorage {
         return false;
     }
 
+    /**
+     * 一次性把「特殊条目占位」展开成 Set，供 insert 的三层循环查询。
+     * 原来的 isSpecialSlot 每次都要重新取一遍 ListTag，在「掉落物 × 页 × 81 格」里会重复几十万次；
+     * 没有占位时返回空集合，查询零分配。
+     */
+    private static java.util.Set<Long> specialSlotKeys(ItemStack pickaxe) {
+        CompoundTag tag = pickaxe.getTag();
+        if (tag == null) return java.util.Set.of();
+        ListTag layout = tag.getList("LoliSpecialLayout", 10);
+        if (layout.isEmpty()) return java.util.Set.of();
+        java.util.Set<Long> keys = new java.util.HashSet<>(Math.max(4, layout.size() * 2));
+        for (int i = 0; i < layout.size(); i++) {
+            CompoundTag e = layout.getCompound(i);
+            keys.add(slotKey(e.getInt("Page"), e.getInt("Slot")));
+        }
+        return keys;
+    }
+
+    private static long slotKey(int page, int slot) {
+        return ((long) page << 32) | (slot & 0xFFFFFFFFL);
+    }
+
     /** 是否按需无限开新页：氪金萝莉，或「储存室升级 + 阶乘集合」的普通萝莉。 */
     public static boolean unlimitedPages(ItemStack pickaxe) {
         if (isLoliPickaxe(pickaxe)) return true;
@@ -197,6 +219,8 @@ public final class PagedPickaxeStorage {
         CompoundTag pages = tag.getCompound(TAG_PAGES);
         ListTag list = pages.getList(TAG_PAGE_LIST, 10);
         boolean unlimited = unlimitedPages(pickaxe);
+        // 特殊条目占位只展开一次，后面的三层循环直接查集合，不再逐格读 NBT。
+        java.util.Set<Long> specialSlots = specialSlotKeys(pickaxe);
         int pageCount;
         if (unlimited) {
             // 惰性：只加载已存在的页，新页在真正需要时再追加，避免上亿空页占内存。
@@ -205,6 +229,8 @@ public final class PagedPickaxeStorage {
             pageCount = pageCount(pickaxe);
             while (list.size() < pageCount) list.add(new CompoundTag());
         }
+        // 记录真正改动过的页；收尾时只重新序列化这些页，没动过的页原样留在 NBT 里，避免整包重写。
+        java.util.BitSet dirtyPages = new java.util.BitSet();
 
         java.util.List<ItemStack[]> protos = new java.util.ArrayList<>(pageCount);
         java.util.List<BigInteger[]> counts = new java.util.ArrayList<>(pageCount);

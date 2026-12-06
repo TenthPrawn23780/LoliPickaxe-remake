@@ -88,7 +88,7 @@ public final class LoliDefenseEvents {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         Player player = event.getEntity();
         player.setHealth(player.getMaxHealth());
     }
