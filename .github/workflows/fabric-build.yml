@@ -1,0 +1,36 @@
+name: fabric-build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'ports/fabric-1.20.1/**'
+      - 'ports/shared-sources.txt'
+      - 'ports/shared.gradle'
+      - '.github/workflows/fabric-build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  fabric:
+    name: Fabric 1.20.1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.8'
+      - name: 构建 Fabric jar
+        working-directory: ports/fabric-1.20.1
+        run: gradle build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fabric-jars
+          path: ports/fabric-1.20.1/build/libs/*.jar
