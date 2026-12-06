@@ -151,7 +151,12 @@ public class LoliFluidContainer implements Container {
         if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem bucketItem)) {
             return new BucketResult(carried, false);
         }
-        Fluid fluid = bucketItem.getFluid();
+        // 1.21：BucketItem#getFluid 已移除，按「哪种液体的桶」反查注册表。
+        Fluid fluid = net.minecraft.world.level.material.Fluids.EMPTY;
+        for (Fluid candidate : net.minecraft.core.registries.BuiltInRegistries.FLUID) {
+            if (candidate != net.minecraft.world.level.material.Fluids.EMPTY
+                    && candidate.getBucket() == bucketItem) { fluid = candidate; break; }
+        }
         if (fluid == Fluids.EMPTY || slot >= SLOTS) return new BucketResult(carried, false);
         int index = fluids.indexOf(fluid);
         if (index < 0) {

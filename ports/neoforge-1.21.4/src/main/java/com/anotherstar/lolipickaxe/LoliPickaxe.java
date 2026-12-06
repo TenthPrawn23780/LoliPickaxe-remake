@@ -25,7 +25,8 @@ public class LoliPickaxe {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public LoliPickaxe() {
-        IEventBus bus = ModLoadingContext.get().getModEventBus();
+        // NeoForge 1.21：ModLoadingContext.getModEventBus() 已移除，改从活动容器取事件总线。
+        IEventBus bus = net.neoforged.fml.ModLoadingContext.get().getActiveContainer().getEventBus();
 
         // 平台抽象必须最先注入：配置路径、模组探测都依赖它。
         com.anotherstar.lolipickaxe.api.PlatformHolder.install(

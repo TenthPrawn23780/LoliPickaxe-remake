@@ -140,12 +140,12 @@ public final class HeldLoliEvents {
         if (stack.isEmpty()) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
                 && PassiveBonusEvents.hasFlightUpgrade(player)) {
-            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+            event.setCanceled(true);
             return;
         }
         double chance = LoliValues.dodge(LoliPickaxeLevels.get(stack, UpgradeType.COAL));
         if (LoliPickaxeLevels.get(stack, UpgradeType.COAL) > 0 && player.getRandom().nextDouble() < chance) {
-            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
+            event.setCanceled(true);
         }
     }
 
