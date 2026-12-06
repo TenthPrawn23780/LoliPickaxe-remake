@@ -19,6 +19,37 @@ import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 public final class Execution {
 
+    /** 反射字段按类缓存：getDeclaredFields 每次都会新建数组，是热路径的主要开销。 */
+    private static final java.util.Map<Class<?>, Field[]> FIELD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 只缓存「伤害无敌/免伤」相关字段，避免每次全量过滤。 */
+    private static final java.util.Map<Class<?>, Field[]> DAMAGE_INV_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 只缓存「血量」相关字段。 */
+    private static final java.util.Map<Class<?>, Field[]> HEALTH_FIELD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Field[] fieldsOf(Class<?> type) {
+        return FIELD_CACHE.computeIfAbsent(type, Class::getDeclaredFields);
+    }
+
+    private static Field[] damageInvFields(Class<?> type) {
+        return DAMAGE_INV_CACHE.computeIfAbsent(type, t -> {
+            java.util.List<Field> list = new java.util.ArrayList<>(2);
+            for (Field field : fieldsOf(t)) {
+                if (!field.getName().toLowerCase(java.util.Locale.ROOT).contains("damageinv")) continue;
+                if (field.getType() != int.class && field.getType() != float.class) continue;
+                try {
+                    field.setAccessible(true);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                list.add(field);
+            }
+            return list.toArray(new Field[0]);
+        });
+    }
+
     /* ---------------- 通用强杀（专治吞伤害 / 锁血 / 假死不死的假人类实体） ---------------- */
 
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
@@ -216,7 +247,7 @@ public final class Execution {
         int changed = 0;
         Class<?> type = target.getClass();
         while (type != null && type != Object.class && changed < 4) {
-            for (Field field : type.getDeclaredFields()) {
+            for (Field field : fieldsOf(type)) {
                 if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
                 if (field.getType() != float.class && field.getType() != double.class) continue;
                 String name = field.getName().toLowerCase(java.util.Locale.ROOT);
@@ -254,13 +285,10 @@ public final class Execution {
     private static void clearDamageInvulnerability(LivingEntity target) {
         Class<?> type = target.getClass();
         while (type != null && type != Object.class) {
-            for (Field field : type.getDeclaredFields()) {
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (!name.contains("damageinv")) continue;
+            for (Field field : damageInvFields(type)) {
                 try {
-                    field.setAccessible(true);
                     if (field.getType() == int.class) field.setInt(target, 0);
-                    else if (field.getType() == float.class) field.setFloat(target, 0.0F);
+                    else field.setFloat(target, 0.0F);
                 } catch (Throwable ignored) {
                 }
             }
@@ -270,24 +298,11 @@ public final class Execution {
 
     private static void forceCustomHealth(LivingEntity target, float before, float value) {
         // 自定义免伤计时器：写血前清掉，否则很多 Boss 会忽略这次写入。
-        Class<?> type2 = target.getClass();
-        while (type2 != null && type2 != Object.class) {
-            for (Field field : type2.getDeclaredFields()) {
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (!name.contains("damageinv")) continue;
-                try {
-                    field.setAccessible(true);
-                    if (field.getType() == int.class) field.setInt(target, 0);
-                    else if (field.getType() == float.class) field.setFloat(target, 0.0F);
-                } catch (Throwable ignored) {
-                }
-            }
-            type2 = type2.getSuperclass();
-        }
+        clearDamageInvulnerability(target);
         int changed = 0;
         Class<?> type = target.getClass();
         while (type != null && type != Object.class && changed < 4) {
-            for (Field field : type.getDeclaredFields()) {
+            for (Field field : fieldsOf(type)) {
                 if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
                 if (field.getType() != float.class && field.getType() != double.class) continue;
                 String name = field.getName().toLowerCase(java.util.Locale.ROOT);

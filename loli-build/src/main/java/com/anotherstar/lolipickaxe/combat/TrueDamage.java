@@ -57,22 +57,41 @@ public final class TrueDamage {
         }
     }
 
-    /** 读取权威血量；自定义 double 血量超出 float 范围时从字段读取。 */
-    public static BigDecimal readHealthBig(LivingEntity target) {
-        float health = target.getHealth();
-        BigDecimal best = Float.isFinite(health) && health >= 0.0F ? BigDecimal.valueOf(health) : null;
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class) {
-            for (Field field : type.getDeclaredFields()) {
+    /** 血量字段按类缓存，避免每 tick 反射扫描整条继承链。 */
+    private static final java.util.Map<Class<?>, Field[]> HEALTH_FIELDS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Field[] healthFields(Class<?> type) {
+        return HEALTH_FIELDS.computeIfAbsent(type, t -> {
+            java.util.List<Field> list = new java.util.ArrayList<>(2);
+            for (Field field : t.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers())) continue;
+                if (field.getType() != double.class && field.getType() != float.class) continue;
                 String name = field.getName().toLowerCase(java.util.Locale.ROOT);
                 if (name.contains("max")) continue;
                 if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
                         || name.contains("life"))) continue;
                 try {
                     field.setAccessible(true);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                list.add(field);
+            }
+            return list.toArray(new Field[0]);
+        });
+    }
+
+    /** 读取权威血量；自定义 double 血量超出 float 范围时从字段读取。 */
+    public static BigDecimal readHealthBig(LivingEntity target) {
+        float health = target.getHealth();
+        BigDecimal best = Float.isFinite(health) && health >= 0.0F ? BigDecimal.valueOf(health) : null;
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : healthFields(type)) {
+                try {
                     double value = field.getType() == double.class ? field.getDouble(target)
-                            : field.getType() == float.class ? field.getFloat(target) : Double.NaN;
+                            : field.getFloat(target);
                     if (Double.isFinite(value) && value >= 0.0D) {
                         BigDecimal candidate = BigDecimal.valueOf(value);
                         if (best == null || candidate.compareTo(best) > 0) best = candidate;
