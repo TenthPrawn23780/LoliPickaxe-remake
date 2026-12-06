@@ -58,7 +58,7 @@ public class StorageLinkRecipe implements CraftingRecipe {
     @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 3; }
     @Override public ItemStack getResultItem(HolderLookup.Provider access) { return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()); }
     @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
-    @Override public NonNullList<ItemStack> getRemainingItems(RecipeInput inv) {
+    @Override public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         return NonNullList.withSize(inv.size(), ItemStack.EMPTY);
     }
 }
