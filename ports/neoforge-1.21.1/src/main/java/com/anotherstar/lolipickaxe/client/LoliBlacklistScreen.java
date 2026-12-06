@@ -10,8 +10,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class LoliBlacklistScreen extends AbstractContainerScreen<LoliBlacklistMenu> {
 
     /** 贴图位置固定，做成静态常量，避免每帧 new ResourceLocation。 */
-    private static final ResourceLocation TEXTURE = new ResourceLocation("lolipickaxe",
-            "textures/gui/container/loli_pickaxe_container_blacklist.png");
+    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/container/loli_pickaxe_container_blacklist.png");
 
     public LoliBlacklistScreen(LoliBlacklistMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);

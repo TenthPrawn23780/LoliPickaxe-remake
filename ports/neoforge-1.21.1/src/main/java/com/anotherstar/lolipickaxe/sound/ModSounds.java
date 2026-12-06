@@ -27,7 +27,7 @@ public class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> LOLI_RECORD = reg("loli_record");
 
     private static DeferredHolder<SoundEvent, SoundEvent> reg(String name) {
-        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(LoliPickaxe.MODID, name)));
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, name)));
     }
 
     private ModSounds() {}

@@ -18,7 +18,7 @@ import net.minecraft.util.Mth;
 public final class LoliModel extends HierarchicalModel<LoliEntity> {
 
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
-            new ResourceLocation(LoliPickaxe.MODID, "loli"), "main");
+            ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli"), "main");
 
     private final ModelPart root;
     private final ModelPart head;
