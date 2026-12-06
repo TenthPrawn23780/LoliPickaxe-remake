@@ -73,7 +73,7 @@ public class ModNetwork {
                     io.netty.buffer.Unpooled.wrappedBuffer(bytes));
             var packet = decode(id, buf);
             if (packet == null) return;
-            packet.handle(com.anotherstar.lolipickaxe.fabric.FabricPacketContext.server(player));
+            packet.accept(com.anotherstar.lolipickaxe.fabric.FabricPacketContext.server(player));
         } catch (Throwable t) {
             com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("包解码失败 id={}", id, t);
         }
@@ -85,47 +85,48 @@ public class ModNetwork {
                     io.netty.buffer.Unpooled.wrappedBuffer(bytes));
             var packet = decode(id, buf);
             if (packet == null) return;
-            packet.handle(com.anotherstar.lolipickaxe.fabric.FabricPacketContext.client());
+            packet.accept(com.anotherstar.lolipickaxe.fabric.FabricPacketContext.client());
         } catch (Throwable ignored) {
         }
     }
 
     /** 包解码分发表。 */
-    private static com.anotherstar.lolipickaxe.api.PacketHandler<?> decode(int id, net.minecraft.network.FriendlyByteBuf buf) {
+    private static java.util.function.Consumer<com.anotherstar.lolipickaxe.api.PacketContext> decode(
+            int id, net.minecraft.network.FriendlyByteBuf buf) {
         return switch (id) {
-            case 0 -> new OpenPickaxeMenuPacket(buf);
-            case 1 -> new OpenBlacklistMenuPacket(buf);
-            case 2 -> new ChangePagePacket(buf);
-            case 3 -> new SetPagePacket(buf);
-            case 4 -> new SetLinkFacePacket(buf);
-            case 5 -> new SetSearchPacket(buf);
-            case 6 -> new MineFluidPacket(buf);
-            case 7 -> new FluidCountsPacket(buf);
-            case 8 -> new UnbindLinkPacket(buf);
-            case 9 -> new SpecialEntriesPacket(buf);
-            case 10 -> new MoveSpecialPacket(buf);
-            case 11 -> new PrioritizeSpecialPacket(buf);
-            case 12 -> new SpecialClickPacket(buf);
-            case 13 -> new StorageDeltaPacket(buf);
-            case 14 -> new SpecialDeltaPacket(buf);
-            case 15 -> new UltimateAttackPacket(buf);
-            case 16 -> new SpaceFoldingPacket(buf);
-            case 17 -> new UpdatePasswordPacket(buf);
-            case 18 -> new SetPotionsPacket(buf);
-            case 19 -> new UpdateCardUrlPacket(buf);
-            case 20 -> new UpdateLoliSettingsPacket(buf);
-            case 21 -> new UpdateEnchantmentsPacket(buf);
-            case 22 -> new KillFacingPacket(buf);
-            case 23 -> new ForceEntityCleanupPacket(buf);
-            case 24 -> new RefreshHeldItemPacket(buf);
-            case 25 -> new SetSmallLoliConfigPacket(buf);
-            case 26 -> new SetGlobalConfigPacket(buf);
-            case 27 -> new ClientEffectPacket(buf);
-            case 28 -> new StorageCountsPacket(buf);
-            case 29 -> new FlightSyncPacket(buf);
-            case 30 -> new LeftAreaAttackPacket(buf);
-            case 31 -> new ClearAllLolisPacket(buf);
-            case 32 -> new OpenUltimateStoragePacket(buf);
+            case 0 -> { var p = new OpenPickaxeMenuPacket(buf); yield p::handle; }
+            case 1 -> { var p = new OpenBlacklistMenuPacket(buf); yield p::handle; }
+            case 2 -> { var p = new ChangePagePacket(buf); yield p::handle; }
+            case 3 -> { var p = new SetPagePacket(buf); yield p::handle; }
+            case 4 -> { var p = new SetLinkFacePacket(buf); yield p::handle; }
+            case 5 -> { var p = new SetSearchPacket(buf); yield p::handle; }
+            case 6 -> { var p = new MineFluidPacket(buf); yield p::handle; }
+            case 7 -> { var p = new FluidCountsPacket(buf); yield p::handle; }
+            case 8 -> { var p = new UnbindLinkPacket(buf); yield p::handle; }
+            case 9 -> { var p = new SpecialEntriesPacket(buf); yield p::handle; }
+            case 10 -> { var p = new MoveSpecialPacket(buf); yield p::handle; }
+            case 11 -> { var p = new PrioritizeSpecialPacket(buf); yield p::handle; }
+            case 12 -> { var p = new SpecialClickPacket(buf); yield p::handle; }
+            case 13 -> { var p = new StorageDeltaPacket(buf); yield p::handle; }
+            case 14 -> { var p = new SpecialDeltaPacket(buf); yield p::handle; }
+            case 15 -> { var p = new UltimateAttackPacket(buf); yield p::handle; }
+            case 16 -> { var p = new SpaceFoldingPacket(buf); yield p::handle; }
+            case 17 -> { var p = new UpdatePasswordPacket(buf); yield p::handle; }
+            case 18 -> { var p = new SetPotionsPacket(buf); yield p::handle; }
+            case 19 -> { var p = new UpdateCardUrlPacket(buf); yield p::handle; }
+            case 20 -> { var p = new UpdateLoliSettingsPacket(buf); yield p::handle; }
+            case 21 -> { var p = new UpdateEnchantmentsPacket(buf); yield p::handle; }
+            case 22 -> { var p = new KillFacingPacket(buf); yield p::handle; }
+            case 23 -> { var p = new ForceEntityCleanupPacket(buf); yield p::handle; }
+            case 24 -> { var p = new RefreshHeldItemPacket(buf); yield p::handle; }
+            case 25 -> { var p = new SetSmallLoliConfigPacket(buf); yield p::handle; }
+            case 26 -> { var p = new SetGlobalConfigPacket(buf); yield p::handle; }
+            case 27 -> { var p = new ClientEffectPacket(buf); yield p::handle; }
+            case 28 -> { var p = new StorageCountsPacket(buf); yield p::handle; }
+            case 29 -> { var p = new FlightSyncPacket(buf); yield p::handle; }
+            case 30 -> { var p = new LeftAreaAttackPacket(buf); yield p::handle; }
+            case 31 -> { var p = new ClearAllLolisPacket(buf); yield p::handle; }
+            case 32 -> { var p = new OpenUltimateStoragePacket(buf); yield p::handle; }
             default -> null;
         };
     }

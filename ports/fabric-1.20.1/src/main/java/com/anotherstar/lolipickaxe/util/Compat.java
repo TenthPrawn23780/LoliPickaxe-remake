@@ -31,7 +31,7 @@ public final class Compat {
     }
 
     /** 玩家持久 NBT（Forge 有；Fabric 用按 UUID 的静态表，语义一致）。 */
-    public static CompoundTag persistentData(Player player) {
+    public static CompoundTag persistentData(net.minecraft.world.entity.Entity player) {
         if (player == null) return new CompoundTag();
         try {
             Method method = player.getClass().getMethod("getPersistentData");

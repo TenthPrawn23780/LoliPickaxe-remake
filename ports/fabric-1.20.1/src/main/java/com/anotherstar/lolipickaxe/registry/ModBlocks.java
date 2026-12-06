@@ -37,6 +37,13 @@ public class ModBlocks {
                     BlockBehaviour.Properties.copy(Blocks.TNT).mapColor(MapColor.COLOR_PURPLE)),
             "tooltip.lolipickaxe.fail_respond_tnt");
 
+    /** 储物室链接方块：注册名与主工程一致。 */
+    public static final Reg<Block> STORAGE_LINK = register("storage_link_block",
+            new com.anotherstar.lolipickaxe.link.StorageLinkBlock(
+                    BlockBehaviour.Properties.copy(Blocks.IRON_BLOCK)
+                            .strength(3.0F, 1200.0F).noOcclusion()),
+            "tooltip.lolipickaxe.storage_link");
+
     private static Reg<Block> register(String name, Block block, String tooltipKey) {
         Reg<Block> reg = Reg.of(BuiltInRegistries.BLOCK, name, block);
         Reg.of(BuiltInRegistries.ITEM, name,
