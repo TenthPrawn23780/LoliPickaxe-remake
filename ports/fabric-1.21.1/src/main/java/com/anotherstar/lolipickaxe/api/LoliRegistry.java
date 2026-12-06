@@ -24,7 +24,8 @@ public interface LoliRegistry {
 
     Item entitySoulAddon();
 
-    Block storageLink();
+    /** Fabric 版暂不提供储物室链接方块，返回空气。 */
+    default Block storageLink() { return net.minecraft.world.level.block.Blocks.AIR; }
 
     EntityType<LoliEntity> loliEntity();
 }
