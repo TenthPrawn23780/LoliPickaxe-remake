@@ -13,6 +13,6 @@ public final class ForgeItemData implements ItemData {
 
     @Override public CompoundTag tag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack); }
     @Override public CompoundTag editableTag(ItemStack stack) { return com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack); }
-    @Override public void setTag(ItemStack stack, CompoundTag tag) { stack.setTag(tag); }
-    @Override public boolean hasTag(ItemStack stack) { return stack.hasTag(); }
+    @Override public void setTag(ItemStack stack, CompoundTag tag) { stack.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.of(tag)); }
+    @Override public boolean hasTag(ItemStack stack) { return stack.has(net.minecraft.core.component.DataComponents.CUSTOM_DATA); }
 }
