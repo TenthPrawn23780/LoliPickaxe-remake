@@ -60,7 +60,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                     if (isFiltered()) return false;
                     // 非同种物品不能覆盖整格：原版交换只把「显示数量」（≤127）还给玩家，
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
-                    if (!container.mayReplace(slotIndex, stack)) return false;
+                    if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
                     if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
