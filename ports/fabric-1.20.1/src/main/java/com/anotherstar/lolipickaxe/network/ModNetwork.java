@@ -262,7 +262,6 @@ public class ModNetwork {
             ctx.setHandled();
         }
     }
-    }
 
     /** 翻页 / 搜索类包的节流表：同一 tick 每个通道只处理一次，防止伪造包刷屏让服务端反复读写 NBT。 */
     private static final java.util.Map<java.util.UUID, int[]> LAST_MENU_ACTION_TICK =
