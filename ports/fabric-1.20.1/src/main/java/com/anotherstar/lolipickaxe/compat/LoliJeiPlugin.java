@@ -48,8 +48,13 @@ public class LoliJeiPlugin implements IModPlugin {
             registration.registerSubtypeInterpreter(type.item(),
                     (stack, context) -> String.valueOf(stack.getDamageValue()));
         }
-        // 注意：两把萝莉已由 useNbtForSubtypes 注册，不能再 registerSubtypeInterpreter，
-        // 否则 JEI 报 "An interpreter is already registered for this"。
+        // 萝莉本身按「已有升级组合」区分子类型，否则 JEI 会把无升级样本与满级样本合并成一条。
+        registration.registerSubtypeInterpreter(
+                com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
+                (stack, context) -> loliKey(stack));
+        registration.registerSubtypeInterpreter(
+                com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get(),
+                (stack, context) -> loliKey(stack));
     }
 
     private static String loliKey(ItemStack stack) {
