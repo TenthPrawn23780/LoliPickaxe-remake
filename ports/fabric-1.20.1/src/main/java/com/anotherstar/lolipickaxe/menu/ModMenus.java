@@ -18,6 +18,13 @@ public class ModMenus {
     public static final Reg<MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE =
             menu("ultimate_storage", UltimateStorageMenu::new);
 
+    /** 链接方块菜单：额外数据用 BlockPos（Fabric 的 extended screen handler）。 */
+    public static final Reg<MenuType<com.anotherstar.lolipickaxe.link.StorageLinkMenu>> STORAGE_LINK =
+            new Reg<>(ScreenHandlerRegistry.registerExtended(
+                    new ResourceLocation(LoliPickaxe.MODID, "storage_link"),
+                    (syncId, inventory, buf) -> new com.anotherstar.lolipickaxe.link.StorageLinkMenu(
+                            syncId, inventory, buf.readBlockPos())));
+
     @SuppressWarnings("deprecation")
     private static <T extends AbstractContainerMenu> Reg<MenuType<T>> menu(
             String name, ScreenHandlerRegistry.SimpleClientHandlerFactory<T> factory) {
