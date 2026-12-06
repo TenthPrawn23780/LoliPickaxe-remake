@@ -82,7 +82,7 @@ public final class Protection {
 
     /**
      * 持有氪金萝莉（LoliPickaxeItem）的玩家：免疫被踢出与被指令影响。
-     * 除主手 / 副手 / 背包外，还检查专属储物室——武器即使已收纳也依然算「持有」，判定结果有缓存。
+     * 只检查主手 / 副手 / 背包 / 光标 / 合成栏 / 饰品栏；收纳进专属储物室不算持有。
      */
     public static boolean isUltimateHolder(Player player) {
         if (player == null) return false;
@@ -102,8 +102,6 @@ public final class Protection {
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
-        // 收纳进专属储物室后仍视为持有，避免“放进储物室就被秒”。
-        if (com.anotherstar.lolipickaxe.storage.UltimateStorage.hasUltimateLoli(player.getUUID())) return true;
         return false;
     }
 
