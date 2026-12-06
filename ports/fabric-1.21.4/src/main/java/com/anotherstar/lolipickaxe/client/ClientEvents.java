@@ -8,7 +8,7 @@ import com.anotherstar.lolipickaxe.registry.ModEntities;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.screenhandler.v1.ScreenRegistry;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 
@@ -18,10 +18,10 @@ public final class ClientEvents {
     private ClientEvents() {}
 
     public static void register() {
-        ScreenRegistry.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
-        ScreenRegistry.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
-        ScreenRegistry.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-        ScreenRegistry.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+        MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
+        MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+        MenuScreens.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
+        MenuScreens.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
 
         EntityRendererRegistry.register(ModEntities.LOLI.get(), LoliRenderer::new);
         EntityModelLayerRegistry.registerModelLayer(LoliModel.LAYER, LoliModel::createBodyLayer);
