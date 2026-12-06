@@ -75,7 +75,18 @@ public final class UltimateStorage {
     }
 
     private static Path dir() {
-        return FMLPaths.GAMEDIR.get().resolve("lolipickaxe_ultimate");
+        Path target = FMLPaths.CONFIGDIR.get().resolve("LoliPickaxe-remake").resolve("ultimate");
+        Path legacy = FMLPaths.GAMEDIR.get().resolve("lolipickaxe_ultimate");
+        if (!Files.exists(target) && Files.isDirectory(legacy)) {
+            try {
+                Files.createDirectories(target.getParent());
+                Files.move(legacy, target);
+            } catch (Exception ignored) {
+                // 迁移失败时继续用旧目录，避免数据丢失。
+                return legacy;
+            }
+        }
+        return target;
     }
 
     private static Path file(UUID id) {
