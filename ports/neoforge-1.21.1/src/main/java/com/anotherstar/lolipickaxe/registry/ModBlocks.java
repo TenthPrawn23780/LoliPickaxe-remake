@@ -16,11 +16,11 @@ import java.util.function.Supplier;
 public class ModBlocks {
 
     // 1.21.1：Registries.BLOCKS / ITEMS -> Registries.BLOCKS / ITEMS
-    public static final DeferredRegister<Block> BLOCKS =
-            DeferredRegister.create(Registries.BLOCK, Constants.MODID);
+    public static final DeferredRegister.Blocks BLOCKS =
+            DeferredRegister.createBlocks(Constants.MODID);
 
-    public static final DeferredRegister<Item> BLOCK_ITEMS =
-            DeferredRegister.create(Registries.ITEM, Constants.MODID);
+    public static final DeferredRegister.Items BLOCK_ITEMS =
+            DeferredRegister.createItems(Constants.MODID);
 
     // 资源路径与主工程 1.20.1 完全一致。
     public static final DeferredBlock<Block> LOLI_ALTAR = register("loli_altar",
