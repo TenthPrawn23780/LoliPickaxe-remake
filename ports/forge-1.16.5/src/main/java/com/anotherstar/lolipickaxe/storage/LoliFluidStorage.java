@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.resources.ResourceLocation;
@@ -143,13 +143,13 @@ public final class LoliFluidStorage {
     }
 
     private static String key(Fluid fluid) {
-        ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
+        ResourceLocation id = Registry.FLUID.getKey(fluid);
         return id == null ? "minecraft:empty" : id.toString();
     }
 
     public static Fluid byKey(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
-        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
+        Fluid fluid = id == null ? Fluids.EMPTY : Registry.FLUID.get(id);
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 }

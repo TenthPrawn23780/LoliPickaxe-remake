@@ -35,7 +35,7 @@ public final class LoliArbiter {
         if (source instanceof LoliEntity) return true;
         if (!(source instanceof Player)) return false;
         Player player = (Player) source;
-        if (player.getInventory() == null) return false;
+        if (player.inventory == null) return false;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (stack.getItem() instanceof SmallLoliPickaxeItem) return true;
         }
@@ -101,17 +101,17 @@ public final class LoliArbiter {
     /** 背包/副手/饰品/光标里是否仍有同一件物品。 */
     public static boolean contains(Player player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
-        if (player.getInventory() != null) {
-            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                if (ItemStack.isSameItemSameTags(player.getInventory().getItem(i), stack)) return true;
+        if (player.inventory != null) {
+            for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+                if (ItemStack.isSame(player.inventory.getItem(i), stack)) return true;
             }
         }
-        if (ItemStack.isSameItemSameTags(player.getMainHandItem(), stack)) return true;
-        if (ItemStack.isSameItemSameTags(player.getOffhandItem(), stack)) return true;
+        if (ItemStack.isSame(player.getMainHandItem(), stack)) return true;
+        if (ItemStack.isSame(player.getOffhandItem(), stack)) return true;
         if (player.containerMenu != null
-                && ItemStack.isSameItemSameTags(player.containerMenu.getCarried(), stack)) return true;
+                && ItemStack.isSame(player.containerMenu.getCarried(), stack)) return true;
         for (ItemStack curio : CuriosCompat.stacks(player)) {
-            if (ItemStack.isSameItemSameTags(curio, stack)) return true;
+            if (ItemStack.isSame(curio, stack)) return true;
         }
         return false;
     }
@@ -122,7 +122,7 @@ public final class LoliArbiter {
         if (contains(player, stack)) return;
         ItemStack back = stack.copy();
         UltimateStorage.unlock(player.getUUID());
-        if (player.getInventory().add(back)) return;
+        if (player.inventory.add(back)) return;
         UltimateStorage.store(player.getUUID(), back);
     }
 }

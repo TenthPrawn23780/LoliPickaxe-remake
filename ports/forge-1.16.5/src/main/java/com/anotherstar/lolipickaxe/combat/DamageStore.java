@@ -62,7 +62,7 @@ public final class DamageStore {
     }
 
     public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
-        if (attacker == null || target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (attacker == null || target == null || target.level.isClientSide() || target.removed) return;
         if (target instanceof Player && Protection.isProtectedExact((Player) target)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
@@ -81,9 +81,9 @@ public final class DamageStore {
         } finally {
             SETTLING.set(previous);
         }
-        if (execute && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+        if (execute && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
             if (attacker != null) AbsoluteAttack.start(target, attacker);
-            else LoliCombat.forceKill(target, target.damageSources().genericKill());
+            else LoliCombat.forceKill(target, Execution.genericKill());
             return;
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -108,7 +108,7 @@ public final class DamageStore {
         entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
-        INDEX.put(target.getUUID(), target.level().dimension());
+        INDEX.put(target.getUUID(), target.level.dimension());
         // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
         // 导致真伤结算期间的血量锁失效。
         ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
@@ -124,10 +124,10 @@ public final class DamageStore {
 
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
-        if (entity == null || entity.level().isClientSide()) return;
+        if (entity == null || entity.level.isClientSide()) return;
         CompoundTag data = entity.getPersistentData();
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
-            INDEX.put(entity.getUUID(), entity.level().dimension());
+            INDEX.put(entity.getUUID(), entity.level.dimension());
         }
     }
 
@@ -143,7 +143,7 @@ public final class DamageStore {
                 continue;
             }
             LivingEntity target = (LivingEntity) entity;
-            if (target.isRemoved()) {
+            if (target.removed) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
@@ -184,7 +184,7 @@ public final class DamageStore {
                     normal = normal.subtract(chunk);
                     changed = true;
                 }
-                if (!target.isRemoved() && !target.isAlive()) {
+                if (!target.removed && !target.isAlive()) {
                     stores.remove(i);
                     changed = true;
                     continue;
@@ -199,10 +199,10 @@ public final class DamageStore {
                 entry.putString(TAG_TRUE, truth.toString());
                 // 完全体攻击：允许清除/强制移除；普通真伤仍然只走原版 die。
                 if (entry.getBoolean(TAG_EXECUTE) && LoliConfig.rootAttack
-                        && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+                        && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     // 完全体：进入绝对攻击账本，重复结算直到目标真正死亡。
                     if (attacker != null) AbsoluteAttack.start(target, attacker);
-                    else LoliCombat.forceKill(target, target.damageSources().genericKill());
+                    else LoliCombat.forceKill(target, Execution.genericKill());
                     stores.remove(i);
                     changed = true;
                     continue;
@@ -217,7 +217,7 @@ public final class DamageStore {
                 else data.put(TAG_STORES, stores);
             }
             ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
-            if (stores.isEmpty() || target.isRemoved()) {
+            if (stores.isEmpty() || target.removed) {
                 ACTIVE_TRUE.remove(target.getUUID());
                 iterator.remove();
             }

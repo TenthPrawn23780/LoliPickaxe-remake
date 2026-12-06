@@ -13,7 +13,7 @@ public final class CurseRules {
 
     /** 玩家身上可用的最高阶乘档位。 */
     public static int level(Player player) {
-        if (player == null || player.getInventory() == null) return 0;
+        if (player == null || player.inventory == null) return 0;
         int best = 0;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (stack.getItem() instanceof SmallLoliPickaxeItem) {

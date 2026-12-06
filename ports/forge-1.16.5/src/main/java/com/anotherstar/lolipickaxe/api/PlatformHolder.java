@@ -27,8 +27,8 @@ public final class PlatformHolder {
     private enum FallbackPlatform implements Platform {
         INSTANCE;
 
-        @Override public java.nio.file.Path configDir() { return java.nio.file.Path.of("config"); }
-        @Override public java.nio.file.Path gameDir() { return java.nio.file.Path.of("."); }
+        @Override public java.nio.file.Path configDir() { return java.nio.file.Paths.get("config"); }
+        @Override public java.nio.file.Path gameDir() { return java.nio.file.Paths.get("."); }
         @Override public boolean isModLoaded(String modId) { return false; }
         @Override public void info(String message, Object... args) { }
         @Override public void warn(String message, Object... args) { }
