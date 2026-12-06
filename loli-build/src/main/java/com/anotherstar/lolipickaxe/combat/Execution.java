@@ -340,6 +340,20 @@ public final class Execution {
         }
     }
 
+    /** 解除假死：清 dead/deathTime，恢复真实血量与姿态。 */
+    public static void reviveFields(LivingEntity target) {
+        if (target == null || target.level().isClientSide()) return;
+        setField(target, new String[]{"dead", "f_20890_"}, Boolean.FALSE);
+        setField(target, new String[]{"deathTime", "f_20919_"}, 0);
+        setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
+        setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
+        setHealthRaw(target, target.getMaxHealth());
+        if (target instanceof net.minecraft.world.entity.player.Player player) {
+            player.reviveCaps();
+            player.setPose(net.minecraft.world.entity.Pose.STANDING);
+        }
+    }
+
     /** 强制把目标标记为已死亡（部分假人重写了 die/remove，需要写字段兜底）。 */
     public static void forceDeathFields(LivingEntity target) {
         if (target == null || target.level().isClientSide()) return;

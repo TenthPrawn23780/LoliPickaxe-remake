@@ -15,6 +15,8 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
+import java.util.Set;
+import java.util.HashSet;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -32,6 +34,7 @@ public final class AbsoluteDefenseEvents {
     private record Watch(ResourceKey<Level> dimension, double x, double y, double z,
                          float yaw, float pitch, boolean player) {}
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
+    private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
@@ -44,14 +47,21 @@ public final class AbsoluteDefenseEvents {
                 WATCHED.put(player.getUUID(), new Watch(level.dimension(),
                         player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
                 boolean wasRemoved = player.isRemoved();
+                boolean wasDead = player.deathTime > 0;
+                if (player.getAbilities().flying) WAS_FLYING.put(player.getUUID(), true);
                 revive(player);
+                com.anotherstar.lolipickaxe.combat.Execution.reviveFields(player);
                 player.setInvisible(false);
                 // 被外部清掉碰撞/进入 noPhysics 时恢复，避免穿墙和“实体消失”。
                 player.noPhysics = false;
                 player.setNoGravity(false);
-                if (player.deathTime > 0 || player.isDeadOrDying()) {
+                if (wasDead || player.deathTime > 0) {
                     player.deathTime = 0;
                     player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                    if (Boolean.TRUE.equals(WAS_FLYING.get(player.getUUID()))
+                            && player.getAbilities().mayFly) {
+                        player.getAbilities().flying = true;
+                    }
                 }
                 if (wasRemoved && player.connection != null) {
                     player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
@@ -68,6 +78,7 @@ public final class AbsoluteDefenseEvents {
         // 只保留当前仍受萝莉保护的玩家；失去萝莉后立即退出看门狗，避免影响普通玩家。
         WATCHED.entrySet().removeIf(entry -> entry.getValue().player()
                 && !protectedPlayers.contains(entry.getKey()));
+        WAS_FLYING.keySet().removeIf(id -> !protectedPlayers.contains(id));
         // 看门狗：服务器实体列表被外部清掉时，按 UUID/最后坐标恢复；只处理受保护萝莉/持有者。
         if (WATCHED.isEmpty()) return;
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
@@ -104,7 +115,7 @@ public final class AbsoluteDefenseEvents {
         if (entity.isRemoved()) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
-        if (entity instanceof ServerPlayer player && player.isDeadOrDying()) {
+        if (entity instanceof ServerPlayer player) {
             player.reviveCaps();
         }
     }
