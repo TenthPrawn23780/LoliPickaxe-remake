@@ -1,0 +1,470 @@
+package com.anotherstar.lolipickaxe.combat;
+
+import com.anotherstar.lolipickaxe.config.LoliConfig;
+import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.math.BigDecimal;
+import net.minecraft.world.item.ItemStack;
+
+public final class Execution {
+
+    /** 反射字段按类缓存：getDeclaredFields 每次都会新建数组，是热路径的主要开销。 */
+    private static final java.util.Map<Class<?>, Field[]> FIELD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 只缓存「伤害无敌/免伤」相关字段，避免每次全量过滤。 */
+    private static final java.util.Map<Class<?>, Field[]> DAMAGE_INV_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    /** 只缓存「名字像血量」的可写 float/double 字段。 */
+    private static final java.util.Map<Class<?>, Field[]> HEALTH_FIELD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Field[] fieldsOf(Class<?> type) {
+        return FIELD_CACHE.computeIfAbsent(type, Class::getDeclaredFields);
+    }
+
+    /** 名字像血量、非 static/final 的 float/double 字段；名字过滤只做一次。 */
+    private static Field[] healthLikeFields(Class<?> type) {
+        return HEALTH_FIELD_CACHE.computeIfAbsent(type, t -> {
+            java.util.List<Field> list = new java.util.ArrayList<>(2);
+            for (Field field : fieldsOf(t)) {
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
+                if (field.getType() != float.class && field.getType() != double.class) continue;
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.contains("max")) continue;
+                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
+                        || name.contains("life") || name.contains("current"))) continue;
+                try {
+                    field.setAccessible(true);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                list.add(field);
+            }
+            return list.toArray(new Field[0]);
+        });
+    }
+
+    private static Field[] damageInvFields(Class<?> type) {
+        return DAMAGE_INV_CACHE.computeIfAbsent(type, t -> {
+            java.util.List<Field> list = new java.util.ArrayList<>(2);
+            for (Field field : fieldsOf(t)) {
+                if (!field.getName().toLowerCase(java.util.Locale.ROOT).contains("damageinv")) continue;
+                if (field.getType() != int.class && field.getType() != float.class) continue;
+                try {
+                    field.setAccessible(true);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                list.add(field);
+            }
+            return list.toArray(new Field[0]);
+        });
+    }
+
+    /* ---------------- 通用强杀（专治吞伤害 / 锁血 / 假死不死的假人类实体） ---------------- */
+
+    /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
+    public static DamageSource killSource(DamageSource fallback) {
+        if (fallback != null && fallback.getEntity() instanceof Player player) {
+            var holder = player.level().registryAccess()
+                    .registryOrThrow(Registries.DAMAGE_TYPE)
+                    .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
+            return new DamageSource(holder, player, player);
+        }
+        return fallback;
+    }
+
+    /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
+    private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {}
+
+    /**
+     * 通用判死：所有攻击路径（近战、左键范围、潜行右键范围、朝面向击杀、实体萝莉、反击）的唯一出口。
+     *
+     * 不依赖目标是否重写 hurt / isInvulnerableTo / 是否限伤：
+     *   ① 先走原版 hurt，保留掉落、统计、经验与死亡事件；
+     *   ② 若目标靠限伤 / 免死 / 图腾活下来，直接置 0 血并 die；
+     *   ③ 根源级攻击再强制 remove / discard，任何目标都不残留；
+     *   ④ 仍未移除的（假人、复活型、免疫移除）进入 60 tick 清理队列，逐 tick 强制删除。
+     */
+    public static void forceKill(LivingEntity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (Protection.isProtectedExact(target)) {
+            Protection.keepAlive(target);
+            return;
+        }
+        if (!HealthGuard.beginKilling(target.getUUID())) return;
+        try {
+            // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
+            if (source.getEntity() instanceof Player player) {
+                target.setLastHurtByPlayer(player);
+            }
+            // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+
+            if (target instanceof ServerPlayer player) {
+                if (player.isAlive()) {
+                    player.setHealth(0.0F);
+                    player.die(source);
+                }
+                HealthGuard.lockHealth(player, 0.0F, HealthGuard.KILL_LOCK_TICKS, source);
+                return;
+            }
+
+            boolean root = LoliConfig.rootAttack;
+            DamageSource trueSource = killSource(source);
+
+            // 先废掉图腾/免死/AI：必须在 hurt 之前做，否则图腾会在 hurt 内部救回。
+            neutralizeDefenses(target);
+            // 目标已经 0 血/已死时只做移除，不再重复 hurt，避免重复掉落。
+            if (target.isAlive()) {
+                float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
+                // 先 hurt（保留掉落/经验/事件），再在同一个 tick 内强制压 0。
+                target.hurt(trueSource, amount);
+                if (!target.isRemoved() && target.isAlive()) {
+                    setHealthRaw(target, 0.0F);
+                    target.die(trueSource);
+                    forceDeathFields(target);
+                }
+            }
+            // 通用生物：血量可能被存进自定义 double 字段，再按 BigDecimal 压 0 一次。
+            if (!target.isRemoved() && target.isAlive()) {
+                forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
+                target.die(trueSource);
+            }
+            // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
+            if (root) {
+                if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) target.discard();
+                if (!target.isRemoved()) target.setRemoved(Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) forceRemovedFields(target);
+            }
+            // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
+            HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);
+            // ⑤ 无论是否已移除，只要对象还在，就逐 tick 压零血量；根源级额外持续移除。
+            if (!target.isRemoved()) {
+                KILL_QUEUE.put(target.getUUID(), new KillTask(target, trueSource, HealthGuard.KILL_LOCK_TICKS, root));
+            }
+        } finally {
+            HealthGuard.endKilling(target.getUUID());
+        }
+    }
+
+    /**
+     * 废掉目标所有“免死”手段，在任何 hurt 之前调用：
+     * - 图腾：主手/副手的图腾直接清掉，防止 totemOfUndying 救回
+     * - 免伤标记：isInvulnerableTo 常见的 damageInvulnerability 字段归零
+     * - AI：Mob 停止 goalSelector / navigation，防止靠 AI 把血拉回
+     * - 状态：清掉 FIRE/WITHER 等持续伤害来源，避免后续 tick 产生干扰
+     */
+    private static void neutralizeDefenses(LivingEntity target) {
+        if (target instanceof net.minecraft.world.entity.Mob mob) {
+            try {
+                mob.getNavigation().stop();
+                mob.setTarget(null);
+                mob.setNoAi(true);
+            } catch (Throwable ignored) {
+            }
+        }
+        // 清主手/副手图腾（保留掉落表会自动 drop 主副手物品，所以先清掉再 die 不影响掉落）。
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND}) {
+            ItemStack held = target.getItemBySlot(slot);
+            if (!held.isEmpty() && held.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) {
+                target.setItemSlot(slot, ItemStack.EMPTY);
+            }
+        }
+        try {
+            target.removeAllEffects();
+        } catch (Throwable ignored) {
+        }
+        clearDamageInvulnerability(target);
+    }
+
+    /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
+    private static void setHealthData(LivingEntity target, float health) {
+        try {
+            var field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
+            field.setAccessible(true);
+            @SuppressWarnings("unchecked")
+            EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+            target.getEntityData().set(accessor, health);
+        } catch (Throwable ignored) {
+            try {
+                var field = LivingEntity.class.getDeclaredField("f_20961_");
+                field.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+                target.getEntityData().set(accessor, health);
+            } catch (Throwable ignored2) {
+            }
+        }
+        if (target instanceof ServerPlayer player && player.connection != null) {
+            player.connection.send(new ClientboundSetHealthPacket(
+                    Math.max(0.0F, health),
+                    player.getFoodData().getFoodLevel(),
+                    player.getFoodData().getSaturationLevel()));
+        }
+    }
+
+    /**
+     * 直接写入血量（同步数据 + 客户端包），绕过目标对 setHealth 的重写。
+     * 用于真伤、判死与血量锁，确保任何目标都无法“假死/锁血”。
+     */
+    /** 跨包调用 Entity#unsetRemoved；运行时方法名会被 Forge 映射。 */
+    public static void unsetRemoved(Entity entity) {
+        if (entity == null) return;
+        try {
+            java.lang.reflect.Method method = com.anotherstar.lolipickaxe.api.ReflectionHolder
+                    .findMethod(Entity.class, "unsetRemoved");
+            if (method == null) return;
+            method.setAccessible(true);
+            method.invoke(entity);
+        } catch (Throwable ignored) {
+            // 失败时交给每 tick 的 isRemoved 虚拟状态兜底。
+        }
+    }
+
+    public static void setHealthRaw(LivingEntity target, float health) {
+        if (target == null || target.level().isClientSide()) return;
+        float before = target.getHealth();
+        boolean previous = HealthGuard.beginHealthWrite();
+        try {
+            target.setHealth(health);
+        } catch (Throwable ignored) {
+        } finally {
+            HealthGuard.endHealthWrite(previous);
+        }
+        setHealthData(target, health);
+        // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
+        if (Math.abs(target.getHealth() - health) > 0.01F) forceCustomHealth(target, before, health);
+        // 致死写入：同步 deathTime，让客户端立刻收到“已死亡”而不是继续播放待机动画。
+        if (health <= 0.0F) {
+            try {
+                target.deathTime = Math.max(target.deathTime, 1);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /**
+     * 处理把血量存在自建字段里的实体：只改名字像血量的 float/double 字段，
+     * 并调用常见的自定义 setter；不碰 max/其他数值字段。
+     */
+    public static void forceCustomHealthBig(LivingEntity target, BigDecimal value) {
+        clearDamageInvulnerability(target);
+        int changed = 0;
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class && changed < 4) {
+            for (Field field : healthLikeFields(type)) {
+                try {
+                    if (field.getType() == double.class) {
+                        double d = value.doubleValue();
+                        if (Double.isFinite(d)) field.setDouble(target, d);
+                    } else {
+                        field.setFloat(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
+                    }
+                    changed++;
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue", "setHealth"}) {
+            for (Class<?> parameter : new Class<?>[]{double.class, float.class}) {
+                try {
+                    Method method = target.getClass().getMethod(name, parameter);
+                    if (parameter == double.class) method.invoke(target, value.doubleValue());
+                    else method.invoke(target, value.min(java.math.BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
+                    changed++;
+                    break;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    private static void clearDamageInvulnerability(LivingEntity target) {
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (Field field : damageInvFields(type)) {
+                try {
+                    if (field.getType() == int.class) field.setInt(target, 0);
+                    else field.setFloat(target, 0.0F);
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+    }
+
+    private static void forceCustomHealth(LivingEntity target, float before, float value) {
+        // 自定义免伤计时器：写血前清掉，否则很多 Boss 会忽略这次写入。
+        clearDamageInvulnerability(target);
+        int changed = 0;
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class && changed < 4) {
+            for (Field field : healthLikeFields(type)) {
+                try {
+                    float current = field.getType() == float.class ? field.getFloat(target) : (float) field.getDouble(target);
+                    if (Math.abs(current - before) > 0.01F
+                            && !field.getName().toLowerCase(java.util.Locale.ROOT).contains("health")) continue;
+                    if (field.getType() == float.class) field.setFloat(target, value);
+                    else field.setDouble(target, value);
+                    changed++;
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue"}) {
+            for (Class<?> parameter : new Class<?>[]{float.class, double.class}) {
+                try {
+                    Method method = target.getClass().getMethod(name, parameter);
+                    method.invoke(target, parameter == float.class ? (Object) value : (Object) (double) value);
+                    changed++;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+
+    /**
+     * 结束“假死”状态：实体血量归零、死亡动画走完但仍未被移除时，
+     * 直接按正常死亡结算（掉落照常），避免它一直挂在客户端。
+     */
+    public static void finalizeDeath(LivingEntity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (target instanceof net.minecraft.world.entity.player.Player) return;
+        // 还活着才补一次 die（正常掉落）；已经死过的只做移除，避免重复掉落。
+        if (target.isAlive()) {
+            neutralizeDefenses(target);
+            try {
+                setHealthRaw(target, 0.0F);
+                target.die(source);
+                forceDeathFields(target);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (!target.isRemoved() && !target.isAlive()) {
+            target.remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    /** 绕过虚拟读层，读取目标真实血量。 */
+    public static float readHealthRaw(LivingEntity target) {
+        if (target == null) return 0.0F;
+        boolean previous = HealthGuard.beginRawRead();
+        try {
+            return target.getHealth();
+        } catch (Throwable ignored) {
+            return 0.0F;
+        } finally {
+            HealthGuard.endRawRead(previous);
+        }
+    }
+
+    /** 解除假死：清 dead/deathTime，恢复真实血量与姿态。 */
+    public static void reviveFields(LivingEntity target) {
+        if (target == null || target.level().isClientSide()) return;
+        setField(target, new String[]{"dead", "f_20890_"}, Boolean.FALSE);
+        setField(target, new String[]{"deathTime", "f_20919_"}, 0);
+        setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
+        setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
+        float max = Math.max(1.0F, target.getMaxHealth());
+        setHealthRaw(target, max);
+        if (target instanceof net.minecraft.world.entity.player.Player player) {
+            player.reviveCaps();
+            player.setPose(net.minecraft.world.entity.Pose.STANDING);
+        }
+    }
+
+    /** 强制把目标标记为已死亡（部分假人重写了 die/remove，需要写字段兜底）。 */
+    public static void forceDeathFields(LivingEntity target) {
+        if (target == null || target.level().isClientSide()) return;
+        setField(target, new String[]{"dead", "f_20890_"}, Boolean.TRUE);
+        setField(target, new String[]{"deathTime", "f_20919_"}, 20);
+        setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
+        setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
+        setField(target, new String[]{"lastHurt", "f_20898_"}, 0.0F);
+    }
+
+    /** 最后手段：直接写实体移除字段，防止目标拒绝 remove/discard。 */
+    public static void forceRemovedFields(Entity target) {
+        if (target == null) return;
+        setField(target, new String[]{"removalReason", "f_146795_"}, Entity.RemovalReason.KILLED);
+        setField(target, new String[]{"removed", "f_146801_"}, Boolean.TRUE);
+    }
+
+    private static void setField(Object target, String[] names, Object value) {
+        Class<?> type = target.getClass();
+        while (type != null && type != Object.class) {
+            for (String name : names) {
+                try {
+                    var field = type.getDeclaredField(name);
+                    field.setAccessible(true);
+                    if (field.getType() == float.class && value instanceof Number number) field.setFloat(target, number.floatValue());
+                    else if (field.getType() == int.class && value instanceof Number number) field.setInt(target, number.intValue());
+                    else if (field.getType() == boolean.class && value instanceof Boolean bool) field.setBoolean(target, bool);
+                    else field.set(target, value);
+                    return;
+                } catch (Throwable ignored) {
+                }
+            }
+            type = type.getSuperclass();
+        }
+    }
+
+    /** 每 tick 清理仍未被彻底删除的目标（假人、限伤、死亡回血等）。 */
+    public static void tickKillQueue() {
+        if (KILL_QUEUE.isEmpty()) return;
+        java.util.List<java.util.Map.Entry<java.util.UUID, KillTask>> tasks =
+                new java.util.ArrayList<>(KILL_QUEUE.entrySet());
+        for (java.util.Map.Entry<java.util.UUID, KillTask> entry : tasks) {
+            KillTask task = entry.getValue();
+            LivingEntity target = task.target();
+            int left = task.ticks() - 1;
+            KILL_QUEUE.remove(entry.getKey());
+            if (left <= 0 || target.isRemoved() || target.level().isClientSide()) continue;
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+            boolean alive = target.isAlive();
+            setHealthRaw(target, 0.0F);
+            if (alive) {
+                target.die(task.source());
+                forceDeathFields(target);
+            }
+            if (task.remove()) {
+                if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) target.discard();
+            }
+            if (!target.isRemoved()) KILL_QUEUE.put(entry.getKey(), new KillTask(target, task.source(), left, task.remove()));
+        }
+    }
+
+    /** 非生物实体也可被攻击路径直接清除。 */
+    public static void forceKill(Entity target, DamageSource source) {
+        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
+        if (target instanceof LivingEntity living) {
+            forceKill(living, source);
+            return;
+        }
+        target.kill();
+        if (!target.isRemoved()) target.remove(Entity.RemovalReason.KILLED);
+        if (!target.isRemoved()) target.discard();
+    }
+}

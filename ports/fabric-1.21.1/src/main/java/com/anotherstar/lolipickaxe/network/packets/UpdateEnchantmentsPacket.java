@@ -16,12 +16,16 @@ public final class UpdateEnchantmentsPacket {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = player.getMainHandItem();
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-            var ench = net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT.get(ResourceLocation.tryParse(enchantment));
+            // 1.21.1：附魔在 ItemStack 上以 DataComponents.ENCHANTMENTS 存储，键为 Holder<Enchantment>。
+            var ench = net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT
+                    .getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
             if (ench == null) return;
-            var map = net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack);
+            var map = new java.util.LinkedHashMap<>(
+                    net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack));
             if (level <= 0) map.remove(ench);
             else map.put(ench, Math.min(level, LoliConfig.enchantmentCap));
-            net.minecraft.world.item.enchantment.EnchantmentHelper.setEnchantments(map, stack);
+            stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+                    net.minecraft.world.item.component.ItemEnchantments.of(map));
             player.getInventory().setChanged();
         });
     }

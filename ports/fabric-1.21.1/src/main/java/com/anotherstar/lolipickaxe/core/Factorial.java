@@ -181,7 +181,7 @@ public final class Factorial {
         if (level(stack) <= 0) return;
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
         tag.putUUID(TAG_CREATOR, player.getUUID());
         com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }

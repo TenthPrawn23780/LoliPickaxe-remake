@@ -6,12 +6,15 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
 
@@ -57,7 +60,7 @@ public final class AttributeEvents {
         }
         if (current != null && current.getAmount() == amount) return;
         if (current != null) attr.removeModifier(id);
-        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
+        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADD_VALUE));
     }
 
     public static void syncFortune(Player player, ItemStack stack) {
@@ -65,11 +68,15 @@ public final class AttributeEvents {
         if (level <= 0) return;
         int target = LoliValues.fortune(level);
         ItemStack held = player.getMainHandItem();
-        int cur = EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, held);
+        // 1.21.1：Enchantments.X 是 ResourceKey<Enchantment>，API 需要 Holder<Enchantment>。
+        Holder<Enchantment> fortune = BuiltInRegistries.ENCHANTMENT.getHolder(Enchantments.FORTUNE).orElse(null);
+        Holder<Enchantment> looting = BuiltInRegistries.ENCHANTMENT.getHolder(Enchantments.LOOTING).orElse(null);
+        if (fortune == null || looting == null) return;
+        int cur = EnchantmentHelper.getItemEnchantmentLevel(fortune, held);
         if (cur == target) return;
         ItemStack copy = held.copy();
-        copy.enchant(Enchantments.BLOCK_FORTUNE, target);
-        copy.enchant(Enchantments.MOB_LOOTING, target);
+        copy.enchant(fortune, target);
+        copy.enchant(looting, target);
         player.getInventory().setItem(player.getInventory().selected, copy);
     }
 
@@ -79,7 +86,9 @@ public final class AttributeEvents {
         unlock(Attributes.ATTACK_SPEED);
     }
 
-    private static void unlock(Attribute attribute) {
+    private static void unlock(Holder<Attribute> attributeHolder) {
+        // 1.21.1：Attributes.X 是 Holder<Attribute>，实际实例用 value() 取。
+        Attribute attribute = attributeHolder.value();
         try {
             for (java.lang.reflect.Field field : attribute.getClass().getDeclaredFields()) {
                 if (field.getType() != double.class) continue;

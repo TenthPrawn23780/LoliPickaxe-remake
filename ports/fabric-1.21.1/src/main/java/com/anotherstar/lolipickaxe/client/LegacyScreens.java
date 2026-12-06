@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.core.Holder;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 
 import java.util.ArrayList;
@@ -33,9 +34,9 @@ import java.util.Set;
 /* 与原版 1.12 一致的界面：配置页 / 附魔 / 药水 / 空间折叠 / 在线卡配置。 */
 
 final class LegacyTextures {
-    static final ResourceLocation CONFIG = new ResourceLocation("lolipickaxe", "textures/gui/loli_pickaxe_config.png");
-    static final ResourceLocation SPACE_FOLDING = new ResourceLocation("lolipickaxe", "textures/gui/loli_pickaxe_space_folding.png");
-    static final ResourceLocation CARD_ONLINE_CONFIG = new ResourceLocation("lolipickaxe", "textures/gui/loli_card_online_config.png");
+    static final ResourceLocation CONFIG = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_pickaxe_config.png");
+    static final ResourceLocation SPACE_FOLDING = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_pickaxe_space_folding.png");
+    static final ResourceLocation CARD_ONLINE_CONFIG = ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/loli_card_online_config.png");
 
     private LegacyTextures() {}
 }
@@ -605,9 +606,9 @@ abstract class LegacyDualListScreen<T> extends Screen {
 }
 
 /** 原版 GUILoliEnchantment：左侧全部附魔、中间已选、右侧添加/移除与等级。 */
-class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
+class LegacyEnchantmentScreen extends LegacyDualListScreen<Holder<Enchantment>> {
 
-    private final Map<Enchantment, Integer> initial = new LinkedHashMap<>();
+    private final Map<Holder<Enchantment>, Integer> initial = new LinkedHashMap<>();
 
     LegacyEnchantmentScreen() {
         super(Component.translatable("screen.lolipickaxe.enchantment"), "gui.loliEnch", "1", 4);
@@ -615,10 +616,13 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void loadInitial() {
-        for (Enchantment ench : BuiltInRegistries.ENCHANTMENT) all.add(ench);
+        // 1.21.1：注册表里的附魔是 Holder<Enchantment>，getEnchantments 也返回 Holder 键。
+        for (Enchantment ench : BuiltInRegistries.ENCHANTMENT) {
+            BuiltInRegistries.ENCHANTMENT.getHolder(ench).ifPresent(all::add);
+        }
         ItemStack stack = heldStack();
         initial.putAll(EnchantmentHelper.getEnchantments(stack));
-        for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
+        for (Map.Entry<Holder<Enchantment>, Integer> e : initial.entrySet()) {
             selected.add(new Sel<>(e.getKey(), e.getValue()));
         }
     }
@@ -628,9 +632,9 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
     }
 
-    @Override protected Component label(Enchantment ench) { return Component.translatable(ench.getDescriptionId()); }
+    @Override protected Component label(Holder<Enchantment> ench) { return Component.translatable(ench.value().getDescriptionId()); }
 
-    @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
+    @Override protected String searchText(Holder<Enchantment> ench) { return label(ench).getString(); }
 
     @Override
     protected int parseLevel() {
@@ -645,11 +649,11 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
     @Override
     protected List<Component> selectedLabels() {
         List<Component> out = new ArrayList<>(selected.size());
-        for (Sel<Enchantment> entry : selected) {
-            Enchantment ench = entry.value();
-            Component name = Component.translatable(ench.getDescriptionId());
-            if (ench.isCurse()) name = name.copy().withStyle(ChatFormatting.RED);
-            int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
+        for (Sel<Holder<Enchantment>> entry : selected) {
+            Holder<Enchantment> ench = entry.value();
+            Component name = Component.translatable(ench.value().getDescriptionId());
+            if (ench.value().isCurse()) name = name.copy().withStyle(ChatFormatting.RED);
+            int shown = ench.value().getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
                 out.add(Component.empty().append(name)
                         .append(Component.literal(" " + RomanNumerals.toRoman(shown)).withStyle(ChatFormatting.GOLD)));
@@ -662,16 +666,16 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void apply() {
-        Set<Enchantment> keys = new LinkedHashSet<>(initial.keySet());
-        for (Sel<Enchantment> entry : selected) keys.add(entry.value());
-        for (Enchantment ench : keys) {
+        Set<Holder<Enchantment>> keys = new LinkedHashSet<>(initial.keySet());
+        for (Sel<Holder<Enchantment>> entry : selected) keys.add(entry.value());
+        for (Holder<Enchantment> ench : keys) {
             int before = initial.getOrDefault(ench, 0);
             int now = 0;
-            for (Sel<Enchantment> entry : selected) {
+            for (Sel<Holder<Enchantment>> entry : selected) {
                 if (entry.value() == ench) { now = entry.level(); break; }
             }
             if (before != now) {
-                ResourceLocation id = BuiltInRegistries.ENCHANTMENT.getKey(ench);
+                ResourceLocation id = BuiltInRegistries.ENCHANTMENT.getKey(ench.value());
                 if (id != null) ModNetwork.sendEnchant(id.toString(), now);
             }
         }

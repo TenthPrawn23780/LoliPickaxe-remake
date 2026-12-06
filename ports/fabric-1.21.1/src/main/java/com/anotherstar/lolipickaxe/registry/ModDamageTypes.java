@@ -13,7 +13,7 @@ public class ModDamageTypes {
     public static final ResourceKey<DamageType> LOLI_KILL = key("loli_kill");
 
     private static ResourceKey<DamageType> key(String name) {
-        return ResourceKey.create(Registries.DAMAGE_TYPE, new ResourceLocation(LoliPickaxe.MODID, name));
+        return ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, name));
     }
 
     private ModDamageTypes() {}

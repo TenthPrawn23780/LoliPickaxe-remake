@@ -1,0 +1,80 @@
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.66'
+}
+
+version = '1.0.0'
+group = 'com.pore.lolipickaxe'
+base { archivesName = 'LoliPickaxe-remake-1.21.1-neoforge' }
+
+// Minecraft 1.21.1 要求 Java 21。
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+neoForge {
+    // gradle.properties 中的 neoforge_version = 21.1.100（1.21.1 分支的 NeoForge）
+    version = project.neoforge_version
+
+    parsers {
+        // 保留源码里的 // 注释；Mixin 注解处理器会读取 refmap。
+        modFileAnnotation = true
+    }
+
+    mods {
+        lolipickaxe {
+            sourceSet sourceSets.main
+        }
+    }
+
+    runs {
+        client {
+            client()
+            gameDirectory = project.file('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'lolipickaxe'
+        }
+        server {
+            server()
+            gameDirectory = project.file('run')
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'lolipickaxe'
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+repositories {
+    mavenCentral()
+    maven { name 'BlameJared'; url = 'https://maven.blamejared.com/' }
+    // JEI / Curios / Mekanism 为可选依赖，1.21.1-neoforge 版本的 jar 放到 libs/ 后手动放开：
+    // compileOnly files('libs/jei-1.21.1-neoforge-xxx.jar')
+    // compileOnly files('libs/curios-neoforge-8.x+1.21.1.jar')
+    // compileOnly files('libs/mekanism-neoforge-1.21.1-xxx.jar')
+}
+
+dependencies {
+    // NeoForge 运行环境由 moddev 插件通过 neoForge.version 提供（含 Mixin）。
+    // 可选模组目前保持 stub 空实现，不引入硬依赖。
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:none']
+}
+
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) { from components.java }
+    }
+}

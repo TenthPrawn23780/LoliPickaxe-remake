@@ -16,7 +16,7 @@ public final class Reg<T> {
     public boolean isPresent() { return value != null; }
 
     public static <T, I extends T> Reg<I> of(Registry<T> registry, String name, I value) {
-        Registry.register(registry, new ResourceLocation(LoliPickaxe.MODID, name), value);
+        Registry.register(registry, ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, name), value);
         return new Reg<>(value);
     }
 }

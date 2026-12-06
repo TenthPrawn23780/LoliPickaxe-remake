@@ -63,7 +63,11 @@ public final class LoliDefenseEvents {
     private static void resync(LivingEntity entity) {
         if (!(entity instanceof ServerPlayer player) || player.connection == null) return;
         if (player.level().getEntity(player.getId()) != null) return;
-        player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+        // 1.21.1：ClientboundAddPlayerPacket 已移除，玩家统一用 ClientboundAddEntityPacket 生成。
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        net.minecraft.server.level.ServerEntity tracker = new net.minecraft.server.level.ServerEntity(
+                level, player, 10, true, ignored -> { });
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(player, tracker));
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */

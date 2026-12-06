@@ -23,7 +23,7 @@ public class ModSounds {
     public static final Reg<SoundEvent> LOLI_RECORD = reg("loli_record");
 
     private static Reg<SoundEvent> reg(String name) {
-        SoundEvent event = SoundEvent.createVariableRangeEvent(new ResourceLocation(LoliPickaxe.MODID, name));
+        SoundEvent event = SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, name));
         return Reg.of(BuiltInRegistries.SOUND_EVENT, name, event);
     }
 

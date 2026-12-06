@@ -34,7 +34,7 @@ public class LoliJeiPlugin implements IModPlugin {
 
     @Override
     public ResourceLocation getPluginUid() {
-        return new ResourceLocation(LoliPickaxe.MODID, "jei_plugin");
+        return ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "jei_plugin");
     }
 
     @Override
