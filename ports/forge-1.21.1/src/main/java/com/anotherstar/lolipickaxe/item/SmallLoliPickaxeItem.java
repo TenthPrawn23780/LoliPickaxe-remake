@@ -35,7 +35,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
 
-    @Override
+    // Forge 1.21.1 移除了 Item.initCapabilities 钩子；保留方法仅供兼容调用，不再标注 @Override。
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
         return (net.minecraftforge.common.capabilities.ICapabilityProvider)
                 com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);

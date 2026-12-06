@@ -35,8 +35,8 @@ public class ModNetwork {
     public static final SimpleChannel CHANNEL = net.minecraftforge.network.ChannelBuilder
             .named(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "main"))
             .networkProtocolVersion(Integer.parseInt(VERSION))
-            .clientAcceptedVersions(VERSION::equals)
-            .serverAcceptedVersions(VERSION::equals)
+            .clientAcceptedVersions(net.minecraftforge.network.Channel.VersionTest.exact(Integer.parseInt(VERSION)))
+            .serverAcceptedVersions(net.minecraftforge.network.Channel.VersionTest.exact(Integer.parseInt(VERSION)))
             .simpleChannel();
 
     public static void register() {
@@ -176,19 +176,19 @@ public class ModNetwork {
     public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
                                         com.anotherstar.lolipickaxe.storage.StorageSpecial[] changed) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(player),
                 new SpecialDeltaPacket(containerId, removed, changed));
     }
 
     public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(player),
                 new SpecialEntriesPacket(containerId, entries));
     }
 
     public static void sendFluidCounts(ServerPlayer player, int containerId, String[] ids, String[] amounts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(player),
                 new FluidCountsPacket(containerId, ids, amounts));
     }
 
@@ -234,20 +234,20 @@ public class ModNetwork {
     /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */
     public static void sendClientEffect(ServerPlayer player, int type, int ticks) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(player),
                 new ClientEffectPacket(type, ticks));
     }
 
     /** 同步储藏室每格的真实大数量（字符串形式，支持超过 long）。 */
     public static void sendStorageDelta(ServerPlayer player, int containerId, int[] slots, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(player),
                 new StorageDeltaPacket(containerId, slots, counts));
     }
 
     public static void sendStorageCounts(ServerPlayer player, int containerId, int page, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(player),
                 new StorageCountsPacket(containerId, com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.clampPage(page), counts));
     }
 

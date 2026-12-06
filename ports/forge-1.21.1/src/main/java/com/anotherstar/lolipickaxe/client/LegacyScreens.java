@@ -661,10 +661,10 @@ abstract class LegacyDualListScreen<T> extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (allList != null && allList.mouseScrolled(mouseX, mouseY, delta)) return true;
-        if (selectedList != null && selectedList.mouseScrolled(mouseX, mouseY, delta)) return true;
-        return super.mouseScrolled(mouseX, mouseY, delta);
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
+        if (allList != null && allList.mouseScrolled(mouseX, mouseY, horizontalDelta, delta)) return true;
+        if (selectedList != null && selectedList.mouseScrolled(mouseX, mouseY, horizontalDelta, delta)) return true;
+        return super.mouseScrolled(mouseX, mouseY, horizontalDelta, delta);
     }
 
     @Override
@@ -1015,14 +1015,14 @@ class LegacySpaceFoldingScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
         if (dropdownOpen && mouseX >= barX && mouseX < barX + barW && mouseY >= barY
                 && mouseY < barY + barH + VISIBLE_ROWS * ROW) {
             int max = Math.max(0, dimensions.size() - VISIBLE_ROWS);
             dropdownScroll = Math.max(0, Math.min(max, dropdownScroll - (int) Math.signum(delta)));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, delta);
+        return super.mouseScrolled(mouseX, mouseY, horizontalDelta, delta);
     }
 
     @Override

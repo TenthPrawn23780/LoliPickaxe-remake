@@ -155,7 +155,7 @@ public final class DefenseCore {
         }
         if (entity instanceof ServerPlayer player
                 && (player.isRemoved() || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
-            ((net.minecraftforge.extensions.IForgeEntity) player).revive();
+            ((net.minecraftforge.common.extensions.IForgeEntity) player).revive();
         }
     }
 }

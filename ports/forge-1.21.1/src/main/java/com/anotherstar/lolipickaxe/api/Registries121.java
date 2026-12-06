@@ -16,7 +16,7 @@ public final class Registries121 {
 
     private Registries121() {}
 
-    /** 含原版注册表的只读视图，用于物品 NBT 读写。 */
-    public static final HolderLookup.Provider VANILLA =
+    /** 含原版注册表的只读视图，用于物品 NBT 读写与按 ResourceKey 查表。 */
+    public static final RegistryAccess VANILLA =
             RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
 }
