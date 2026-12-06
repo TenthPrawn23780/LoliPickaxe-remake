@@ -15,7 +15,7 @@ import com.anotherstar.lolipickaxe.sound.ModSounds;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.fml.ModLoadingContext;
 import org.slf4j.Logger;
 
 @Mod(LoliPickaxe.MODID)
@@ -25,7 +25,7 @@ public class LoliPickaxe {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public LoliPickaxe() {
-        IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
+        IEventBus bus = ModLoadingContext.get().getModEventBus();
 
         // 平台抽象必须最先注入：配置路径、模组探测都依赖它。
         com.anotherstar.lolipickaxe.api.PlatformHolder.install(
@@ -56,19 +56,14 @@ public class LoliPickaxe {
 
         bus.addListener(this::commonSetup);
         bus.addListener(ModEntities.Attributes::register);
-        // 在 IMC 队列阶段注册 EMC，确保 ProjectE 在 InterModProcessEvent 处理前收到。
-        bus.addListener((net.neoforged.fml.event.lifecycle.InterModEnqueueEvent event) ->
-                com.anotherstar.lolipickaxe.compat.ProjectEIntegration.register());
-        // EMC 重算后统一清掉所有萝莉条目（含升级 NBT 变体），保证任意升级的普通萝莉 EMC 都是 0。
+        // NeoForge 1.21.1：网络包在 mod 总线用 RegisterPayloadHandlersEvent 注册。
+        bus.addListener(ModNetwork::register);
+        // ProjectE 为可选模组：当前保持 stub，仅在加载时打日志，不影响核心玩法。
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
-        net.neoforged.neoforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.event.server.ServerStartedEvent event) ->
-                        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
-            ModNetwork.register();
             if (com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("curios")) {
                 com.anotherstar.lolipickaxe.curios.CuriosDirect.registerItems();
             }

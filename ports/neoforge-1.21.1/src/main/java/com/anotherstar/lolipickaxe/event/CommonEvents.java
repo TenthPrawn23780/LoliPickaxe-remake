@@ -7,9 +7,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
-import net.neoforged.neoforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /** 主总线：自动熔炼与周期任务。 */
 @EventBusSubscriber(modid = Constants.MODID)
@@ -20,12 +22,11 @@ public final class CommonEvents {
     /** 按熔炉配方熔炼一次；失败返回 EMPTY。 */
     public static ItemStack smelt(Level level, ItemStack input) {
         if (level.isClientSide() || input.isEmpty()) return ItemStack.EMPTY;
-        var holder = level.getRecipeManager()
-                .getRecipeFor(RecipeType.SMELTING,
-                        new net.minecraft.world.item.crafting.SingleRecipeInput(input), level)
+        SmeltingRecipe recipe = level.getRecipeManager()
+                .getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(input), level)
                 .orElse(null);
-        if (holder == null) return ItemStack.EMPTY;
-        ItemStack out = holder.value().getResultItem(level.registryAccess()).copy();
+        if (recipe == null) return ItemStack.EMPTY;
+        ItemStack out = recipe.getResultItem(level.registryAccess()).copy();
         out.setCount(input.getCount());
         return out;
     }
@@ -36,8 +37,7 @@ public final class CommonEvents {
     }
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(ServerTickEvent.Post event) {
         // 1.21.1：ServerLifecycleHooks 仍可用；同 tick 的 END 阶段取当前服务器。
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;

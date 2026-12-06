@@ -12,13 +12,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.EntityItemPickupEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -210,8 +212,7 @@ public final class DropGuardEvents {
      * 服务端与客户端都执行托底，避免客户端本地物理把掉落物继续往下拽。
      */
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onLevelTick(LevelTickEvent.Post event) {
         boolean client = event.level.isClientSide();
         if (!FIRE_GUARDED.isEmpty()) {
             Iterator<ItemEntity> it = FIRE_GUARDED.iterator();
@@ -280,7 +281,7 @@ public final class DropGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onPickup(EntityItemPickupEvent event) {
+    public static void onPickup(ItemEntityPickupEvent event) {
         ItemEntity entity = event.getItem();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;

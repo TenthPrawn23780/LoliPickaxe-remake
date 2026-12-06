@@ -18,12 +18,12 @@ public abstract class ItemEntityHurtMixin {
     @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
     private void loli$hurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         ItemEntity self = (ItemEntity) (Object) this;
-        int level = Factorial.level(self.getItem());
-        if (level >= 2) {
+        int factorialLevel = Factorial.level(self.getItem());
+        if (factorialLevel >= 2) {
             cir.setReturnValue(false);
             return;
         }
-        if (level >= 1 && source.is(DamageTypeTags.IS_FIRE)) {
+        if (factorialLevel >= 1 && source.is(DamageTypeTags.IS_FIRE)) {
             self.clearFire();
             self.setRemainingFireTicks(0);
             cir.setReturnValue(false);
