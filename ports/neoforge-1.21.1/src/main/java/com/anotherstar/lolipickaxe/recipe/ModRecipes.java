@@ -37,13 +37,13 @@ public class ModRecipes {
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, LoliPickaxe.MODID);
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
-            SERIALIZERS.register("small_loli_pickaxe_up", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<>(SmallLoliUpgradeRecipe::new));
+            SERIALIZERS.register("small_loli_pickaxe_up", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<SmallLoliUpgradeRecipe>(SmallLoliUpgradeRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
-            SERIALIZERS.register("loli_pickaxe", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<>(LoliPickaxeUpgradeRecipe::new));
+            SERIALIZERS.register("loli_pickaxe", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<LoliPickaxeUpgradeRecipe>(LoliPickaxeUpgradeRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
-            SERIALIZERS.register("loli_superposition", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<>(SuperpositionRecipe::new));
+            SERIALIZERS.register("loli_superposition", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<SuperpositionRecipe>(SuperpositionRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
-            SERIALIZERS.register("storage_link", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<>(StorageLinkRecipe::new));
+            SERIALIZERS.register("storage_link", () -> new net.minecraft.world.item.crafting.CustomRecipe.Serializer<StorageLinkRecipe>(StorageLinkRecipe::new));
 
     private ModRecipes() {}
 

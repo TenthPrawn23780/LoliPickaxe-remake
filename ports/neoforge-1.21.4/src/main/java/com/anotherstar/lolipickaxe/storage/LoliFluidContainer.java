@@ -119,6 +119,8 @@ public class LoliFluidContainer implements Container {
             list.add(entry);
         }
         tag.put(LoliFluidStorage.TAG_FLUIDS, list);
+        // 关键：editableTag 返回的是副本，必须显式写回，否则液体数据会丢。
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     public record BucketResult(ItemStack carried, boolean success) {}
