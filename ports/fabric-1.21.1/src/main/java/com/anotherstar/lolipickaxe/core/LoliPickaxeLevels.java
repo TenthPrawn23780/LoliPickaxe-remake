@@ -21,7 +21,7 @@ public final class LoliPickaxeLevels {
      */
     public static int get(ItemStack stack, UpgradeType type) {
         if (stack == null || stack.isEmpty() || type == null) return 0;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag == null) return 0;
         int level = tag.getInt(key(type));
         if (level <= 0) return 0;
@@ -30,7 +30,7 @@ public final class LoliPickaxeLevels {
 
     public static boolean has(ItemStack stack, UpgradeType type) {
         if (stack == null || stack.isEmpty() || type == null) return false;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         return tag != null && tag.contains(key(type));
     }
 

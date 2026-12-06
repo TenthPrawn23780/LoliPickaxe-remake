@@ -37,7 +37,7 @@ public final class LoliGasStorage {
     /** 存入指定注册名的气体；@return 实际存入量（可能因满仓少于请求值）。 */
     public static long insert(ItemStack pickaxe, String gasId, long amount) {
         if (pickaxe == null || gasId == null || gasId.isEmpty() || amount <= 0L) return 0L;
-        CompoundTag tag = pickaxe.getOrCreateTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
         ListTag list = tag.getList(TAG_GASES, 10);
         CompoundTag entry = null;
         for (int i = 0; i < list.size(); i++) {
@@ -63,7 +63,7 @@ public final class LoliGasStorage {
     /** 取出指定注册名的气体；@return 实际取出量。 */
     public static long extract(ItemStack pickaxe, String gasId, long max) {
         if (pickaxe == null || gasId == null || gasId.isEmpty() || max <= 0L) return 0L;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return 0L;
         ListTag list = tag.getList(TAG_GASES, 10);
         for (int i = 0; i < list.size(); i++) {
@@ -88,7 +88,7 @@ public final class LoliGasStorage {
     /** 取出任意一种气体，最多 max；返回空条目表示没有可取的。 */
     public static Entry extractAny(ItemStack pickaxe, long max) {
         if (pickaxe == null || max <= 0L) return new Entry("", BigInteger.ZERO);
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return new Entry("", BigInteger.ZERO);
         ListTag list = tag.getList(TAG_GASES, 10);
         for (int i = 0; i < list.size(); i++) {
@@ -114,7 +114,7 @@ public final class LoliGasStorage {
     /** 把指定气体移到列表最前，链接方块输出时优先取它。 */
     public static void prioritize(ItemStack pickaxe, String gasId) {
         if (pickaxe == null || gasId == null || gasId.isEmpty()) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return;
         ListTag list = tag.getList(TAG_GASES, 10);
         CompoundTag found = null;
@@ -136,7 +136,7 @@ public final class LoliGasStorage {
     public static java.util.List<Entry> listEntries(ItemStack pickaxe) {
         java.util.List<Entry> out = new java.util.ArrayList<>();
         if (pickaxe == null) return out;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return out;
         ListTag list = tag.getList(TAG_GASES, 10);
         for (int i = 0; i < list.size(); i++) {

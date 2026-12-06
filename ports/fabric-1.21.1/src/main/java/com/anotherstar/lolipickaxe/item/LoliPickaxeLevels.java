@@ -14,12 +14,12 @@ public final class LoliPickaxeLevels {
     public static String key(UpgradeType type) { return type.nbtKey; }
 
     public static int get(ItemStack stack, UpgradeType type) {
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         return tag == null ? 0 : tag.getInt(key(type));
     }
 
     public static boolean has(ItemStack stack, UpgradeType type) {
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         return tag != null && tag.contains(key(type));
     }
 

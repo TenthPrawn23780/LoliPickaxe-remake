@@ -139,7 +139,7 @@ public final class DropGuardEvents {
         }
 
         UUID owner = Factorial.creator(stack);
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
         if (owner != null) tag.putUUID(OWNER_TAG, owner);
 
         entity.setItem(stack);
@@ -176,7 +176,7 @@ public final class DropGuardEvents {
         ItemEntity entity = event.getItem();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         Player picker = event.getEntity();
         int level = Factorial.level(stack);
 

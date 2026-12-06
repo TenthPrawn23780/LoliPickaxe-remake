@@ -147,7 +147,7 @@ public final class Factorial {
     /* ---------------- 制作者 ---------------- */
 
     public static UUID creator(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag == null || !tag.hasUUID(TAG_CREATOR)) return null;
         try { return tag.getUUID(TAG_CREATOR); } catch (Exception e) { return null; }
     }
@@ -157,19 +157,19 @@ public final class Factorial {
         if (!isLoli(stack) || player == null) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
         if (level(stack) <= 0) return;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
-        stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUUID());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putUUID(TAG_CREATOR, player.getUUID());
     }
 
     public static boolean creatorOnly(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag == null || !tag.contains(TAG_CREATOR_ONLY)) return true;
         return tag.getBoolean(TAG_CREATOR_ONLY);
     }
 
     public static void setCreatorOnly(ItemStack stack, boolean value) {
-        stack.getOrCreateTag().putBoolean(TAG_CREATOR_ONLY, value);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putBoolean(TAG_CREATOR_ONLY, value);
     }
 
     /** 三级及以上默认只有制作者持有才生效；制作者可关闭专属性。 */

@@ -15,7 +15,7 @@ public final class LoliHeatStorage {
 
     public static BigDecimal amount(ItemStack pickaxe) {
         if (pickaxe == null) return BigDecimal.ZERO;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null || !tag.contains(TAG_HEAT)) return BigDecimal.ZERO;
         try {
             return new BigDecimal(tag.getString(TAG_HEAT)).max(BigDecimal.ZERO).min(MAX);
@@ -30,7 +30,7 @@ public final class LoliHeatStorage {
         BigDecimal space = MAX.subtract(current);
         if (space.signum() <= 0) return 0.0D;
         BigDecimal move = BigDecimal.valueOf(requested).min(space);
-        pickaxe.getOrCreateTag().putString(TAG_HEAT, current.add(move).toString());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).putString(TAG_HEAT, current.add(move).toString());
         return move.doubleValue();
     }
 
@@ -39,7 +39,7 @@ public final class LoliHeatStorage {
         BigDecimal current = amount(pickaxe);
         BigDecimal move = BigDecimal.valueOf(requested).min(current);
         if (move.signum() <= 0) return 0.0D;
-        pickaxe.getOrCreateTag().putString(TAG_HEAT, current.subtract(move).toString());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).putString(TAG_HEAT, current.subtract(move).toString());
         return move.doubleValue();
     }
 }

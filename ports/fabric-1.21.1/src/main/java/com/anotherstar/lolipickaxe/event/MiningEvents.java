@@ -45,7 +45,7 @@ public final class MiningEvents {
     private MiningEvents() {}
 
     public static int rangeOf(ItemStack stack) {
-        var tag = stack.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && tag.contains(TAG_RANGE)) return Math.max(0, tag.getInt(TAG_RANGE));
         return 1;
     }
@@ -208,7 +208,7 @@ public final class MiningEvents {
         boolean multi = !positions.get(0).equals(positions.get(positions.size() - 1));
         CompoundTag snapshot = null;
         if (multi) {
-            CompoundTag tag = stack.getTag();
+            CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
             snapshot = tag == null ? null : tag.copy();
         }
 
@@ -224,7 +224,7 @@ public final class MiningEvents {
             return;
         }
 
-        stack.setTag(snapshot);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, snapshot);
         int start = 0;
         while (start < drops.size()) {
             BlockPos pos = positions.get(start);
@@ -276,7 +276,7 @@ public final class MiningEvents {
 
     private static Set<String> blacklistOf(ItemStack pickaxe) {
         if (!LoliConfig.blacklistEnabled) return Set.of();
-        var tag = pickaxe.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return Set.of();
         var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
         if (list.isEmpty()) return Set.of();
@@ -312,7 +312,7 @@ public final class MiningEvents {
     private static void insertFluid(ItemStack stack, Fluid fluid, int amount) {
         if (stack == null || stack.isEmpty() || fluid == null) return;
         String id = BuiltInRegistries.FLUID.getKey(fluid).toString();
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
         net.minecraft.nbt.ListTag list = tag.getList("LoliFluids", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
@@ -355,7 +355,7 @@ public final class MiningEvents {
 
     private static boolean blacklisted(ItemStack pickaxe, String name) {
         if (!LoliConfig.blacklistEnabled) return false;
-        var tag = pickaxe.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return false;
         var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
         for (int i = 0; i < list.size(); i++) {

@@ -88,7 +88,7 @@ public final class LoliCardScreens {
             if (id.isEmpty()) {
                 List<LoliCards.Card> cards = LoliCards.cards();
                 id = cards.get(new Random().nextInt(cards.size())).id();
-                stack.getOrCreateTag().putString("picture", id);
+                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putString("picture", id);
             }
             addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
                     .bounds(width / 2 - 50, height - 32, 100, 20).build());
