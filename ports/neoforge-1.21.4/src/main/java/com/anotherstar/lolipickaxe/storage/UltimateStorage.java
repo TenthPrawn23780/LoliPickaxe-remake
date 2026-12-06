@@ -147,13 +147,13 @@ public final class UltimateStorage {
         Path path = file(id);
         if (!Files.exists(path)) return;
         try (InputStream in = Files.newInputStream(path)) {
-            CompoundTag root = NbtIo.readCompressed(in);
+            CompoundTag root = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
             ListTag list = root.getList("Items", 10);
             for (int i = 0; i < list.size(); i++) {
                 CompoundTag entry = list.getCompound(i);
                 int slot = entry.getByte("Slot") & 255;
                 if (slot >= SLOTS) continue;
-                ItemStack stack = ItemStack.of(entry);
+                ItemStack stack = ItemStack.parseOptional(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, entry);
                 if (!stack.isEmpty()) container.setItem(slot, stack);
             }
         } catch (Exception e) {
@@ -180,7 +180,7 @@ public final class UltimateStorage {
             for (int i = 0; i < SLOTS; i++) {
                 ItemStack stack = container.getItem(i);
                 if (stack.isEmpty()) continue;
-                CompoundTag entry = stack.save(new CompoundTag());
+                CompoundTag entry = (CompoundTag) stack.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
                 entry.putByte("Slot", (byte) i);
                 list.add(entry);
             }

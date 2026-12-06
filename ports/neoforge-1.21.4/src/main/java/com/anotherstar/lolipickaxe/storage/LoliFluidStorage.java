@@ -21,7 +21,7 @@ public final class LoliFluidStorage {
 
     public static BigInteger amount(ItemStack pickaxe, Fluid fluid) {
         if (pickaxe == null || fluid == null) return BigInteger.ZERO;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return BigInteger.ZERO;
         ListTag list = tag.getList(TAG_FLUIDS, 10);
         String id = key(fluid);
@@ -37,7 +37,7 @@ public final class LoliFluidStorage {
         if (pickaxe == null || stack == null || stack.isEmpty() || requested == null || requested.signum() <= 0) {
             return BigInteger.ZERO;
         }
-        CompoundTag tag = pickaxe.getOrCreateTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
         ListTag list = tag.getList(TAG_FLUIDS, 10);
         String id = key(stack.getFluid());
         CompoundTag entry = null;
@@ -58,12 +58,13 @@ public final class LoliFluidStorage {
         BigInteger move = requested.min(space);
         entry.putString("Amount", current.add(move).toString());
         tag.put(TAG_FLUIDS, list);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return move;
     }
 
     public static FluidStack extract(ItemStack pickaxe, Fluid fluid, BigInteger requested) {
         if (pickaxe == null || fluid == null || requested == null || requested.signum() <= 0) return FluidStack.EMPTY;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return FluidStack.EMPTY;
         ListTag list = tag.getList(TAG_FLUIDS, 10);
         String id = key(fluid);
@@ -81,6 +82,7 @@ public final class LoliFluidStorage {
                 entry.putString("Amount", left.toString());
             }
             tag.put(TAG_FLUIDS, list);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             int amount = take.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
             return new FluidStack(fluid, amount);
         }
@@ -90,7 +92,7 @@ public final class LoliFluidStorage {
     /** 把指定液体移到列表最前，链接方块输出时优先取它。 */
     public static void prioritize(ItemStack pickaxe, Fluid fluid) {
         if (pickaxe == null || fluid == null) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return;
         ListTag list = tag.getList(TAG_FLUIDS, 10);
         String id = key(fluid);
@@ -107,12 +109,13 @@ public final class LoliFluidStorage {
         reordered.add(found);
         for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
         tag.put(TAG_FLUIDS, reordered);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     /** 取出任意一种已存液体，最多 max mB。 */
     public static FluidStack extractAny(ItemStack pickaxe, int max) {
         if (pickaxe == null || max <= 0) return FluidStack.EMPTY;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return FluidStack.EMPTY;
         ListTag list = tag.getList(TAG_FLUIDS, 10);
         for (int i = 0; i < list.size(); i++) {
@@ -129,6 +132,7 @@ public final class LoliFluidStorage {
                 entry.putString("Amount", left.toString());
             }
             tag.put(TAG_FLUIDS, list);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return new FluidStack(fluid, take.intValue());
         }
         return FluidStack.EMPTY;
@@ -149,7 +153,7 @@ public final class LoliFluidStorage {
 
     public static Fluid byKey(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
-        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
+        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getOptional(id).orElse(Fluids.EMPTY);
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 }

@@ -107,7 +107,7 @@ public final class PagedPickaxeStorage {
     public static ItemStack readPrototype(CompoundTag entry) {
         CompoundTag copy = entry.copy();
         copy.putByte("Count", (byte) 1);
-        ItemStack stack = ItemStack.of(copy);
+        ItemStack stack = ItemStack.parseOptional(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, copy);
         if (!stack.isEmpty()) stack.setCount(1);
         return stack;
     }
@@ -115,7 +115,7 @@ public final class PagedPickaxeStorage {
     public static CompoundTag saveVirtualEntry(ItemStack prototype, BigInteger count) {
         ItemStack one = prototype.copy();
         one.setCount(1);
-        CompoundTag entry = one.save(new CompoundTag());
+        CompoundTag entry = (CompoundTag) one.save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag());
         entry.putString(TAG_COUNT_BIG, count.toString());
         return entry;
     }

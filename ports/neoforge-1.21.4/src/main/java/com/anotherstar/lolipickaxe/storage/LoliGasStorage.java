@@ -57,6 +57,7 @@ public final class LoliGasStorage {
         BigInteger move = BigInteger.valueOf(amount).min(space);
         entry.putString("Amount", current.add(move).toString());
         tag.put(TAG_GASES, list);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return move.longValue();
     }
 
@@ -80,6 +81,7 @@ public final class LoliGasStorage {
                 entry.putString("Amount", left.toString());
             }
             tag.put(TAG_GASES, list);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return take.longValue();
         }
         return 0L;
@@ -106,6 +108,7 @@ public final class LoliGasStorage {
                 entry.putString("Amount", left.toString());
             }
             tag.put(TAG_GASES, list);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return new Entry(gasId, take);
         }
         return new Entry("", BigInteger.ZERO);
@@ -130,6 +133,7 @@ public final class LoliGasStorage {
         reordered.add(found);
         for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
         tag.put(TAG_GASES, reordered);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     /** 读取全部气体条目（纯数据），用于储物室界面显示。 */
