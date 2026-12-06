@@ -15,7 +15,6 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 public final class Execution {
 
@@ -229,8 +228,9 @@ public final class Execution {
     public static void unsetRemoved(Entity entity) {
         if (entity == null) return;
         try {
-            java.lang.reflect.Method method = ObfuscationReflectionHelper.findMethod(
-                    Entity.class, "unsetRemoved");
+            java.lang.reflect.Method method = com.anotherstar.lolipickaxe.api.ReflectionHolder
+                    .findMethod(Entity.class, "unsetRemoved");
+            if (method == null) return;
             method.setAccessible(true);
             method.invoke(entity);
         } catch (Throwable ignored) {
