@@ -34,6 +34,8 @@ public class LoliPickaxe {
                 com.anotherstar.lolipickaxe.api.forge.ForgeRegistry.INSTANCE);
         com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.install(
                 com.anotherstar.lolipickaxe.api.forge.ForgeItemCapabilities.INSTANCE);
+        com.anotherstar.lolipickaxe.api.ReflectionHolder.install(
+                com.anotherstar.lolipickaxe.api.forge.ForgeReflectionBridge.INSTANCE);
 
         LoliConfig.load();
 
