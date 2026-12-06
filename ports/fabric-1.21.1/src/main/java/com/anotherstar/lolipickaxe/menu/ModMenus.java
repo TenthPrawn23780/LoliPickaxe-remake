@@ -26,7 +26,7 @@ public class ModMenus {
 
     private static <T extends AbstractContainerMenu> Reg<MenuType<T>> menu(
             String name, MenuType.MenuSupplier<T> factory) {
-        MenuType<T> type = new MenuType<T>(factory);
+        MenuType<T> type = new MenuType<>(factory, net.minecraft.world.flag.FeatureFlags.VANILLA_SET);
         return Reg.<MenuType<?>, MenuType<T>>of(BuiltInRegistries.MENU, name, type);
     }
 
