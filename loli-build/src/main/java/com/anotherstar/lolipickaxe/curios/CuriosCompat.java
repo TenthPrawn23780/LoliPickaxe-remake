@@ -2,7 +2,6 @@ package com.anotherstar.lolipickaxe.curios;
 
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.ModList;
 
 import java.util.List;
 
@@ -20,7 +19,7 @@ public final class CuriosCompat {
     private static boolean loaded() {
         Boolean cached = loadedCache;
         if (cached == null) {
-            cached = ModList.get().isLoaded("curios");
+            cached = com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("curios");
             loadedCache = cached;
         }
         return cached;

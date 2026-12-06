@@ -11,7 +11,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -75,8 +74,10 @@ public final class UltimateStorage {
     }
 
     private static Path dir() {
-        Path target = FMLPaths.CONFIGDIR.get().resolve("LoliPickaxe-remake").resolve("ultimate");
-        Path legacy = FMLPaths.GAMEDIR.get().resolve("lolipickaxe_ultimate");
+        Path target = com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
+                .resolve("LoliPickaxe-remake").resolve("ultimate");
+        Path legacy = com.anotherstar.lolipickaxe.api.PlatformHolder.get().gameDir()
+                .resolve("lolipickaxe_ultimate");
         if (!Files.exists(target) && Files.isDirectory(legacy)) {
             try {
                 Files.createDirectories(target.getParent());

@@ -27,6 +27,10 @@ public class LoliPickaxe {
     public LoliPickaxe() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
 
+        // 平台抽象必须最先注入：配置路径、模组探测都依赖它。
+        com.anotherstar.lolipickaxe.api.PlatformHolder.install(
+                com.anotherstar.lolipickaxe.api.forge.ForgePlatform.INSTANCE);
+
         LoliConfig.load();
 
         ModSounds.SOUNDS.register(bus);
@@ -55,7 +59,7 @@ public class LoliPickaxe {
     private void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             ModNetwork.register();
-            if (net.minecraftforge.fml.ModList.get().isLoaded("curios")) {
+            if (com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("curios")) {
                 com.anotherstar.lolipickaxe.curios.CuriosDirect.registerItems();
             }
             com.anotherstar.lolipickaxe.event.AttributeEvents.unlockAttributeCaps();

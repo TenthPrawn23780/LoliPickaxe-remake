@@ -1,0 +1,4 @@
+rootProject.name = 'lolipickaxe-ports'
+
+// 已就绪的平台工程逐个纳入；未开始的不声明，避免空工程拖慢同步。
+include 'fabric-1.20.1'

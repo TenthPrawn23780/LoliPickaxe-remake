@@ -7,7 +7,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Option;
 import com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Type;
-import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.lang.reflect.Field;
 import java.nio.file.Files;
@@ -95,7 +94,8 @@ public final class LoliConfig {
 
     private static Path file() {
         // 新版本统一放到 config/LoliPickaxe-remake/config.json；不再读取旧路径。
-        return FMLPaths.CONFIGDIR.get().resolve("LoliPickaxe-remake").resolve("config.json");
+        return com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
+                .resolve("LoliPickaxe-remake").resolve("config.json");
     }
 
     public static void load() {

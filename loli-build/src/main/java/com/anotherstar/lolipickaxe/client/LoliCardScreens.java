@@ -14,7 +14,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -75,9 +74,11 @@ public final class LoliCardScreens {
         if (REMOTE_READY.contains(id) || !REMOTE_LOADING.add(id)) return;
         CompletableFuture.runAsync(() -> {
             try {
-                Path cacheDir = FMLPaths.CONFIGDIR.get().resolve("LoliPickaxe-remake").resolve("card_cache");
+                Path cacheDir = com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
+                        .resolve("LoliPickaxe-remake").resolve("card_cache");
                 Path cache = cacheDir.resolve(id + ".png");
-                Path legacyCache = FMLPaths.GAMEDIR.get().resolve("lolipickaxe_card_cache").resolve(id + ".png");
+                Path legacyCache = com.anotherstar.lolipickaxe.api.PlatformHolder.get().gameDir()
+                        .resolve("lolipickaxe_card_cache").resolve(id + ".png");
                 byte[] bytes;
                 if (Files.isRegularFile(cache)) {
                     bytes = Files.readAllBytes(cache);
