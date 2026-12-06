@@ -59,7 +59,7 @@ public final class AbsoluteDefenseEvents {
                     player.deathTime = 0;
                     player.setPose(net.minecraft.world.entity.Pose.STANDING);
                     if (Boolean.TRUE.equals(WAS_FLYING.get(player.getUUID()))
-                            && player.getAbilities().mayFly) {
+                            && player.getAbilities().mayfly) {
                         player.getAbilities().flying = true;
                     }
                 }
@@ -72,6 +72,14 @@ public final class AbsoluteDefenseEvents {
                 var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
                 if (maxHealth != null && maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
                 LoliCombat.keepAlive(player);
+                if (wasDead && player.connection != null) {
+                    // 死亡动画/移除可能已发给其他玩家；补发一次生成包恢复可见性。
+                    for (ServerPlayer viewer : level.players()) {
+                        if (viewer.connection != null) {
+                            viewer.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+                        }
+                    }
+                }
             }
         }
 
