@@ -19,10 +19,6 @@ neoForge {
     // gradle.properties 中的 neoforge_version = 21.1.100（1.21.1 分支的 NeoForge）
     version = project.neoforge_version
 
-    parsers {
-        // 保留源码里的 // 注释；Mixin 注解处理器会读取 refmap。
-        modFileAnnotation = true
-    }
 
     mods {
         lolipickaxe {

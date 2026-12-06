@@ -116,7 +116,7 @@ public final class UltimateStorage {
         Path path = file(id);
         if (!Files.exists(path)) return;
         try (InputStream in = Files.newInputStream(path)) {
-            CompoundTag root = NbtIo.readCompressed(in);
+            CompoundTag root = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
             ListTag list = root.getList("Items", 10);
             for (int i = 0; i < list.size(); i++) {
                 CompoundTag entry = list.getCompound(i);
