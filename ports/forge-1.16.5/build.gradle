@@ -4,7 +4,7 @@ plugins {
     id 'idea'
     id 'maven-publish'
     // ForgeGradle 4：MC 1.16.5 / Forge 36.x 的官方 Gradle 插件线（FG4）。
-    id 'net.minecraftforge.gradle' version '[4.5,5)'
+    id 'net.minecraftforge.gradle' version '[4.1,4.2)'
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
@@ -55,7 +55,9 @@ dependencies {
 }
 
 mixin {
+    // FG4 + Mixin 0.8：refmap 由 annotationProcessor 生成。
     add sourceSets.main, 'lolipickaxe.refmap.json'
+    // 当前 51 个文件不含 mixin 源；先放空配置占位，迁入 mixin/ 后把类名填进去。
     config 'lolipickaxe.mixins.json'
 }
 
@@ -94,15 +96,18 @@ jar {
 publishing { publications { register('mavenJava', MavenPublication) { from components.java } } }
 
 /*
- * TODO：1.20.1 -> 1.16.5 API 适配清单（本工程仅做了语法降级，以下代码仍需人工适配才能编译）：
- *  - Component.translatable/literal -> new TranslationTextComponent / new StringTextComponent
- *  - Entity.teleportTo -> moveTo / changeDimension
- *  - player.level() -> player.level / player.getLevel()
- *  - RegistryAccess.registryOrThrow(Registries.DAMAGE_TYPE) -> 1.16.5 无此 API，改用 DamageSource 构造器
- *  - net.minecraft.core.registries.Registries / BuiltInRegistries -> net.minecraft.util.registry.Registry
- *  - ForgeCapabilities.* -> net.minecraftforge.common.capabilities.CapabilityInject / ForgeCapabilities 对应旧常量
- *  - LazyOptional.orElse -> 1.16.5 可能需 .orElseGet / .map(...).orElse(...)
- *  - AbstractContainerMenu -> AbstractContainerMenu（1.16.5 已存在，但容器构造签名不同）
- *  - ClientboundSetHealthPacket / ClientboundAddPlayerPacket 包名与构造参数不同
- *  - EntityDataAccessor -> EntityDataAccessor（1.16.5 包名 net.minecraft.network.syncher）
+ * 1.20.1 -> 1.16.5（official mappings 20210309）适配结论：
+ *  - 官方映射下 NBT 仍是 CompoundTag/ListTag；Container/AbstractContainerMenu、
+ *    MobEffectInstance/MobEffects、ChatFormatting、Component 也都保留。
+ *    不要按 MCP 名改成 CompoundNBT / EffectInstance / net.minecraft.util.text.*。
+ *  - 1.16.5 没有 Registries/BuiltInRegistries：用 net.minecraft.core.Registry.FLUID 等常量；
+ *    伤害类型注册表不存在，改用 DamageSource + bypassArmor()/bypassInvul()。
+ *  - ForgeCapabilities 不存在：用 CapabilityItemHandler / CapabilityFluidHandler / CapabilityEnergy 常量。
+ *  - NetworkEvent 在 net.minecraftforge.fml.network；ObfuscationReflectionHelper 在 net.minecraftforge.fml.common。
+ *  - 实体：level() -> level 字段；isRemoved() -> removed 字段；remove(RemovalReason)/discard -> remove()；
+ *    reviveCaps()/unsetRemoved() -> IForgeEntity#revive()；serverLevel() -> getLevel()。
+ *  - 物品：ItemStack.isSameItemSameTags -> ItemStack.isSame；is(Item) -> getItem() == item。
+ *  - 玩家：getInventory() -> inventory 字段；getAbilities() -> abilities 字段；光标物品在 inventory.getCarried()。
+ *  - 本工程目前只含 51 个共享核心文件，LoliPickaxe/LoliConfig/item/entity/event/registry 等
+ *    平台类尚未迁入，需补齐后才能真实编译。
  */
