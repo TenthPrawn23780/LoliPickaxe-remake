@@ -20,12 +20,16 @@ public class ModCreativeTabs {
                         for (com.anotherstar.lolipickaxe.item.LoliCards.Card card
                                 : com.anotherstar.lolipickaxe.item.LoliCards.cards()) {
                             ItemStack cardStack = new ItemStack(ModItems.LOLI_CARD.get());
-                            cardStack.getOrCreateTag().putString("picture", card.id());
+                            CompoundTag cardTag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(cardStack);
+                            cardTag.putString("picture", card.id());
+                            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(cardStack, cardTag);
                             out.accept(cardStack);
                         }
                         for (String group : com.anotherstar.lolipickaxe.item.LoliCards.groups()) {
                             ItemStack album = new ItemStack(ModItems.LOLI_CARD_ALBUM.get());
-                            album.getOrCreateTag().putString("PictureGroup", group);
+                            CompoundTag albumTag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(album);
+                            albumTag.putString("PictureGroup", group);
+                            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(album, albumTag);
                             out.accept(album);
                         }
                         out.accept(new ItemStack(ModItems.LOLI_CARD_ONLINE.get()));

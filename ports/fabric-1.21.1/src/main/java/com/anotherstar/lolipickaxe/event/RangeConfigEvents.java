@@ -58,7 +58,9 @@ public final class RangeConfigEvents {
 
     private static void setRange(Player player, InteractionHand hand, ItemStack stack, int range) {
         ItemStack out = stack.copy();
-        out.getOrCreateTag().putInt(MiningEvents.TAG_RANGE, Math.max(0, range));
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(out);
+        tag.putInt(MiningEvents.TAG_RANGE, Math.max(0, range));
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(out, tag);
         player.setItemInHand(hand, out);
     }
 }

@@ -159,7 +159,9 @@ public final class Factorial {
         if (level(stack) <= 0) return;
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putUUID(TAG_CREATOR, player.getUUID());
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putUUID(TAG_CREATOR, player.getUUID());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     public static boolean creatorOnly(ItemStack stack) {
@@ -169,7 +171,9 @@ public final class Factorial {
     }
 
     public static void setCreatorOnly(ItemStack stack, boolean value) {
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putBoolean(TAG_CREATOR_ONLY, value);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putBoolean(TAG_CREATOR_ONLY, value);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     /** 三级及以上默认只有制作者持有才生效；制作者可关闭专属性。 */

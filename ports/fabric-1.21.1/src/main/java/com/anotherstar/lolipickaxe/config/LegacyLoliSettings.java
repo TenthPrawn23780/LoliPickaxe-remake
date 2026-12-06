@@ -49,7 +49,9 @@ public final class LegacyLoliSettings {
         t.putBoolean("autoFurnace", autoFurnace);
         t.putBoolean("debuffImmunity", debuffImmunity);
         t.putBoolean("attackAllEntities", attackAllEntities);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).put(TAG, t);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.put(TAG, t);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     /** 服务端按键写入单个配置项。 */
@@ -69,7 +71,9 @@ public final class LegacyLoliSettings {
                     int v = Math.max(0, Math.min(
                             com.anotherstar.lolipickaxe.event.LegacyMiningEvents.maxRangeOf(stack),
                             Integer.parseInt(value.trim())));
-                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putInt(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.TAG_RANGE, v);
+                    CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+                    tag.putInt(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.TAG_RANGE, v);
+                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
                     return true;
                 }
                 // 专属性开关存在物品根 NBT。

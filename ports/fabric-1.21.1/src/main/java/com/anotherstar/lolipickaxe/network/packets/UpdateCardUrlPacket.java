@@ -16,7 +16,9 @@ public final class UpdateCardUrlPacket {
             if (url.isEmpty()) {
                 if (com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack) != null) com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack).remove("ImageUrl");
             } else {
-                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putString("ImageUrl", url);
+                CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+                tag.putString("ImageUrl", url);
+                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
             }
             player.getInventory().setChanged();
         });
