@@ -32,7 +32,8 @@ public final class CommonEvents {
                 .map(net.minecraft.world.item.crafting.RecipeHolder::value)
                 .orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
-        ItemStack out = recipe.getResultItem(level.registryAccess()).copy();
+        // 1.21.2+：Recipe.getResultItem 改签名，直接用 RecipeManager 的合成结果。
+        ItemStack out = recipe.assemble(new net.minecraft.world.item.crafting.SingleRecipeInput(input), level.registryAccess()).copy();
         out.setCount(input.getCount());
         return out;
     }
