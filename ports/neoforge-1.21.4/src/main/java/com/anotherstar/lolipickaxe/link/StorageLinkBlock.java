@@ -80,7 +80,7 @@ public class StorageLinkBlock extends BaseEntityBlock {
                 return InteractionResult.CONSUME;
             }
             UUID id = UUID.randomUUID();
-            CompoundTag tag = held.getOrCreateTag();
+            CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(held);
             tag.putUUID(TAG_LINK_ID, id);
             link.bind(player.getUUID(), id, player.getGameProfile().getName(), held.getHoverName().getString());
             player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound",

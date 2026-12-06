@@ -44,7 +44,7 @@ public class LoliFluidContainer implements Container {
         fluids.clear();
         amounts.clear();
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null) return;
         ListTag list = tag.getList(LoliFluidStorage.TAG_FLUIDS, 10);
         for (int i = 0; i < list.size() && fluids.size() < SLOTS; i++) {
@@ -108,7 +108,7 @@ public class LoliFluidContainer implements Container {
     /** 直接写回萝莉 NBT。 */
     public void flush() {
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getOrCreateTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
         ListTag list = new ListTag();
         for (int i = 0; i < fluids.size(); i++) {
             BigInteger amount = amounts.get(i);
