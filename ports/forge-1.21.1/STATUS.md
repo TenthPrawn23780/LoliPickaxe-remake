@@ -29,3 +29,18 @@
   item/menu/link/sound/fluid/recipe 等
 - 静态自检：177 个文件，0 个真实类缺口（剩余 4 项为枚举常量/内部类误报）
 - **尚未做 1.21.1 的真实编译验证**（需把本工程加入 CI 或本地 Gradle）
+
+## 网络层待办（重要）
+Forge 1.21.1 完全重写了网络 API：
+- 1.20.1：`SimpleChannel` + `registerMessage` + `NetworkEvent.Context`
+- 1.21.1：`CustomPacketPayload` + `StreamCodec` + `IPayloadContext` + `RegisterPayloadHandlersEvent`
+
+当前 `network/ModNetwork.java` 与 `api/forge/ForgePacketContext/Adaptor` 仍是 1.20.1 API，
+在 1.21.1 下会编译失败。需要：
+1. 33 个包实现 `CustomPacketPayload`，用 `StreamCodec` 编解码
+2. `PacketContext` 的 Forge 实现改用 `IPayloadContext`
+3. `ModNetwork` 用 `RegisterPayloadHandlersEvent` 注册，`PacketDistributor` 发包
+4. 包 id 与 `ports/PACKET-IDS.md` 保持一致
+
+**这是 1.21.1 移植当前最大的剩余障碍。** 不影响 combat/core（攻击/防御核心）本身，
+但网络功能未打通前，1.21.1 版本不能算完成。
