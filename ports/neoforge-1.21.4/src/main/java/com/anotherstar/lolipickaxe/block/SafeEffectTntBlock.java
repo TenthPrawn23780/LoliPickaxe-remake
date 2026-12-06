@@ -27,8 +27,19 @@ public class SafeEffectTntBlock extends Block {
         this.type = type;
     }
 
+    // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+    public InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+            Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return igniteLegacy(state, level, pos, player);
+    }
+
+    @Override
+    public InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return igniteLegacy(state, level, pos, player);
+    }
+
+    private InteractionResult igniteLegacy(BlockState state, Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         FuseEvents.ignite(level, pos, type);
         level.removeBlock(pos, false);

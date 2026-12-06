@@ -1,8 +1,7 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.entity.LoliEntity;
-import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -12,13 +11,14 @@ import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 
 /** 逐部件移植 1.12.2 原版 ModelLoli，贴图尺寸 128×128。 */
-public final class LoliModel extends HierarchicalModel<LoliEntity> {
+public final class LoliModel extends EntityModel<LivingEntityRenderState> {
 
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(
-            new ResourceLocation(LoliPickaxe.MODID, "loli"), "main");
+            ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli"), "main");
 
     private final ModelPart root;
     private final ModelPart head;
@@ -28,6 +28,7 @@ public final class LoliModel extends HierarchicalModel<LoliEntity> {
     private final ModelPart rightLeg;
 
     public LoliModel(ModelPart root) {
+        super(root);
         this.root = root;
         this.head = root.getChild("head");
         this.leftArm = root.getChild("left_arm");
@@ -95,14 +96,13 @@ public final class LoliModel extends HierarchicalModel<LoliEntity> {
         return LayerDefinition.create(mesh, 128, 128);
     }
 
+    // 1.21.2+：模型动画改为基于 RenderState（不再是实体实例）。
     @Override
-    public ModelPart root() {
-        return root;
-    }
-
-    @Override
-    public void setupAnim(LoliEntity entity, float limbSwing, float limbSwingAmount,
-                          float ageInTicks, float netHeadYaw, float headPitch) {
+    public void setupAnim(LivingEntityRenderState state) {
+        float limbSwing = state.walkAnimationPos;
+        float limbSwingAmount = state.walkAnimationSpeed;
+        float netHeadYaw = state.yRot;
+        float headPitch = state.xRot;
         leftArm.xRot = Mth.cos(limbSwing + (float) Math.PI) * limbSwingAmount * 1.5F;
         rightArm.xRot = Mth.cos(limbSwing) * limbSwingAmount * 1.5F;
         leftLeg.xRot = Mth.cos(limbSwing) * limbSwingAmount * 1.5F;
