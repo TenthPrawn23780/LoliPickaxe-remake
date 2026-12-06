@@ -6,9 +6,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
 /** 完全体左键：服务端按视线锥体选目标，客户端看不到实体也能攻击。 */
 public final class UltimateAttackPacket {
@@ -21,7 +19,7 @@ public final class UltimateAttackPacket {
 
     public void encode(FriendlyByteBuf buf) { buf.writeVarInt(entityId); }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // 只认主手氪金萝莉；被缴械/背包里的不触发。
             if (!(player.getMainHandItem().getItem() instanceof LoliPickaxeItem)) return;

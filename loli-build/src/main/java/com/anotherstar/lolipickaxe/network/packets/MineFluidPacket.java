@@ -3,9 +3,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 import com.anotherstar.lolipickaxe.event.MiningEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
 /** 客户端准星对准液体时请求服务端结算。 */
 public final class MineFluidPacket {
@@ -20,7 +18,7 @@ public final class MineFluidPacket {
 
     public void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> MiningEvents.mineFluidAt(player, pos));
     }
 }

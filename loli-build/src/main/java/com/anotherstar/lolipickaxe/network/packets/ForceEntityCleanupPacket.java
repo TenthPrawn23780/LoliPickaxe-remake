@@ -2,8 +2,6 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.network.NetworkEvent;
-import java.util.function.Supplier;
 import net.minecraft.world.phys.AABB;
 
 public final class ForceEntityCleanupPacket {
@@ -22,7 +20,7 @@ public final class ForceEntityCleanupPacket {
     }
     public void encode(FriendlyByteBuf buf) { buf.writeVarInt(target.ordinal()); }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (!(player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.BugEntityClearItem)) return;
             int removed = 0;

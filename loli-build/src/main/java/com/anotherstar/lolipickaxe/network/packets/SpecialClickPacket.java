@@ -2,9 +2,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraftforge.network.NetworkEvent;
 
-import java.util.function.Supplier;
 
 /** 客户端点击特殊格，由服务端统一结算，避免客户端预测与反作弊冲突。 */
 public final class SpecialClickPacket {
@@ -29,7 +27,7 @@ public final class SpecialClickPacket {
         buf.writeVarInt(button);
     }
 
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // 槽位/按键来自客户端，先做范围校验，越界直接忽略（不抛异常）。
             if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;

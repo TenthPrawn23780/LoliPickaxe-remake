@@ -3,8 +3,6 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.network.NetworkEvent;
-import java.util.function.Supplier;
 import java.util.UUID;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 
@@ -15,7 +13,7 @@ public final class SetSmallLoliConfigPacket {
     public SetSmallLoliConfigPacket(String key, String value) { this.key = key; this.value = value; }
     public SetSmallLoliConfigPacket(FriendlyByteBuf buf) { this.key = buf.readUtf(32); this.value = buf.readUtf(32); }
     public void encode(FriendlyByteBuf buf) { buf.writeUtf(key, 32); buf.writeUtf(value, 32); }
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = ModNetwork.heldPickaxe(player);
             if (stack.isEmpty() || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return;

@@ -2,16 +2,14 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
 import com.anotherstar.lolipickaxe.menu.UltimateStorageMenu;
-import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
 public final class OpenPickaxeMenuPacket {
     public OpenPickaxeMenuPacket() {}
     public OpenPickaxeMenuPacket(FriendlyByteBuf buf) {}
     public void encode(FriendlyByteBuf buf) {}
-    public void handle(Supplier<NetworkEvent.Context> ctx) {
+    public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // 潜行：优先专属储物室。
             if (player.isShiftKeyDown()
