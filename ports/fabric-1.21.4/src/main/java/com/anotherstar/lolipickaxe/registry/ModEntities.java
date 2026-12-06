@@ -14,9 +14,14 @@ public class ModEntities {
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
                     // 1.21.4：build(String) → build(ResourceKey<EntityType<?>>)
-                    .build(net.minecraft.resources.ResourceKey.create(
-                            net.minecraft.core.registries.Registries.ENTITY_TYPE,
-                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli")));
+                    .build(loliKey()));
+
+    /** 1.21.4 的 build 需要 ResourceKey<EntityType<?>>；抽成方法避免内联泛型推断问题。 */
+    private static net.minecraft.resources.ResourceKey<net.minecraft.world.entity.EntityType<?>> loliKey() {
+        return net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.ENTITY_TYPE,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli"));
+    }
 
     public static void bootstrap() {}
 
