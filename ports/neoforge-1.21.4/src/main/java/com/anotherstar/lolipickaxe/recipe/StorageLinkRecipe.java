@@ -48,7 +48,7 @@ public class StorageLinkRecipe implements CraftingRecipe {
     @Override public java.util.List<ItemStack> display() {
         return java.util.List.of(new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()));
     }
-    @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
+    @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         return NonNullList.withSize(inv.size(), ItemStack.EMPTY);
     }

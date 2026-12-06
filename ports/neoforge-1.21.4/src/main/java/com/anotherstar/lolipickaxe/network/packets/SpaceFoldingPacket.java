@@ -1,20 +1,21 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 import com.anotherstar.lolipickaxe.api.Constants;
+
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.resources.ResourceLocation;
 
 public final class SpaceFoldingPacket implements CustomPacketPayload {
 
-    /** 包 id：SpaceFoldingPacket（见 PACKET-IDS.md）。 */
+    /** 包 id：SpaceFoldingPacket（见 PACKET-IDS.md，路径与协议 id 一一对应）。 */
     public static final CustomPacketPayload.Type<SpaceFoldingPacket> TYPE =
-            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "space_folding"));
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "p16"));
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, SpaceFoldingPacket> STREAM_CODEC =
@@ -26,6 +27,7 @@ public final class SpaceFoldingPacket implements CustomPacketPayload {
     }
 
     private static SpaceFoldingPacket decode(RegistryFriendlyByteBuf buf) { return new SpaceFoldingPacket(buf); }
+
     private String dim = "";
     private double x, y, z;
     public SpaceFoldingPacket() {}
@@ -53,7 +55,7 @@ public final class SpaceFoldingPacket implements CustomPacketPayload {
             var level = server.getLevel(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.DIMENSION, rl));
             if (level == null) return;
-            player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
+            player.teleportTo(level, x, y, z, java.util.Set.of(), player.getYRot(), player.getXRot(), false);
             player.displayClientMessage(Component.translatable("message.lolipickaxe.space_folding"), true);
         });
     }
