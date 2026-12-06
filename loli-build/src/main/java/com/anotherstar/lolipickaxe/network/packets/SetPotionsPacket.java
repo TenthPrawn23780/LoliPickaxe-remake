@@ -17,7 +17,7 @@ public final class SetPotionsPacket {
         this.effects = effects; this.levels = levels;
     }
     public SetPotionsPacket(FriendlyByteBuf buf) {
-        int n = Math.min(buf.readVarInt(), 64);
+        int n = Math.max(0, Math.min(buf.readVarInt(), 64));
         for (int i = 0; i < n; i++) {
             effects.add(buf.readUtf(128));
             levels.add(buf.readVarInt());

@@ -67,7 +67,13 @@ public final class LoliGasStorage {
             Gas gas = byKey(entry.getString("Gas"));
             if (gas == null) continue;
             BigInteger take = current.min(BigInteger.valueOf(max));
-            entry.putString("Amount", current.subtract(take).toString());
+            BigInteger left = current.subtract(take);
+            if (left.signum() <= 0) {
+                // 抽空就删条目，避免 0 数量条目长期占用特殊格。
+                list.remove(i);
+            } else {
+                entry.putString("Amount", left.toString());
+            }
             tag.put(TAG_GASES, list);
             return new GasStack(gas, take.longValue());
         }

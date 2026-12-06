@@ -80,6 +80,8 @@ public final class HeldLoliEvents {
     }
 
     private static java.util.List<ItemStack> scanPickaxes(Player player) {
+        // 构造期（LivingEntity.<init>）背包还没初始化，直接返回空表。
+        if (player.getInventory() == null) return java.util.List.of();
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
         if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) {
             result.add(player.getMainHandItem());

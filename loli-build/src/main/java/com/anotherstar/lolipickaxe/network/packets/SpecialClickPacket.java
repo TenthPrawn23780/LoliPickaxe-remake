@@ -31,6 +31,9 @@ public final class SpecialClickPacket {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
+            // 槽位/按键来自客户端，先做范围校验，越界直接忽略（不抛异常）。
+            if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;
+            if (button < 0 || button > 2) return;
             if (player.containerMenu instanceof LoliPickaxeMenu menu) {
                 menu.handleSpecialClick(slot, button, player);
             }

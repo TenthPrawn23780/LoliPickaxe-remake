@@ -364,6 +364,19 @@ public final class Execution {
         }
     }
 
+    /** 绕过虚拟读层，读取目标真实血量。 */
+    public static float readHealthRaw(LivingEntity target) {
+        if (target == null) return 0.0F;
+        boolean previous = HealthGuard.beginRawRead();
+        try {
+            return target.getHealth();
+        } catch (Throwable ignored) {
+            return 0.0F;
+        } finally {
+            HealthGuard.endRawRead(previous);
+        }
+    }
+
     /** 解除假死：清 dead/deathTime，恢复真实血量与姿态。 */
     public static void reviveFields(LivingEntity target) {
         if (target == null || target.level().isClientSide()) return;

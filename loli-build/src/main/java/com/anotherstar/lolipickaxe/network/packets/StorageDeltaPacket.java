@@ -22,7 +22,7 @@ public final class StorageDeltaPacket {
 
     public StorageDeltaPacket(FriendlyByteBuf buf) {
         this.containerId = buf.readVarInt();
-        int size = Math.min(buf.readVarInt(), 81);
+        int size = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.slots = new int[size];
         this.counts = new String[size];
         for (int i = 0; i < size; i++) {

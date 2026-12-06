@@ -50,6 +50,17 @@ public class LoliStorageContainer implements Container {
         return out;
     }
 
+    /**
+     * 该格能否接收这叠物品。
+     * 空格永远可以；非空格只有在「同一种物品」时才可以——否则原版交换逻辑会拿显示数量
+     * （最多 127）换走整格 BigInteger 真实数量，多出来的部分直接被销毁。
+     */
+    public boolean mayReplace(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= prototypes.length || stack == null || stack.isEmpty()) return false;
+        if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return true;
+        return ItemStack.isSameItemSameTags(prototypes[slot], stack);
+    }
+
     @Override
     public int getContainerSize() {
         return PagedPickaxeStorage.SLOTS_PER_PAGE;

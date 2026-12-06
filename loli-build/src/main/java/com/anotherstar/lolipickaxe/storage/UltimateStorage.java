@@ -149,15 +149,21 @@ public final class UltimateStorage {
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室读取失败", e);
+            // 读失败时先留一份备份：之后关闭界面会重新保存，原文件会被覆盖。
+            try {
+                Path backup = path.resolveSibling(path.getFileName() + ".corrupt");
+                if (!Files.exists(backup)) Files.copy(path, backup);
+            } catch (Exception ignored) {
+                // 备份失败不影响主流程，至少日志里能查到。
+            }
         }
     }
 
     public static void save(UUID id, SimpleContainer container) {
-        if (id != null) {
-            // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
-            ULTIMATE_CACHE.put(id, scan(container, true, id));
-            PROTECTED_CACHE.put(id, scan(container, false, id));
-        }
+        if (id == null) return;
+        // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
+        ULTIMATE_CACHE.put(id, scan(container, true, id));
+        PROTECTED_CACHE.put(id, scan(container, false, id));
         try {
             Files.createDirectories(dir());
             CompoundTag root = new CompoundTag();
@@ -170,8 +176,17 @@ public final class UltimateStorage {
                 list.add(entry);
             }
             root.put("Items", list);
-            try (OutputStream out = Files.newOutputStream(file(id))) {
+            Path target = file(id);
+            Path temp = target.resolveSibling(target.getFileName() + ".tmp");
+            try (OutputStream out = Files.newOutputStream(temp)) {
                 NbtIo.writeCompressed(root, out);
+            }
+            // 先写临时文件再原子替换：写到一半崩服不会把原文件截断成空文件（等于清空储物室）。
+            try {
+                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException notAtomic) {
+                Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室保存失败", e);

@@ -68,9 +68,7 @@ public final class ClientKeybinds {
             boolean fold = SPACE_FOLD.consumeClick();
 
             if (mc.player == null || mc.screen != null) return;
-            boolean anyLoli = holdsAnyLoli(mc);
-            boolean realLoli = holdsRealLoli(mc);
-            boolean realLoliOwned = hasRealLoli(mc);
+            // 只按需判定，避免每 tick 无条件扫背包。
             if (menu) {
                 // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。
                 if (mc.player.isShiftKeyDown()) ModNetwork.sendOpenUltimateStorage();
@@ -78,10 +76,11 @@ public final class ClientKeybinds {
                 else ModNetwork.sendOpenUltimateStorage();
             }
             // 黑名单：氪金萝莉和普通萝莉的储物室都支持。
-            if (blacklist && anyLoli) ModNetwork.sendOpenBlacklist();
+            if (blacklist && holdsAnyLoli(mc)) ModNetwork.sendOpenBlacklist();
             // 跨世界传送：只要身上（背包/副手）带氪金萝莉就能打开，不要求手持。
-            if (fold && realLoliOwned) mc.setScreen(new LegacySpaceFoldingScreen());
-            if (!anyLoli) return;
+            if (fold && hasRealLoli(mc)) mc.setScreen(new LegacySpaceFoldingScreen());
+            if (!holdsAnyLoli(mc)) return;
+            boolean realLoli = holdsRealLoli(mc);
             if (config) {
                 if (realLoli) {
                     mc.setScreen(new LegacyLoliConfigScreen());

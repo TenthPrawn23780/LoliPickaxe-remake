@@ -73,7 +73,13 @@ public final class LoliFluidStorage {
             BigInteger current = read(entry);
             BigInteger take = requested.min(current);
             if (take.signum() <= 0) return FluidStack.EMPTY;
-            entry.putString("Amount", current.subtract(take).toString());
+            BigInteger left = current.subtract(take);
+            if (left.signum() <= 0) {
+                // 抽空就删条目：留下 0 数量的条目会一直占着特殊格，变成永远用不了的死格。
+                list.remove(i);
+            } else {
+                entry.putString("Amount", left.toString());
+            }
             tag.put(TAG_FLUIDS, list);
             int amount = take.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
             return new FluidStack(fluid, amount);
@@ -116,7 +122,12 @@ public final class LoliFluidStorage {
             Fluid fluid = byKey(entry.getString("Fluid"));
             if (fluid == Fluids.EMPTY) continue;
             BigInteger take = current.min(BigInteger.valueOf(max));
-            entry.putString("Amount", current.subtract(take).toString());
+            BigInteger left = current.subtract(take);
+            if (left.signum() <= 0) {
+                list.remove(i);
+            } else {
+                entry.putString("Amount", left.toString());
+            }
             tag.put(TAG_FLUIDS, list);
             return new FluidStack(fluid, take.intValue());
         }

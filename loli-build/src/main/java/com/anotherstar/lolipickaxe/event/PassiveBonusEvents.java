@@ -243,6 +243,8 @@ public final class PassiveBonusEvents {
 
     /** 配置页保存的药水效果：背包里每一把萝莉都会生效，不要求手持；全部丢弃后效果消失。 */
     private static void applyStoredPotions(Player player, java.util.List<ItemStack> bags) {
+        // 效果本身持续几百 tick，没必要每 tick 重新解析物品 NBT 与注册表。
+        if ((player.tickCount % 10) != 0) return;
         UUID id = player.getUUID();
         Set<MobEffect> applied = new HashSet<>();
         for (ItemStack bag : bags) {

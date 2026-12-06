@@ -39,6 +39,12 @@ public final class MoveSpecialPacket {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         PacketHelper.work(ctx, player -> {
+            // kind / page / slot / id 全部来自客户端：先粗校验，menu 内部还会再按当前页校验一次。
+            if (kind < com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID
+                    || kind > com.anotherstar.lolipickaxe.storage.StorageSpecial.ENERGY) return;
+            if (id == null || id.isEmpty() || id.length() > 256) return;
+            if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;
+            if (page < 0 || page > com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.MAX_PAGE) return;
             if (player.containerMenu instanceof LoliPickaxeMenu menu) {
                 menu.moveSpecial(kind, id, page, slot);
             }

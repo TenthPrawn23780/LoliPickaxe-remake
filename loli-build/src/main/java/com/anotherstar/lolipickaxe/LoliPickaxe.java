@@ -60,6 +60,7 @@ public class LoliPickaxe {
             }
             com.anotherstar.lolipickaxe.event.AttributeEvents.unlockAttributeCaps();
         });
-        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，13 种升级类型", LoliConfig.optionCount());
+        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，{} 种升级类型",
+                LoliConfig.optionCount(), com.anotherstar.lolipickaxe.item.UpgradeType.values().length);
     }
 }

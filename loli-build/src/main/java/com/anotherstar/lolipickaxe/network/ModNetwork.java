@@ -180,16 +180,46 @@ public class ModNetwork {
     public static void sendStorageCounts(ServerPlayer player, int containerId, int page, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
         CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
-                new StorageCountsPacket(containerId, page, counts));
+                new StorageCountsPacket(containerId, com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.clampPage(page), counts));
     }
 
     public static void work(Supplier<NetworkEvent.Context> ctx, java.util.function.Consumer<ServerPlayer> action) {
         NetworkEvent.Context c = ctx.get();
         c.enqueueWork(() -> {
             ServerPlayer player = c.getSender();
-            if (player != null) action.accept(player);
+            // 包处理一律在主线程（enqueueWork）执行，这里再兜一次：玩家已断开/已移除就不动作。
+            if (player == null || player.hasDisconnected() || player.isRemoved()) return;
+            action.accept(player);
         });
         c.setPacketHandled(true);
+    }
+
+    /** 翻页 / 搜索类包的节流表：同一 tick 每个通道只处理一次，防止伪造包刷屏让服务端反复读写 NBT。 */
+    private static final java.util.Map<java.util.UUID, int[]> LAST_MENU_ACTION_TICK =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** 通道 0 = 翻页，通道 1 = 搜索；两条通道互不影响。 */
+    public static final int ACTION_PAGE = 0;
+    public static final int ACTION_SEARCH = 1;
+
+    /**
+     * 服务端限流：每个玩家每 tick 每个通道最多处理一个储物室菜单动作。
+     * 正常点击 / 打字远低于这个频率，被限制的只会是异常发包。
+     * 只会从 enqueueWork（主线程）里调用，因此数组写入不需要额外同步。
+     */
+    public static boolean allowMenuAction(ServerPlayer player, int channel) {
+        if (player == null || channel < 0 || channel > 1) return false;
+        java.util.UUID id = player.getUUID();
+        int tick = player.tickCount;
+        int[] last = LAST_MENU_ACTION_TICK.get(id);
+        if (last == null) {
+            if (LAST_MENU_ACTION_TICK.size() > 256) LAST_MENU_ACTION_TICK.clear();
+            last = new int[] {Integer.MIN_VALUE, Integer.MIN_VALUE};
+            LAST_MENU_ACTION_TICK.put(id, last);
+        }
+        if (last[channel] == tick) return false;
+        last[channel] = tick;
+        return true;
     }
 
     /** 服务端校验：玩家身上（快捷栏/背包/副手）是否真的有一把萝莉镐。 */
@@ -223,6 +253,7 @@ public class ModNetwork {
 
     public static void openLoliStorage(ServerPlayer player, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
         Component title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem

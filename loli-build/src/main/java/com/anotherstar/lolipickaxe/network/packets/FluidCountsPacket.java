@@ -22,7 +22,7 @@ public final class FluidCountsPacket {
 
     public FluidCountsPacket(FriendlyByteBuf buf) {
         this.containerId = buf.readVarInt();
-        int size = Math.min(buf.readVarInt(), 9);
+        int size = Math.max(0, Math.min(buf.readVarInt(), 9));
         this.ids = new String[size];
         this.amounts = new String[size];
         for (int i = 0; i < size; i++) {

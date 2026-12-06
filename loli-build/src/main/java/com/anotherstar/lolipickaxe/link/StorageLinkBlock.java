@@ -68,6 +68,11 @@ public class StorageLinkBlock extends BaseEntityBlock {
 
         // 手持带储物升级的萝莉右键：直接绑定，并提示（不需要潜行）。
         if (held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
+            // 已被别人绑定的方块不能直接改绑，避免抢链接、破坏别人的自动化。
+            if (!link.canConfigure(player)) {
+                player.displayClientMessage(Component.literal("§c该链接方块已被其他玩家绑定"), true);
+                return InteractionResult.CONSUME;
+            }
             UUID id = UUID.randomUUID();
             CompoundTag tag = held.getOrCreateTag();
             tag.putUUID(TAG_LINK_ID, id);

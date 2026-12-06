@@ -42,6 +42,24 @@ public class StorageLinkBlockEntity extends BlockEntity {
     public static final int BASE_ENERGY = 50;
     public static final int BASE_HEAT = 50;
 
+    /**
+     * 配置里「每 tick 基础传输量」的上限保护。
+     * 负数 / 0 兜底成 1；手改成天文数字时按这个上限截断，避免单个链接方块每 tick 搬运过多导致卡服。
+     */
+    public static final int MAX_BASE_RATE = 1_000_000;
+
+    /** 读取配置里的基础速率：负数 / 0 兜底成 1（与原行为一致），再套上限保护。 */
+    public static int baseRate(int configured) {
+        return Math.min(Math.max(1, configured), MAX_BASE_RATE);
+    }
+
+    /** 只有所有者（未绑定时任何人都可以）能改配置 / 解绑；OP 例外，方便清理遗留方块。 */
+    public boolean canConfigure(net.minecraft.world.entity.player.Player player) {
+        if (player == null) return false;
+        if (owner == null || owner.equals(player.getUUID())) return true;
+        return player instanceof ServerPlayer sp && sp.hasPermissions(2);
+    }
+
     private UUID owner;
     private UUID linkId;
     private String ownerName = "";
@@ -162,51 +180,65 @@ public class StorageLinkBlockEntity extends BlockEntity {
      * 例：攻速 n、阶乘 m，rate = ((base * n^3)^2 / 2) 重复 m 次；结果封顶 Integer.MAX_VALUE。
      */
     public static int rate(ItemStack loli, int base) {
+        // base 已经是 baseRate(...) 的结果，这里再兜一次底，任何调用方都不会传进 0 / 负数 / 天文数字。
+        int baseValue = Math.max(1, Math.min(base, MAX_BASE_RATE));
         int n = com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(loli,
                 com.anotherstar.lolipickaxe.item.UpgradeType.REDSTONE);
         int exponent = Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkAttackSpeedExponent);
         double speed = n <= 0 ? 1.0D : Math.pow(n, exponent);
-        double value = base * speed;
+        double value = baseValue * speed;
         int m = com.anotherstar.lolipickaxe.core.Factorial.level(loli);
         double divisor = Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkFactorialDivisor);
         for (int i = 0; i < m; i++) {
             value = value * value / divisor;
             if (!Double.isFinite(value) || value >= Integer.MAX_VALUE) return Integer.MAX_VALUE;
         }
-        return Math.max(1, (int) value);
+        return Math.max(1, (int) Math.min(value, Integer.MAX_VALUE));
+    }
+
+    /** 按资源类型取「每 tick 传输量」：只读对应那一项配置。 */
+    private static int rateFor(int type, ItemStack loli) {
+        return switch (type) {
+            case TYPE_ITEM -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkItemPerTick));
+            case TYPE_LIQUID -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkFluidPerTick));
+            case TYPE_GAS -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkGasPerTick));
+            case TYPE_ENERGY -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkEnergyPerTick));
+            case TYPE_HEAT -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkHeatPerTick));
+            default -> 1;
+        };
     }
 
     public static void tick(ServerLevel level, BlockPos pos, BlockState state, StorageLinkBlockEntity link) {
         ItemStack loli = link.findLoli(level);
         if (loli == null) return;
-        int itemRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkItemPerTick));
-        int fluidRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkFluidPerTick));
-        int gasRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkGasPerTick));
-        int energyRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkEnergyPerTick));
-        int heatRate = rate(loli, Math.max(1, com.anotherstar.lolipickaxe.config.LoliConfig.linkHeatPerTick));
+        // 每种类型只在真的配了端口时算一次速率：没配的类型不再每 tick 读 NBT / 做幂运算。
+        int[] rates = new int[LinkSideConfig.TYPE_COUNT];
         for (int i = 0; i < 6; i++) {
             int type = link.sides[i].activeType();
             int mode = link.sides[i].mode(type);
             if (mode == FACE_NONE) continue;
+            if (type < 0 || type >= rates.length) continue;
+            if (rates[type] == 0) rates[type] = rateFor(type, loli);
+            int typeRate = rates[type];
             Direction direction = Direction.values()[i];
             var neighbor = level.getBlockEntity(pos.relative(direction));
             if (neighbor == null) continue;
             if (type == TYPE_ENERGY) {
                 if (mode != FACE_OUTPUT) continue;
                 neighbor.getCapability(ForgeCapabilities.ENERGY, direction.getOpposite()).ifPresent(energy ->
-                        energy.receiveEnergy(energyRate, false));
+                        energy.receiveEnergy(typeRate, false));
             } else if (type == TYPE_ITEM) {
-                if (mode == FACE_INPUT) pullItem(level, pos, neighbor, direction, loli, itemRate);
-                else pushItem(level, pos, neighbor, direction, loli, itemRate);
+                if (mode == FACE_INPUT) pullItem(level, pos, neighbor, direction, loli, typeRate);
+                else pushItem(level, pos, neighbor, direction, loli, typeRate);
             } else if (type == TYPE_LIQUID) {
-                if (mode == FACE_INPUT) pullFluid(level, pos, neighbor, direction, loli, fluidRate);
-                else pushFluid(level, pos, neighbor, direction, loli, fluidRate);
+                if (mode == FACE_INPUT) pullFluid(level, pos, neighbor, direction, loli, typeRate);
+                else pushFluid(level, pos, neighbor, direction, loli, typeRate);
             } else if (type == TYPE_GAS && gasAvailable) {
-                if (mode == FACE_INPUT) pullGas(neighbor, direction, loli, gasRate);
-                else pushGas(neighbor, direction, loli, gasRate);
+                if (mode == FACE_INPUT) pullGas(neighbor, direction, loli, typeRate);
+                else pushGas(neighbor, direction, loli, typeRate);
             } else if (type == TYPE_HEAT && gasAvailable) {
-                if (mode == FACE_INPUT) pullHeat(neighbor, direction, loli, heatRate);
-                else pushHeat(neighbor, direction, loli, heatRate);
+                if (mode == FACE_INPUT) pullHeat(neighbor, direction, loli, typeRate);
+                else pushHeat(neighbor, direction, loli, typeRate);
             }
         }
     }
@@ -295,7 +327,16 @@ public class StorageLinkBlockEntity extends BlockEntity {
             FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) return;
             java.math.BigInteger moved = LoliFluidStorage.insert(loli, simulated, java.math.BigInteger.valueOf(simulated.getAmount()));
-            if (moved.signum() > 0) handler.drain(moved.intValue(), IFluidHandler.FluidAction.EXECUTE);
+            if (moved.signum() <= 0) return;
+            // 必须按「同一种液体」抽取：drain(int) 在多罐容器里可能抽到别的液体，导致以 A 换 B。
+            FluidStack drained = handler.drain(new FluidStack(simulated.getFluid(), moved.intValue()),
+                    IFluidHandler.FluidAction.EXECUTE);
+            int actual = drained == null ? 0 : drained.getAmount();
+            int shortfall = moved.intValue() - actual;
+            if (shortfall > 0) {
+                // 实际没抽到那么多：把差额从储物室退回，避免凭空生成液体。
+                LoliFluidStorage.extract(loli, simulated.getFluid(), java.math.BigInteger.valueOf(shortfall));
+            }
         });
     }
 
@@ -305,16 +346,18 @@ public class StorageLinkBlockEntity extends BlockEntity {
             FluidStack stored = LoliFluidStorage.extractAny(loli, count);
             if (stored.isEmpty()) return;
             int accepted = handler.fill(stored, IFluidHandler.FluidAction.SIMULATE);
+            int filled = 0;
             if (accepted > 0) {
                 FluidStack one = stored.copy();
-                one.setAmount(accepted);
-                handler.fill(one, IFluidHandler.FluidAction.EXECUTE);
+                one.setAmount(Math.min(accepted, stored.getAmount()));
+                filled = handler.fill(one, IFluidHandler.FluidAction.EXECUTE);
             }
-            // 未接收的部分补回储物室，避免丢失。
-            if (accepted < stored.getAmount()) {
-                FluidStack back = stored.copy();
-                back.setAmount(stored.getAmount() - accepted);
-                LoliFluidStorage.insert(loli, back, java.math.BigInteger.valueOf(back.getAmount()));
+            // 未接收的部分（含实际 fill 少于模拟值的情况）补回储物室，避免丢失。
+            int back = stored.getAmount() - Math.max(0, Math.min(filled, stored.getAmount()));
+            if (back > 0) {
+                FluidStack rest = stored.copy();
+                rest.setAmount(back);
+                LoliFluidStorage.insert(loli, rest, java.math.BigInteger.valueOf(back));
             }
         });
     }
