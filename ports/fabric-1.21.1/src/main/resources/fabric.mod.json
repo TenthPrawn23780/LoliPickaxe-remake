@@ -2,20 +2,29 @@
   "schemaVersion": 1,
   "id": "lolipickaxe",
   "version": "${version}",
-  "name": "LoliPickaxe-remake",
-  "description": "氪金萝莉 重制版（Fabric 1.21.1）",
-  "authors": ["TenthPrawn23780"],
-  "license": "All Rights Reserved",
+  "name": "氪金萝莉 重制版",
+  "description": "氪金萝莉 / 普通萝莉 / 实体萝莉 系统（Fabric 1.21.1 移植版）。",
+  "authors": ["anotherstar"],
+  "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.anotherstar.lolipickaxe.fabric.LoliPickaxeFabric"],
-    "client": ["com.anotherstar.lolipickaxe.fabric.LoliPickaxeFabricClient"]
+    "main": [
+      "com.anotherstar.lolipickaxe.LoliPickaxe"
+    ],
+    "client": [
+      "com.anotherstar.lolipickaxe.client.LoliPickaxeClient"
+    ],
+    "jei_mod_plugin": [
+      "com.anotherstar.lolipickaxe.compat.LoliJeiPlugin"
+    ]
   },
-  "mixins": ["lolipickaxe.mixins.json", "lolipickaxe.client.mixins.json"],
+  "mixins": [
+    "lolipickaxe.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
     "minecraft": "~1.21.1",
-    "java": ">=21",
-    "fabric-api": "*"
+    "java": ">=21"
   }
 }

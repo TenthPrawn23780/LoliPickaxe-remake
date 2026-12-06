@@ -1,0 +1,158 @@
+package com.anotherstar.lolipickaxe.storage;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.item.ItemStack;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+
+/**
+ * 终极专属储藏室：一页 81 格，只存放普通/氪金萝莉。
+ * 数据写在游戏目录（不是存档目录）下，因此跨存档；单机可用，服务器上仍可打开（各玩家各自一份）。
+ */
+public final class UltimateStorage {
+
+    public static final int SLOTS = 81;
+
+    /** 缓存每个玩家储物室里是否存在「氪金萝莉 / 满级普通萝莉」，写入时更新，读取时命中缓存避免反复读盘。 */
+    private static final java.util.Map<UUID, Boolean> ULTIMATE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<UUID, Boolean> PROTECTED_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private UltimateStorage() {}
+
+    /** 储物室中是否有氪金萝莉：持有者可免疫实体萝莉攻击与其他负面行为（即使武器已收纳）。 */
+    public static boolean hasUltimateLoli(UUID id) {
+        return cached(id, ULTIMATE_CACHE, true);
+    }
+
+    /** 储物室中是否有氪金萝莉或「勇气之霎」满级普通萝莉。 */
+    public static boolean hasProtectedLoli(UUID id) {
+        return cached(id, PROTECTED_CACHE, false);
+    }
+
+    private static boolean cached(UUID id, java.util.Map<UUID, Boolean> cache, boolean onlyUltimate) {
+        if (id == null) return false;
+        Boolean value = cache.get(id);
+        if (value != null) return value;
+        SimpleContainer container = new SimpleContainer(SLOTS);
+        load(id, container);
+        boolean has = scan(container, onlyUltimate);
+        cache.put(id, has);
+        return has;
+    }
+
+    private static boolean scan(SimpleContainer container, boolean onlyUltimate) {
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack stack = container.getItem(i);
+            if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
+            if (stack.getItem() instanceof LoliPickaxeItem) return true;
+            if (onlyUltimate) continue;
+            if (LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN) >= UpgradeType.OBSIDIAN.maxLevel) return true;
+        }
+        return false;
+    }
+
+    private static Path dir() {
+        return net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("lolipickaxe_ultimate");
+    }
+
+    private static Path file(UUID id) {
+        return dir().resolve((id == null ? "unknown" : id.toString()) + ".nbt");
+    }
+
+    private static Path unlockFile(UUID id) {
+        return dir().resolve((id == null ? "unknown" : id.toString()) + ".unlock");
+    }
+
+    /** 玩家是否曾拥有过四级阶乘萝莉/氪金萝莉；解锁后永久有效，与当前背包无关。 */
+    public static boolean isUnlocked(UUID id) {
+        return id != null && Files.exists(unlockFile(id));
+    }
+
+    /** 永久解锁专属储物室；重复调用无副作用。 */
+    public static void unlock(UUID id) {
+        if (id == null) return;
+        try {
+            Files.createDirectories(dir());
+            Path marker = unlockFile(id);
+            if (!Files.exists(marker)) Files.createFile(marker);
+        } catch (Exception e) {
+            LoliPickaxe.LOGGER.warn("[LoliPickaxe] 专属储物室解锁记录写入失败", e);
+        }
+    }
+
+    /**
+     * 把一件萝莉放进专属储物室的第一个空格并立即保存。
+     * 只接受萝莉镐；储物室已满时返回 false，由调用方决定兜底方式。
+     */
+    public static boolean store(UUID id, ItemStack stack) {
+        if (id == null || stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
+        SimpleContainer container = new SimpleContainer(SLOTS);
+        load(id, container);
+        for (int i = 0; i < SLOTS; i++) {
+            if (container.getItem(i).isEmpty()) {
+                container.setItem(i, stack.copy());
+                save(id, container);
+                unlock(id);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static void load(UUID id, SimpleContainer container) {
+        for (int i = 0; i < SLOTS; i++) container.setItem(i, ItemStack.EMPTY);
+        Path path = file(id);
+        if (!Files.exists(path)) return;
+        try (InputStream in = Files.newInputStream(path)) {
+            CompoundTag root = NbtIo.readCompressed(in);
+            ListTag list = root.getList("Items", 10);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag entry = list.getCompound(i);
+                int slot = entry.getByte("Slot") & 255;
+                if (slot >= SLOTS) continue;
+                ItemStack stack = ItemStack.of(entry);
+                if (!stack.isEmpty()) container.setItem(slot, stack);
+            }
+        } catch (Exception e) {
+            LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室读取失败", e);
+        }
+    }
+
+    public static void save(UUID id, SimpleContainer container) {
+        if (id != null) {
+            // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
+            ULTIMATE_CACHE.put(id, scan(container, true));
+            PROTECTED_CACHE.put(id, scan(container, false));
+        }
+        try {
+            Files.createDirectories(dir());
+            CompoundTag root = new CompoundTag();
+            ListTag list = new ListTag();
+            for (int i = 0; i < SLOTS; i++) {
+                ItemStack stack = container.getItem(i);
+                if (stack.isEmpty()) continue;
+                CompoundTag entry = stack.save(new CompoundTag());
+                entry.putByte("Slot", (byte) i);
+                list.add(entry);
+            }
+            root.put("Items", list);
+            try (OutputStream out = Files.newOutputStream(file(id))) {
+                NbtIo.writeCompressed(root, out);
+            }
+        } catch (Exception e) {
+            LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室保存失败", e);
+        }
+    }
+}

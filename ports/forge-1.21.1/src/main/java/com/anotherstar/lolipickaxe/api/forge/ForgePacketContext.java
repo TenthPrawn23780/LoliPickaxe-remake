@@ -2,22 +2,25 @@ package com.anotherstar.lolipickaxe.api.forge;
 
 import com.anotherstar.lolipickaxe.api.PacketContext;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraftforge.event.network.CustomPayloadEvent;
 
-import java.util.function.Supplier;
-
-/** 把 Forge 的 NetworkEvent.Context 适配成跨平台 PacketContext。 */
+/**
+ * 把 Forge 1.21.1 的 {@link CustomPayloadEvent.Context} 适配成跨平台 {@link PacketContext}。
+ *
+ * <p>1.21.1 起 {@code NetworkEvent.Context} 已被 {@code CustomPayloadEvent.Context} 取代，
+ * 后者不再提供 getDirection()，改用 {@code isClientSide()} / {@code isServerSide()} 判断接收侧。</p>
+ */
 public final class ForgePacketContext implements PacketContext {
 
-    private final NetworkEvent.Context delegate;
+    private final CustomPayloadEvent.Context delegate;
 
-    private ForgePacketContext(NetworkEvent.Context delegate) {
+    private ForgePacketContext(CustomPayloadEvent.Context delegate) {
         this.delegate = delegate;
     }
 
-    /** 包注册处调用：把 Supplier 转成 PacketContext。 */
-    public static PacketContext of(Supplier<NetworkEvent.Context> supplier) {
-        return new ForgePacketContext(supplier.get());
+    /** 包注册处调用：把 CustomPayloadEvent.Context 包装成 PacketContext。 */
+    public static PacketContext of(CustomPayloadEvent.Context delegate) {
+        return new ForgePacketContext(delegate);
     }
 
     @Override
@@ -27,7 +30,7 @@ public final class ForgePacketContext implements PacketContext {
 
     @Override
     public boolean serverSide() {
-        return delegate.getDirection().getReceptionSide().isServer();
+        return delegate.isServerSide();
     }
 
     @Override
