@@ -28,7 +28,7 @@ public abstract class ServerPlayerDefenseMixin {
     @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
     private void loli$blockPlayerDamage(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
         ServerPlayer self = (ServerPlayer) (Object) this;
-        if (AbsoluteAttack.isCondemned(self)) {
+        if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(false);
             return;
         }
