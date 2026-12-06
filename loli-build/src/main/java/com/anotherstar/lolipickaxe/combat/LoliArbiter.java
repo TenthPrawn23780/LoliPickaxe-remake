@@ -22,7 +22,10 @@ public final class LoliArbiter {
 
     private LoliArbiter() {}
 
-    /** 目标本身受萝莉绝对防御保护。 */
+    /**
+     * 目标本身受萝莉绝对防御保护。
+     * 这里保持“实时判定”，因为它是所有拦截的最终依据；非玩家会立刻返回，开销可以忽略。
+     */
     public static boolean isProtected(LivingEntity entity) {
         return entity != null && Protection.isProtected(entity);
     }

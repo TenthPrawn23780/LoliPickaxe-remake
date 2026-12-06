@@ -2,14 +2,20 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.AbsoluteAttack;
 import com.anotherstar.lolipickaxe.combat.HealthGuard;
-import com.anotherstar.lolipickaxe.combat.Protection;
+import com.anotherstar.lolipickaxe.combat.ServerGuardCache;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** 服务端读取层：受保护目标始终满血/未死亡；客户端保持真实状态，避免假死渲染。 */
+/**
+ * 服务端读取层：受保护目标始终满血/未死亡。
+ *
+ * <p>getHealth/isDeadOrDying 是极热路径，这里只做 O(1) 判定：
+ * 击杀账本查表、强制击杀查表、受保护查线程安全快照，绝不在里面对背包做扫描。</p>
+ */
 @Mixin(LivingEntity.class)
 public abstract class VirtualHealthMixin {
 
@@ -17,23 +23,25 @@ public abstract class VirtualHealthMixin {
     private void loli$virtualHealth(CallbackInfoReturnable<Float> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level() == null || self.level().isClientSide()) return;
+        if (!(self instanceof Player player)) return;
         if (HealthGuard.isForceKilling(self)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(0.0F);
             return;
         }
-        if (Protection.isProtected(self)) cir.setReturnValue(self.getMaxHealth());
+        if (ServerGuardCache.isProtected(player.getUUID())) cir.setReturnValue(self.getMaxHealth());
     }
 
     @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
     private void loli$virtualDead(CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.level() == null || self.level().isClientSide()) return;
+        if (!(self instanceof Player player)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(true);
             return;
         }
         if (HealthGuard.isForceKilling(self)) return;
-        if (Protection.isProtected(self)) cir.setReturnValue(false);
+        if (ServerGuardCache.isProtected(player.getUUID())) cir.setReturnValue(false);
     }
 }

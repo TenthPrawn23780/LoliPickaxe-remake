@@ -170,10 +170,10 @@ public final class LoliConfig {
     /** 原版配置页只暴露原版 GUI 中存在的项，其余仅在配置文件里。 */
     public static java.util.List<String> guiOptionNames() {
         return java.util.List.of(
-                "loliPickaxeMandatoryDrop",
-                "loliPickaxeAutoAccept",
                 "counterAttack",
                 "objectOutline",
+                "loliPickaxeMandatoryDrop",
+                "loliPickaxeAutoAccept",
                 "killRange",
                 "leftKillRange",
                 "rootAttack",

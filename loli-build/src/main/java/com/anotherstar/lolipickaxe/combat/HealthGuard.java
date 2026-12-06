@@ -6,7 +6,8 @@ import net.minecraft.world.entity.LivingEntity;
 public final class HealthGuard {
 
     /** 正在判死中的实体，用于阻止 onHurt 再次进入 forceKill 造成递归。 */
-    private static final java.util.Set<java.util.UUID> KILLING = new java.util.HashSet<>();
+    private static final java.util.Set<java.util.UUID> KILLING =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static boolean isForceKilling(LivingEntity entity) {
         return KILLING.contains(entity.getUUID());
@@ -47,7 +48,8 @@ public final class HealthGuard {
     public static final int KILL_LOCK_TICKS = 200;
 
     /** 锁定目标血量：短时间内禁止回血 / 重置血量。 */
-    private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS =
+            new java.util.concurrent.ConcurrentHashMap<>();
 
     private record HealthLock(float health, long expire, DamageSource source) {}
 

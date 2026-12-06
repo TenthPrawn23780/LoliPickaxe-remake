@@ -53,8 +53,33 @@ public final class HeldLoliEvents {
         return carriedPickaxe(player);
     }
 
+    /**
+     * 同一 tick 内的持有物缓存。
+     * findPickaxes 会被防御、属性、状态、事件反复调用，同一 tick 结果一致，
+     * 缓存一份可以避免每 tick 几十次背包扫描。
+     */
+    private static final java.util.Map<java.util.UUID, CachedLists> TICK_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private record CachedLists(int tick, java.util.List<ItemStack> all, java.util.List<ItemStack> usable) {}
+
+    /** 缓存只保留最近活跃的玩家，避免长期运行后无限增长。 */
+    private static void trimCache() {
+        if (TICK_CACHE.size() > 64) TICK_CACHE.clear();
+    }
+
     /** 背包里所有萝莉镐：状态/药水效果不再只取第一把，非手持也能生效；光标上的也计入。 */
     public static java.util.List<ItemStack> findPickaxes(Player player) {
+        if (player == null) return java.util.List.of();
+        CachedLists cached = TICK_CACHE.get(player.getUUID());
+        if (cached != null && cached.tick() == player.tickCount) return cached.all();
+        java.util.List<ItemStack> fresh = scanPickaxes(player);
+        trimCache();
+        TICK_CACHE.put(player.getUUID(), new CachedLists(player.tickCount, fresh, null));
+        return fresh;
+    }
+
+    private static java.util.List<ItemStack> scanPickaxes(Player player) {
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
         if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) {
             result.add(player.getMainHandItem());
@@ -76,10 +101,17 @@ public final class HeldLoliEvents {
 
     /** 只返回真正允许该玩家使用的萝莉：非制作者且未开放他人使用时不计入任何加成。 */
     public static java.util.List<ItemStack> findUsablePickaxes(Player player) {
+        if (player == null) return java.util.List.of();
+        CachedLists cached = TICK_CACHE.get(player.getUUID());
+        if (cached != null && cached.tick() == player.tickCount && cached.usable() != null) {
+            return cached.usable();
+        }
+        java.util.List<ItemStack> all = findPickaxes(player);
         java.util.List<ItemStack> result = new java.util.ArrayList<>();
-        for (ItemStack stack : findPickaxes(player)) {
+        for (ItemStack stack : all) {
             if (com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) result.add(stack);
         }
+        TICK_CACHE.put(player.getUUID(), new CachedLists(player.tickCount, all, result));
         return result;
     }
 
