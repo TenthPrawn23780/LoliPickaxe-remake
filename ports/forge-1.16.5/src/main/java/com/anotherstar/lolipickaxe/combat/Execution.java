@@ -76,10 +76,11 @@ public final class Execution {
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
     public static DamageSource killSource(DamageSource fallback) {
         if (fallback != null && fallback.getEntity() instanceof Player) {
-            net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> holder = ((Player) fallback.getEntity()).level().registryAccess()
+            Player player = (Player) fallback.getEntity();
+            net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> holder = player.level().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
-            return new DamageSource(holder, (Player) fallback.getEntity(), (Player) fallback.getEntity());
+            return new DamageSource(holder, player, player);
         }
         return fallback;
     }
@@ -146,15 +147,16 @@ public final class Execution {
         if (!HealthGuard.beginKilling(target.getUUID())) return;
         try {
             // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
-            if (source.getEntity() instanceof Player player) {
-                target.setLastHurtByPlayer(player);
+            if (source.getEntity() instanceof Player) {
+                target.setLastHurtByPlayer((Player) source.getEntity());
             }
             // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
             target.invulnerableTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
 
-            if (target instanceof ServerPlayer player) {
+            if (target instanceof ServerPlayer) {
+                ServerPlayer player = (ServerPlayer) target;
                 if (player.isAlive()) {
                     player.setHealth(0.0F);
                     player.die(source);
@@ -210,8 +212,9 @@ public final class Execution {
      * - 状态：清掉 FIRE/WITHER 等持续伤害来源，避免后续 tick 产生干扰
      */
     private static void neutralizeDefenses(LivingEntity target) {
-        if (target instanceof net.minecraft.world.entity.Mob mob) {
+        if (target instanceof net.minecraft.world.entity.Mob) {
             try {
+                net.minecraft.world.entity.Mob mob = (net.minecraft.world.entity.Mob) target;
                 mob.getNavigation().stop();
                 mob.setTarget(null);
                 mob.setNoAi(true);
