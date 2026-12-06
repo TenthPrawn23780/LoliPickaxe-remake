@@ -44,6 +44,10 @@ public final class CommonEvents {
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
         for (var level : server.getAllLevels()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
+            // 低频清理已卸载实体的伤害储存索引，避免长期运行后无限增长。
+            if (level.getGameTime() % 200 == 0) {
+                com.anotherstar.lolipickaxe.combat.DamageStore.discardOffline(level);
+            }
         }
     }
 

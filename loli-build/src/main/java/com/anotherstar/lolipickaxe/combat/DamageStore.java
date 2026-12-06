@@ -235,6 +235,18 @@ public final class DamageStore {
         return false;
     }
 
+    /** 清理某个维度里已不再加载的伤害储存索引，避免长期运行后无限增长。 */
+    public static void discardOffline(net.minecraft.server.level.ServerLevel level) {
+        if (level == null || INDEX.isEmpty()) return;
+        INDEX.entrySet().removeIf(entry -> {
+            if (!entry.getValue().equals(level.dimension())) return false;
+            net.minecraft.world.entity.Entity entity = level.getEntity(entry.getKey());
+            if (entity != null) return false;
+            ACTIVE_TRUE.remove(entry.getKey());
+            return true;
+        });
+    }
+
     public static void discard(UUID target) {
         INDEX.remove(target);
         ACTIVE_TRUE.remove(target);

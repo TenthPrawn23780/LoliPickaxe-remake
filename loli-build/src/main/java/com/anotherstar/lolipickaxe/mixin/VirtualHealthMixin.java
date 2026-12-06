@@ -29,7 +29,9 @@ public abstract class VirtualHealthMixin {
             cir.setReturnValue(0.0F);
             return;
         }
-        if (VirtualEngine.serverProtected(player.getUUID())) cir.setReturnValue(self.getMaxHealth());
+        if (VirtualEngine.serverProtected(player.getUUID())) {
+            cir.setReturnValue(Math.max(1.0F, self.getMaxHealth()));
+        }
     }
 
     @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
