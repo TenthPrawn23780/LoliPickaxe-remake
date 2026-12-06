@@ -54,7 +54,7 @@ public final class ClientOutlineEvents {
         if (mc.level == null || mc.player == null) return;
         if (!hasOutlinePickaxe(mc)) return;
 
-        double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.gameMode.getPickRange());
+        double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.player.blockInteractionRange());
         Vec3 eye = mc.player.getEyePosition(event.getPartialTick());
         Vec3 look = mc.player.getViewVector(event.getPartialTick());
         Vec3 end = eye.add(look.scale(reach));
@@ -69,7 +69,9 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) shape = state.getFluidState().getShape(mc.level, pos);
         if (shape.isEmpty()) return;
 
-        PoseStack pose = event.getPoseStack();
+        // 1.21.1：RenderLevelStageEvent.getPoseStack() 返回 Matrix4f，需自己构造 PoseStack。
+        PoseStack pose = new PoseStack();
+        pose.last().pose().mul(event.getPoseStack());
         Vec3 camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
