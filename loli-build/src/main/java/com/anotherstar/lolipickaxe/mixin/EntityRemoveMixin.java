@@ -27,7 +27,8 @@ public abstract class EntityRemoveMixin {
     /** 绝对攻击账本目标：通用地关闭外部无敌标记。 */
     @Inject(method = "isInvulnerable", at = @At("HEAD"), cancellable = true)
     private void loli$condemnedInvulnerable(CallbackInfoReturnable<Boolean> cir) {
-        if (this instanceof LivingEntity living && AbsoluteAttack.isCondemned(living.getUUID())) {
+        Object raw = (Object) this;
+        if (raw instanceof LivingEntity living && AbsoluteAttack.isCondemned(living.getUUID())) {
             cir.setReturnValue(false);
         }
     }
