@@ -58,8 +58,11 @@ public final class InfiniteEnergyEvents {
     private static void charge(ItemStack stack) {
         if (stack.isEmpty()) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
-        stack.getCapability(Capabilities.EnergyStorage.ITEM, null).ifPresent(energy -> {
-            if (!energy.canReceive()) return;
+        // NeoForge 1.21：getCapability 直接返回能力实例（可为 null），不再有 ifPresent。
+        var energy = stack.getCapability(Capabilities.EnergyStorage.ITEM);
+        if (energy == null) return;
+        if (!energy.canReceive()) return;
+
             // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。
             for (int i = 0; i < 64; i++) {
                 int needed = energy.getMaxEnergyStored() - energy.getEnergyStored();
@@ -67,6 +70,6 @@ public final class InfiniteEnergyEvents {
                 int accepted = energy.receiveEnergy(needed, false);
                 if (accepted <= 0) break;
             }
-        });
+        
     }
 }

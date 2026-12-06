@@ -208,7 +208,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (moving == null || target != null) return;
         moving.putInt("Page", targetPage);
         moving.putInt("Slot", slot);
-        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().mutate(pickaxe, t -> t.put("LoliSpecialLayout", layout));
         broadcastChanges();
         if (player instanceof ServerPlayer sp) {
             ModNetwork.sendSpecials(sp, containerId, buildSpecials());
@@ -290,7 +290,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
                     "", "能量", "∞ FE"));
         }
-        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().mutate(pickaxe, t -> t.put("LoliSpecialLayout", layout));
         return out.toArray(new StorageSpecial[0]);
     }
 
@@ -305,7 +305,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private net.minecraft.nbt.ListTag layout() {
-        net.minecraft.nbt.CompoundTag tag = pickaxe.getOrCreateTag();
+        net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
         return tag.getList("LoliSpecialLayout", 10);
     }
 

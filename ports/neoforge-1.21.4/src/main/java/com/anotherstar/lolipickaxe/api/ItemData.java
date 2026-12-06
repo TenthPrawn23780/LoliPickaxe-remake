@@ -23,4 +23,15 @@ public interface ItemData {
 
     /** 是否存在标签（与 1.20.1 hasTag() 语义一致）。 */
     boolean hasTag(ItemStack stack);
+
+    /**
+     * 读-改-写一步完成：等价 1.20.1 的 {@code stack.getOrCreateTag().put(...)}，
+     * 但保证 1.21 的 {@code editableTag()} 副本一定写回（这是最容易丢数据的地方）。
+     */
+    default void mutate(ItemStack stack, java.util.function.Consumer<net.minecraft.nbt.CompoundTag> action) {
+        net.minecraft.nbt.CompoundTag tag = editableTag(stack);
+        if (tag == null) return;
+        action.accept(tag);
+        setTag(stack, tag);
+    }
 }
