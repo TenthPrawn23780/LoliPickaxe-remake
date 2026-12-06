@@ -22,15 +22,18 @@ public class LoliStorageContainer implements Container {
     }
 
     public ItemStack prototype(int slot) {
+        if (slot < 0 || slot >= prototypes.length) return ItemStack.EMPTY;
         return prototypes[slot];
     }
 
     public BigInteger count(int slot) {
+        if (slot < 0 || slot >= counts.length) return BigInteger.ZERO;
         return counts[slot];
     }
 
     public void setRaw(int slot, ItemStack prototype, BigInteger count) {
-        if (prototype.isEmpty() || count == null || count.signum() <= 0) {
+        if (slot < 0 || slot >= prototypes.length) return;
+        if (prototype == null || prototype.isEmpty() || count == null || count.signum() <= 0) {
             prototypes[slot] = ItemStack.EMPTY;
             counts[slot] = BigInteger.ZERO;
         } else {
@@ -45,6 +48,17 @@ public class LoliStorageContainer implements Container {
         String[] out = new String[counts.length];
         for (int i = 0; i < counts.length; i++) out[i] = counts[i].toString();
         return out;
+    }
+
+    /**
+     * 该格能否接收这叠物品。
+     * 空格永远可以；非空格只有在「同一种物品」时才可以——否则原版交换逻辑会拿显示数量
+     * （最多 127）换走整格 BigInteger 真实数量，多出来的部分直接被销毁。
+     */
+    public boolean mayReplace(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= prototypes.length || stack == null || stack.isEmpty()) return false;
+        if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return true;
+        return ItemStack.isSameItemSameTags(prototypes[slot], stack);
     }
 
     @Override
@@ -100,7 +114,8 @@ public class LoliStorageContainer implements Container {
             counts[slot] = BigInteger.ZERO;
             return;
         }
-        int incoming = Math.max(1, stack.getCount());
+        // 对外显示上限就是 DISPLAY_LIMIT；超过它的 Count 只可能来自异常数据，钳掉避免凭空放大真实数量。
+        int incoming = Math.max(1, Math.min(stack.getCount(), DISPLAY_LIMIT));
         if (prototypes[slot].isEmpty()) {
             ItemStack one = stack.copy();
             one.setCount(1);
