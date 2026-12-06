@@ -10,4 +10,4 @@ jobs:
       - name: 查询 Forge 1.16.5 版本
         run: |
           curl -s https://maven.minecraftforge.net/net/minecraftforge/forge/maven-metadata.xml -o m.xml
-          grep -oE '<version>1\.16\.5-[0-9.]+</version>' m.xml | sed 's/<[^>]*>//g' | tail -20
+          grep -oE '<version>1\.16\.5-[0-9.]+</version>' m.xml | sed 's/<[^>]*>//g' | head -20
