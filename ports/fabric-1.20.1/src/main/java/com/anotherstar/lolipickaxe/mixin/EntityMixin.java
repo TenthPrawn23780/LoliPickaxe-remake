@@ -1,5 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
+import com.anotherstar.lolipickaxe.util.DropCapture;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
