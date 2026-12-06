@@ -66,7 +66,12 @@ public final class LoliDefenseEvents {
         if (!(entity instanceof ServerPlayer player) || player.connection == null) return;
         // 只在服务端实体索引里真的找不到自己时补一次，避免重复生成包打乱客户端实体列表。
         if (player.level().getEntity(player.getId()) != null) return;
-        player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+        // 1.21.1：ClientboundAddPlayerPacket 已移除，玩家统一用 ClientboundAddEntityPacket 生成。
+        // 构造器需要 ServerEntity(ServerLevel, Entity, trackingRange, updateVelocity, packetConsumer)。
+        if (!(player.level() instanceof net.minecraft.server.level.ServerLevel level)) return;
+        net.minecraft.server.level.ServerEntity tracker = new net.minecraft.server.level.ServerEntity(
+                level, player, 10, true, ignored -> { });
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(player, tracker));
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
@@ -78,7 +83,8 @@ public final class LoliDefenseEvents {
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
         if (entity instanceof Player player) {
-            player.reviveCaps();
+            // 1.21.1：Player.reviveCaps() 已移除，改为 Forge 的 IForgeEntity.revive()。
+            ((net.minecraftforge.common.extensions.IForgeEntity) player).revive();
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);
         }

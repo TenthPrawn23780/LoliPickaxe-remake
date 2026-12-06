@@ -87,8 +87,7 @@ public class StorageLinkBlock extends BaseEntityBlock {
             if (player instanceof ServerPlayer serverPlayer) {
                 serverPlayer.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
-                        Component.translatable("container.lolipickaxe.storage_link")),
-                        buf -> buf.writeBlockPos(pos));
+                        Component.translatable("container.lolipickaxe.storage_link")));
             }
             return InteractionResult.CONSUME;
         }
