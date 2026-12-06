@@ -21,6 +21,8 @@ public class SmallLoliPickaxeItem extends net.minecraft.item.PickaxeItem {
         @Override public float getSpeed() { return 0.0F; }
         @Override public float getAttackDamageBonus() { return 0.0F; }
         @Override public int getEnchantmentValue() { return 0; }
-        @Override public net.minecraft.item.Item getRepairIngredient() { return net.minecraft.item.Items.AIR; }
+        @Override public net.minecraft.item.crafting.Ingredient getRepairIngredient() {
+            return net.minecraft.item.crafting.Ingredient.EMPTY;
+        }
     }
 }

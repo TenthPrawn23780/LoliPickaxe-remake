@@ -2,23 +2,23 @@ package com.anotherstar.lolipickaxe.api.forge;
 
 import com.anotherstar.lolipickaxe.api.LoliRegistry;
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
-import com.anotherstar.lolipickaxe.registry.ModBlocks;
-import com.anotherstar.lolipickaxe.registry.ModEntities;
-import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.block.Block;
 
-/** 1.20.1 Forge 注册表实现：直接转发到 DeferredRegister 的 RegistryObject。 */
+/**
+ * 1.16.5 Forge 注册表实现（最小版）：尚未接入 DeferredRegister，所有取值返回 null。
+ * LoliRegistryHolder 明确允许 null，核心战斗/存储逻辑不依赖这些对象。
+ */
 public final class ForgeRegistry implements LoliRegistry {
 
     public static final ForgeRegistry INSTANCE = new ForgeRegistry();
 
     private ForgeRegistry() {}
 
-    @Override public Item smallLoliPickaxe() { return ModItems.SMALL_LOLI_PICKAXE.get(); }
-    @Override public Item loliPickaxe() { return ModItems.LOLI_PICKAXE.get(); }
-    @Override public Item entitySoulAddon() { return ModItems.ENTITY_SOUL_ADDON.get(); }
-    @Override public Block storageLink() { return ModBlocks.STORAGE_LINK.get(); }
-    @Override public EntityType<LoliEntity> loliEntity() { return ModEntities.LOLI.get(); }
+    @Override public Item smallLoliPickaxe() { return null; }
+    @Override public Item loliPickaxe() { return null; }
+    @Override public Item entitySoulAddon() { return null; }
+    @Override public Block storageLink() { return null; }
+    @Override public EntityType<LoliEntity> loliEntity() { return null; }
 }
