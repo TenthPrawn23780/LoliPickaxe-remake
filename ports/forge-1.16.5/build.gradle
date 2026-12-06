@@ -16,7 +16,7 @@ println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty '
 
 minecraft {
     // Mojang 官方映射；gradle.properties 中 mappings=20210309-1.16.5。
-    mappings channel: 'official', version: project.mappings
+    mappings channel: 'official', version: '1.16.5'
     runs {
         client {
             workingDirectory project.file('run')
