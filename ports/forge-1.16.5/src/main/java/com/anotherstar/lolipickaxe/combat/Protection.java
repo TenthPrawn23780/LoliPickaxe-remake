@@ -20,8 +20,8 @@ public final class Protection {
      */
     public static boolean isProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (!(entity instanceof Player)) return false;
-        Player player = (Player) entity;
+        if (!(entity instanceof PlayerEntity)) return false;
+        PlayerEntity player = (PlayerEntity) entity;
         if (player.inventory == null) return false;
         return VirtualEngine.serverProtected(player.getUUID());
     }
@@ -29,8 +29,8 @@ public final class Protection {
     /** 伤害/死亡等低频且必须准确的路径用：不走缓存。 */
     public static boolean isProtectedExact(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (!(entity instanceof Player)) return false;
-        Player player = (Player) entity;
+        if (!(entity instanceof PlayerEntity)) return false;
+        PlayerEntity player = (PlayerEntity) entity;
         if (player.inventory == null) return false;
         return computeProtected(player);
     }
@@ -41,7 +41,7 @@ public final class Protection {
      * - 氪金萝莉持有者；
      * - 同一把普通萝莉同时满足：阶乘集合 ≥5、勇气之霎满级、回到过去满级。
      */
-    private static boolean computeProtected(Player player) {
+    private static boolean computeProtected(PlayerEntity player) {
         // 氪金萝莉持有者从代码层完全免疫伤害与死亡。
         if (isUltimateHolder(player)) return true;
         for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
@@ -61,8 +61,8 @@ public final class Protection {
      */
     public static boolean isLoliAttackExempt(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (entity instanceof Player) {
-            Player player = (Player) entity;
+        if (entity instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) entity;
             // 阶乘集合 3 级及以上持有者不会被实体萝莉攻击。
             for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
                 if (Factorial.level(stack) >= 3) return true;
@@ -87,8 +87,8 @@ public final class Protection {
     /** 实体的减伤比例：萝莉实体恒为 1；玩家取背包中减伤最高的一把萝莉镐；其余为 0。 */
     public static double injuryReduction(LivingEntity entity) {
         if (entity instanceof LoliEntity) return 1.0;
-        if (!(entity instanceof Player)) return 0.0;
-        Player player = (Player) entity;
+        if (!(entity instanceof PlayerEntity)) return 0.0;
+        PlayerEntity player = (PlayerEntity) entity;
         double best = 0.0;
         for (ItemStack pick : HeldLoliEvents.findUsablePickaxes(player)) {
             best = Math.max(best, injuryReduction(pick));
@@ -100,9 +100,9 @@ public final class Protection {
      * 持有氪金萝莉（LoliPickaxeItem）的玩家：免疫被踢出与被指令影响。
      * 只检查主手 / 副手 / 背包 / 光标 / 合成栏 / 饰品栏；收纳进专属储物室不算持有。
      */
-    public static boolean isUltimateHolder(Player player) {
+    public static boolean isUltimateHolder(PlayerEntity player) {
         if (player == null) return false;
-        // Player 构造期 getInventory() 仍为 null，此时不能读手持/背包。
+        // PlayerEntity 构造期 getInventory() 仍为 null，此时不能读手持/背包。
         if (player.inventory == null) return false;
         if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
@@ -137,8 +137,8 @@ public final class Protection {
         if (entity.getRemainingFireTicks() > 0) entity.setRemainingFireTicks(0);
         if (entity.getAirSupply() < entity.getMaxAirSupply()) entity.setAirSupply(entity.getMaxAirSupply());
         if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
-        if (entity instanceof Player) {
-            Player player = (Player) entity;
+        if (entity instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) entity;
             player.getFoodData().setFoodLevel(20);
             player.getFoodData().setSaturation(20.0F);
         }

@@ -147,7 +147,7 @@ public class LoliStorageContainer implements IInventory {
     }
 
     @Override
-    public boolean stillValid(Player player) {
+    public boolean stillValid(PlayerEntity player) {
         return true;
     }
 

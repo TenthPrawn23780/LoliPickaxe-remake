@@ -29,7 +29,7 @@ public final class DefenseCore {
     /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
     /* 由 Java 16 记录类型降级为等价 final 类，保留同名访问器。 */
     private static final class Watch {
-        private final RegistryKey<Level> dimension;
+        private final RegistryKey<World> dimension;
         private final double x;
         private final double y;
         private final double z;
@@ -37,7 +37,7 @@ public final class DefenseCore {
         private final float pitch;
         private final boolean player;
 
-        Watch(RegistryKey<Level> dimension, double x, double y, double z,
+        Watch(RegistryKey<World> dimension, double x, double y, double z,
               float yaw, float pitch, boolean player) {
             this.dimension = dimension;
             this.x = x;
@@ -48,7 +48,7 @@ public final class DefenseCore {
             this.player = player;
         }
 
-        RegistryKey<Level> dimension() { return dimension; }
+        RegistryKey<World> dimension() { return dimension; }
         double x() { return x; }
         double y() { return y; }
         double z() { return z; }
@@ -91,7 +91,7 @@ public final class DefenseCore {
         java.util.Set<UUID> onlineIds = new java.util.HashSet<>();
 
         // 单次遍历：一次实时判定，同时刷新虚拟引擎快照并完成恢复。
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        for (ServerPlayerEntity player : server.getPlayerList().getPlayers()) {
             UUID id = player.getUUID();
             onlineIds.add(id);
             boolean guarded = Protection.isProtectedExact(player);
@@ -99,8 +99,8 @@ public final class DefenseCore {
             if (!guarded) continue;
 
             protectedPlayers.add(id);
-            ServerLevel level = player.getLevel();
-            WATCHED.put(id, new Watch(level.dimension(),
+            ServerWorld level = player.getServerWorld();
+            WATCHED.put(id, new Watch(level.getDimensionKey(),
                     player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
 
             boolean wasRemoved = player.removed;
@@ -109,7 +109,7 @@ public final class DefenseCore {
                     || Execution.readHealthRaw(player) <= 0.0F;
 
             // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
-            net.minecraft.world.entity.ai.attributes.AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+            net.minecraft.entity.ai.attributes.ModifiableAttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifiers().isEmpty())) {
                 // List.copyOf 是 Java 10+ API：改用 ArrayList 快照，语义一致，算法不变。
                 for (net.minecraft.entity.ai.attributes.AttributeModifier modifier
@@ -124,7 +124,7 @@ public final class DefenseCore {
                 revive(player);
                 Execution.reviveFields(player);
                 player.deathTime = 0;
-                player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                player.setPose(net.minecraft.entity.Pose.STANDING);
                 if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.abilities.mayfly) {
                     player.abilities.flying = true;
                 }
@@ -138,7 +138,7 @@ public final class DefenseCore {
 
             if (wasRemoved && player.connection != null && level.getEntity(player.getId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+                player.connection.send(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
             }
             if ((player.tickCount % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));
@@ -166,7 +166,7 @@ public final class DefenseCore {
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Watch> entry = it.next();
-            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            ServerPlayerEntity player = server.getPlayerList().getPlayer(entry.getKey());
             if (player == null) {
                 it.remove();
                 continue;
@@ -184,13 +184,13 @@ public final class DefenseCore {
      */
 
     /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */
-    public static void markRestore(ServerPlayer player) {
+    public static void markRestore(ServerPlayerEntity player) {
         if (player == null) return;
         LOLI_SNAPSHOT.put(player.getUUID(), snapshotLolis(player));
         RESTORE_AT.put(player.getUUID(), player.tickCount + 10);
     }
 
-    private static List<ItemStack> snapshotLolis(ServerPlayer player) {
+    private static List<ItemStack> snapshotLolis(ServerPlayerEntity player) {
         List<ItemStack> list = new ArrayList<>();
         for (ItemStack stack : com.anotherstar.lolipickaxe.api.LoliSnapshotHolder.findPickaxes(player)) {
             if (!stack.isEmpty()) list.add(stack.copy());
@@ -202,10 +202,10 @@ public final class DefenseCore {
         if (entity.removed) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
-        if (entity instanceof ServerPlayer
-                && (((ServerPlayer) entity).removed || ((ServerPlayer) entity).deathTime > 0
-                || Execution.readHealthRaw((ServerPlayer) entity) <= 0.0F)) {
-            ((ServerPlayer) entity).revive();
+        if (entity instanceof ServerPlayerEntity
+                && (((ServerPlayerEntity) entity).removed || ((ServerPlayerEntity) entity).deathTime > 0
+                || Execution.readHealthRaw((ServerPlayerEntity) entity) <= 0.0F)) {
+            ((ServerPlayerEntity) entity).revive();
         }
     }
 }

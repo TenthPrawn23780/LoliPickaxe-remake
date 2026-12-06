@@ -193,7 +193,7 @@ class LegacyLoliConfigScreen extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(RenderType.guiTextured(LegacyTextures.CONFIG), LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
+        graphics.blit(RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
         if (!names.isEmpty()) {
             // 选项名（opt）在描述上方，和 1.12 原版配置页一致。
             if (showTitle) {
@@ -406,7 +406,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(RenderType.guiTextured(LegacyTextures.CONFIG), LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
+        graphics.blit(RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
         if (keys.isEmpty()) {
             graphics.drawCenteredString(font, EMPTY_LABEL, width / 2, height / 2 - 60, 0xFFCCCCCC);
         } else {
@@ -1129,7 +1129,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
-        graphics.blit(RenderType.guiTextured(LegacyTextures.CARD_ONLINE_CONFIG), LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0.0F, 0.0F, 220, 90, 256, 256);
+        graphics.blit(RenderType::guiTextured, LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0.0F, 0.0F, 220, 90, 256, 256);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);
     }

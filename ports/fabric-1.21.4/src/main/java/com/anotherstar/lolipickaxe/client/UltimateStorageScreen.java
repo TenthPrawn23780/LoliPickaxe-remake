@@ -84,7 +84,7 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         // 标题栏画在 GUI 上边界之外，槽位坐标保持不变。
         // 必须显式传入真实纹理尺寸（176x270），否则默认按 256x256 取 UV 会把贴图拉长/截断。
-        graphics.blit(RenderType.guiTextured(TEXTURE), TEXTURE, leftPos, topPos - HEADER, 0.0F, 0.0F, 176, 256 + HEADER, 176, 256 + HEADER);
+        graphics.blit(RenderType::guiTextured, TEXTURE, leftPos, topPos - HEADER, 0.0F, 0.0F, 176, 256 + HEADER, 176, 256 + HEADER);
     }
 
     @Override

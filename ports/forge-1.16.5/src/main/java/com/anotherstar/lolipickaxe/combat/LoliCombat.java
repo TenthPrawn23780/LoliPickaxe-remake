@@ -37,7 +37,7 @@ public final class LoliCombat {
         return com.anotherstar.lolipickaxe.combat.Protection.injuryReduction(entity);
     }
 
-    public static boolean isUltimateHolder(Player player) {
+    public static boolean isUltimateHolder(PlayerEntity player) {
         return com.anotherstar.lolipickaxe.combat.Protection.isUltimateHolder(player);
     }
 
@@ -75,11 +75,11 @@ public final class LoliCombat {
 
     /* ---------------- 伤害 ---------------- */
 
-    public static void dealNormal(LivingEntity target, Player attacker, BigDecimal amount) {
+    public static void dealNormal(LivingEntity target, PlayerEntity attacker, BigDecimal amount) {
         com.anotherstar.lolipickaxe.combat.TrueDamage.dealNormal(target, attacker, amount);
     }
 
-    public static void dealTrue(LivingEntity target, Player attacker, BigDecimal amount) {
+    public static void dealTrue(LivingEntity target, PlayerEntity attacker, BigDecimal amount) {
         com.anotherstar.lolipickaxe.combat.TrueDamage.dealTrue(target, attacker, amount);
     }
 
@@ -91,11 +91,11 @@ public final class LoliCombat {
         com.anotherstar.lolipickaxe.combat.TrueDamage.writeHealthBig(target, value);
     }
 
-    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate) {
+    public static void hitWithLoli(LivingEntity target, PlayerEntity attacker, boolean ultimate) {
         com.anotherstar.lolipickaxe.combat.TrueDamage.hitWithLoli(target, attacker, ultimate);
     }
 
-    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate, ItemStack weapon) {
+    public static void hitWithLoli(LivingEntity target, PlayerEntity attacker, boolean ultimate, ItemStack weapon) {
         com.anotherstar.lolipickaxe.combat.TrueDamage.hitWithLoli(target, attacker, ultimate, weapon);
     }
 

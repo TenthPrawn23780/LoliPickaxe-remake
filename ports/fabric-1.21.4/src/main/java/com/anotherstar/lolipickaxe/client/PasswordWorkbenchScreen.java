@@ -22,7 +22,7 @@ public class PasswordWorkbenchScreen extends AbstractContainerScreen<PasswordWor
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(RenderType.guiTextured(TEXTURE), TEXTURE, leftPos, topPos, 0.0F, 0.0F, 176, 166, 256, 256);
+        graphics.blit(RenderType::guiTextured, TEXTURE, leftPos, topPos, 0.0F, 0.0F, 176, 166, 256, 256);
     }
 
     @Override

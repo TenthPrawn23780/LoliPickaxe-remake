@@ -13,7 +13,7 @@ import net.minecraft.entity.player.ServerPlayerEntity;
 public interface PacketContext {
 
     /** 发送方；服务端收到的包一定有玩家，客户端收到的包可能为 null。 */
-    ServerPlayer player();
+    ServerPlayerEntity player();
 
     /** 是否由服务端接收（client→server）。 */
     boolean serverSide();
