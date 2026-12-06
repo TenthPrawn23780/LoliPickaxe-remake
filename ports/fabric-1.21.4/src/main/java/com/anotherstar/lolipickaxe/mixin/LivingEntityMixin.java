@@ -10,6 +10,7 @@ import com.anotherstar.lolipickaxe.bridge.LivingEvent;
 import com.anotherstar.lolipickaxe.bridge.LivingHealEvent;
 import com.anotherstar.lolipickaxe.bridge.LivingHurtEvent;
 import com.anotherstar.lolipickaxe.bridge.MobEffectEvent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -31,17 +32,18 @@ import java.util.Set;
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin {
 
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void loli$livingAttack(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    /** 1.21.4：LivingEntity#hurt 拆为 hurtServer(ServerLevel, ...)，客户端只走 hurtClient。 */
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void loli$livingAttack(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         LivingAttackEvent event = new LivingAttackEvent(self, source, amount);
         EventBus.post(event);
         if (event.isCanceled()) cir.setReturnValue(false);
     }
 
-    @Redirect(method = "hurt", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/world/damagesource/DamageSource;F)V"))
-    private void loli$livingHurt(LivingEntity self, DamageSource source, float amount) {
+    @Redirect(method = "hurtServer", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;actuallyHurt(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/damagesource/DamageSource;F)V"))
+    private void loli$livingHurt(LivingEntity self, ServerLevel level, DamageSource source, float amount) {
         LivingHurtEvent hurt = new LivingHurtEvent(self, source, amount);
         EventBus.post(hurt);
         if (hurt.isCanceled()) return;
@@ -51,7 +53,7 @@ public abstract class LivingEntityMixin {
         float finalAmount = damage.getAmount();
         if (Float.isNaN(finalAmount) || finalAmount < 0.0F) finalAmount = 0.0F;
         if (finalAmount > Float.MAX_VALUE) finalAmount = Float.MAX_VALUE;
-        ((LivingEntityInvoker) self).loli$actuallyHurt(source, finalAmount);
+        ((LivingEntityInvoker) self).loli$actuallyHurt(level, source, finalAmount);
     }
 
     @Inject(method = "die", at = @At("HEAD"), cancellable = true)
