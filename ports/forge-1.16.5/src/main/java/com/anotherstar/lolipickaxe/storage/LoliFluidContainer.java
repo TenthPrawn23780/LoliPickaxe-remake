@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.Registry;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.Container;
@@ -10,6 +10,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.FluidUtil;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
@@ -71,7 +72,7 @@ public class LoliFluidContainer implements Container {
 
     public String[] ids() {
         String[] out = new String[fluids.size()];
-        for (int i = 0; i < fluids.size(); i++) out[i] = BuiltInRegistries.FLUID.getKey(fluids.get(i)).toString();
+        for (int i = 0; i < fluids.size(); i++) out[i] = Registry.FLUID.getKey(fluids.get(i)).toString();
         return out;
     }
 
@@ -114,7 +115,7 @@ public class LoliFluidContainer implements Container {
             BigInteger amount = amounts.get(i);
             if (amount.signum() <= 0) continue;
             CompoundTag entry = new CompoundTag();
-            entry.putString("Fluid", BuiltInRegistries.FLUID.getKey(fluids.get(i)).toString());
+            entry.putString("Fluid", Registry.FLUID.getKey(fluids.get(i)).toString());
             entry.putString("Amount", amount.toString());
             list.add(entry);
         }
@@ -166,7 +167,7 @@ public class LoliFluidContainer implements Container {
         result.shrink(1);
         if (result.isEmpty()) {
             result = filled;
-        } else if (!player.getInventory().add(filled)) {
+        } else if (!player.inventory.add(filled)) {
             player.drop(filled, false);
         }
         amounts.set(slot, amount.subtract(BigInteger.valueOf(1000)));
@@ -180,7 +181,9 @@ public class LoliFluidContainer implements Container {
         if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem)) {
             return new BucketResult(carried, false);
         }
-        Fluid fluid = ((net.minecraft.world.item.BucketItem) carried.getItem()).getFluid();
+        // 1.16.5 的 BucketItem 没有公开 getFluid()，用 Forge 的 FluidUtil 读取容器内容。
+        Fluid fluid = FluidUtil.getFluidContained(carried)
+                .map(FluidStack::getFluid).orElse(Fluids.EMPTY);
         if (fluid == Fluids.EMPTY || slot >= SLOTS) return new BucketResult(carried, false);
         int index = fluids.indexOf(fluid);
         if (index < 0) {
@@ -197,7 +200,7 @@ public class LoliFluidContainer implements Container {
         ItemStack empty = new ItemStack(Items.BUCKET);
         if (result.isEmpty()) {
             result = empty;
-        } else if (!player.getInventory().add(empty)) {
+        } else if (!player.inventory.add(empty)) {
             player.drop(empty, false);
         }
         amounts.set(index, amounts.get(index).add(BigInteger.valueOf(1000)));
@@ -234,7 +237,7 @@ public class LoliFluidContainer implements Container {
 
     @Override public boolean stillValid(Player player) { return true; }
 
-    @Override
+    // 1.16.5 的 Container 没有 clearContent()，本类只把它当内部方法使用。
     public void clearContent() {
         fluids.clear();
         amounts.clear();

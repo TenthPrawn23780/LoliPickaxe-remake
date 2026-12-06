@@ -22,7 +22,7 @@ public final class Protection {
         if (entity instanceof LoliEntity) return true;
         if (!(entity instanceof Player)) return false;
         Player player = (Player) entity;
-        if (player.getInventory() == null) return false;
+        if (player.inventory == null) return false;
         return VirtualEngine.serverProtected(player.getUUID());
     }
 
@@ -31,7 +31,7 @@ public final class Protection {
         if (entity instanceof LoliEntity) return true;
         if (!(entity instanceof Player)) return false;
         Player player = (Player) entity;
-        if (player.getInventory() == null) return false;
+        if (player.inventory == null) return false;
         return computeProtected(player);
     }
 
@@ -103,11 +103,11 @@ public final class Protection {
     public static boolean isUltimateHolder(Player player) {
         if (player == null) return false;
         // Player 构造期 getInventory() 仍为 null，此时不能读手持/背包。
-        if (player.getInventory() == null) return false;
+        if (player.inventory == null) return false;
         if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).getItem() instanceof LoliPickaxeItem) return true;
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            if (player.inventory.getItem(i).getItem() instanceof LoliPickaxeItem) return true;
         }
         // 整理背包时萝莉被举在光标上，或放在合成栏里，同样视为「持有」。
         if (player.containerMenu != null

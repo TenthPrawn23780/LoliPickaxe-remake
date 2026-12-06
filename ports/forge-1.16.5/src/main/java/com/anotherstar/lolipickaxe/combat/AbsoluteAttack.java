@@ -41,13 +41,13 @@ public final class AbsoluteAttack {
     }
 
     public static void start(LivingEntity target, Player attacker) {
-        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
+        if (target == null || target.level.isClientSide() || target.removed) return;
+        if (attacker == null || attacker.level.isClientSide() || target == attacker) return;
         // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
         if (Protection.isProtectedExact(target)) return;
         if (TASKS.size() >= 64) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
-                target.level().dimension(), attacker.getUUID(), MAX_TICKS));
+                target.level.dimension(), attacker.getUUID(), MAX_TICKS));
     }
 
     /** 平台无关的核心 tick：所有 loader 都在自己的服务端 tick 里调用它。 */
@@ -76,7 +76,7 @@ public final class AbsoluteAttack {
             target.invulnerableTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
-            Execution.forceKill(target, target.damageSources().genericKill());
+            Execution.forceKill(target, Execution.genericKill());
             Execution.setHealthRaw(target, 0.0F);
             Execution.forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
             Execution.forceDeathFields(target);

@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.player.Player;
@@ -140,12 +139,9 @@ public final class Factorial {
         return toDouble(trueDamageBig(s));
     }
 
-    /** 忽略护甲等减伤的真实伤害来源（loli_area 在 bypasses_armor 标签内）。 */
+    /** 忽略护甲等减伤的真实伤害来源（1.16.5 用 bypassArmor 表达 bypasses_armor 标签）。 */
     public static DamageSource trueDamageSource(Player player) {
-        net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> holder = player.level().registryAccess()
-                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
-                .getHolderOrThrow(com.anotherstar.lolipickaxe.registry.ModDamageTypes.LOLI_AREA);
-        return new DamageSource(holder, player, player);
+        return DamageSource.playerAttack(player).bypassArmor();
     }
 
     /**
@@ -161,7 +157,7 @@ public final class Factorial {
     /** 真伤入口：严格按 given 数值结算，超出部分交给溢出池。 */
     public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, BigDecimal amount) {
         if (target == null || player == null || amount == null || amount.signum() <= 0) return;
-        if (target.level().isClientSide() || target.isRemoved()) return;
+        if (target.level.isClientSide() || target.removed) return;
         if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(target)) return;
         com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target, BigDecimal.ZERO, amount);
     }

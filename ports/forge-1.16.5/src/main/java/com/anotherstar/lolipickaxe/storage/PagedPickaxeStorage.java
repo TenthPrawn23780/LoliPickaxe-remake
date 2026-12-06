@@ -301,7 +301,7 @@ public final class PagedPickaxeStorage {
                 BigInteger[] slotCounts = counts.get(p);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
                     if (specialSlots.contains(slotKey(p, i))) continue;
-                    if (slotProtos[i].isEmpty() || !ItemStack.isSameItemSameTags(slotProtos[i], proto)) continue;
+                    if (slotProtos[i].isEmpty() || !ItemStack.isSame(slotProtos[i], proto)) continue;
                     BigInteger space = MAX_COUNT.subtract(slotCounts[i]);
                     if (space.signum() <= 0) continue;
                     BigInteger move = left.min(space);

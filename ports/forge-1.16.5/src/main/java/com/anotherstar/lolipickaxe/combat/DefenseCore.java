@@ -99,11 +99,11 @@ public final class DefenseCore {
             if (!guarded) continue;
 
             protectedPlayers.add(id);
-            ServerLevel level = player.serverLevel();
+            ServerLevel level = player.getLevel();
             WATCHED.put(id, new Watch(level.dimension(),
                     player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
 
-            boolean wasRemoved = player.isRemoved();
+            boolean wasRemoved = player.removed;
             // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。
             boolean wasDead = player.deathTime > 0 || player.isDeadOrDying()
                     || Execution.readHealthRaw(player) <= 0.0F;
@@ -120,13 +120,13 @@ public final class DefenseCore {
             }
 
             if (wasDead) {
-                if (player.getAbilities().flying) WAS_FLYING.put(id, true);
+                if (player.abilities.flying) WAS_FLYING.put(id, true);
                 revive(player);
                 Execution.reviveFields(player);
                 player.deathTime = 0;
                 player.setPose(net.minecraft.world.entity.Pose.STANDING);
-                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.getAbilities().mayfly) {
-                    player.getAbilities().flying = true;
+                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.abilities.mayfly) {
+                    player.abilities.flying = true;
                 }
             }
 
@@ -171,7 +171,7 @@ public final class DefenseCore {
                 it.remove();
                 continue;
             }
-            if (player.isRemoved()) Execution.unsetRemoved(player);
+            if (player.removed) Execution.unsetRemoved(player);
         }
     }
 
@@ -199,13 +199,13 @@ public final class DefenseCore {
     }
 
     private static void revive(Entity entity) {
-        if (entity.isRemoved()) {
+        if (entity.removed) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
         if (entity instanceof ServerPlayer
-                && (((ServerPlayer) entity).isRemoved() || ((ServerPlayer) entity).deathTime > 0
+                && (((ServerPlayer) entity).removed || ((ServerPlayer) entity).deathTime > 0
                 || Execution.readHealthRaw((ServerPlayer) entity) <= 0.0F)) {
-            ((ServerPlayer) entity).reviveCaps();
+            ((ServerPlayer) entity).revive();
         }
     }
 }

@@ -19,19 +19,19 @@ public final class TrueDamage {
     /** 普通伤害：走原版 hurt，允许护甲/限伤正常削减。 */
     public static void dealNormal(LivingEntity target, Player attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        if (target.level().isClientSide() || target.isRemoved() || Protection.isProtectedExact(target)) return;
+        if (target.level.isClientSide() || target.removed || Protection.isProtectedExact(target)) return;
         float damage = amount.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue();
         if (damage <= 0.0F) return;
-        DamageSource source = attacker != null && !attacker.isRemoved()
-                ? attacker.damageSources().playerAttack(attacker)
-                : target.damageSources().genericKill();
+        DamageSource source = attacker != null && !attacker.removed
+                ? DamageSource.playerAttack(attacker)
+                : Execution.genericKill();
         target.hurt(source, damage);
     }
 
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
     public static void dealTrue(LivingEntity target, Player attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        if (target == null || target.level().isClientSide() || target.isRemoved() || Protection.isProtectedExact(target)) return;
+        if (target == null || target.level.isClientSide() || target.removed || Protection.isProtectedExact(target)) return;
         BigDecimal before = readHealthBig(target);
         if (before.signum() <= 0) return;
         BigDecimal actual = amount.min(before);
@@ -49,10 +49,10 @@ public final class TrueDamage {
             writeHealthBig(target, after);
         }
         // 只扣血，然后走原版 die（正常死亡动画/掉落）；不做 finalizeDeath、不强制 remove。
-        if (after.signum() <= 0 && !target.isRemoved()) {
+        if (after.signum() <= 0 && !target.removed) {
             DamageSource source = attacker != null
-                    ? attacker.damageSources().playerAttack(attacker)
-                    : target.damageSources().genericKill();
+                    ? DamageSource.playerAttack(attacker)
+                    : Execution.genericKill();
             target.die(source);
         }
     }

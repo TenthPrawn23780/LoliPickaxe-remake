@@ -58,7 +58,7 @@ public class LoliStorageContainer implements Container {
     public boolean mayReplace(int slot, ItemStack stack) {
         if (slot < 0 || slot >= prototypes.length || stack == null || stack.isEmpty()) return false;
         if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return true;
-        return ItemStack.isSameItemSameTags(prototypes[slot], stack);
+        return ItemStack.isSame(prototypes[slot], stack);
     }
 
     @Override
@@ -121,7 +121,7 @@ public class LoliStorageContainer implements Container {
             one.setCount(1);
             prototypes[slot] = one;
             counts[slot] = BigInteger.valueOf(incoming);
-        } else if (ItemStack.isSameItemSameTags(prototypes[slot], stack)) {
+        } else if (ItemStack.isSame(prototypes[slot], stack)) {
             // Slot#set 传入的是“新的显示数量”，真实数量只补差额，避免覆盖大数量。
             int shown = counts[slot].min(BigInteger.valueOf(DISPLAY_LIMIT)).intValue();
             int delta = incoming - shown;
@@ -151,7 +151,7 @@ public class LoliStorageContainer implements Container {
         return true;
     }
 
-    @Override
+    // 1.16.5 的 Container 没有 clearContent()，本类只把它当内部方法使用。
     public void clearContent() {
         java.util.Arrays.fill(prototypes, ItemStack.EMPTY);
         java.util.Arrays.fill(counts, BigInteger.ZERO);
