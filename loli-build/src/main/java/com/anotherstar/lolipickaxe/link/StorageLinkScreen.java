@@ -2,9 +2,11 @@ package com.anotherstar.lolipickaxe.link;
 
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -30,14 +32,46 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             {8, 82}, {62, 82}, {116, 82}
     };
 
+    private static final Direction[] DIRECTIONS = Direction.values();
+
+    /** “类型 模式”文案只有 5×3 种，预先拼好，避免每帧拼接。 */
+    private static final String[][] TYPE_MODE_LABELS = new String[TYPES.length][3];
+
+    static {
+        for (int type = 0; type < TYPES.length; type++) {
+            for (int mode = 0; mode < 3; mode++) {
+                TYPE_MODE_LABELS[type][mode] = TYPES[type] + " " + modeName(mode);
+            }
+        }
+    }
+
+    /** 相邻方块信息变化很慢，最多每 10 tick 重新读取一次，渲染时只读缓存。 */
+    private static final int NEIGHBOR_REFRESH_TICKS = 10;
+
     private boolean sideView;
     private Button sideButton;
     private Button backButton;
+
+    private final String[] neighborNames = new String[6];
+    private final ItemStack[] neighborIcons = new ItemStack[6];
+    private final String[] cardTitles = new String[6];
+    private long lastNeighborTick = Long.MIN_VALUE;
+
+    /** 绑定信息缓存，绑定玩家/萝莉名字变化时才重建。 */
+    private String bindText = "";
+    private boolean bindBound;
+    private String bindOwner = "";
+    private String bindLoli = "";
 
     public StorageLinkScreen(StorageLinkMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 150;
+        for (int i = 0; i < 6; i++) {
+            neighborNames[i] = "";
+            neighborIcons[i] = ItemStack.EMPTY;
+            cardTitles[i] = FACE_NAMES[i];
+        }
     }
 
     @Override
@@ -53,6 +87,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             updateButtons();
         }).bounds(leftPos + 58, topPos + 126, 60, 18).build());
         updateButtons();
+        refreshNeighbors(true);
     }
 
     private void updateButtons() {
@@ -81,10 +116,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
         graphics.fill(x + 4, y + 20, x + imageWidth - 4, y + 32, 0xFF3F3F3F);
         graphics.drawCenteredString(this.font, menu.bound() ? "已绑定" : "未绑定",
                 x + imageWidth / 2, y + 24, menu.bound() ? 0xFF9CFF9C : 0xFFFF9C9C);
-        String bind = menu.bound()
-                ? menu.ownerName() + (menu.loliName().isEmpty() ? "" : " / " + menu.loliName())
-                : "手持带储物升级的萝莉右键绑定";
-        graphics.drawString(this.font, bind, x + 8, y + 44, 0xFF404040, false);
+        graphics.drawString(this.font, bindText, x + 8, y + 44, 0xFF404040, false);
         graphics.drawString(this.font, "六面传输配置：物品 / 液体 / 气体 / 能量 / 热量",
                 x + 8, y + 62, 0xFF555555, false);
     }
@@ -99,12 +131,10 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             graphics.fill(bx + 1, by + 1, bx + CARD_W - 1, by + CARD_H - 1, 0xFF3C3C3C);
             graphics.fill(bx + 1, by + 1, bx + CARD_W - 1, by + 4, TYPE_COLORS[type]);
             graphics.fill(bx + 1, by + 4, bx + 4, by + CARD_H - 1, MODE_COLORS[mode]);
-            String blockName = neighborName(i);
-            ItemStack icon = neighborIcon(i);
+            ItemStack icon = neighborIcons[i];
             if (!icon.isEmpty()) graphics.renderItem(icon, bx + 4, by + 5);
-            graphics.drawString(this.font, FACE_NAMES[i] + " " + blockName,
-                    bx + 22, by + 5, 0xFFE8E8E8, false);
-            graphics.drawString(this.font, TYPES[type] + " " + modeName(mode),
+            graphics.drawString(this.font, cardTitles[i], bx + 22, by + 5, 0xFFE8E8E8, false);
+            graphics.drawString(this.font, TYPE_MODE_LABELS[type][mode],
                     bx + 22, by + 17, mode == 0 ? 0xFF9A9A9A : (mode == 1 ? 0xFF7EE787 : 0xFF79C0FF), false);
         }
     }
@@ -117,9 +147,48 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         menu.refresh();
+        refreshNeighbors(false);
+        updateBindText();
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (sideView) renderCardTooltip(graphics, mouseX, mouseY);
+    }
+
+    /** 相邻方块信息缓存：最多每 10 tick 重读一次，避免每帧 new ItemStack / 取名字。 */
+    private void refreshNeighbors(boolean force) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        long now = mc.level.getGameTime();
+        if (!force && lastNeighborTick != Long.MIN_VALUE && now - lastNeighborTick < NEIGHBOR_REFRESH_TICKS) {
+            return;
+        }
+        lastNeighborTick = now;
+        for (int i = 0; i < 6; i++) {
+            var state = mc.level.getBlockState(menu.pos().relative(DIRECTIONS[i]));
+            if (state.isAir()) {
+                neighborNames[i] = "空气";
+                neighborIcons[i] = ItemStack.EMPTY;
+            } else {
+                String name = state.getBlock().getName().getString();
+                neighborNames[i] = name.length() > 4 ? name.substring(0, 4) : name;
+                neighborIcons[i] = new ItemStack(state.getBlock().asItem());
+            }
+            cardTitles[i] = FACE_NAMES[i] + " " + neighborNames[i];
+        }
+    }
+
+    /** 绑定文案只在数据变化时重建，渲染时直接画缓存字符串。 */
+    private void updateBindText() {
+        boolean bound = menu.bound();
+        String owner = menu.ownerName();
+        String loli = menu.loliName();
+        if (bound == bindBound && owner.equals(bindOwner) && loli.equals(bindLoli)) return;
+        bindBound = bound;
+        bindOwner = owner;
+        bindLoli = loli;
+        bindText = bound
+                ? owner + (loli.isEmpty() ? "" : " / " + loli)
+                : "手持带储物升级的萝莉右键绑定";
     }
 
     private void renderCardTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -133,27 +202,11 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
                     Component.literal(FACE_NAMES[i] + " 面").withStyle(ChatFormatting.WHITE),
                     Component.literal("模式：" + modeName(menu.face(i))).withStyle(ChatFormatting.GRAY),
                     Component.literal("类型：" + TYPES[menu.type(i)]).withStyle(ChatFormatting.GRAY),
-                    Component.literal("相邻方块：" + neighborName(i)).withStyle(ChatFormatting.GRAY),
+                    Component.literal("相邻方块：" + neighborNames[i]).withStyle(ChatFormatting.GRAY),
                     Component.literal("左键模式 / 右键类型").withStyle(ChatFormatting.DARK_GRAY)
             ), mouseX, mouseY);
             return;
         }
-    }
-
-    private ItemStack neighborIcon(int index) {
-        var level = net.minecraft.client.Minecraft.getInstance().level;
-        if (level == null) return ItemStack.EMPTY;
-        var state = level.getBlockState(menu.pos().relative(net.minecraft.core.Direction.values()[index]));
-        return state.isAir() ? ItemStack.EMPTY : new ItemStack(state.getBlock().asItem());
-    }
-
-    private String neighborName(int index) {
-        var level = net.minecraft.client.Minecraft.getInstance().level;
-        if (level == null) return "";
-        var state = level.getBlockState(menu.pos().relative(net.minecraft.core.Direction.values()[index]));
-        if (state.isAir()) return "空气";
-        String name = state.getBlock().getName().getString();
-        return name.length() > 4 ? name.substring(0, 4) : name;
     }
 
     private static String modeName(int mode) {

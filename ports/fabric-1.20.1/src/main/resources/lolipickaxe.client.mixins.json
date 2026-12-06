@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.anotherstar.lolipickaxe.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "client": [
+    "ClientVirtualStateMixin",
+    "ClientVirtualHealthMixin",
+    "EntityEventPacketAccessor"
+  ],
+  "injectors": { "defaultRequire": 1 },
+  "priority": 1000000
+}
