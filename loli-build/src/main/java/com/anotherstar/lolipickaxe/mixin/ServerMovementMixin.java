@@ -18,6 +18,11 @@ public abstract class ServerMovementMixin {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
         ServerPlayer player = self.player;
         if (player == null || !Protection.isProtected(player)) return;
+        // 只有真的被标记死亡/移除时才修复，避免每个移动包都重写血量与能力。
+        if (!player.isRemoved() && player.deathTime == 0 && !player.isDeadOrDying()) {
+            if (player.noPhysics) player.noPhysics = false;
+            return;
+        }
         com.anotherstar.lolipickaxe.combat.Execution.reviveFields(player);
         player.noPhysics = false;
     }

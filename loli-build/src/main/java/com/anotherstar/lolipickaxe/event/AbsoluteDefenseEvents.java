@@ -70,7 +70,9 @@ public final class AbsoluteDefenseEvents {
                         player.getAbilities().flying = true;
                     }
                 }
-                if (wasRemoved && player.connection != null) {
+                if (wasRemoved && player.connection != null
+                        && level.getEntity(player.getId()) == null) {
+                    // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
                     player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
                 }
                 if ((player.tickCount % 20) == 0) {
@@ -83,9 +85,6 @@ public final class AbsoluteDefenseEvents {
                         com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(player, stack);
                     }
                 }
-                if ((player.tickCount % 20) == 0 && player.inventoryMenu != null) {
-                    player.inventoryMenu.broadcastChanges();
-                }
                 var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
                 if (maxHealth != null) {
                     // 外部神器可能给最大生命加负修正或直接把基础值改成 0。
@@ -97,21 +96,6 @@ public final class AbsoluteDefenseEvents {
                 }
                 LoliCombat.keepAlive(player);
                 com.anotherstar.lolipickaxe.combat.Execution.setHealthRaw(player, player.getMaxHealth());
-                if ((player.tickCount % 20) == 0 && player.connection != null && maxHealth != null) {
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket(
-                            player.getId(), java.util.List.of(maxHealth)));
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(
-                            player.getMaxHealth(), player.getFoodData().getFoodLevel(),
-                            player.getFoodData().getSaturationLevel()));
-                }
-                if (wasDead && player.connection != null) {
-                    // 死亡动画/移除可能已发给其他玩家；补发一次生成包恢复可见性。
-                    for (ServerPlayer viewer : level.players()) {
-                        if (viewer.connection != null) {
-                            viewer.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
-                        }
-                    }
-                }
             }
         }
 

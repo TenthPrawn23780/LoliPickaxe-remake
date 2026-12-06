@@ -65,15 +65,9 @@ public final class LoliDefenseEvents {
     /** 被攻击后客户端实体可能已被外部移除，补发一次实体生成包恢复渲染/碰撞。 */
     private static void resync(LivingEntity entity) {
         if (!(entity instanceof ServerPlayer player) || player.connection == null) return;
+        // 只在服务端实体索引里真的找不到自己时补一次，避免重复生成包打乱客户端实体列表。
+        if (player.level().getEntity(player.getId()) != null) return;
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
-        // 被攻击后客户端可能把其他玩家实体一起丢掉，补发一次其他玩家的生成包。
-        if (player.level() instanceof net.minecraft.server.level.ServerLevel level) {
-            for (ServerPlayer other : level.players()) {
-                if (other != player) {
-                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(other));
-                }
-            }
-        }
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
