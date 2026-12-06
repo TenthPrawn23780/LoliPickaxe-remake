@@ -140,7 +140,10 @@ public final class DropGuardEvents {
 
         UUID owner = Factorial.creator(stack);
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
-        if (owner != null) tag.putUUID(OWNER_TAG, owner);
+        if (owner != null) {
+            tag.putUUID(OWNER_TAG, owner);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
+        }
 
         entity.setItem(stack);
         int level = Factorial.level(stack);
@@ -190,6 +193,7 @@ public final class DropGuardEvents {
         UUID owner = tag.getUUID(OWNER_TAG);
         if (owner.equals(picker.getUUID())) {
             tag.remove(OWNER_TAG);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
             entity.setItem(stack);
             if (level >= 6) UltimateStorage.unlock(picker.getUUID());
             return;

@@ -21,7 +21,7 @@ import java.util.Locale;
 public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> {
 
     private static final ResourceLocation TEXTURE =
-            new ResourceLocation("lolipickaxe", "textures/gui/container/loli_pickaxe_container.png");
+            ResourceLocation.fromNamespaceAndPath("lolipickaxe", "textures/gui/container/loli_pickaxe_container.png");
 
     public LoliPickaxeScreen(LoliPickaxeMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);

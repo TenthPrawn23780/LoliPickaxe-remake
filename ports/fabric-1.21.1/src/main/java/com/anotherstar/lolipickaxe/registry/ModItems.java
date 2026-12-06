@@ -11,17 +11,28 @@ import com.anotherstar.lolipickaxe.item.OnlineCardItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.component.CustomData;
 
 public class ModItems {
 
+    /**
+     * 1.21.1：所有用自定义 NBT（DataComponents.CUSTOM_DATA）的萝莉物品必须显式挂上该组件，
+     * 否则 set(DataComponents.CUSTOM_DATA, ...) 不生效，升级/伤害储存/储物页会全部丢失。
+     * 详见 ports/DATA-COMPONENTS.md。
+     */
+    private static Item.Properties dataProps(Item.Properties props) {
+        return props.component(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+    }
+
     public static final Reg<Item> LOLI_PICKAXE = Reg.of(BuiltInRegistries.ITEM, "loli_pickaxe",
-            new LoliPickaxeItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+            new LoliPickaxeItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())));
 
     public static final Reg<Item> SMALL_LOLI_PICKAXE = Reg.of(BuiltInRegistries.ITEM, "small_loli_pickaxe",
-            new SmallLoliPickaxeItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+            new SmallLoliPickaxeItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant())));
 
     public static final Reg<Item> COAL_ADDON = addon(UpgradeType.COAL);
     public static final Reg<Item> IRON_ADDON = addon(UpgradeType.IRON);
@@ -40,17 +51,17 @@ public class ModItems {
     public static final Reg<Item> FACTORIAL_ADDON = addon(UpgradeType.FACTORIAL);
 
     public static final Reg<Item> LOLI_CARD = Reg.of(BuiltInRegistries.ITEM, "loli_card",
-            new LoliCardItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+            new LoliCardItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> LOLI_CARD_ALBUM = Reg.of(BuiltInRegistries.ITEM, "loli_card_album",
-            new LoliCardAlbumItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+            new LoliCardAlbumItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> LOLI_CARD_ONLINE = Reg.of(BuiltInRegistries.ITEM, "loli_card_online",
-            new OnlineCardItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+            new OnlineCardItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> LOLI_RECORD = Reg.of(BuiltInRegistries.ITEM, "loli_record",
             new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 1244));
     public static final Reg<Item> LOLI_DISPERSAL = Reg.of(BuiltInRegistries.ITEM, "loli_dispersal",
-            new LoliDispersalItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
+            new LoliDispersalItem(dataProps(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> BUG_ENTITY_CLEAR = Reg.of(BuiltInRegistries.ITEM, "bug_entity_clear",
-            new BugEntityClearItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
+            new BugEntityClearItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> MAGIC_KEY = Reg.of(BuiltInRegistries.ITEM, "magic_key",
             new Item(new Item.Properties().stacksTo(1)));
 

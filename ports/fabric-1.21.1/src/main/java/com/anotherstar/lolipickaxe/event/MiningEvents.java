@@ -324,6 +324,7 @@ public final class MiningEvents {
                     entry.putString("Amount", String.valueOf(amount));
                 }
                 tag.put("LoliFluids", list);
+                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
                 return;
             }
         }
@@ -332,6 +333,7 @@ public final class MiningEvents {
         entry.putString("Amount", String.valueOf(amount));
         list.add(entry);
         tag.put("LoliFluids", list);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     /** 网络入口：客户端准星对准液体左键时调用。 */

@@ -58,6 +58,7 @@ public final class LoliFluidStorage {
         BigInteger move = requested.min(space);
         entry.putString("Amount", current.add(move).toString());
         tag.put(TAG_FLUIDS, list);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return move;
     }
 
@@ -81,6 +82,7 @@ public final class LoliFluidStorage {
                 entry.putString("Amount", left.toString());
             }
             tag.put(TAG_FLUIDS, list);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             int amount = take.min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
             return new FluidStack(fluid, amount);
         }
@@ -107,6 +109,7 @@ public final class LoliFluidStorage {
         reordered.add(found);
         for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
         tag.put(TAG_FLUIDS, reordered);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     /** 取出任意一种已存液体，最多 max mB。 */
@@ -129,6 +132,7 @@ public final class LoliFluidStorage {
                 entry.putString("Amount", left.toString());
             }
             tag.put(TAG_FLUIDS, list);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return new FluidStack(fluid, take.intValue());
         }
         return FluidStack.EMPTY;

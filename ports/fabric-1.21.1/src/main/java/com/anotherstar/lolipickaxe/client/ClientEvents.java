@@ -28,7 +28,7 @@ public final class ClientEvents {
 
         // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
         ItemProperties.register(ModItems.ENTITY_SOUL_ADDON.get(),
-                new ResourceLocation(LoliPickaxe.MODID, "end"),
+                ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "end"),
                 (stack, level, entity, seed) -> AddonItem.tier(stack) >= UpgradeType.ENTITY_SOUL.maxLevel ? 1.0F : 0.0F);
     }
 }

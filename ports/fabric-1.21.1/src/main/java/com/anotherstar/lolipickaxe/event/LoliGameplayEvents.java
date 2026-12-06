@@ -8,6 +8,7 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.core.Holder;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -38,8 +39,8 @@ public final class LoliGameplayEvents {
     private static final String FLIGHT_TAG = "LoliPickaxeFlight";
 
     /** 记录由萝莉状态升级施加的效果，丢弃萝莉后立即移除，避免残留。 */
-    private static final Map<UUID, Set<MobEffect>> APPLIED_BUFFS = new HashMap<>();
-    private static final Map<UUID, Set<MobEffect>> APPLIED_POTIONS = new HashMap<>();
+    private static final Map<UUID, Set<Holder<MobEffect>>> APPLIED_BUFFS = new HashMap<>();
+    private static final Map<UUID, Set<Holder<MobEffect>>> APPLIED_POTIONS = new HashMap<>();
     /** 上一 tick 是否在飞行，用于识别“非玩家取消飞行能力”。 */
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
 
@@ -78,7 +79,7 @@ public final class LoliGameplayEvents {
                 if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(player)) {
                     if (player.tickCount % 10 == 0) {
                         for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
-                            if (!instance.getEffect().isBeneficial()) player.removeEffect(instance.getEffect());
+                            if (!instance.getEffect().value().isBeneficial()) player.removeEffect(instance.getEffect());
                         }
                     }
                 }
@@ -101,13 +102,13 @@ public final class LoliGameplayEvents {
         AttributeEvents.applyAttributes(player, ItemStack.EMPTY);
         applyFlight(player);
         UUID id = player.getUUID();
-        Set<MobEffect> buffs = APPLIED_BUFFS.remove(id);
+        Set<Holder<MobEffect>> buffs = APPLIED_BUFFS.remove(id);
         if (buffs != null) {
-            for (MobEffect effect : buffs) player.removeEffect(effect);
+            for (Holder<MobEffect> effect : buffs) player.removeEffect(effect);
         }
-        Set<MobEffect> potions = APPLIED_POTIONS.remove(id);
+        Set<Holder<MobEffect>> potions = APPLIED_POTIONS.remove(id);
         if (potions != null) {
-            for (MobEffect effect : potions) player.removeEffect(effect);
+            for (Holder<MobEffect> effect : potions) player.removeEffect(effect);
         }
     }
 
@@ -211,18 +212,18 @@ public final class LoliGameplayEvents {
         for (ItemStack bag : bags) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
         }
-        Set<MobEffect> previous = APPLIED_BUFFS.getOrDefault(id, Set.of());
+        Set<Holder<MobEffect>> previous = APPLIED_BUFFS.getOrDefault(id, Set.of());
         if (level <= 0) {
             // 萝莉被丢弃/放进箱子后，立刻清掉由它提供的效果。
             if (!previous.isEmpty()) {
-                for (MobEffect effect : previous) player.removeEffect(effect);
+                for (Holder<MobEffect> effect : previous) player.removeEffect(effect);
             }
             APPLIED_BUFFS.remove(id);
             return;
         }
         // 状态效果时长走配置，默认 400 tick = 20 秒。
         int ticks = Math.max(1, LoliConfig.EFFECT_DURATION);
-        Set<MobEffect> applied = new HashSet<>();
+        Set<Holder<MobEffect>> applied = new HashSet<>();
         for (int i = 0; i < LoliValues.buff(level); i++) {
             switch (i) {
                 case 0 -> {
@@ -241,7 +242,7 @@ public final class LoliGameplayEvents {
                 default -> { }
             }
         }
-        for (MobEffect effect : previous) {
+        for (Holder<MobEffect> effect : previous) {
             if (!applied.contains(effect)) player.removeEffect(effect);
         }
         APPLIED_BUFFS.put(id, applied);
@@ -258,7 +259,8 @@ public final class LoliGameplayEvents {
         unlock(Attributes.ATTACK_SPEED);
     }
 
-    private static void unlock(net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+    private static void unlock(Holder<net.minecraft.world.entity.ai.attributes.Attribute> attributeHolder) {
+        net.minecraft.world.entity.ai.attributes.Attribute attribute = attributeHolder.value();
         try {
             for (java.lang.reflect.Field field : attribute.getClass().getDeclaredFields()) {
                 if (field.getType() != double.class) continue;
@@ -275,7 +277,7 @@ public final class LoliGameplayEvents {
     }
 
     /** 每 tick 把持续时间顶回 20 秒，让界面上的剩余时间始终保持 20 秒。 */
-    private static void refreshEffect(Player player, MobEffect effect, int duration, int amplifier) {
+    private static void refreshEffect(Player player, Holder<MobEffect> effect, int duration, int amplifier) {
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && current.getAmplifier() == amplifier && current.getDuration() == duration) return;
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, false));
@@ -286,23 +288,24 @@ public final class LoliGameplayEvents {
         // 效果本身持续几百 tick，没必要每 tick 重新解析 NBT。
         if ((player.tickCount % 10) != 0) return;
         UUID id = player.getUUID();
-        Set<MobEffect> applied = new HashSet<>();
+        Set<Holder<MobEffect>> applied = new HashSet<>();
         for (ItemStack bag : bags) {
             net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(bag);
             if (tag == null || !tag.contains("LoliPotion")) continue;
             net.minecraft.nbt.ListTag list = tag.getList("LoliPotion", 10);
             for (int i = 0; i < list.size(); i++) {
                 net.minecraft.nbt.CompoundTag entry = list.getCompound(i);
-                MobEffect effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                        .get(net.minecraft.resources.ResourceLocation.tryParse(entry.getString("id")));
+                Holder<MobEffect> effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
+                        .getHolder(net.minecraft.resources.ResourceLocation.tryParse(entry.getString("id")))
+                        .orElse(null);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));
                 refreshEffect(player, effect, Math.max(1, LoliConfig.potionDuration), amp);
                 applied.add(effect);
             }
         }
-        Set<MobEffect> previous = APPLIED_POTIONS.getOrDefault(id, Set.of());
-        for (MobEffect effect : previous) {
+        Set<Holder<MobEffect>> previous = APPLIED_POTIONS.getOrDefault(id, Set.of());
+        for (Holder<MobEffect> effect : previous) {
             if (!applied.contains(effect)) player.removeEffect(effect);
         }
         if (applied.isEmpty()) APPLIED_POTIONS.remove(id);
@@ -320,7 +323,7 @@ public final class LoliGameplayEvents {
         }
         if (!immune) return;
         for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
-            if (!instance.getEffect().isBeneficial()) {
+            if (!instance.getEffect().value().isBeneficial()) {
                 player.removeEffect(instance.getEffect());
             }
         }
@@ -341,7 +344,7 @@ public final class LoliGameplayEvents {
     public static void onEffectApplicable(com.anotherstar.lolipickaxe.bridge.MobEffectEvent.Applicable event) {
         if (!(event.getEntity() instanceof Player player)) return;
         MobEffectInstance instance = event.getEffectInstance();
-        if (instance == null || instance.getEffect().isBeneficial()) return;
+        if (instance == null || instance.getEffect().value().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {
                 event.setResult(com.anotherstar.lolipickaxe.bridge.Event.Result.DENY);

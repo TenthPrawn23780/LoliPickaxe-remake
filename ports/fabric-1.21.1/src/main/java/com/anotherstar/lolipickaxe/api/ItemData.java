@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * 物品数据访问抽象：统一 1.20.1 的 NBT 与 1.21.x 的 DataComponents。
  *
- * <p>1.20.1 直接读写 {@code com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack)}；1.21 起 NBT 被 DataComponents 取代，
+ * <p>1.20.1 直接读写 {@code stack.getTag()}；1.21 起 NBT 被 DataComponents 取代，
  * 但 {@code CUSTOM_DATA} 组件内部仍然是一个 CompoundTag，所以数据结构完全兼容。
  * 把所有 NBT 入口收敛到本接口后，1.21 只需换一份实现，业务代码与存档格式都不用改。</p>
  */

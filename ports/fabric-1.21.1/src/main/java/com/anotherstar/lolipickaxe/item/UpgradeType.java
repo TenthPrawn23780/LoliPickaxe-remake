@@ -43,7 +43,7 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            item = BuiltInRegistries.ITEM.get(new ResourceLocation("lolipickaxe", itemName));
+            item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("lolipickaxe", itemName));
         }
         return item;
     }
