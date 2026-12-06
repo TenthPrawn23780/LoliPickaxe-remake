@@ -44,10 +44,6 @@ public class ModRecipes {
                     new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
 
     /** 储物室链接方块配方序列化器。 */
-    public static final Reg<RecipeSerializer<com.anotherstar.lolipickaxe.recipe.StorageLinkRecipe>> STORAGE_LINK =
-            Reg.of(BuiltInRegistries.RECIPE_SERIALIZER, "storage_link",
-                    new SimpleCraftingRecipeSerializer<>(
-                            com.anotherstar.lolipickaxe.recipe.StorageLinkRecipe::new));
 
     public static void bootstrap() {}
 

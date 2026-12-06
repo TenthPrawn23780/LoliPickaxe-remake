@@ -2,8 +2,6 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.core.BlockPos;
-import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
-import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 
 public final class SetLinkFacePacket {
     private BlockPos pos = BlockPos.ZERO;
@@ -14,23 +12,8 @@ public final class SetLinkFacePacket {
     public SetLinkFacePacket(BlockPos pos, int face, int mode, int type) { this.pos = pos; this.face = face; this.mode = mode; this.type = type; }
     public SetLinkFacePacket(FriendlyByteBuf buf) { this.pos = buf.readBlockPos(); this.face = buf.readVarInt(); this.mode = buf.readVarInt(); this.type = buf.readVarInt(); }
     public void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); buf.writeVarInt(face); buf.writeVarInt(mode); buf.writeVarInt(type); }
+    /** Fabric 版暂不提供储物室链接方块：包体保留（协议 id 不变），处理为空操作。 */
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
-        PacketHelper.work(ctx, player -> {
-            // 面 / 模式 / 类型都来自客户端，先做范围校验。
-            if (face < 0 || face > 5) return;
-            if (mode < StorageLinkBlockEntity.FACE_NONE || mode > StorageLinkBlockEntity.FACE_OUTPUT) return;
-            if (type < StorageLinkBlockEntity.TYPE_ITEM || type > StorageLinkBlockEntity.TYPE_HEAT) return;
-            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
-            if (!(player.containerMenu instanceof StorageLinkMenu menu)) return;
-            // 必须是为这个方块打开的界面，避免「在 A 的界面里改 B」。
-            if (!menu.pos().equals(pos)) return;
-            if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;
-            // 只允许所有者（或 OP）改配置，否则附近任何人都能篡改别人的物流方向。
-            if (!link.canConfigure(player)) return;
-            link.setFace(face, mode);
-            link.setType(face, type);
-            menu.setFaceLocal(face, mode);
-            menu.setTypeLocal(face, type);
-        });
+        // 无链接方块，忽略。
     }
 }

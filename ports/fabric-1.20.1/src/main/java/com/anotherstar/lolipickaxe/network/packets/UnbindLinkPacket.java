@@ -1,6 +1,5 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 
@@ -18,13 +17,8 @@ public final class UnbindLinkPacket {
 
     public void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); }
 
+    /** Fabric 版暂不提供储物室链接方块：包体保留（协议 id 不变），处理为空操作。 */
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
-        PacketHelper.work(ctx, player -> {
-            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
-            if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;
-            // 解绑会把别人的自动化直接停掉：只有所有者（或 OP）可以操作。
-            if (!link.canConfigure(player)) return;
-            link.unbind();
-        });
+        // 无链接方块，忽略。
     }
 }
