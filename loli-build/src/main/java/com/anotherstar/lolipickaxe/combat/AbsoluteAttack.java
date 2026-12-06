@@ -13,7 +13,6 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
@@ -37,7 +36,7 @@ public final class AbsoluteAttack {
             this.target = target; this.dimension = dimension; this.attacker = attacker; this.ticks = ticks;
         }
     }
-    private static final Map<UUID, Task> TASKS = new HashMap<>();
+    private static final Map<UUID, Task> TASKS = new java.util.concurrent.ConcurrentHashMap<>();
 
     private AbsoluteAttack() {}
 
@@ -49,6 +48,8 @@ public final class AbsoluteAttack {
     public static void start(LivingEntity target, Player attacker) {
         if (target == null || target.level().isClientSide() || target.isRemoved()) return;
         if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
+        // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
+        if (Protection.isProtected(target)) return;
         if (TASKS.size() >= 64) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
                 target.level().dimension(), attacker.getUUID(), MAX_TICKS));
@@ -74,7 +75,6 @@ public final class AbsoluteAttack {
                 if (--task.ticks <= 0) it.remove();
                 continue;
             }
-            if (target == null) { it.remove(); continue; }
             // 不改创造模式：直接走原版 die/血量写入，创造模式也不能免疫。
             target.setInvulnerable(false);
             target.setInvisible(false);

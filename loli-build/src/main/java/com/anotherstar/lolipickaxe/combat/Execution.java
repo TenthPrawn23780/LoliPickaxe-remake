@@ -33,7 +33,7 @@ public final class Execution {
     }
 
     /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
-    private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private record KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {}
 
@@ -347,7 +347,8 @@ public final class Execution {
         setField(target, new String[]{"deathTime", "f_20919_"}, 0);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
         setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
-        setHealthRaw(target, target.getMaxHealth());
+        float max = Math.max(1.0F, target.getMaxHealth());
+        setHealthRaw(target, max);
         if (target instanceof net.minecraft.world.entity.player.Player player) {
             player.reviveCaps();
             player.setPose(net.minecraft.world.entity.Pose.STANDING);

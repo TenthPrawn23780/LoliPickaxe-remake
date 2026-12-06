@@ -64,7 +64,10 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         super.tick();
         if (!this.level().isClientSide()) {
             this.setInvisible(false);
-            com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
+            // 只有真的进入死亡/空血状态才走反射恢复，避免每 tick 全字段扫描。
+            if (this.isRemoved() || this.deathTime > 0 || this.getHealth() < this.getMaxHealth()) {
+                com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
+            }
             // 与氪金萝莉持有者一致的火焰免疫。
             this.clearFire();
             if (this.getRemainingFireTicks() > 0) this.setRemainingFireTicks(0);

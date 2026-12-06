@@ -39,7 +39,9 @@ public abstract class ServerPacketFilterMixin {
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
             ci.cancel();
-            connection.send(new ClientboundSetHealthPacket(receiver.getMaxHealth(),
+            // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
+            connection.send(new ClientboundSetHealthPacket(
+                    Math.max(20.0F, receiver.getMaxHealth()),
                     health.getFood(), health.getSaturation()));
             return;
         }
