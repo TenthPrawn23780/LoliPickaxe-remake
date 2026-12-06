@@ -256,9 +256,10 @@ public final class PagedPickaxeStorage {
         int pageCount;
         if (unlimited) {
             // 惰性：只加载已存在的页，新页在真正需要时再追加，避免上亿空页占内存。
-            pageCount = Math.max(1, list.size());
+            // 同时受 MAX_PAGE 保护：被改坏的 NBT 里塞了上百万页也不会一次性全读进内存。
+            pageCount = Math.min(Math.max(1, list.size()), MAX_PAGE);
         } else {
-            pageCount = pageCount(pickaxe);
+            pageCount = Math.min(pageCount(pickaxe), MAX_PAGE);
             while (list.size() < pageCount) list.add(new CompoundTag());
         }
         // 记录真正改动过的页；收尾时只重新序列化这些页，没动过的页原样留在 NBT 里，避免整包重写。

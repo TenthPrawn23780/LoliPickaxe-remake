@@ -63,7 +63,7 @@ public final class DamageStore {
 
     public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
         if (attacker == null || target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (target instanceof Player player && LoliCombat.isProtected(player)) return;
+        if (target instanceof Player player && Protection.isProtectedExact(player)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -109,7 +109,9 @@ public final class DamageStore {
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
         INDEX.put(target.getUUID(), target.level().dimension());
-        ACTIVE_TRUE.put(target.getUUID(), t.signum() > 0);
+        // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
+        // 导致真伤结算期间的血量锁失效。
+        ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
     }
 
     private static BigDecimal read(CompoundTag tag, String key) {
@@ -152,7 +154,7 @@ public final class DamageStore {
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
-            if (target instanceof Player protectedPlayer && LoliCombat.isProtected(protectedPlayer)) {
+            if (target instanceof Player protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
@@ -170,7 +172,8 @@ public final class DamageStore {
             for (int i = stores.size() - 1; i >= 0; i--) {
                 CompoundTag entry = stores.getCompound(i);
                 UUID attackerId = entry.hasUUID(TAG_UUID) ? entry.getUUID(TAG_UUID) : null;
-                if (attackerId != null) attacker = server.getPlayerList().getPlayer(attackerId);
+                // 每条记录单独解析，避免沿用上一条的攻击者导致归因错误。
+                attacker = attackerId == null ? null : server.getPlayerList().getPlayer(attackerId);
 
                 BigDecimal normal = read(entry, TAG_NORMAL);
                 BigDecimal truth = read(entry, TAG_TRUE);
