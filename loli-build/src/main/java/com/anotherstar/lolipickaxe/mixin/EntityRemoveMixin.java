@@ -24,6 +24,16 @@ public abstract class EntityRemoveMixin {
         if (!LoliArbiter.allowRemove(self)) ci.cancel();
     }
 
+    /** 绝对攻击账本目标：通用地无视外部无敌判定（isInvulnerableTo 声明在 Entity）。 */
+    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    private void loli$condemnedIgnoreInvulnerable(net.minecraft.world.damagesource.DamageSource source,
+                                                  CallbackInfoReturnable<Boolean> cir) {
+        Object raw = (Object) this;
+        if (raw instanceof LivingEntity living && AbsoluteAttack.isCondemned(living.getUUID())) {
+            cir.setReturnValue(false);
+        }
+    }
+
     /** 绝对攻击账本目标：通用地关闭外部无敌标记。 */
     @Inject(method = "isInvulnerable", at = @At("HEAD"), cancellable = true)
     private void loli$condemnedInvulnerable(CallbackInfoReturnable<Boolean> cir) {
