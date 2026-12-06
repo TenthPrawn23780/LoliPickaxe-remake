@@ -50,11 +50,8 @@ public class AddonItem extends Item {
         return Component.translatable("item.loliMaterialFormat", base, level);
     }
 
-    @Override public int getEnchantmentValue() { return 0; }
-    @Override public boolean isEnchantable(ItemStack stack) { return false; }
-
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         int tier = Math.max(1, Math.min(tier(stack), type.maxLevel));
         if (tier >= type.maxLevel) return; // 原版满档不显示配方提示
         Component current = tierName(tier);

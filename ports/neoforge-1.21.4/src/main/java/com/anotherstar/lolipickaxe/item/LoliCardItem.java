@@ -1,8 +1,9 @@
 package com.anotherstar.lolipickaxe.item;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,7 +22,7 @@ public class LoliCardItem extends Item {
     }
 
     public static String picture(ItemStack stack) {
-        var tag = stack.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         return tag == null ? "" : tag.getString("picture");
     }
 
@@ -31,21 +32,20 @@ public class LoliCardItem extends Item {
         List<LoliCards.Card> cards = LoliCards.cards();
         if (cards.isEmpty()) return;
         String id = cards.get(new Random().nextInt(cards.size())).id();
-        stack.getOrCreateTag().putString("picture", id);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+        tag.putString("picture", id);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, tag);
     }
 
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            // NeoForge 1.21.1：客户端调用直接执行（本类在专用服务端不会触达 isClientSide 分支）。
-            com.anotherstar.lolipickaxe.client.LoliCardScreens.openCard(stack);
-        }
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        if (level.isClientSide) { com.anotherstar.lolipickaxe.client.LoliCardScreens.openCard(stack); }
+        return (level.isClientSide ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         String id = picture(stack);
         if (!id.isEmpty()) tooltip.add(Component.literal(LoliCards.byId(id).display()));
     }

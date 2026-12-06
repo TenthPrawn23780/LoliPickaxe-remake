@@ -1,19 +1,24 @@
 package com.anotherstar.lolipickaxe.item;
 
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.ToolMaterial;
 
-/** 挖掘等级 333：原版任何方块都低于它，配合 isCorrectToolForDrops 恒真即可挖基岩。 */
-public final class LoliTier implements Tier {
+/**
+ * 挖掘等级 333：原版任何方块都低于它，配合 isCorrectToolForDrops 恒真即可挖基岩。
+ *
+ * <p>1.21.2+ 把 {@code Tier} 改成了 record {@code ToolMaterial}，record 不能被实现，
+ * 因此这里改为直接持有一个实例。</p>
+ */
+public final class LoliTier {
 
-    public static final LoliTier INSTANCE = new LoliTier();
+    public static final ToolMaterial INSTANCE = new ToolMaterial(
+            BlockTags.INCORRECT_FOR_STONE_TOOL,
+            0,
+            0.0F,
+            0.0F,
+            0,
+            ItemTags.STONE_TOOL_MATERIALS);
 
     private LoliTier() {}
-
-    @Override public int getUses() { return 0; }
-    @Override public float getSpeed() { return 0.0F; }
-    @Override public float getAttackDamageBonus() { return 0.0F; }
-    @Override public int getLevel() { return 333; }
-    @Override public int getEnchantmentValue() { return 0; }
-    @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
 }
