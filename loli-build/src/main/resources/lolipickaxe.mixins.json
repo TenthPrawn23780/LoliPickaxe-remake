@@ -18,7 +18,8 @@
     "ServerPacketFilterMixin",
     "EntityLookupMixin",
     "EntityEventPacketAccessor",
-    "ServerPlayerDefenseMixin"
+    "ServerPlayerDefenseMixin",
+    "ServerMovementMixin"
   ],
   "injectors": {
     "defaultRequire": 1
