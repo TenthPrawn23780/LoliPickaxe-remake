@@ -9,18 +9,17 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModEntities {
 
-    // 1.21.1：ForgeRegistries.ENTITY_TYPES -> Registries.ENTITY_TYPES
+    // 1.21.1：ForgeRegistries.ENTITY_TYPES -> Registries.ENTITY_TYPE（注意单数）
     public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(Registries.ENTITY_TYPES, Constants.MODID);
+            DeferredRegister.create(Registries.ENTITY_TYPE, Constants.MODID);
 
     public static final RegistryObject<EntityType<com.anotherstar.lolipickaxe.entity.LoliEntity>> LOLI =
             ENTITIES.register("loli", () -> EntityType.Builder
                     .of(com.anotherstar.lolipickaxe.entity.LoliEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
-                    // 1.21.1：build() 参数是 ResourceKey<EntityType<?>>，不再是 String。
-                    .build(net.minecraft.resources.ResourceKey.create(Registries.ENTITY_TYPE,
-                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(Constants.MODID, "loli"))));
+                    // 1.21.1 Forge：EntityType.Builder.build(String) 签名不变（NeoForge 才改成 ResourceKey）。
+                    .build(Constants.MODID + ":loli"));
 
     /** 实体属性注册辅助，供入口 LoliPickaxe 通过 bus.addListener 注册。 */
     public static final class Attributes {

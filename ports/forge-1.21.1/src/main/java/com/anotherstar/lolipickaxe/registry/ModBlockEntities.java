@@ -8,9 +8,9 @@ import net.minecraftforge.registries.RegistryObject;
 
 public class ModBlockEntities {
 
-    // 1.21.1：ForgeRegistries.BLOCK_ENTITY_TYPES -> Registries.BLOCK_ENTITY_TYPES
+    // 1.21.1：ForgeRegistries.BLOCK_ENTITY_TYPES -> Registries.BLOCK_ENTITY_TYPE（注意单数）
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
-            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPES, Constants.MODID);
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, Constants.MODID);
 
     public static final RegistryObject<BlockEntityType<com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity>> STORAGE_LINK =
             BLOCK_ENTITIES.register("storage_link", () -> BlockEntityType.Builder
