@@ -13,6 +13,6 @@ public final class ForgeItemCapabilities implements ItemCapabilities {
 
     @Override
     public ICapabilityProvider energyProvider(ItemStack stack) {
-        return com.anotherstar.lolipickaxe.compat.InfiniteEnergy.provider();
+        return null;
     }
 }

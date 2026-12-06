@@ -59,7 +59,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
                     if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
+                    if (ItemStack.isSameItemSameComponents(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
                     if (com.anotherstar.lolipickaxe.core.Factorial.belongsToOther(stack, player)) return false;
                     return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 6;
@@ -726,7 +726,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             int space;
             if (target.isEmpty()) {
                 space = max;
-            } else if (ItemStack.isSameItemSameTags(target, one)) {
+            } else if (ItemStack.isSameItemSameComponents(target, one)) {
                 space = max - target.getCount();
             } else {
                 continue;
@@ -754,7 +754,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         // 萝莉镐不能放进自己的仓库（避免物品消失）；可以放进别的萝莉仓库。
         // 终极（四级）的萝莉镐防遗失，任何普通仓库都不接收。
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
-            boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
+            boolean same = stack == pickaxe || ItemStack.isSameItemSameComponents(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
             if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 6) return ItemStack.EMPTY;
             // 与 Slot#mayPlace 保持一致：别人绑定的萝莉不能靠 Shift 移动绕过限制塞进来。
@@ -768,7 +768,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (isSpecialSlot(i)) continue;
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
-            if (have.signum() > 0 && !ItemStack.isSameItemSameTags(existing, prototype)) continue;
+            if (have.signum() > 0 && !ItemStack.isSameItemSameComponents(existing, prototype)) continue;
             BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);

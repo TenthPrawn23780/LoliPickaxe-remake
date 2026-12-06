@@ -281,13 +281,13 @@ public final class DropGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onPickup(ItemEntityPickupEvent event) {
+    public static void onPickup(ItemEntityPickupEvent.Pre event) {
         ItemEntity entity = event.getItemEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 1.21.1：getTag() -> ItemDataHolder.tag()（返回副本，只读）。
         CompoundTag tag = ItemDataHolder.get().tag(stack);
-        Player picker = event.getEntity();
+        Player picker = event.getPlayer();
         int level = Factorial.level(stack);
 
         // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。
