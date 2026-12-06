@@ -538,8 +538,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             // 先判断能不能“完全装满/完全倒空”，避免只转移一部分。
             boolean emptyContainer = true;
             int needed = 0;
-            var itemCap = carried.copyWithCount(1).getCapability(
-                    net.minecraftforge.common.capabilities.ForgeCapabilities.FLUID_HANDLER_ITEM).resolve();
+            var itemCap = net.minecraftforge.fluids.FluidUtil.getFluidHandler(carried.copyWithCount(1));
             if (itemCap.isPresent()) {
                 var itemHandler = itemCap.get();
                 var content = itemHandler.getFluidInTank(0);

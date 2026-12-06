@@ -264,7 +264,7 @@ public final class LoliCardScreens {
         }
 
         @Override
-        public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
             zoom = Math.max(0.5F, Math.min(5.0F, zoom + (float) delta * 0.15F));
             return true;
         }
