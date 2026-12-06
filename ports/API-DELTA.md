@@ -99,3 +99,18 @@
 - [ ] 热路径 O(1)：所有注入点不得扫描背包
 - [ ] 无萝莉时零影响
 - [ ] 可选模组缺失时不崩溃（Curios / Mekanism / ProjectE / JEI）
+
+## 附：1.21.1 实测 API 差异（来自 registry/event 移植实测）
+
+- `DeferredRegister.create(Registries.X, id)`：常量是**单数**
+  `ENTITY_TYPE / BLOCK_ENTITY_TYPE / ENCHANTMENT / BLOCK / ITEM / CREATIVE_MODE_TAB / DAMAGE_TYPE`
+- `new ResourceLocation(...)` 公共构造器移除 → `ResourceLocation.fromNamespaceAndPath(...)`
+- Holder 化：`MobEffects.X` / `Attributes.X` 是 `Holder<>`；`LivingEntity.getEffect/removeEffect`、
+  `MobEffectInstance`、`EnchantmentHelper.getItemEnchantmentLevel` 都收 Holder；
+  `instance.getEffect().isBeneficial()` → `.value().isBeneficial()`
+- `Enchantment` 从类变 record：用 `Enchantment.definition(...)` + `Enchantment.enchantment(...).build(id)`
+- `Item.Properties` 必须加 `.component(DataComponents.CUSTOM_DATA, CustomData.EMPTY)`，否则自定义 NBT 写不进去
+- `Player.reviveCaps()` 移除 → `((IForgeEntity) player).revive()`
+- `ClientboundAddPlayerPacket` 不存在 → 用 `ClientboundAddEntityPacket(player, new ServerEntity(...))`
+- `BlockBehaviour.Properties.copy` → `ofFullCopy`
+- ForgeGradle 6 无 `reobfJar` 任务，build.gradle 里不能无条件 `finalizedBy 'reobfJar'`
