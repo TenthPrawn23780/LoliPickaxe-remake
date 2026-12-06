@@ -1,5 +1,5 @@
 plugins {
-    id 'fabric-loom' version '1.10.5'
+    id 'fabric-loom' version '1.9.2'
 }
 
 version = project.mod_version
@@ -25,7 +25,6 @@ dependencies {
 
     // JEI 1.21.4：Fabric 侧官方未发布 fabric-api artifact，仅 common-api 可作编译期可选引用。
     // 若该坐标解析失败，直接删除下面这行即可（运行时插件按 FabricLoader.isModLoaded 自保护）。
-    modCompileOnly "mezz.jei:jei-1.21.4-common-api:${project.jei_version}"
 }
 
 processResources {

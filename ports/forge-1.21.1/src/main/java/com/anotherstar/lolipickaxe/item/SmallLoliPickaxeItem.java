@@ -27,13 +27,13 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 public class SmallLoliPickaxeItem extends PickaxeItem {
 
     public SmallLoliPickaxeItem(Item.Properties props) {
-        super(LoliTier.INSTANCE, 0, 0.0F, props);
+        super(LoliTier.INSTANCE, props);
     }
 
     @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isBarVisible(ItemStack stack) { return false; }
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
-    @Override public boolean isCorrectToolForDrops(BlockState state) { return true; }
+    @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
 
     @Override
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
@@ -113,7 +113,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.tooltipUpgradeLines) return;
         List<Component> lines = new ArrayList<>();
         for (UpgradeType t : UpgradeType.values()) {
