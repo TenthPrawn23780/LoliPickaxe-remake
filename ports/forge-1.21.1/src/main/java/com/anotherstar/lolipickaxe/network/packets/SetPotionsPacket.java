@@ -45,7 +45,10 @@ public final class SetPotionsPacket {
                 tag.putInt("lvl", amp);
                 list.add(tag);
             }
-            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).put("LoliPotion", list);
+            var data = com.anotherstar.lolipickaxe.api.ItemDataHolder.get();
+            var tag = data.editableTag(stack);
+            tag.put("LoliPotion", list);
+            data.setTag(stack, tag);
             player.getInventory().setChanged();
             player.displayClientMessage(Component.translatable("message.lolipickaxe.potions_updated"), true);
         });

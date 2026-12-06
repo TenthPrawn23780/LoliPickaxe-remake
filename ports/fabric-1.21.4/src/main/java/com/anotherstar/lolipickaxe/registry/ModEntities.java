@@ -14,7 +14,8 @@ public class ModEntities {
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
                     // 1.21.4：build(String) → build(ResourceKey<EntityType<?>>)
-                    .build(ResourceKey.create(BuiltInRegistries.ENTITY_TYPE.key(),
+                    .build(net.minecraft.resources.ResourceKey.create(
+                            net.minecraft.core.registries.Registries.ENTITY_TYPE,
                             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli")));
 
     public static void bootstrap() {}
