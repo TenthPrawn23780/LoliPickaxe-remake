@@ -15,7 +15,6 @@ import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
 import net.minecraft.nbt.CompoundTag;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,8 +36,9 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isCorrectToolForDrops(BlockState state) { return true; }
 
     @Override
-    public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return com.anotherstar.lolipickaxe.compat.InfiniteEnergy.provider();
+    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
+        return (net.minecraftforge.common.capabilities.ICapabilityProvider)
+                com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
     }
 
     /** 是否加载了任意升级；氪金萝莉视为全满。 */
