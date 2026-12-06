@@ -64,21 +64,18 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         super.tick();
         if (!this.level().isClientSide()) {
             this.setInvisible(false);
-            if (this.getHealth() < this.getMaxHealth()) {
-                this.setHealth(this.getMaxHealth());
-            }
+            com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
             // 与氪金萝莉持有者一致的火焰免疫。
             this.clearFire();
             if (this.getRemainingFireTicks() > 0) this.setRemainingFireTicks(0);
         }
     }
 
-    /** 死亡时在原地补生成一个，直接生成不受刷怪上限/生成规则限制。 */
+    /** 实体萝莉不进入死亡流程：直接清死血/死亡动画，避免被看到“死亡”。 */
     @Override
     public void die(DamageSource source) {
-        boolean respawn = !this.level().isClientSide() && !this.respawned;
-        super.die(source);
-        if (respawn) this.spawnReplacement();
+        if (this.level().isClientSide()) return;
+        com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
     }
 
     /** /kill 等直接 KILLED 移除也视为死亡，同样补生成。 */

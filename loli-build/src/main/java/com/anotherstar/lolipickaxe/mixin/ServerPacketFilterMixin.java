@@ -60,8 +60,9 @@ public abstract class ServerPacketFilterMixin {
             }
         }
         if (packet instanceof ClientboundEntityEventPacket event) {
-            Entity entity = event.getEntity(receiver.level());
-            if (entity instanceof LivingEntity living && Protection.isProtected(living)) {
+            Entity eventEntity = event.getEntity(receiver.level());
+            LivingEntity entity = eventEntity instanceof LivingEntity living ? living : null;
+            if (entity != null && Protection.isProtected(entity)) {
                 ci.cancel();
                 return;
             }
@@ -70,13 +71,8 @@ public abstract class ServerPacketFilterMixin {
             IntList kept = new IntArrayList();
             boolean filtered = false;
             for (int id : remove.getEntityIds()) {
-                Entity entity = receiver.level().getEntity(id);
-                if (entity == null) {
-                    ServerPlayer target = receiver.getServer().getPlayerList().getPlayers().stream()
-                            .filter(p -> p.getId() == id).findFirst().orElse(null);
-                    entity = target;
-                }
-                if (entity instanceof LivingEntity living && Protection.isProtected(living)) {
+                LivingEntity entity = livingById(receiver, receiver.level().getEntity(id), id);
+                if (entity != null && Protection.isProtected(entity)) {
                     filtered = true;
                     continue;
                 }
@@ -87,6 +83,14 @@ public abstract class ServerPacketFilterMixin {
                 if (!kept.isEmpty()) sendReplacement(new ClientboundRemoveEntitiesPacket(kept));
             }
         }
+    }
+
+    private static LivingEntity livingById(ServerPlayer receiver, Entity local, int id) {
+        if (local instanceof LivingEntity living) return living;
+        for (ServerPlayer player : receiver.getServer().getPlayerList().getPlayers()) {
+            if (player.getId() == id) return player;
+        }
+        return null;
     }
 
     private void sendReplacement(Packet<?> packet) {
