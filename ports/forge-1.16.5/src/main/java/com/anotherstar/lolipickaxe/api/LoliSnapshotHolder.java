@@ -9,9 +9,9 @@ public final class LoliSnapshotHolder {
 
     public static void install(LoliSnapshotProvider provider) { instance = provider; }
 
-    public static java.util.List<net.minecraft.world.item.ItemStack> findPickaxes(net.minecraft.server.level.ServerPlayer player) {
+    public static java.util.List<net.minecraft.item.ItemStack> findPickaxes(net.minecraft.entity.player.ServerPlayerEntity player) {
         LoliSnapshotProvider p = instance;
         // List.of 是 Java 9+ API：改用 Collections.emptyList()，语义一致。
-        return p == null ? java.util.Collections.<net.minecraft.world.item.ItemStack>emptyList() : p.findPickaxes(player);
+        return p == null ? java.util.Collections.<net.minecraft.item.ItemStack>emptyList() : p.findPickaxes(player);
     }
 }

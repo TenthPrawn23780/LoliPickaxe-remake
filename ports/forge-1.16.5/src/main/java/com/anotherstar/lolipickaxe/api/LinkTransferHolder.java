@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.api;
 
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.core.Direction;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.Direction;
 
 /** 未注入时所有传输都是空操作（链接方块不崩，只是不搬运外部容器）。 */
 public final class LinkTransferHolder {

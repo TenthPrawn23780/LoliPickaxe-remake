@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.api.forge;
 
 import com.anotherstar.lolipickaxe.api.PacketContext;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraftforge.fml.network.NetworkEvent;
 
 import java.util.function.Supplier;

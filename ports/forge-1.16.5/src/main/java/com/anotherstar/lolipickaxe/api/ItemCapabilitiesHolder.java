@@ -9,7 +9,7 @@ public final class ItemCapabilitiesHolder {
 
     public static void install(ItemCapabilities impl) { instance = impl; }
 
-    public static Object energyProvider(net.minecraft.world.item.ItemStack stack) {
+    public static Object energyProvider(net.minecraft.item.ItemStack stack) {
         ItemCapabilities impl = instance;
         return impl == null ? null : impl.energyProvider(stack);
     }

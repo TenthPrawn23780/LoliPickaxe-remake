@@ -2,13 +2,13 @@ package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.util.RegistryKey;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -29,7 +29,7 @@ public final class DefenseCore {
     /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
     /* 由 Java 16 记录类型降级为等价 final 类，保留同名访问器。 */
     private static final class Watch {
-        private final ResourceKey<Level> dimension;
+        private final RegistryKey<Level> dimension;
         private final double x;
         private final double y;
         private final double z;
@@ -37,7 +37,7 @@ public final class DefenseCore {
         private final float pitch;
         private final boolean player;
 
-        Watch(ResourceKey<Level> dimension, double x, double y, double z,
+        Watch(RegistryKey<Level> dimension, double x, double y, double z,
               float yaw, float pitch, boolean player) {
             this.dimension = dimension;
             this.x = x;
@@ -48,7 +48,7 @@ public final class DefenseCore {
             this.player = player;
         }
 
-        ResourceKey<Level> dimension() { return dimension; }
+        RegistryKey<Level> dimension() { return dimension; }
         double x() { return x; }
         double y() { return y; }
         double z() { return z; }
@@ -112,8 +112,8 @@ public final class DefenseCore {
             net.minecraft.world.entity.ai.attributes.AttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifiers().isEmpty())) {
                 // List.copyOf 是 Java 10+ API：改用 ArrayList 快照，语义一致，算法不变。
-                for (net.minecraft.world.entity.ai.attributes.AttributeModifier modifier
-                        : new java.util.ArrayList<net.minecraft.world.entity.ai.attributes.AttributeModifier>(maxHealth.getModifiers())) {
+                for (net.minecraft.entity.ai.attributes.AttributeModifier modifier
+                        : new java.util.ArrayList<net.minecraft.entity.ai.attributes.AttributeModifier>(maxHealth.getModifiers())) {
                     maxHealth.removeModifier(modifier);
                 }
                 if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);

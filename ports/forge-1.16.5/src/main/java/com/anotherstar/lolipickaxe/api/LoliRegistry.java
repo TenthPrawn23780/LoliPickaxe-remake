@@ -1,9 +1,9 @@
 package com.anotherstar.lolipickaxe.api;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.entity.EntityType;
+import net.minecraft.item.Item;
+import net.minecraft.block.Block;
 
 /**
  * 注册表访问抽象。

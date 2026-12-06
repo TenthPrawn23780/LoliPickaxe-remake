@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigInteger;
 
@@ -10,7 +10,7 @@ import java.math.BigInteger;
  * 萝莉储藏室的虚拟容器：真实数量用 BigInteger 保存（上限约 1e100），
  * 对外仍返回普通 ItemStack，单格显示/交互上限 127，避免原版 Count(byte) 回绕。
  */
-public class LoliStorageContainer implements Container {
+public class LoliStorageContainer implements IInventory {
 
     public static final int DISPLAY_LIMIT = 127;
 

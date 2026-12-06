@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.api;
 
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.entity.player.ServerPlayerEntity;
 
 /**
  * 网络包处理上下文的跨平台抽象。

@@ -1,18 +1,18 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
-import net.minecraft.network.syncher.EntityDataAccessor;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.network.play.server.SUpdateHealthPacket;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 
 public final class Execution {
 
@@ -231,7 +231,7 @@ public final class Execution {
         for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
                 net.minecraft.world.entity.EquipmentSlot.MAINHAND, net.minecraft.world.entity.EquipmentSlot.OFFHAND}) {
             ItemStack held = target.getItemBySlot(slot);
-            if (!held.isEmpty() && held.getItem() == net.minecraft.world.item.Items.TOTEM_OF_UNDYING) {
+            if (!held.isEmpty() && held.getItem() == net.minecraft.item.Items.TOTEM_OF_UNDYING) {
                 target.setItemSlot(slot, ItemStack.EMPTY);
             }
         }
@@ -248,21 +248,21 @@ public final class Execution {
             Field field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+            DataParameter<Float> accessor = (DataParameter<Float>) field.get(null);
             target.getEntityData().set(accessor, health);
         } catch (Throwable ignored) {
             try {
                 Field field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
-                EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+                DataParameter<Float> accessor = (DataParameter<Float>) field.get(null);
                 target.getEntityData().set(accessor, health);
             } catch (Throwable ignored2) {
             }
         }
         if (target instanceof ServerPlayer && ((ServerPlayer) target).connection != null) {
             ServerPlayer player = (ServerPlayer) target;
-            player.connection.send(new ClientboundSetHealthPacket(
+            player.connection.send(new SUpdateHealthPacket(
                     Math.max(0.0F, health),
                     player.getFoodData().getFoodLevel(),
                     player.getFoodData().getSaturationLevel()));
@@ -396,7 +396,7 @@ public final class Execution {
      */
     public static void finalizeDeath(LivingEntity target, DamageSource source) {
         if (target == null || target.level.isClientSide() || target.removed) return;
-        if (target instanceof net.minecraft.world.entity.player.Player) return;
+        if (target instanceof net.minecraft.entity.player.PlayerEntity) return;
         // 还活着才补一次 die（正常掉落）；已经死过的只做移除，避免重复掉落。
         if (target.isAlive()) {
             neutralizeDefenses(target);
@@ -434,8 +434,8 @@ public final class Execution {
         setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
-        if (target instanceof net.minecraft.world.entity.player.Player) {
-            net.minecraft.world.entity.player.Player player = (net.minecraft.world.entity.player.Player) target;
+        if (target instanceof net.minecraft.entity.player.PlayerEntity) {
+            net.minecraft.entity.player.PlayerEntity player = (net.minecraft.entity.player.PlayerEntity) target;
             player.revive();
             player.setPose(net.minecraft.world.entity.Pose.STANDING);
         }

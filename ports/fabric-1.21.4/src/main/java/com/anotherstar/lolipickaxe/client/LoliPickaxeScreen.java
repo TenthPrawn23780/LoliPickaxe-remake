@@ -42,7 +42,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(RenderType.GUI_TEXTURED, TEXTURE, leftPos, topPos, 0.0F, 0.0F, 240, 256, 256, 256);
+        graphics.blit(RenderType.guiTextured(TEXTURE), TEXTURE, leftPos, topPos, 0.0F, 0.0F, 240, 256, 256, 256);
     }
 
     @Override
