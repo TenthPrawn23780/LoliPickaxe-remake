@@ -75,12 +75,12 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide) {
-            stack.setHoverName(getName(stack));
+            stack.set(net.minecraft.core.component.DataComponents.CUSTOM_NAME, getName(stack));
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         long now = System.currentTimeMillis();
         List<Component> raw = new ArrayList<>();
         // 氪金萝莉不显示普通萝莉的升级行，只显示自身功能提示。
