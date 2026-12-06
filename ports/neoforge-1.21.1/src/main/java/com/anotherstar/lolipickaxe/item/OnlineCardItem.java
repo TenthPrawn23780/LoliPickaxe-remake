@@ -17,9 +17,7 @@ public class OnlineCardItem extends Item {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            com.anotherstar.lolipickaxe.client.ClientKeybinds.openOnlineCardConfig(stack);
-        }
+        if (level.isClientSide) { com.anotherstar.lolipickaxe.client.ClientKeybinds.openOnlineCardConfig(stack); }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

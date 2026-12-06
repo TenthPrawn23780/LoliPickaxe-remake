@@ -23,7 +23,7 @@ public class LegacyBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> lines, TooltipFlag flag) {
         if (tooltip != null) lines.add(Component.translatable(tooltip.key()).withStyle(ChatFormatting.GRAY));
     }
 }

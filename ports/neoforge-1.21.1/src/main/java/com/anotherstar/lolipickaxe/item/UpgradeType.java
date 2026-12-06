@@ -1,11 +1,9 @@
 package com.anotherstar.lolipickaxe.item;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * 升级类型。字段与数值公式严格按实施手册：lv = 级数 - 1。
@@ -27,7 +25,7 @@ public enum UpgradeType {
     FLY("LoliFly", 1, "LoliFly", "loli_fly_addon"),
     ENTITY_SOUL("LoliEntitySoul", 7, "LoliEntitySoul", "loli_entity_soul_addon"),
     /** 阶乘集合：3 级 + 1 终极。数值随档位反复「平方后减半」。 */
-    FACTORIAL("LoliFactorial", 6, "LoliFactorial", "loli_netherite_addon");
+    FACTORIAL("LoliFactorial", 4, "LoliFactorial", "loli_netherite_addon");
 
     public final String nbtKey;
     public final int maxLevel;
@@ -45,10 +43,7 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            Item found = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, itemName));
-            // 注册前查询只会拿到空气；这种情况不缓存，避免把空气永久记下来。
-            if (found == Items.AIR) return found;
-            item = found;
+            item = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("lolipickaxe", itemName));
         }
         return item;
     }

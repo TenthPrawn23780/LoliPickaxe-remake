@@ -209,7 +209,7 @@ public final class LoliCardScreens {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics);
+            renderBackground(graphics, mouseX, mouseY, partialTick);
             graphics.fill(0, 0, width, height, 0xCC000000);
             drawFit(graphics, id, width, height, 1.0F, 0, 0);
             graphics.drawCenteredString(font, card.display(), width / 2, 12, 0xFFFFFFFF);
@@ -264,7 +264,7 @@ public final class LoliCardScreens {
         }
 
         @Override
-        public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        public boolean mouseScrolled(double mouseX, double mouseY, double horizontalDelta, double delta) {
             zoom = Math.max(0.5F, Math.min(5.0F, zoom + (float) delta * 0.15F));
             return true;
         }
@@ -298,7 +298,7 @@ public final class LoliCardScreens {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics);
+            renderBackground(graphics, mouseX, mouseY, partialTick);
             graphics.fill(0, 0, width, height, 0xCC000000);
             if (cards.isEmpty()) return;
             LoliCards.Card card = cards.get(index);
