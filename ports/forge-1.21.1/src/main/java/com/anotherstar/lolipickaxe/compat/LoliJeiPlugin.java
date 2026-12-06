@@ -19,7 +19,6 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
-import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 
 /**
  * JEI 支持：
@@ -61,7 +60,7 @@ public class LoliJeiPlugin implements IModPlugin {
     private static String loliKey(ItemStack stack) {
         StringBuilder sb = new StringBuilder();
         for (UpgradeType type : UpgradeType.values()) {
-            int level = com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack, type);
+            int level = com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(stack, type);
             if (level > 0) sb.append(type.name()).append('=').append(level).append(';');
         }
         return sb.length() == 0 ? "base" : sb.toString();
@@ -87,7 +86,7 @@ public class LoliJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (UpgradeType type : UpgradeType.values()) {
             for (int tier = 1; tier <= type.maxLevel; tier++) {
-                registration.addRecipeCatalyst(type.stack(tier), ADDON_SUPERPOSITION);
+                registration.addRecipeCatalysts(ADDON_SUPERPOSITION, type.stack(tier));
             }
         }
     }

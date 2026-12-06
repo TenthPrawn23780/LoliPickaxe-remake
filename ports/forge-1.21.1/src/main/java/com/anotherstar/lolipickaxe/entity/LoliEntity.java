@@ -8,7 +8,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -47,7 +46,6 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     }
 
-    @Override public MobType getMobType() { return MobType.UNDEAD; }
     @Override public boolean isPersistenceRequired() { return true; }
 
     /** 与氪金萝莉同级的绝对防御：不接受任何伤害。 */
