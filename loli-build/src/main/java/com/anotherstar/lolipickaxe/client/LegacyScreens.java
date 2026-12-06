@@ -80,6 +80,7 @@ class LegacyLoliConfigScreen extends Screen {
             }
             boolean value = !Boolean.parseBoolean(LoliConfig.get(name));
             LoliConfig.set(name, String.valueOf(value));
+            ModNetwork.sendGlobalConfig(name, String.valueOf(value));
             b.setMessage(Component.literal(String.valueOf(value)));
         }).bounds(cx - 40, cy - 10, 80, 20).build());
 
@@ -124,6 +125,7 @@ class LegacyLoliConfigScreen extends Screen {
     private void applyValue() {
         if (names.isEmpty() || valueField == null || !valueField.visible) return;
         LoliConfig.set(currentName(), valueField.getValue());
+        ModNetwork.sendGlobalConfig(currentName(), valueField.getValue());
     }
 
     @Override
@@ -795,10 +797,8 @@ class LegacySpaceFoldingScreen extends Screen {
             field.setMaxLength(512); // 允许非常长的小数
             addRenderableWidget(field);
         }
-        // 从头显示坐标，而不是滚动到末尾。
-        xField.setValue(coordinate(mc.player == null ? 0 : mc.player.getX()));
-        yField.setValue(coordinate(mc.player == null ? 0 : mc.player.getY()));
-        zField.setValue(coordinate(mc.player == null ? 0 : mc.player.getZ()));
+        // 绝对坐标显示当前位置；相对坐标显示 0。
+        updateCoordinateFields();
         for (EditBox field : List.of(xField, yField, zField)) {
             field.setCursorPosition(0);
             field.setHighlightPos(0);
@@ -809,11 +809,13 @@ class LegacySpaceFoldingScreen extends Screen {
             relative = false;
             b.active = false;
             relativeButton.active = true;
+            updateCoordinateFields();
         }).bounds(barX, buttonY, 92, 20).build());
         relativeButton = addRenderableWidget(Button.builder(Component.translatable("gui.loliRelative"), b -> {
             relative = true;
             b.active = false;
             absoluteButton.active = true;
+            updateCoordinateFields();
         }).bounds(barX + 104, buttonY, 92, 20).build());
         absoluteButton.active = relative;
 
@@ -827,6 +829,21 @@ class LegacySpaceFoldingScreen extends Screen {
 
     private static String coordinate(double value) {
         return Double.toString(value);
+    }
+
+    private void updateCoordinateFields() {
+        if (xField == null || yField == null || zField == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        double x = relative || mc.player == null ? 0.0D : mc.player.getX();
+        double y = relative || mc.player == null ? 0.0D : mc.player.getY();
+        double z = relative || mc.player == null ? 0.0D : mc.player.getZ();
+        xField.setValue(coordinate(x));
+        yField.setValue(coordinate(y));
+        zField.setValue(coordinate(z));
+        for (EditBox field : List.of(xField, yField, zField)) {
+            field.setCursorPosition(0);
+            field.setHighlightPos(0);
+        }
     }
 
     private static Component dimensionName(ResourceLocation id) {

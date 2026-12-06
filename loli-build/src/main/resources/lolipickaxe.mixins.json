@@ -16,7 +16,8 @@
     "InventoryGuardMixin",
     "VirtualHealthMixin",
     "ServerPacketFilterMixin",
-    "EntityLookupMixin"
+    "EntityLookupMixin",
+    "EntityEventPacketAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

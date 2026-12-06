@@ -135,6 +135,7 @@ public final class HeldLoliEvents {
             if (!settings.counterAttack) return;
             if (player.distanceTo(attacker) > Math.max(1, settings.attackRange)) return;
         } else {
+            if (!com.anotherstar.lolipickaxe.config.LoliConfig.counterAttack) return;
             // 氪金萝莉的反伤与近战同强度：直接判定攻击者死亡（同样结算掉落）。
             LoliCombat.hitWithLoli(attacker, player, true);
             return;

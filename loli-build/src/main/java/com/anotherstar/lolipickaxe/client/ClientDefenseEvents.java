@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,11 +21,7 @@ public final class ClientDefenseEvents {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !(mc.screen instanceof DeathScreen)) return;
-        boolean hasLoli = false;
-        for (var stack : HeldLoliEvents.findUsablePickaxes(mc.player)) {
-            if (stack.getItem() instanceof LoliPickaxeItem) { hasLoli = true; break; }
-        }
-        if (!hasLoli) return;
+        if (HeldLoliEvents.findUsablePickaxes(mc.player).isEmpty()) return;
         mc.player.deathTime = 0;
         mc.setScreen(null);
     }

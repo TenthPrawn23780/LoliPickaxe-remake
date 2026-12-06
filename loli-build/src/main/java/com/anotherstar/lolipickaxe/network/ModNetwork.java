@@ -66,6 +66,7 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, ForceEntityCleanupPacket.class, ForceEntityCleanupPacket::encode, ForceEntityCleanupPacket::new, ForceEntityCleanupPacket::handle);
         CHANNEL.registerMessage(i++, RefreshHeldItemPacket.class, RefreshHeldItemPacket::encode, RefreshHeldItemPacket::new, RefreshHeldItemPacket::handle);
         CHANNEL.registerMessage(i++, SetSmallLoliConfigPacket.class, SetSmallLoliConfigPacket::encode, SetSmallLoliConfigPacket::new, SetSmallLoliConfigPacket::handle);
+        CHANNEL.registerMessage(i++, SetGlobalConfigPacket.class, SetGlobalConfigPacket::encode, SetGlobalConfigPacket::new, SetGlobalConfigPacket::handle);
         CHANNEL.registerMessage(i++, ClientEffectPacket.class, ClientEffectPacket::encode, ClientEffectPacket::new, ClientEffectPacket::handle);
         CHANNEL.registerMessage(i++, StorageCountsPacket.class, StorageCountsPacket::encode, StorageCountsPacket::new, StorageCountsPacket::handle);
         CHANNEL.registerMessage(i++, FlightSyncPacket.class, FlightSyncPacket::encode, FlightSyncPacket::new, FlightSyncPacket::handle);
@@ -156,6 +157,10 @@ public class ModNetwork {
 
     public static void sendSmallLoliConfig(String key, String value) {
         CHANNEL.sendToServer(new SetSmallLoliConfigPacket(key, value));
+    }
+
+    public static void sendGlobalConfig(String key, String value) {
+        CHANNEL.sendToServer(new SetGlobalConfigPacket(key, value));
     }
 
     /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */
