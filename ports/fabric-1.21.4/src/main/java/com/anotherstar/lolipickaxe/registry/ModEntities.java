@@ -13,7 +13,9 @@ public class ModEntities {
             EntityType.Builder.of(LoliEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
-                    .build(LoliPickaxe.MODID + ":loli"));
+                    // 1.21.4：build(String) → build(ResourceKey<EntityType<?>>)
+                    .build(ResourceKey.create(BuiltInRegistries.ENTITY_TYPE.key(),
+                            net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli")));
 
     public static void bootstrap() {}
 
