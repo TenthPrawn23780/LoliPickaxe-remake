@@ -1,5 +1,15 @@
 package com.anotherstar.lolipickaxe.event;
 
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
 /**
  * 掉落物保护的共享状态容器。
  *
