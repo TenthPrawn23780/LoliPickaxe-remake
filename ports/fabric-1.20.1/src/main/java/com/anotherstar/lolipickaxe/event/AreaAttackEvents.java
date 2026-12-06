@@ -77,7 +77,7 @@ public final class AreaAttackEvents {
     }
 
     private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
-        if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return 0;
+        if (!HeldLoliEvents.hasAnyUpgrade(stack)) return 0;
         boolean allowed = Factorial.canUse(stack, player);
         int cooldown = player.swingTime;
         int count = 0;

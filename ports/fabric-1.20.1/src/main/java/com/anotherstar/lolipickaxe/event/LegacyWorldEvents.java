@@ -1,21 +1,11 @@
 package com.anotherstar.lolipickaxe.event;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
-import net.minecraft.server.level.ServerLevel;
-import com.anotherstar.lolipickaxe.bridge.TickEvent;
-import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
-
-/** 世界 tick。 */
+/**
+ * 世界 tick 兼容空壳：特效 TNT 引信 tick 已统一收敛到
+ * {@link CommonEvents#init()} 的 END_SERVER_TICK，每 tick 执行一次，
+ * 与 Forge 主工程行为一致；保留本类只为兼容旧入口的 EventBus.register 调用。
+ */
 public final class LegacyWorldEvents {
 
     private LegacyWorldEvents() {}
-
-    @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.level instanceof ServerLevel level)) return;
-        if (level.getGameTime() % 20 == 0) {
-            com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
-        }
-    }
 }
