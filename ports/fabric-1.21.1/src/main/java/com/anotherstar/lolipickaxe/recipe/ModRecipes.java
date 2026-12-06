@@ -180,10 +180,10 @@ public class ModRecipes {
             CompoundTag src = pick.getTag();
             if (src != null) {
                 if (src.contains(LoliPickaxeLevels.TAG_PAGES)) {
-                    result.getOrCreateTag().put(LoliPickaxeLevels.TAG_PAGES, src.getCompound(LoliPickaxeLevels.TAG_PAGES).copy());
+                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(result).put(LoliPickaxeLevels.TAG_PAGES, src.getCompound(LoliPickaxeLevels.TAG_PAGES).copy());
                 }
                 if (src.contains(LoliPickaxeLevels.TAG_BLACKLIST)) {
-                    result.getOrCreateTag().put(LoliPickaxeLevels.TAG_BLACKLIST, src.getCompound(LoliPickaxeLevels.TAG_BLACKLIST).copy());
+                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(result).put(LoliPickaxeLevels.TAG_BLACKLIST, src.getCompound(LoliPickaxeLevels.TAG_BLACKLIST).copy());
                 }
             }
             return result;

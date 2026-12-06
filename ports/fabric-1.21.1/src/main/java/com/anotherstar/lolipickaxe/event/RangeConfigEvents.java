@@ -43,7 +43,7 @@ public final class RangeConfigEvents {
         }
 
         if (max <= 0) return;
-        var tag = stack.getTag();
+        var tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         boolean has = tag != null && tag.contains(MiningEvents.TAG_RANGE);
         int cur = MiningEvents.rangeOf(stack);
         int next = !has ? 1 : (cur >= max ? 0 : cur + 1);

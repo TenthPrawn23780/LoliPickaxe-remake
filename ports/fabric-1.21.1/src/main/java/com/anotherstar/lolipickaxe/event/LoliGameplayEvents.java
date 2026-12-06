@@ -288,7 +288,7 @@ public final class LoliGameplayEvents {
         UUID id = player.getUUID();
         Set<MobEffect> applied = new HashSet<>();
         for (ItemStack bag : bags) {
-            net.minecraft.nbt.CompoundTag tag = bag.getTag();
+            net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(bag);
             if (tag == null || !tag.contains("LoliPotion")) continue;
             net.minecraft.nbt.ListTag list = tag.getList("LoliPotion", 10);
             for (int i = 0; i < list.size(); i++) {

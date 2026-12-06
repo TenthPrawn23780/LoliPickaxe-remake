@@ -27,7 +27,7 @@ public final class LegacyLoliSettings {
         boolean hasStorage = com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
                 stack, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         s.autoStore = hasStorage;
-        CompoundTag tag = stack.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag == null || !tag.contains(TAG)) return s;
         CompoundTag t = tag.getCompound(TAG);
         s.attackRange = t.contains("attackRange") ? Math.max(0, t.getInt("attackRange")) : 6;
@@ -49,7 +49,7 @@ public final class LegacyLoliSettings {
         t.putBoolean("autoFurnace", autoFurnace);
         t.putBoolean("debuffImmunity", debuffImmunity);
         t.putBoolean("attackAllEntities", attackAllEntities);
-        stack.getOrCreateTag().put(TAG, t);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).put(TAG, t);
     }
 
     /** 服务端按键写入单个配置项。 */
@@ -69,7 +69,7 @@ public final class LegacyLoliSettings {
                     int v = Math.max(0, Math.min(
                             com.anotherstar.lolipickaxe.event.LegacyMiningEvents.maxRangeOf(stack),
                             Integer.parseInt(value.trim())));
-                    stack.getOrCreateTag().putInt(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.TAG_RANGE, v);
+                    com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putInt(com.anotherstar.lolipickaxe.event.LegacyMiningEvents.TAG_RANGE, v);
                     return true;
                 }
                 // 专属性开关存在物品根 NBT。

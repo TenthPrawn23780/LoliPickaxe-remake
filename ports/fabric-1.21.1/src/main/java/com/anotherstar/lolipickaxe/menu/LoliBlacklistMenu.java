@@ -57,7 +57,7 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
     private void load() {
         container.clearContent();
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
         if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return;
         ListTag list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
         int count = Math.min(SLOTS, list.size());
@@ -92,7 +92,7 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
             entry.put(TAG_ITEM, stack.copyWithCount(1).save(new CompoundTag()));
             list.add(entry);
         }
-        pickaxe.getOrCreateTag().put(LoliPickaxeLevels.TAG_BLACKLIST, list);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).put(LoliPickaxeLevels.TAG_BLACKLIST, list);
         player.getInventory().setChanged();
     }
 
