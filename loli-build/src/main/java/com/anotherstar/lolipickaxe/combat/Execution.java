@@ -25,12 +25,34 @@ public final class Execution {
     /** 只缓存「伤害无敌/免伤」相关字段，避免每次全量过滤。 */
     private static final java.util.Map<Class<?>, Field[]> DAMAGE_INV_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
-    /** 只缓存「血量」相关字段。 */
+    /** 只缓存「名字像血量」的可写 float/double 字段。 */
     private static final java.util.Map<Class<?>, Field[]> HEALTH_FIELD_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
 
     private static Field[] fieldsOf(Class<?> type) {
         return FIELD_CACHE.computeIfAbsent(type, Class::getDeclaredFields);
+    }
+
+    /** 名字像血量、非 static/final 的 float/double 字段；名字过滤只做一次。 */
+    private static Field[] healthLikeFields(Class<?> type) {
+        return HEALTH_FIELD_CACHE.computeIfAbsent(type, t -> {
+            java.util.List<Field> list = new java.util.ArrayList<>(2);
+            for (Field field : fieldsOf(t)) {
+                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
+                if (field.getType() != float.class && field.getType() != double.class) continue;
+                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                if (name.contains("max")) continue;
+                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
+                        || name.contains("life") || name.contains("current"))) continue;
+                try {
+                    field.setAccessible(true);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                list.add(field);
+            }
+            return list.toArray(new Field[0]);
+        });
     }
 
     private static Field[] damageInvFields(Class<?> type) {
@@ -247,15 +269,8 @@ public final class Execution {
         int changed = 0;
         Class<?> type = target.getClass();
         while (type != null && type != Object.class && changed < 4) {
-            for (Field field : fieldsOf(type)) {
-                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
-                if (field.getType() != float.class && field.getType() != double.class) continue;
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (name.contains("max")) continue;
-                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
-                        || name.contains("life") || name.contains("current"))) continue;
+            for (Field field : healthLikeFields(type)) {
                 try {
-                    field.setAccessible(true);
                     if (field.getType() == double.class) {
                         double d = value.doubleValue();
                         if (Double.isFinite(d)) field.setDouble(target, d);
@@ -302,17 +317,11 @@ public final class Execution {
         int changed = 0;
         Class<?> type = target.getClass();
         while (type != null && type != Object.class && changed < 4) {
-            for (Field field : fieldsOf(type)) {
-                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
-                if (field.getType() != float.class && field.getType() != double.class) continue;
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (name.contains("max")) continue;
-                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
-                        || name.contains("life") || name.contains("current"))) continue;
+            for (Field field : healthLikeFields(type)) {
                 try {
-                    field.setAccessible(true);
                     float current = field.getType() == float.class ? field.getFloat(target) : (float) field.getDouble(target);
-                    if (Math.abs(current - before) > 0.01F && !name.contains("health")) continue;
+                    if (Math.abs(current - before) > 0.01F
+                            && !field.getName().toLowerCase(java.util.Locale.ROOT).contains("health")) continue;
                     if (field.getType() == float.class) field.setFloat(target, value);
                     else field.setDouble(target, value);
                     changed++;
