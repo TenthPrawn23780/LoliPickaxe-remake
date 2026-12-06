@@ -49,7 +49,7 @@ public final class ClientFluidMining {
                 || LoliPickaxeLevels.get(held, UpgradeType.DIAMOND) >= 3;
         if (!canMine) return false;
 
-        double reach = Math.max(1.0D, mc.gameMode.getPickRange());
+        double reach = Math.max(1.0D, mc.player.blockInteractionRange());
         Vec3 eye = mc.player.getEyePosition();
         Vec3 look = mc.player.getViewVector(1.0F);
         // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。
