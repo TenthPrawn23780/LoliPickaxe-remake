@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.anotherstar.lolipickaxe.combat.DamageStore;
+import com.anotherstar.lolipickaxe.combat.AbsoluteAttack;
 
 /**
  * 真实伤害在场时，锁住目标的血量写入：外部模组的 setHealth 不生效，
@@ -24,6 +25,15 @@ public abstract class LivingEntityHealthMixin {
     private void loli$guardTrueDamageHealth(float health, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!LoliArbiter.allowHealthWrite(self)) ci.cancel();
+    }
+
+    /** 绝对攻击账本中的目标：通用地无视外部无敌判定。 */
+    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    private void loli$condemnedIgnoreInvulnerable(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
+        LivingEntity self = (LivingEntity) (Object) this;
+        if (AbsoluteAttack.isCondemned(self.getUUID())) {
+            cir.setReturnValue(false);
+        }
     }
 
     /** 外部 hurt：仲裁层拒绝时直接返回 false。 */
