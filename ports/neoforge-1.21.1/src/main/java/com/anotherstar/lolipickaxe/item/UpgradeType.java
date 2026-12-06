@@ -45,7 +45,7 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            Item found = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, itemName));
+            Item found = BuiltInRegistries.ITEM.get(new ResourceLocation(LoliPickaxe.MODID, itemName));
             // 注册前查询只会拿到空气；这种情况不缓存，避免把空气永久记下来。
             if (found == Items.AIR) return found;
             item = found;

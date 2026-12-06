@@ -16,7 +16,7 @@ public class ModEntities {
     public static final DeferredRegister<EntityType<?>> ENTITIES =
             DeferredRegister.create(Registries.ENTITY_TYPE, Constants.MODID);
 
-    public static final DeferredHolder<EntityType<com.anotherstar.lolipickaxe.entity.LoliEntity>> LOLI =
+    public static final DeferredHolder<EntityType<?>, EntityType<com.anotherstar.lolipickaxe.entity.LoliEntity>> LOLI =
             ENTITIES.register("loli", () -> EntityType.Builder
                     .of(com.anotherstar.lolipickaxe.entity.LoliEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.5F)

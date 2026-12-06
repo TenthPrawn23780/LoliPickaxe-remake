@@ -81,8 +81,12 @@ public final class PlayerGuardEvents {
         if (!hasFactorial3(player)) return;
         var small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
         var ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
-        if (player.getCooldowns().isOnCooldown(small)) player.getCooldowns().removeCooldown(small);
-        if (player.getCooldowns().isOnCooldown(ultimate)) player.getCooldowns().removeCooldown(ultimate);
+        // 1.21.4：ItemCooldowns 改用 ResourceLocation 作为键（不再是 Item）。
+        var cooldowns = player.getCooldowns();
+        var smallId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(small);
+        if (smallId != null) cooldowns.removeCooldown(smallId);
+        var ultimateId = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(ultimate);
+        if (ultimateId != null) cooldowns.removeCooldown(ultimateId);
     }
 
     private static boolean hasUltimateLoli(Player player) {

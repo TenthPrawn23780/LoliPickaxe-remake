@@ -5,9 +5,12 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.TickEvent;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.common.EventBusSubscriber;
 
 /** 氪金萝莉：给持有者背包与饰品栏里的用电器无限充能。 */
 @EventBusSubscriber(modid = Constants.MODID)
@@ -16,9 +19,8 @@ public final class InfiniteEnergyEvents {
     private InfiniteEnergyEvents() {}
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeInfiniteBattery) return;
         // 充满是幂等的，没必要每 tick 扫一遍背包；每 8 tick 一次足够。
@@ -54,8 +56,17 @@ public final class InfiniteEnergyEvents {
     }
 
     private static void charge(ItemStack stack) {
-        // Forge 1.21.1 移除了 ItemStack#getCapability（物品能量改为 DataComponents），
-        // 该可选功能在 1.21.1 下安全降级：不充电、不崩溃。
-        // 若后续接入基于组件的能力实现，可在此处恢复充能逻辑。
+        if (stack.isEmpty()) return;
+        if (stack.getItem() instanceof LoliPickaxeItem) return;
+        stack.getCapability(Capabilities.EnergyStorage.ITEM, null).ifPresent(energy -> {
+            if (!energy.canReceive()) return;
+            // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。
+            for (int i = 0; i < 64; i++) {
+                int needed = energy.getMaxEnergyStored() - energy.getEnergyStored();
+                if (needed <= 0) break;
+                int accepted = energy.receiveEnergy(needed, false);
+                if (accepted <= 0) break;
+            }
+        });
     }
 }
