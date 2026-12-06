@@ -49,7 +49,7 @@ public abstract class ServerPacketFilterMixin {
         }
         // 受保护玩家不应收到自己的“战斗击杀”界面，否则客户端会进入死亡状态。
         if (packet instanceof ClientboundPlayerCombatKillPacket kill) {
-            if (kill.getPlayerId() == receiver.getId()) ci.cancel();
+            if (kill.playerId() == receiver.getId()) ci.cancel();
             return;
         }
         // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。

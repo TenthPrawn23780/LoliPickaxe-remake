@@ -116,7 +116,7 @@ public final class LoliAttackEvents {
         LivingEntity target = event.getEntity();
         if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
 
-        event.setCanceled(true);
+        event.setResult(net.neoforged.bus.api.Event.Result.DENY);
 
         if (target instanceof ServerPlayer player) {
             java.util.List<Integer> effects = new java.util.ArrayList<>(3);

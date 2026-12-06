@@ -156,7 +156,7 @@ public final class DropGuardEvents {
         if (Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) {
             Player player = event.getPlayer();
             ItemStack back = stack.copy();
-            event.setCanceled(true);
+            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
             // 拥有六级萝莉即永久解锁专属储物室。
             UltimateStorage.unlock(player.getUUID());
             if (player.getInventory().add(back)) return;
@@ -197,7 +197,7 @@ public final class DropGuardEvents {
             var protectors = entity.level().getEntitiesOfClass(Player.class, entity.getBoundingBox().inflate(8.0D));
             for (Player protector : protectors) {
                 if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
-                event.setCanceled(true);
+                event.setResult(net.neoforged.bus.api.Event.Result.DENY);
                 // 对方可能只是复制了一份掉落，原物品仍在背包；只有真的丢了才补回。
                 com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(protector, stack);
                 return;
@@ -294,7 +294,7 @@ public final class DropGuardEvents {
         UUID creator = Factorial.creator(stack);
         if (creator != null && !creator.equals(picker.getUUID())
                 && (level >= 4 || Factorial.creatorOnly(stack))) {
-            event.setCanceled(true);
+            event.setResult(net.neoforged.bus.api.Event.Result.DENY);
             return;
         }
         if (tag == null || !tag.hasUUID(OWNER_TAG)) return;
@@ -308,6 +308,6 @@ public final class DropGuardEvents {
             return;
         }
         // 四级起：制作者以外的玩家（即使制作者离线）都不能捡起。
-        if (level >= 4) event.setCanceled(true);
+        if (level >= 4) event.setResult(net.neoforged.bus.api.Event.Result.DENY);
     }
 }
