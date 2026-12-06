@@ -1,6 +1,8 @@
 package com.anotherstar.lolipickaxe.event;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import com.anotherstar.lolipickaxe.combat.Protection;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import com.anotherstar.lolipickaxe.bridge.LivingAttackEvent;
@@ -23,21 +25,24 @@ public final class LoliDefenseEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (!Protection.isProtectedExact(event.getEntity())) return;
+        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
+        resync(event.getEntity());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
-        if (LoliCombat.isProtected(entity)) {
+        if (Protection.isProtectedExact(entity)) {
+            if (entity instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
             event.setCanceled(true);
             LoliCombat.keepAlive(entity);
+            resync(entity);
             return;
         }
-        // 普通萝莉：按「勇气之霎」等级线性减伤，每级 10%；未装该升级时减伤为 0。
         double reduction = LoliCombat.injuryReduction(entity);
         if (reduction > 0.0) {
             event.setAmount(event.getAmount() * (float) (1.0 - reduction));
@@ -47,9 +52,18 @@ public final class LoliDefenseEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onDamage(LivingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (!Protection.isProtectedExact(event.getEntity())) return;
+        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
+        resync(event.getEntity());
+    }
+
+    /** 被攻击后客户端实体可能已被外部移除，补发一次实体生成包恢复渲染/碰撞。 */
+    private static void resync(LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer player) || player.connection == null) return;
+        if (player.level().getEntity(player.getId()) != null) return;
+        player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
@@ -57,7 +71,7 @@ public final class LoliDefenseEvents {
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
-        if (!LoliCombat.isProtected(entity)) return;
+        if (!Protection.isProtectedExact(entity)) return;
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
         if (entity instanceof Player player) {
@@ -70,7 +84,7 @@ public final class LoliDefenseEvents {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!LoliCombat.isProtected(event.getEntity())) return;
+        if (!Protection.isProtectedExact(event.getEntity())) return;
         Player player = event.getEntity();
         player.setHealth(player.getMaxHealth());
     }

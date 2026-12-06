@@ -72,3 +72,37 @@ Item.Properties .component(DataComponents.CUSTOM_DATA, CustomData.EMPTY)
 有了 `ItemData` 抽象后：
 - 1.21.x 的 NBT 替换：约 40 处调用，机械替换，风险低
 - 真正的难点仍在事件层（43 个处理器）与注册表（DeferredRegister → 各平台 API）
+
+## ⚠️ 关键语义差异（最容易出 bug 的地方）
+
+1.20.1 的 `stack.getOrCreateTag()` 返回**活引用**：
+```java
+stack.getOrCreateTag().putInt("x", 1);   // 直接生效，不用 setTag
+```
+
+1.21 的 `CustomData.copyTag()` 返回**副本**：
+```java
+CompoundTag t = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+t.putInt("x", 1);                        // ❌ 只改了副本，物品没变
+stack.set(DataComponents.CUSTOM_DATA, CustomData.of(t)); // ✅ 必须写回
+```
+
+我们的 `ItemData.editableTag()` 返回副本，因此迁移脚本替换后，
+**所有 `ItemDataHolder.get().editableTag(stack).put...` 的链式调用都必须补一次 `setTag`**。
+
+### 自动检测
+```bash
+# 找出替换后「只改不写回」的调用
+grep -rn 'ItemDataHolder.get().editableTag' <源码目录> \\
+  | grep -v 'ItemDataHolder.get().setTag'
+```
+
+### 更安全的做法
+在移植时优先使用「读-改-写」三步：
+```java
+CompoundTag tag = ItemDataHolder.get().editableTag(stack);
+tag.putInt("x", 1);
+ItemDataHolder.get().setTag(stack, tag);
+```
+
+这一步是 1.21 移植中最容易丢数据的地方，务必逐处核对。
