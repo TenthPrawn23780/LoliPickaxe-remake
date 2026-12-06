@@ -120,6 +120,12 @@ public final class DamageStore {
                 iterator.remove();
                 continue;
             }
+            // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
+            if (target instanceof Player protectedPlayer && LoliCombat.isProtected(protectedPlayer)) {
+                target.getPersistentData().remove(TAG_STORES);
+                iterator.remove();
+                continue;
+            }
             CompoundTag data = target.getPersistentData();
             ListTag stores = data.getList(TAG_STORES, 10);
             if (stores.isEmpty()) {
@@ -153,9 +159,6 @@ public final class DamageStore {
                     LoliCombat.dealTrue(target, attacker, chunk);
                     truth = truth.subtract(chunk);
                     changed = true;
-                    com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
-                            "[LoliPickaxe] 结算真实伤害 {} 于 {}，剩余 {}", chunk,
-                            target.getName().getString(), truth);
                 }
                 entry.putString(TAG_NORMAL, normal.toString());
                 entry.putString(TAG_TRUE, truth.toString());

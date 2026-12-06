@@ -125,9 +125,6 @@ public final class TrueDamage {
         }
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
         // 只写入目标 NBT 储存，由 DamageStore 每 tick 结算；完全体标记为死亡后处决。
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
-                "[LoliPickaxe] 命中 {} ({})，真实伤害 {}，完全体 {}", target.getName().getString(),
-                target.getUUID(), damage, ultimate && LoliConfig.rootAttack);
         DamageStore.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
     }
 }
