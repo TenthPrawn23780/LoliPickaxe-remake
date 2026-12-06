@@ -1,6 +1,8 @@
 package com.anotherstar.lolipickaxe.mixin.client;
 
 import com.anotherstar.lolipickaxe.client.ClientAreaAttack;
+import com.anotherstar.lolipickaxe.client.ClientFluidMining;
+import com.anotherstar.lolipickaxe.client.ClientUltimateAttack;
 import com.anotherstar.lolipickaxe.client.ClientGuardEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;

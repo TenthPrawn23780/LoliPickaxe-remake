@@ -199,7 +199,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
             if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                 return java.util.List.of(
                         fluid.getBucket().getDescription(),
-                        fluid.getFluidType().getDescription(),
+                        new ItemStack(fluid.getBucket()).getHoverName(),
                         Component.literal("储量：" + special.amount() + " / "
                                 + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
                         Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
@@ -244,9 +244,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 var still = fluid.defaultFluidState().createLegacyBlock()
                         .getBlock().defaultBlockState();
                 TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
-                        .getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                        .apply(net.minecraft.client.renderer.texture.TextureAtlas
-                                .locationOf(still));
+                        .getModelManager().getBlockModelShaper().getBlockModel(still)
+                        .getParticleIcon();
                 int tint = 0xFFFFFFFF;
                 RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 graphics.blit(x, y, 0, 16, 16, sprite);
@@ -312,7 +311,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                     if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                         return List.of(
                                 fluid.getBucket().getDescription(),
-                                fluid.getFluidType().getDescription(),
+                                new ItemStack(fluid.getBucket()).getHoverName(),
                                 Component.literal("储量：" + amount + " / "
                                         + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
                                 Component.translatable("tooltip.lolipickaxe.fluid_bucket"));
