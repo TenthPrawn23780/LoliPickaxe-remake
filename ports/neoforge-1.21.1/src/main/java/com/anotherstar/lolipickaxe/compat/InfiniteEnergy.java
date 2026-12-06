@@ -1,20 +1,15 @@
 package com.anotherstar.lolipickaxe.compat;
 
-import net.neoforged.neoforge.capabilities.ICapabilityProvider;
-
 /**
- * 无限能量能力 stub。
+ * 无限能量的 NeoForge 兼容占位。
  *
- * <p>NeoForge 1.21.1 的能量能力通过 {@code RegisterCapabilitiesEvent} 注册，
- * 简单返回空 provider 即可让能力查询安全失败（可选功能降级）。
- * 原 Forge 源工程引用了 InfiniteEnergy.provider() 但未提供实现，这里补齐 stub。</p>
+ * <p>NeoForge 1.21 重写了能力系统（Capabilities + RegisterCapabilitiesEvent），
+ * 不再有 Forge 的 ICapabilityProvider。本模组的「无限电池」在中性实现下不注册能力，
+ * 因此统一返回 null，查询方会安全地拿不到能量能力。</p>
  */
 public final class InfiniteEnergy {
 
     private InfiniteEnergy() {}
 
-    /** 返回空 provider：没有注册任何能力，查询方会安全地拿到 null。 */
-    public static ICapabilityProvider provider() {
-        return new ICapabilityProvider() {};
-    }
+    public static Object provider() { return null; }
 }
