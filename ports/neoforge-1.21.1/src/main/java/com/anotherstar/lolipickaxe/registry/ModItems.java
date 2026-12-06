@@ -13,8 +13,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 
 public class ModItems {
 
-    public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(Registries.ITEM, Constants.MODID);
+    public static final DeferredRegister.Items ITEMS =
+            DeferredRegister.createItems(Constants.MODID);
 
     /**
      * 1.21.1：物品数据全部走 DataComponents。

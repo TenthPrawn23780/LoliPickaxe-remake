@@ -27,6 +27,6 @@ public class BugEntityClearItem extends Item {
             level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 1.0F, 1.0F);
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.lolipickaxe.bug_clear", removed), true);
         }
-        return (level.isClientSide( ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER));
+        return level.isClientSide ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 }
