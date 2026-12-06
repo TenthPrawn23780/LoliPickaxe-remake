@@ -91,7 +91,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.tooltipUpgradeLines) return;
         List<Component> lines = new ArrayList<>();
         for (UpgradeType t : UpgradeType.values()) {

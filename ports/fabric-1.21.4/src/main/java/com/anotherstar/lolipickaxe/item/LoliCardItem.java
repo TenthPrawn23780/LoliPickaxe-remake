@@ -45,7 +45,7 @@ public class LoliCardItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, Item.TooltipContext level, List<Component> tooltip, TooltipFlag flag) {
         String id = picture(stack);
         if (!id.isEmpty()) tooltip.add(Component.literal(LoliCards.byId(id).display()));
     }

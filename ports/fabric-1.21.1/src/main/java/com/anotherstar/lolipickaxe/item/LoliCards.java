@@ -24,6 +24,17 @@ public final class LoliCards {
             new Card("gk_head_portrait", "gk_head_portrait", null)
     );
 
+    /** 体积较大的卡图不打包，运行时从 GitHub 仓库下载。 */
+    public static final java.util.Set<String> REMOTE = java.util.Set.of(
+            "mo_daughter_1", "mo_daughter_2", "mo_daughter_3", "mo_daughter_4",
+            "mo_daughter_5", "mo_daughter_6", "mo_daughter_7", "mo_daughter_8",
+            "gk_head_portrait"
+    );
+
+    public static boolean isRemote(String id) {
+        return REMOTE.contains(id);
+    }
+
     private LoliCards() {}
 
     /** 单张卡（原版：名字不含两个单引号的图片）。 */
@@ -51,6 +62,6 @@ public final class LoliCards {
     }
 
     public static ResourceLocation texture(String id) {
-        return ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "lolicards/" + id + ".png");
+        return new ResourceLocation(LoliPickaxe.MODID, "lolicards/" + id + ".png");
     }
 }
