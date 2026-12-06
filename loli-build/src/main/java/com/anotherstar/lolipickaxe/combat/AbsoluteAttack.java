@@ -55,10 +55,9 @@ public final class AbsoluteAttack {
                 target.level().dimension(), attacker.getUUID(), MAX_TICKS));
     }
 
-    @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || TASKS.isEmpty()) return;
-        MinecraftServer server = event.getServer();
+    /** 平台无关的核心 tick：所有 loader 都在自己的服务端 tick 里调用它。 */
+    public static void tick(MinecraftServer server) {
+        if (server == null || TASKS.isEmpty()) return;
         Iterator<Map.Entry<UUID, Task>> it = TASKS.entrySet().iterator();
         while (it.hasNext()) {
             Task task = it.next().getValue();

@@ -1,31 +1,36 @@
 plugins {
-    id 'fabric-loom' version '1.7-SNAPSHOT'
-    id 'java'
+    id 'fabric-loom' version '1.7.4'
 }
-
-apply from: "${rootProject.projectDir}/shared.gradle"
-applySharedSources(sourceSets)
 
 version = project.mod_version
 group = project.maven_group
 
-base { archivesName = project.archives_base_name }
+base {
+    archivesName = project.archives_base_name
+}
 
 repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
     maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.blamejared.com/' }
+    maven { url = 'https://maven.shedaniel.me/' }
+    mavenCentral()
 }
 
 dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // JEI（Fabric，编译期可选；运行时存在才加载插件）。
+    modCompileOnly "mezz.jei:jei-1.20.1-fabric-api:${project.jei_version}"
 }
 
 processResources {
-    inputs.property 'version', project.version
-    filesMatching('fabric.mod.json') {
-        expand 'version': project.version
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
     }
 }
 
@@ -40,20 +45,8 @@ java {
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-// 共享源码层同时进入编译与运行类路径。
-sourceSets.main {
-    compileClasspath += sourceSets.shared.output
-    runtimeClasspath += sourceSets.shared.output
-}
-
 jar {
-    from sourceSets.shared.output
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-}
-
-// 客户端 mixin 单独成包，专用服务器不加载。
-loom {
-    mixin {
-        defaultRefmapName = 'lolipickaxe.refmap.json'
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
     }
 }
