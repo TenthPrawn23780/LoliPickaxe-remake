@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import com.anotherstar.lolipickaxe.combat.AbsoluteAttack;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import org.spongepowered.asm.mixin.Mixin;
