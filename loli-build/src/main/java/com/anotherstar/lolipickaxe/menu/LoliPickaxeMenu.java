@@ -243,14 +243,11 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                     new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName().getString(),
                     fluids.amount(i).toString()});
         }
+        // 气体只按「注册名 + 数量」显示：LoliGasStorage 是纯数据实现，
+        // 这里不引用任何 Mekanism 类型，未安装通用机械时打开储物室也不会触发 NoClassDefFoundError。
         java.util.List<String[]> gasEntries = new java.util.ArrayList<>();
-        if (net.minecraftforge.fml.ModList.get().isLoaded("mekanism")) {
-            for (var gas : LoliGasStorage.list(pickaxe)) {
-                gasEntries.add(new String[] {
-                        gas.getTypeRegistryName().toString(),
-                        gas.getTextComponent().getString(),
-                        String.valueOf(gas.getAmount())});
-            }
+        for (LoliGasStorage.Entry gas : LoliGasStorage.listEntries(pickaxe)) {
+            gasEntries.add(new String[] {gas.gasId(), gas.gasId(), gas.amount().toString()});
         }
         var heat = LoliHeatStorage.amount(pickaxe);
         boolean hasHeat = heat.signum() > 0;
@@ -300,6 +297,16 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         return out.toArray(new StorageSpecial[0]);
     }
 
+    /**
+     * 下发给客户端的特殊条目。
+     * 过滤态下显示容器是「压缩副本」，绝对格号已经和真实页对不上，此时不画特殊格，
+     * 否则液体/能量图标会盖在过滤出来的物品上，点上去还会命中不存在的特殊格。
+     */
+    private StorageSpecial[] specialsForSync() {
+        if (isFiltered()) return new StorageSpecial[0];
+        return buildSpecials();
+    }
+
     private net.minecraft.nbt.ListTag layout() {
         net.minecraft.nbt.CompoundTag tag = pickaxe.getOrCreateTag();
         return tag.getList("LoliSpecialLayout", 10);
@@ -322,8 +329,15 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private int firstEmpty(net.minecraft.nbt.ListTag layout) {
+        // 过滤态下 container 只是显示副本，分配特殊格必须看真实页内容，否则会把特殊格压到有物品的格子上。
+        LoliStorageContainer real = null;
+        if (isFiltered()) {
+            real = new LoliStorageContainer();
+            PagedPickaxeStorage.loadVirtual(pickaxe, page, real);
+        }
         for (int slot = 0; slot < STORAGE_SLOTS; slot++) {
-            if (!container.prototype(slot).isEmpty()) continue;
+            ItemStack content = real == null ? container.prototype(slot) : real.prototype(slot);
+            if (!content.isEmpty()) continue;
             boolean used = false;
             for (int i = 0; i < layout.size(); i++) {
                 net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
@@ -371,8 +385,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     public void setPage(int page) {
         int target = PagedPickaxeStorage.clampPage(page);
         this.page = target;
-        container.clearContent();
-        PagedPickaxeStorage.loadVirtual(pickaxe, target, container);
+        // 有搜索词时按新页重建过滤后的显示副本，否则会出现「界面还是过滤态、内容却是整页」的错位。
+        applyFilter();
         syncedCounts = null;
         lastSentCounts = null;
         lastFluidSignature = null;
@@ -400,7 +414,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         String[] amounts = fluids.amounts();
         lastFluidSignature = String.join("|", ids) + "#" + String.join("|", amounts);
         ModNetwork.sendFluidCounts(sp, containerId, ids, amounts);
-        StorageSpecial[] built = buildSpecials();
+        StorageSpecial[] built = specialsForSync();
         java.util.Map<Integer, StorageSpecial> current = new java.util.HashMap<>();
         for (StorageSpecial e : built) current.put(e.serial(), e);
         lastSpecialMap = current;
@@ -431,25 +445,33 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (next.equals(search)) return;
         if (search.isEmpty() && !next.isEmpty()) savePage();
         search = next;
-        container.clearContent();
-        if (search.isEmpty()) {
-            PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
-        } else {
-            LoliStorageContainer source = new LoliStorageContainer();
-            PagedPickaxeStorage.loadVirtual(pickaxe, page, source);
-            int target = 0;
-            for (int i = 0; i < STORAGE_SLOTS && target < STORAGE_SLOTS; i++) {
-                ItemStack proto = source.prototype(i);
-                if (proto.isEmpty()) continue;
-                if (!proto.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(search)) continue;
-                container.setRaw(target++, proto, source.count(i));
-            }
-        }
+        applyFilter();
         syncedCounts = null;
         lastSentCounts = null;
         lastFluidSignature = null;
         lastSpecialMap = null;
         syncStorage();
+    }
+
+    /**
+     * 按当前搜索词重建「显示容器」（服务端）。
+     * 搜索只影响显示：过滤时容器是压缩后的副本，所有写入路径都会被拦住，绝不回写 NBT。
+     */
+    private void applyFilter() {
+        container.clearContent();
+        if (search.isEmpty()) {
+            PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+            return;
+        }
+        LoliStorageContainer source = new LoliStorageContainer();
+        PagedPickaxeStorage.loadVirtual(pickaxe, page, source);
+        int target = 0;
+        for (int i = 0; i < STORAGE_SLOTS && target < STORAGE_SLOTS; i++) {
+            ItemStack proto = source.prototype(i);
+            if (proto.isEmpty()) continue;
+            if (!proto.getHoverName().getString().toLowerCase(java.util.Locale.ROOT).contains(search)) continue;
+            container.setRaw(target++, proto, source.count(i));
+        }
     }
 
     /** 客户端收到的高精度数量；未收到时退回容器里的真实值。 */
@@ -624,7 +646,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 lastFluidSignature = signature;
                 ModNetwork.sendFluidCounts(serverPlayer, containerId, ids, amounts);
             }
-            StorageSpecial[] built = buildSpecials();
+            StorageSpecial[] built = specialsForSync();
             java.util.Map<Integer, StorageSpecial> current = new java.util.HashMap<>();
             for (StorageSpecial e : built) current.put(e.serial(), e);
             if (lastSpecialMap == null) {

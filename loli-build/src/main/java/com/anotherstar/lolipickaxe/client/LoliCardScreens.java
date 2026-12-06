@@ -45,12 +45,21 @@ public final class LoliCardScreens {
     }
 
     private static final Map<String, int[]> SIZE_CACHE = new HashMap<>();
+    /** 卡图纹理位置按 id 缓存，避免渲染时反复拼接 "lolicards/<id>.png"。 */
+    private static final Map<String, ResourceLocation> TEXTURES = new HashMap<>();
     private static final Set<String> REGISTERED = new HashSet<>();
     private static final Set<String> REMOTE_READY = ConcurrentHashMap.newKeySet();
     private static final Set<String> REMOTE_LOADING = ConcurrentHashMap.newKeySet();
     private static final Map<String, int[]> REMOTE_SIZE = new ConcurrentHashMap<>();
     /** 远端图片尺寸未知时的默认值；避免每帧 new int[]。 */
     private static final int[] DEFAULT_REMOTE_SIZE = {1024, 1024};
+    /** 加载中提示只建一次。 */
+    private static final Component LOADING_LABEL = Component.translatable("gui.lolipickaxe.card_loading");
+
+    /** 与 LoliCards.texture 相同，但结果缓存，渲染阶段不再新建 ResourceLocation。 */
+    private static ResourceLocation texture(String id) {
+        return TEXTURES.computeIfAbsent(id, LoliCards::texture);
+    }
 
     private static void ensureTexture(String id) {
         if (LoliCards.isRemote(id)) {
@@ -58,7 +67,7 @@ public final class LoliCardScreens {
             return;
         }
         if (!REGISTERED.add(id)) return;
-        ResourceLocation rl = LoliCards.texture(id);
+        ResourceLocation rl = texture(id);
         Minecraft.getInstance().getTextureManager().register(rl, new SimpleTexture(rl));
     }
 
@@ -140,7 +149,7 @@ public final class LoliCardScreens {
             return REMOTE_SIZE.getOrDefault(id, DEFAULT_REMOTE_SIZE);
         }
         return SIZE_CACHE.computeIfAbsent(id, key -> {
-            ResourceLocation rl = LoliCards.texture(key);
+            ResourceLocation rl = texture(key);
             try {
                 var resource = Minecraft.getInstance().getResourceManager().getResource(rl);
                 if (resource.isEmpty()) return new int[]{256, 256};
@@ -157,8 +166,7 @@ public final class LoliCardScreens {
                         float zoom, int panX, int panY) {
         if (LoliCards.isRemote(id) && !REMOTE_READY.contains(id)) {
             ensureTexture(id);
-            graphics.drawCenteredString(Minecraft.getInstance().font,
-                    Component.translatable("gui.lolipickaxe.card_loading"),
+            graphics.drawCenteredString(Minecraft.getInstance().font, LOADING_LABEL,
                     screenW / 2, screenH / 2, 0xFFFFFFFF);
             return;
         }
@@ -171,7 +179,7 @@ public final class LoliCardScreens {
         int y = (int) (screenH * 0.46F) - h / 2 + panY;
         ensureTexture(id);
         // 目标尺寸 w×h，UV 从 0,0 取完整原图 size[0]×size[1]，再按纹理尺寸缩放。
-        graphics.blit(LoliCards.texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
+        graphics.blit(texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
     }
 
     static final class CardScreen extends Screen {
