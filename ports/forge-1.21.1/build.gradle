@@ -85,7 +85,8 @@ jar {
             "MixinConfigs"            : "lolipickaxe.mixins.json"
         ])
     }
-    finalizedBy 'reobfJar'
+    // ForgeGradle 6 不再提供 reobfJar；存在时才挂（兼容不同 FG 版本）。
+    if (tasks.findByName('reobfJar') != null) finalizedBy 'reobfJar'
 }
 
 publishing { publications { register('mavenJava', MavenPublication) { from components.java } } }
