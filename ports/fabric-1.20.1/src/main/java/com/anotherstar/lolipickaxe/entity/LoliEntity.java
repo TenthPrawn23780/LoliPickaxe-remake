@@ -134,6 +134,9 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     public static class LoliTeleportAttackGoal extends Goal {
         private final LoliEntity loli;
         private int cooldown;
+        /** 目标扫描缓存：大范围 getEntitiesOfClass 很贵，不能每 2 tick 扫一次。 */
+        private LivingEntity cachedTarget;
+        private int scanCooldown;
 
         public LoliTeleportAttackGoal(LoliEntity loli) {
             this.loli = loli;
@@ -145,7 +148,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
                 this.cooldown--;
                 return false;
             }
-            LivingEntity target = this.findTarget();
+            LivingEntity target = this.pickTarget();
             if (target == null) {
                 this.cooldown = 10;
                 return false;
@@ -163,13 +166,28 @@ public class LoliEntity extends Monster implements DispersibleLoli {
             return false;
         }
 
+        /** 复用上次扫描结果，只有失效或超时才重新扫描。 */
+        private LivingEntity pickTarget() {
+            if (this.scanCooldown > 0) {
+                this.scanCooldown--;
+                LivingEntity cached = this.cachedTarget;
+                if (cached != null && cached.isAlive() && !cached.isRemoved()
+                        && this.loli.distanceToSqr(cached) <= 96.0D * 96.0D) {
+                    return cached;
+                }
+            }
+            this.cachedTarget = this.findTarget();
+            this.scanCooldown = 20;
+            return this.cachedTarget;
+        }
+
         private LivingEntity findTarget() {
             LivingEntity best = null;
             double bestDist = Double.MAX_VALUE;
             // 攻击所有生物，但跳过「萝莉实体本身、氪金萝莉持有者、满级普通萝莉持有者」
             // （含把萝莉收纳进专属储物室的持有者）。不再受 attackAllEntities 开关限制。
             for (LivingEntity entity : this.loli.level().getEntitiesOfClass(LivingEntity.class,
-                    this.loli.getBoundingBox().inflate(96.0D),
+                    this.loli.getBoundingBox().inflate(64.0D),
                     e -> e != this.loli && e.isAlive()
                             && !LoliCombat.isLoliAttackExempt(e))) {
                 double distance = this.loli.distanceToSqr(entity);
