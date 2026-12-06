@@ -20,7 +20,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     @Override
     public ItemStack extractItems(BlockEntity neighbor, Direction side, int count) {
         var holder = neighbor.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, neighbor.getBlockPos(), neighbor.getBlockState(), neighbor, side);
-        return holder.map(handler -> {
+        return holder.resolve().map(handler -> {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
                 ItemStack simulated = handler.extractItem(slot, count, true);
                 if (!simulated.isEmpty()) return handler.extractItem(slot, simulated.getCount(), false);
@@ -32,7 +32,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     @Override
     public ItemStack insertItem(BlockEntity neighbor, Direction side, ItemStack stack) {
         var holder = neighbor.getLevel().getCapability(Capabilities.ItemHandler.BLOCK, neighbor.getBlockPos(), neighbor.getBlockState(), neighbor, side);
-        return holder.map(handler -> {
+        return holder.resolve().map(handler -> {
             ItemStack rest = stack.copy();
             for (int slot = 0; slot < handler.getSlots() && !rest.isEmpty(); slot++) {
                 rest = handler.insertItem(slot, rest, false);
@@ -44,7 +44,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     @Override
     public long extractFluid(BlockEntity neighbor, Direction side, String fluidId, int count) {
         var holder = neighbor.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, neighbor.getBlockPos(), neighbor.getBlockState(), neighbor, side);
-        return holder.map(handler -> {
+        return holder.resolve().map(handler -> {
             FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) return 0L;
             FluidStack drained = handler.drain(simulated.copy(), IFluidHandler.FluidAction.EXECUTE);
@@ -55,7 +55,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     @Override
     public int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount) {
         var holder = neighbor.getLevel().getCapability(Capabilities.FluidHandler.BLOCK, neighbor.getBlockPos(), neighbor.getBlockState(), neighbor, side);
-        return holder.map(handler -> {
+        return holder.resolve().map(handler -> {
             net.minecraft.world.level.material.Fluid fluid = LoliFluidStorage.byKey(fluidId);
             if (fluid == null) return 0;
             return handler.fill(new FluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE);

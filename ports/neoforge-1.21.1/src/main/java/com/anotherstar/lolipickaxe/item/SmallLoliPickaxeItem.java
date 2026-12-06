@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.item;
 
 import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
-import com.anotherstar.lolipickaxe.event.LoliGameplayEvents;
+import com.anotherstar.lolipickaxe.event.AreaAttackEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -23,6 +23,16 @@ import java.util.List;
 /** 普通萝莉：挖掘等级 333 + isCorrectToolForDrops 恒真。 */
 public class SmallLoliPickaxeItem extends PickaxeItem {
 
+    /** 是否带有任意升级：用于判断能否触发范围攻击/范围挖掘。 */
+    public static boolean hasAnyUpgrade(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        for (UpgradeType type : UpgradeType.values()) {
+            if (com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack, type) > 0) return true;
+        }
+        return false;
+    }
+
     public SmallLoliPickaxeItem(Item.Properties props) {
         super(LoliTier.INSTANCE, props);
     }
@@ -38,7 +48,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
             if (!level.isClientSide()) {
-                LoliGameplayEvents.areaAttack(player, stack);
+                AreaAttackEvents.areaAttack(player, stack);
             }
             return InteractionResultHolder.success(stack);
         }

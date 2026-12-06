@@ -282,7 +282,7 @@ public final class DropGuardEvents {
 
     @SubscribeEvent
     public static void onPickup(ItemEntityPickupEvent event) {
-        ItemEntity entity = event.getItem();
+        ItemEntity entity = event.getItemEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 1.21.1：getTag() -> ItemDataHolder.tag()（返回副本，只读）。

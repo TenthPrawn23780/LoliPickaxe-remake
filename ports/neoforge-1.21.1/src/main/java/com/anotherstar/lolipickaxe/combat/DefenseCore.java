@@ -88,7 +88,7 @@ public final class DefenseCore {
             if (wasRemoved && player.connection != null && level.getEntity(player.getId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
                 player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(player,
-                        new net.minecraft.server.level.ServerEntity(serverLevel, player, 10, true, ignored -> { })));
+                        new net.minecraft.server.level.ServerEntity(level, player, 10, true, ignored -> { })));
             }
             if ((player.tickCount % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));
