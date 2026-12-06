@@ -71,8 +71,23 @@ public final class AbsoluteDefenseEvents {
                     player.inventoryMenu.broadcastChanges();
                 }
                 var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
-                if (maxHealth != null && maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
+                if (maxHealth != null) {
+                    // 外部神器可能给最大生命加负修正或直接把基础值改成 0。
+                    for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
+                        maxHealth.removeModifier(modifier);
+                    }
+                    if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
+                    if (maxHealth.getValue() < 20.0D) maxHealth.setBaseValue(20.0D);
+                }
                 LoliCombat.keepAlive(player);
+                com.anotherstar.lolipickaxe.combat.Execution.setHealthRaw(player, player.getMaxHealth());
+                if ((player.tickCount % 20) == 0 && player.connection != null && maxHealth != null) {
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket(
+                            player.getId(), java.util.List.of(maxHealth)));
+                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetHealthPacket(
+                            player.getMaxHealth(), player.getFoodData().getFoodLevel(),
+                            player.getFoodData().getSaturationLevel()));
+                }
                 if (wasDead && player.connection != null) {
                     // 死亡动画/移除可能已发给其他玩家；补发一次生成包恢复可见性。
                     for (ServerPlayer viewer : level.players()) {
