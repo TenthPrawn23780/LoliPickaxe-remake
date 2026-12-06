@@ -39,8 +39,9 @@ public abstract class EntityRemoveMixin {
         if (!LoliArbiter.allowRemove(self)) ci.cancel();
     }
 
-    /** 击杀账本目标：无视外部无敌；受保护实体：对所有来源免疫。 */
-    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    /** 击杀账本目标：无视外部无敌；受保护实体：对所有来源免疫。
+     *  1.21.4：Entity#isInvulnerableTo 改名为 isInvulnerableToBase。 */
+    @Inject(method = "isInvulnerableToBase", at = @At("HEAD"), cancellable = true)
     private void loli$invulnerableTo(DamageSource source, CallbackInfoReturnable<Boolean> cir) {
         Object raw = (Object) this;
         if (!(raw instanceof LivingEntity self)) return;

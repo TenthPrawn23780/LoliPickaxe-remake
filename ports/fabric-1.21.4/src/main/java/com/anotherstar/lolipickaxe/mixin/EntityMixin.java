@@ -15,9 +15,9 @@ import java.util.List;
 @Mixin(Entity.class)
 public abstract class EntityMixin {
 
-    @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;",
+    @Inject(method = "spawnAtLocation(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;",
             at = @At("RETURN"))
-    private void loli$captureDrop(ItemStack stack, float offsetY, CallbackInfoReturnable<ItemEntity> cir) {
+    private void loli$captureDrop(ServerLevel level, ItemStack stack, float offsetY, CallbackInfoReturnable<ItemEntity> cir) {
         List<ItemEntity> drops = DropCapture.DROPS.get();
         ItemEntity entity = cir.getReturnValue();
         if (drops != null && entity != null) drops.add(entity);

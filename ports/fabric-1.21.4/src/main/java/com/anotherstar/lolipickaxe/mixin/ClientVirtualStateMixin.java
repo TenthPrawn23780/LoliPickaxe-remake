@@ -29,7 +29,8 @@ public abstract class ClientVirtualStateMixin {
         if (VirtualEngine.clientProtected(this)) cir.setReturnValue(true);
     }
 
-    @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
+    /** 1.21.4：Entity#isInvulnerableTo 改名为 isInvulnerableToBase。 */
+    @Inject(method = "isInvulnerableToBase", at = @At("HEAD"), cancellable = true)
     private void loli$clientInvulnerableTo(net.minecraft.world.damagesource.DamageSource source,
                                            CallbackInfoReturnable<Boolean> cir) {
         if (VirtualEngine.clientProtected(this)) cir.setReturnValue(true);
