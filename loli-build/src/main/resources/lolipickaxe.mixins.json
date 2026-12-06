@@ -19,7 +19,9 @@
     "EntityLookupMixin",
     "EntityEventPacketAccessor",
     "ServerPlayerDefenseMixin",
-    "ServerMovementMixin"
+    "ServerMovementMixin",
+    "ClientVirtualStateMixin",
+    "ClientVirtualHealthMixin"
   ],
   "injectors": {
     "defaultRequire": 1
