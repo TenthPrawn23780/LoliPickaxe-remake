@@ -41,6 +41,8 @@ public final class DamageStore {
 
     /** UUID -> 维度索引；NBT 才是数据源，这里只用于快速找到已加载实体。 */
     private static final Map<UUID, ResourceKey<Level>> INDEX = new HashMap<>();
+    /** 有未结算真实伤害的实体：避免每次读血都解析上千米的 BigDecimal 字符串。 */
+    private static final Map<UUID, Boolean> ACTIVE_TRUE = new HashMap<>();
     /** 立即结算期间禁止再次进入伤害事件，避免事件递归。 */
     private static final ThreadLocal<Boolean> SETTLING = ThreadLocal.withInitial(() -> false);
 
@@ -107,6 +109,7 @@ public final class DamageStore {
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
         INDEX.put(target.getUUID(), target.level().dimension());
+        ACTIVE_TRUE.put(target.getUUID(), t.signum() > 0);
     }
 
     private static BigDecimal read(CompoundTag tag, String key) {
@@ -209,7 +212,11 @@ public final class DamageStore {
                 if (stores.isEmpty()) data.remove(TAG_STORES);
                 else data.put(TAG_STORES, stores);
             }
-            if (stores.isEmpty() || target.isRemoved()) iterator.remove();
+            ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
+            if (stores.isEmpty() || target.isRemoved()) {
+                ACTIVE_TRUE.remove(target.getUUID());
+                iterator.remove();
+            }
         }
     }
 
@@ -218,8 +225,10 @@ public final class DamageStore {
         if (target == null) return false;
         // 快速路径：未登记过伤害储存的实体不读 NBT，避免影响普通生物/其他模组。
         if (!INDEX.containsKey(target.getUUID())) return false;
-        CompoundTag data = target.getPersistentData();
-        ListTag stores = data.getList(TAG_STORES, 10);
+        return Boolean.TRUE.equals(ACTIVE_TRUE.get(target.getUUID()));
+    }
+
+    private static boolean hasTrue(ListTag stores) {
         for (int i = 0; i < stores.size(); i++) {
             if (read(stores.getCompound(i), TAG_TRUE).signum() > 0) return true;
         }
@@ -228,6 +237,7 @@ public final class DamageStore {
 
     public static void discard(UUID target) {
         INDEX.remove(target);
+        ACTIVE_TRUE.remove(target);
     }
 
     public static boolean isEmpty() {

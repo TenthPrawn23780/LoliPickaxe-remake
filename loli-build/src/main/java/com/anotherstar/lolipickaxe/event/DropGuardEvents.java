@@ -117,7 +117,8 @@ public final class DropGuardEvents {
             entity.setExtendedLifetime();
         }
         if (level >= 3) {
-            // 三级：防 /kill 删除，原地补回。
+            // 三级：防虚空、防 /kill 删除。关掉重力，否则每 tick 被重力拉下去再拉回来会一直“回弹”。
+            entity.setNoGravity(true);
             VOID_GUARDED.add(entity);
         }
     }
@@ -212,14 +213,19 @@ public final class DropGuardEvents {
                     continue;
                 }
                 if (entity.level() != event.level) continue;
+                if (!entity.isNoGravity()) entity.setNoGravity(true);
                 if (entity.getY() < -60.0D) {
                     double x = entity.getX();
                     double z = entity.getZ();
-                    entity.setPos(x, -60.0D, z);
                     entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
                     entity.setRemainingFireTicks(0);
-                    // 服务端主动同步一次位置，避免客户端继续本地下落。
-                    if (!client) entity.teleportTo(x, -60.0D, z);
+                    // 服务端主动同步一次位置；客户端只跟随，不再本地反弹。
+                    if (!client) {
+                        entity.teleportTo(x, -60.0D, z);
+                        entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
+                    } else {
+                        entity.setPos(x, -60.0D, z);
+                    }
                 }
             }
         }
