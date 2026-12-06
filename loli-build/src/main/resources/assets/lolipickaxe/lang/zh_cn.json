@@ -336,5 +336,8 @@
   "tooltip.lolipickaxe.password_workbench": "右键打开 9 格工作台",
   "tooltip.lolipickaxe.blue_screen_tnt": "右键点燃；爆炸不破坏方块",
   "tooltip.lolipickaxe.exit_tnt": "右键点燃；爆炸不破坏方块",
-  "tooltip.lolipickaxe.fail_respond_tnt": "右键点燃；爆炸不破坏方块"
+  "tooltip.lolipickaxe.fail_respond_tnt": "右键点燃；爆炸不破坏方块",
+  "enchantment.lolipickaxe.auto_furnace": "自动熔炼",
+  "death.attack.loli_area": "%1$s被%2$s用氪金萝莉的范围攻击抹杀了",
+  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了"
 }

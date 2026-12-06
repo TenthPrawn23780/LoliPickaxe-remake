@@ -97,10 +97,10 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         }).bounds(leftPos + 190, topPos - 20, 42, 18).build());
     }
 
-    private boolean matches(Slot slot) {
-        if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS) return true;
+    /** 搜索匹配：直接复用调用方已经取到的 ItemStack，避免再触发一次 Slot.getItem 的复制。 */
+    private boolean matches(int index, ItemStack stack) {
+        if (index >= LoliPickaxeMenu.STORAGE_SLOTS) return true;
         if (search.isEmpty()) return true;
-        ItemStack stack = slot.getItem();
         if (stack.isEmpty()) return false;
         return stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(search);
     }
@@ -151,6 +151,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // tick 之外再兜底一次：页码同步只做一次 int 比较，不会带来额外开销。
+        syncPageField();
         // 渲染期间把储藏格显示为 1 个，让原版不再画 127；真实数量由本类单独绘制一次。
         menu.setRenderCountOne(true);
         try {
@@ -218,7 +220,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         if (search.isEmpty()) return;
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
-            if (!slot.getItem().isEmpty() && !matches(slot)) {
+            ItemStack stack = slot.getItem();
+            if (!stack.isEmpty() && !matches(i, stack)) {
                 graphics.fill(leftPos + slot.x, topPos + slot.y,
                         leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
             }
@@ -267,7 +270,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
     private void renderCounts(GuiGraphics graphics) {
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
-            if (slot.getItem().isEmpty() || !matches(slot)) continue;
+            ItemStack stack = slot.getItem();
+            if (stack.isEmpty() || !matches(i, stack)) continue;
             BigInteger count = menu.virtualCount(i);
             if (count.compareTo(BigInteger.ONE) <= 0) continue;
 
@@ -331,7 +335,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromContainerItem(stack);
         }
-        if (!matches(slot)) return List.of();
+        if (!matches(slot.index, stack)) return List.of();
         BigInteger real = menu.virtualCount(slot.index);
         if (real.compareTo(BigInteger.valueOf(stack.getCount())) <= 0) {
             return super.getTooltipFromContainerItem(stack);

@@ -336,5 +336,8 @@
   "tooltip.lolipickaxe.password_workbench": "Right-click to open a 9-slot workbench",
   "tooltip.lolipickaxe.blue_screen_tnt": "Right-click to ignite; the explosion does not break blocks",
   "tooltip.lolipickaxe.exit_tnt": "Right-click to ignite; the explosion does not break blocks",
-  "tooltip.lolipickaxe.fail_respond_tnt": "Right-click to ignite; the explosion does not break blocks"
+  "tooltip.lolipickaxe.fail_respond_tnt": "Right-click to ignite; the explosion does not break blocks",
+  "enchantment.lolipickaxe.auto_furnace": "Auto Smelting",
+  "death.attack.loli_area": "%1$s was wiped out by %2$s's loli area attack",
+  "death.attack.loli_kill": "%1$s was erased by %2$s's Loli Pickaxe"
 }

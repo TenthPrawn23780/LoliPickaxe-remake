@@ -97,9 +97,16 @@ public final class UltimateStorage {
         return dir().resolve((id == null ? "unknown" : id.toString()) + ".unlock");
     }
 
+    /** 已解锁玩家缓存：避免每 16 tick 就做一次磁盘 stat。 */
+    private static final java.util.Set<UUID> UNLOCKED = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** 玩家是否曾拥有过四级阶乘萝莉/氪金萝莉；解锁后永久有效，与当前背包无关。 */
     public static boolean isUnlocked(UUID id) {
-        return id != null && Files.exists(unlockFile(id));
+        if (id == null) return false;
+        if (UNLOCKED.contains(id)) return true;
+        if (!Files.exists(unlockFile(id))) return false;
+        UNLOCKED.add(id);
+        return true;
     }
 
     /** 永久解锁专属储物室；重复调用无副作用。 */
@@ -109,6 +116,7 @@ public final class UltimateStorage {
             Files.createDirectories(dir());
             Path marker = unlockFile(id);
             if (!Files.exists(marker)) Files.createFile(marker);
+            UNLOCKED.add(id);
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 专属储物室解锁记录写入失败", e);
         }
