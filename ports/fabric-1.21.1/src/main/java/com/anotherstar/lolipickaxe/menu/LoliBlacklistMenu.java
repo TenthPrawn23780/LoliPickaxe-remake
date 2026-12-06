@@ -69,7 +69,7 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
 
     private static ItemStack readEntry(CompoundTag entry) {
         if (entry.contains(TAG_ITEM, 10)) {
-            ItemStack stack = ItemStack.of(entry.getCompound(TAG_ITEM));
+            ItemStack stack = ItemStack.parseOptional(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, entry.getCompound(TAG_ITEM));
             if (!stack.isEmpty()) return stack;
         }
         String name = entry.getString(TAG_NAME);
@@ -89,7 +89,7 @@ public class LoliBlacklistMenu extends AbstractContainerMenu {
             if (stack.isEmpty()) continue;
             CompoundTag entry = new CompoundTag();
             entry.putString(TAG_NAME, BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-            entry.put(TAG_ITEM, stack.copyWithCount(1).save(new CompoundTag()));
+            entry.put(TAG_ITEM, stack.copyWithCount(1).save(com.anotherstar.lolipickaxe.api.Registries121.VANILLA, new CompoundTag()));
             list.add(entry);
         }
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);

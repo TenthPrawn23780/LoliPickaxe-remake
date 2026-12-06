@@ -18,7 +18,7 @@ public final class SetSearchPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, SetSearchPacket> STREAM_CODEC =
-            StreamCodec.of(SetSearchPacket::encode, SetSearchPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SetSearchPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

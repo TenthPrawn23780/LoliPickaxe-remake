@@ -32,3 +32,58 @@ jobs:
         with:
           name: fabric-1.21.4-jars
           path: ports/fabric-1.21.4/build/libs/*.jar
+
+  release:
+    name: 发布到 v1.0.0
+    needs: [fabric1214]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: fabric-1.21.4-jars
+          path: dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: 氪金萝莉 LoliPickaxe-remake v1.0.0
+          make_latest: true
+          body: |
+            ## 氪金萝莉 LoliPickaxe-remake v1.0.0
+            
+            高度可配置的「氪金萝莉」模组，**所有版本均独立运行，不需要任何前置模组**。
+            
+            ### 支持版本
+            
+            | 平台 | 版本 | 文件名 |
+            |---|---|---|
+            | Forge | 1.20.1 | `LoliPickaxe-remake-1.20.1-1.0.0.jar` |
+            | Forge | 1.21.1 | `LoliPickaxe-remake-1.21.1-1.0.0.jar` |
+            | Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.0.jar` |
+            | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.0.jar` |
+            | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.0.jar` |
+            | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.0.jar` |
+            | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.0.jar` |
+            | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.0.jar` |
+            
+            ### 特性
+            
+            - **绝对攻击 / 绝对防御**：全模组通用，不针对特定模组实现
+            - **阶乘升级**：6 级成长曲线，伤害上限 `1e1000`
+            - **实体萝莉**：不死之身，死亡立即复活
+            - **储物室**：海量物品 / 液体 / 气体 / 热量 / 能量存储
+            - **储物室链接方块**：远程访问储物室，支持六面 I/O 配置
+            - **萝莉卡册**：大图从仓库实时下载，不打包进 jar
+            - **完整配置界面**：全局配置 + 单把萝莉配置
+            
+            ### 说明
+            
+            - 攻击/防御强度在所有平台保持一致
+            - 保护条件：阶乘 ≥ 5 + 勇气之霎满级 + 回到过去满级
+            - 创造模式不会被强制改为生存
+            - 绝对不会攻击自己
+            - 可选模组（JEI / Curios / Mekanism / ProjectE）为软兼容，未安装也能正常运行
+          files: |
+            dist/LoliPickaxe-fabric-1.21.4-1.0.0.jar
+          fail_on_unmatched_files: false

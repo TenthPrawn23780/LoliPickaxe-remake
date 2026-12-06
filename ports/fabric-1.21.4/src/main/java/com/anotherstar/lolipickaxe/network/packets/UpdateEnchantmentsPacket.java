@@ -18,7 +18,7 @@ public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, UpdateEnchantmentsPacket> STREAM_CODEC =
-            StreamCodec.of(UpdateEnchantmentsPacket::encode, UpdateEnchantmentsPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), UpdateEnchantmentsPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
@@ -38,15 +38,18 @@ public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
             ItemStack stack = player.getMainHandItem();
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
             // 1.21.1：附魔在 ItemStack 上以 DataComponents.ENCHANTMENTS 存储，键为 Holder<Enchantment>。
-            var ench = net.minecraft.core.registries.BuiltInRegistries.ENCHANTMENT
+            // 1.21.1：附魔是数据驱动注册表，通过 RegistryAccess 查询 Holder。
+            var ench = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                    .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
                     .getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
             if (ench == null) return;
-            var map = new java.util.LinkedHashMap<>(
-                    net.minecraft.world.item.enchantment.EnchantmentHelper.getEnchantments(stack));
-            if (level <= 0) map.remove(ench);
-            else map.put(ench, Math.min(level, LoliConfig.enchantmentCap));
-            stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
-                    net.minecraft.world.item.component.ItemEnchantments.of(map));
+            // 用 Mutable 做读-改-写，避免直接构造不可变集合。
+            var mutable = new net.minecraft.world.item.component.ItemEnchantments.Mutable(
+                    stack.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS,
+                            net.minecraft.world.item.component.ItemEnchantments.EMPTY));
+            if (level <= 0) mutable.set(ench, 0);
+            else mutable.set(ench, Math.min(level, LoliConfig.enchantmentCap));
+            stack.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, mutable.toImmutable());
             player.getInventory().setChanged();
         });
     }

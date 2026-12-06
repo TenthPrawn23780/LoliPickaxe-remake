@@ -19,7 +19,7 @@ public final class SpaceFoldingPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, SpaceFoldingPacket> STREAM_CODEC =
-            StreamCodec.of(SpaceFoldingPacket::encode, SpaceFoldingPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SpaceFoldingPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

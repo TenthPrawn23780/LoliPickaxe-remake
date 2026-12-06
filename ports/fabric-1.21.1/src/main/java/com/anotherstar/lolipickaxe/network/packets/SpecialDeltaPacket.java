@@ -20,7 +20,7 @@ public final class SpecialDeltaPacket implements CustomPacketPayload {
 
     /** 复用原 FriendlyByteBuf 编解码逻辑，保持与 Forge 版字节级一致。 */
     public static final StreamCodec<RegistryFriendlyByteBuf, SpecialDeltaPacket> STREAM_CODEC =
-            StreamCodec.of(SpecialDeltaPacket::encode, SpecialDeltaPacket::decode);
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SpecialDeltaPacket::decode);
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
