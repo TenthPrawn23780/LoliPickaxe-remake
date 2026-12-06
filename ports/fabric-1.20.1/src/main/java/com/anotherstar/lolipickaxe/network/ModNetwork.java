@@ -9,8 +9,6 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
-import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
-import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.core.BlockPos;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.network.FriendlyByteBuf;
