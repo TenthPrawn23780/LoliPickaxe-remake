@@ -75,11 +75,11 @@ public final class Execution {
 
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
     public static DamageSource killSource(DamageSource fallback) {
-        if (fallback != null && fallback.getEntity() instanceof Player player) {
-            var holder = player.level().registryAccess()
+        if (fallback != null && fallback.getEntity() instanceof Player) {
+            net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> holder = ((Player) fallback.getEntity()).level().registryAccess()
                     .registryOrThrow(Registries.DAMAGE_TYPE)
                     .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
-            return new DamageSource(holder, player, player);
+            return new DamageSource(holder, (Player) fallback.getEntity(), (Player) fallback.getEntity());
         }
         return fallback;
     }
