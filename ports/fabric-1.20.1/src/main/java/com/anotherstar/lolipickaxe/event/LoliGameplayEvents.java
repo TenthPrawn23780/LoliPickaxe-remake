@@ -51,23 +51,31 @@ public final class LoliGameplayEvents {
         Player player = event.player;
         ItemStack held = player.getMainHandItem();
         boolean heldPick = held.getItem() instanceof SmallLoliPickaxeItem;
-        ItemStack bag = LegacyLivingEvents.findPickaxe(player);
+        ItemStack bag = HeldLoliEvents.findPickaxe(player);
 
         if (!player.level().isClientSide()) {
-            java.util.List<ItemStack> bags = LegacyLivingEvents.findPickaxes(player);
+            java.util.List<ItemStack> bags = HeldLoliEvents.findUsablePickaxes(player);
+            // 非制作者且未开放他人使用时：不给任何加成，只提示。
+            for (ItemStack heldStack : HeldLoliEvents.findPickaxes(player)) {
+                if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(heldStack, player)) {
+                    if (player.tickCount % 40 == 0) {
+                        player.displayClientMessage(Component.translatable("message.lolipickaxe.not_creator"), true);
+                    }
+                    break;
+                }
+            }
             if (bags.isEmpty()) {
                 // 检测不到任何萝莉（背包、副手、光标、专属储物室都没有）：立即关闭全部加成。
                 closeAllBonuses(player);
             } else {
-                applyAttributes(player, heldPick ? held : ItemStack.EMPTY);
-                if (heldPick) syncFortune(player, held);
+                AttributeEvents.applyAttributes(player, heldPick ? held : ItemStack.EMPTY);
+                if (heldPick) AttributeEvents.syncFortune(player, held);
                 applyFlight(player);
                 applyBuffs(player, bags);
                 applyStoredPotions(player, bags);
                 clearDebuffsAtMaxBuff(player, bags);
                 // 绝对防御：氪金萝莉（或勇气之霎满级）持有者每 tick 回满并清除负面状态。
-                if (LoliCombat.isProtected(player)) {
-                    LoliCombat.keepAlive(player);
+                if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(player)) {
                     if (player.tickCount % 10 == 0) {
                         for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
                             if (!instance.getEffect().isBeneficial()) player.removeEffect(instance.getEffect());
@@ -90,7 +98,7 @@ public final class LoliGameplayEvents {
      * 只撤销「加成」，不改动血量，避免对玩家造成额外伤害。
      */
     private static void closeAllBonuses(Player player) {
-        applyAttributes(player, ItemStack.EMPTY);
+        AttributeEvents.applyAttributes(player, ItemStack.EMPTY);
         applyFlight(player);
         UUID id = player.getUUID();
         Set<MobEffect> buffs = APPLIED_BUFFS.remove(id);
@@ -105,51 +113,15 @@ public final class LoliGameplayEvents {
 
     /* ---------------- 属性 ---------------- */
 
+    /** 属性应用已收敛到 {@link AttributeEvents}，与主工程保持单份实现。 */
+    @Deprecated
     private static void applyAttributes(Player player, ItemStack stack) {
-        AttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        AttributeInstance spd = player.getAttribute(Attributes.ATTACK_SPEED);
-        if (dmg == null || spd == null) return;
-
-        double atk = 0.0D;
-        double spdAmt = 0.0D;
-        boolean active = !stack.isEmpty() && com.anotherstar.lolipickaxe.ability.Factorial.bonusesActive(stack, player);
-        if (active) {
-            boolean hasGold = com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0
-                    || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                    || LoliPickaxeLevels.get(stack, UpgradeType.GOLD) > 0;
-            boolean hasRed = com.anotherstar.lolipickaxe.ability.Factorial.level(stack) > 0
-                    || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                    || LoliPickaxeLevels.get(stack, UpgradeType.REDSTONE) > 0;
-            if (hasGold) atk = com.anotherstar.lolipickaxe.ability.Factorial.attack(stack);
-            if (hasRed) spdAmt = com.anotherstar.lolipickaxe.ability.Factorial.attackSpeed(stack);
-        }
-        setMod(dmg, ATK_UUID, "LoliAttackDamage", atk);
-        setMod(spd, SPD_UUID, "LoliAttackSpeed", spdAmt);
+        AttributeEvents.applyAttributes(player, stack);
     }
 
-    private static void setMod(AttributeInstance attr, UUID id, String name, double amount) {
-        AttributeModifier current = attr.getModifier(id);
-        if (amount == 0.0D) {
-            if (current != null) attr.removeModifier(id);
-            return;
-        }
-        if (current != null && current.getAmount() == amount) return;
-        if (current != null) attr.removeModifier(id);
-        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
-    }
-
+    @Deprecated
     private static void syncFortune(Player player, ItemStack stack) {
-        int level = LoliPickaxeLevels.get(stack, UpgradeType.LAPIS);
-        if (level <= 0) return;
-        int target = LoliValues.fortune(level);
-        ItemStack held = player.getMainHandItem();
-        int cur = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, held);
-        if (cur == target) return;
-        ItemStack copy = held.copy();
-        copy.enchant(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, target);
-        copy.enchant(net.minecraft.world.item.enchantment.Enchantments.MOB_LOOTING, target);
-        player.getInventory().setItem(player.getInventory().selected, copy);
+        AttributeEvents.syncFortune(player, stack);
     }
 
     /* ---------------- 飞行 / 常驻效果 ---------------- */
@@ -216,6 +188,7 @@ public final class LoliGameplayEvents {
         APPLIED_BUFFS.remove(id);
         APPLIED_POTIONS.remove(id);
         WAS_FLYING.remove(id);
+        HeldLoliEvents.forget(id);
     }
 
     private static void refreshFlight(Player player) {
@@ -226,8 +199,8 @@ public final class LoliGameplayEvents {
 
     /** 身上任意一把萝莉带飞行升级即视为拥有飞行。 */
     public static boolean hasFlightUpgrade(Player player) {
-        for (ItemStack bag : LegacyLivingEvents.findPickaxes(player)) {
-            if (LoliPickaxeLevels.get(bag, UpgradeType.FLY) > 0) return true;
+        for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
+            if (com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(bag, UpgradeType.FLY) > 0) return true;
         }
         return false;
     }
@@ -310,6 +283,8 @@ public final class LoliGameplayEvents {
 
     /** 配置页保存的药水效果：背包里每一把萝莉都会生效，不要求手持；全部丢弃后效果消失。 */
     private static void applyStoredPotions(Player player, java.util.List<ItemStack> bags) {
+        // 效果本身持续几百 tick，没必要每 tick 重新解析 NBT。
+        if ((player.tickCount % 10) != 0) return;
         UUID id = player.getUUID();
         Set<MobEffect> applied = new HashSet<>();
         for (ItemStack bag : bags) {
@@ -367,7 +342,7 @@ public final class LoliGameplayEvents {
         if (!(event.getEntity() instanceof Player player)) return;
         MobEffectInstance instance = event.getEffectInstance();
         if (instance == null || instance.getEffect().isBeneficial()) return;
-        for (ItemStack bag : LegacyLivingEvents.findPickaxes(player)) {
+        for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {
                 event.setResult(com.anotherstar.lolipickaxe.bridge.Event.Result.DENY);
                 return;
@@ -379,114 +354,21 @@ public final class LoliGameplayEvents {
 
     @SubscribeEvent(receiveCanceled = true)
     public static void onRightClick(PlayerInteractEvent.RightClickItem event) {
-        Level level = event.getLevel();
-        Player player = event.getEntity();
-        ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        if (level.isClientSide()) return;
-
-        if (player.isSecondaryUseActive()) {
-            areaAttack(player, stack);
-            event.setCanceled(true);
-            return;
-        }
-
-        int max = Math.max(0, LoliConfig.maxRange);
-        var tag = stack.getTag();
-        boolean has = tag != null && tag.contains(LegacyMiningEvents.TAG_RANGE);
-        int cur = LegacyMiningEvents.rangeOf(stack);
-        int next = !has ? 1 : (cur >= max ? 0 : cur + 1);
-        setRange(player, event.getHand(), stack, next);
-        int side = 1 + 2 * next;
-        player.displayClientMessage(Component.translatable("smallLoliPickaxe.loliPickaxe.range", side, side, side), true);
-        level.playSound(null, player.blockPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
-        event.setCanceled(true);
+        RangeConfigEvents.onRightClick(event);
     }
 
-    private static void setRange(Player player, net.minecraft.world.InteractionHand hand, ItemStack stack, int range) {
-        ItemStack out = stack.copy();
-        out.getOrCreateTag().putInt(LegacyMiningEvents.TAG_RANGE, Math.max(0, range));
-        player.setItemInHand(hand, out);
-    }
-
-    /**
-     * 潜行右键范围攻击。
-     * 氪金萝莉使用配置项 killRange；普通萝莉使用自身配置，但不超过石英升级提供的上限。
-     * 即使范围内没有目标也会播放动作、音效并提示（空挥也触发）。
-     */
+    /** 潜行右键范围攻击：实现已收敛到 {@link AreaAttackEvents}。 */
     public static void areaAttack(Player player, ItemStack stack) {
-        areaAttack(player, stack, false);
+        AreaAttackEvents.areaAttack(player, stack);
     }
 
-    /** 左键范围攻击：仅氪金萝莉，使用独立配置 leftKillRange。 */
+    /** 左键范围攻击：实现已收敛到 {@link AreaAttackEvents}。 */
     public static void leftAreaAttack(Player player, ItemStack stack) {
-        areaAttack(player, stack, true);
+        AreaAttackEvents.leftAreaAttack(player, stack);
     }
 
     public static void areaAttack(Player player, ItemStack stack, boolean leftClick) {
-        if (player.level().isClientSide()) return;
-        boolean loli = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-        // 氪金萝莉的强化范围攻击对全部生物生效（假人、动物、怪物），不再受配置限制。
-        boolean allEntities = LoliConfig.attackAllEntities || loli;
-        int radius;
-        if (loli) {
-            radius = Math.max(0, leftClick ? LoliConfig.leftKillRange : LoliConfig.killRange);
-        } else {
-            com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
-                    com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);
-            allEntities |= settings.attackAllEntities;
-            // 左键用 leftAttackRange，蹲下右键用 attackRange，二者独立配置。
-            int configured = leftClick ? settings.leftAttackRange : settings.attackRange;
-            // 上限与 tooltip 的“范围攻击”数值一致；装了阶乘集合后取阶乘加成后的范围。
-            boolean fact = com.anotherstar.lolipickaxe.ability.Factorial.bonusesActive(stack, player);
-            int upgrade = fact
-                    ? com.anotherstar.lolipickaxe.ability.Factorial.toInt(
-                            com.anotherstar.lolipickaxe.ability.Factorial.hitRange(stack))
-                    : LoliValues.hitRange(LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ));
-            radius = Math.max(1, Math.min(Math.max(0, configured), Math.max(1, upgrade)));
-        }
-
-        int count = hitArea(player, stack, radius, loli, allEntities);
-        int side = Math.max(1, radius * 2 + 1);
-        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        player.displayClientMessage(Component.translatable("loliPickaxe.killrangeentity", side, count), true);
-        player.level().playSound(null, player.blockPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
-    }
-
-    private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
-        int cooldown = player.swingTime;
-        int count = 0;
-        double damage = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
-        boolean trueDmg = !loli && com.anotherstar.lolipickaxe.ability.Factorial.bonusesActive(stack, player);
-        double extra = trueDmg ? com.anotherstar.lolipickaxe.ability.Factorial.trueDamage(stack) : 0.0D;
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
-                player.getBoundingBox().inflate(radius + 0.7D, radius + 0.1D, radius + 0.7D),
-                e -> e != player
-                        && (allEntities || e instanceof net.minecraft.world.entity.monster.Monster))) {
-            // 实体萝莉不受伤、不被击杀，但仍计入攻击数量提示。
-            if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                count++;
-                continue;
-            }
-            if (loli) {
-                // 氪金萝莉：范围攻击直接判定死亡（掉线打击仅近战左键触发，不在范围内触发）。
-                LoliCombat.forceKill(target, player.damageSources().playerAttack(player));
-            } else {
-                // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
-                target.invulnerableTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
-                if (extra > 0.0D) {
-                    com.anotherstar.lolipickaxe.ability.Factorial.applyTrueDamage(target, player, extra);
-                }
-            }
-            player.swingTime = cooldown;
-            count++;
-        }
-        player.resetAttackStrengthTicker();
-        player.swingTime = cooldown;
-        return count;
+        AreaAttackEvents.areaAttack(player, stack, leftClick);
     }
 
     /** double 伤害转 float 时钳制：NaN / 溢出统一按 Float.MAX_VALUE 处理，避免假死。 */

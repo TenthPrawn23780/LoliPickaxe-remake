@@ -1,8 +1,11 @@
 package com.anotherstar.lolipickaxe.event;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.ability.LoliValues;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.combat.DamageStore;
+import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import com.anotherstar.lolipickaxe.core.Factorial;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,55 +16,31 @@ import com.anotherstar.lolipickaxe.bridge.LivingAttackEvent;
 import com.anotherstar.lolipickaxe.bridge.LivingHurtEvent;
 import com.anotherstar.lolipickaxe.bridge.SubscribeEvent;
 
-/** 免伤、反打、常驻效果。 */
+import java.math.BigDecimal;
+
+/**
+ * 免伤、反打、常驻效果（主工程 event/HeldLoliEvents 的 Fabric 对应实现）。
+ * 持有物统一走 {@link HeldLoliEvents} 的每 tick 缓存。
+ */
 public final class LegacyLivingEvents {
 
     private LegacyLivingEvents() {}
 
-    /**
-     * 光标（容器界面里鼠标携带）上的物品：整理背包时萝莉被举在光标上，
-     * 也应当继续被检测到，避免加成与「是否持有」判定出现瞬间断档。
-     */
-    public static ItemStack carriedPickaxe(Player player) {
-        if (player == null || player.containerMenu == null) return ItemStack.EMPTY;
-        ItemStack stack = player.containerMenu.getCarried();
-        if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem) return stack;
-        return ItemStack.EMPTY;
-    }
+    public static ItemStack carriedPickaxe(Player player) { return HeldLoliEvents.carriedPickaxe(player); }
 
-    public static ItemStack findPickaxe(Player player) {
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
-        for (int i = 0; i < 36; i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
-        }
-        return carriedPickaxe(player);
-    }
+    public static ItemStack findPickaxe(Player player) { return HeldLoliEvents.findPickaxe(player); }
 
-    /** 背包里所有萝莉镐：状态/药水效果不再只取第一把，非手持也能生效；光标上的也计入。 */
-    public static java.util.List<ItemStack> findPickaxes(Player player) {
-        java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) {
-            result.add(player.getMainHandItem());
-        }
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) {
-            result.add(player.getOffhandItem());
-        }
-        for (int i = 0; i < 36; i++) {
-            ItemStack s = player.getInventory().getItem(i);
-            if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
-        }
-        ItemStack carried = carriedPickaxe(player);
-        if (!carried.isEmpty()) result.add(carried);
-        return result;
-    }
+    public static java.util.List<ItemStack> findPickaxes(Player player) { return HeldLoliEvents.findPickaxes(player); }
+
+    public static java.util.List<ItemStack> findUsablePickaxes(Player player) { return HeldLoliEvents.findUsablePickaxes(player); }
+
+    public static java.util.List<ItemStack> menuPickaxes(Player player) { return HeldLoliEvents.menuPickaxes(player); }
 
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
-        ItemStack stack = findPickaxe(player);
+        ItemStack stack = HeldLoliEvents.findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
                 && LoliGameplayEvents.hasFlightUpgrade(player)) {
@@ -78,29 +57,28 @@ public final class LegacyLivingEvents {
     public static void onAttack(LivingAttackEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (player.level().isClientSide()) return;
-        ItemStack stack = findPickaxe(player);
+        ItemStack stack = HeldLoliEvents.findUsablePickaxe(player);
         if (stack.isEmpty()) return;
-        // 反击：装了黑曜石升级后，只要被攻击就反击；哪怕伤害被完全抵消（未掉血）也触发。
         int level = LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN);
         if (level <= 0) return;
         var src = event.getSource().getEntity();
         if (!(src instanceof LivingEntity attacker) || attacker == player) return;
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) {
+        if (!(stack.getItem() instanceof LoliPickaxeItem)) {
             com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
                     com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);
             if (!settings.counterAttack) return;
             if (player.distanceTo(attacker) > Math.max(1, settings.attackRange)) return;
         } else {
-            // 氪金萝莉的反伤与近战同强度：直接判定攻击者死亡（同样结算掉落）。
-            if (!LoliCombat.isProtected(attacker)) {
-                LoliCombat.forceKill(attacker, attacker.damageSources().playerAttack(player));
-            }
+            // 旧 Fabric 配置还没有 counterAttack 字段；get() 返回 "" 时按主工程默认 true 处理。
+            String configured = com.anotherstar.lolipickaxe.config.LoliConfig.get("counterAttack");
+            if (!configured.isEmpty() && !Boolean.parseBoolean(configured)) return;
+            LoliCombat.hitWithLoli(attacker, player, true);
             return;
         }
         float dmg = (float) player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        int cooldown = player.swingTime;
-        attacker.hurt(attacker.damageSources().playerAttack(player), dmg);
-        player.swingTime = cooldown;
+        // 反伤写入目标的 NBT 真伤储存，由 DamageStore 每 tick 结算。
+        DamageStore.submit(player, attacker, BigDecimal.ZERO,
+                BigDecimal.valueOf(Math.max(1.0D, dmg)));
         player.heal(Math.min(dmg * 0.5F, player.getMaxHealth() - player.getHealth()));
     }
 }
