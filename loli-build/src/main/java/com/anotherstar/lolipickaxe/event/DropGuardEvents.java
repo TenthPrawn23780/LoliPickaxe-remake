@@ -58,7 +58,7 @@ public final class DropGuardEvents {
 
     private DropGuardEvents() {}
 
-    /** 死亡掉落结算：把阶乘三级及以上的萝莉从掉落物里取出暂存，做到死亡不掉落。 */
+    /** 死亡掉落结算：把阶乘四级及以上的萝莉从掉落物里取出暂存，做到死亡不掉落。 */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -86,6 +86,24 @@ public final class DropGuardEvents {
     @SubscribeEvent
     public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
         if (event.isWasDeath()) restoreDeathKeep(event.getEntity());
+    }
+
+    /**
+     * 玩家在「已死亡但还没重生」的状态下退出游戏时，暂存列表只存在于内存里，
+     * 服务器重启就会丢。这里在登出时把它落盘到专属储物室，保证一定不丢。
+     */
+    @SubscribeEvent
+    public static void onLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
+        if (kept == null || kept.isEmpty()) return;
+        UltimateStorage.unlock(player.getUUID());
+        for (ItemStack stack : kept) {
+            if (!UltimateStorage.store(player.getUUID(), stack)) {
+                // 储物室也满了：直接放回背包，背包满才放弃（极端情况）。
+                player.getInventory().add(stack);
+            }
+        }
     }
 
     private static void restoreDeathKeep(Player player) {

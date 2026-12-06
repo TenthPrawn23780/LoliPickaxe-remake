@@ -116,7 +116,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         pageField.setValue(String.valueOf(page + 1));
     }
 
-    /** 当前页才有效的特殊条目；翻页后旧页条目会短暂残留在客户端列表里。 */
+    /** 只认当前页的特殊条目；菜单侧已按页过滤，界面侧再兜底一次，避免翻页瞬间画出幽灵格。 */
     private com.anotherstar.lolipickaxe.storage.StorageSpecial specialAt(int slot) {
         var special = menu.specialAt(slot);
         return special != null && special.page() == menu.page() ? special : null;

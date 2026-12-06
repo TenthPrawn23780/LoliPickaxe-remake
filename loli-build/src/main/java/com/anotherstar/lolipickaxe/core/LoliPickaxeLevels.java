@@ -14,12 +14,22 @@ public final class LoliPickaxeLevels {
 
     public static String key(UpgradeType type) { return type.nbtKey; }
 
+    /**
+     * 读取某项升级的级数。
+     * 存档被改坏 / 被其它模组写脏时（负数、超过 maxLevel、类型不对），
+     * 一律收回 0..maxLevel，避免后面的数值公式算出 Infinity / NaN。
+     */
     public static int get(ItemStack stack, UpgradeType type) {
+        if (stack == null || stack.isEmpty() || type == null) return 0;
         CompoundTag tag = stack.getTag();
-        return tag == null ? 0 : tag.getInt(key(type));
+        if (tag == null) return 0;
+        int level = tag.getInt(key(type));
+        if (level <= 0) return 0;
+        return Math.min(level, type.maxLevel);
     }
 
     public static boolean has(ItemStack stack, UpgradeType type) {
+        if (stack == null || stack.isEmpty() || type == null) return false;
         CompoundTag tag = stack.getTag();
         return tag != null && tag.contains(key(type));
     }
@@ -31,7 +41,7 @@ public final class LoliPickaxeLevels {
             if (tag != null) tag.remove(key(type));
             return out;
         }
-        out.getOrCreateTag().putInt(key(type), level);
+        out.getOrCreateTag().putInt(key(type), Math.min(level, type.maxLevel));
         return out;
     }
 }
