@@ -206,7 +206,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
             int index = direction.get3DDataValue();
             if (sides[index].activeMode() == FACE_NONE) continue;
             if (sides[index].activeType() != TYPE_ITEM) continue;
-            TileEntity neighbor = server.getBlockEntity(worldPosition.offset(direction));
+            TileEntity neighbor = server.getBlockEntity(worldPosition.offset(direction.getXOffset(), direction.getYOffset(), direction.getZOffset()));
             if (neighbor == null) continue;
             if (sides[index].activeMode() == FACE_OUTPUT) {
                 ItemStack out = PagedPickaxeStorage.extractAny(loli, itemRate);
@@ -238,7 +238,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
             int index = direction.get3DDataValue();
             if (sides[index].activeMode() != FACE_OUTPUT) continue;
             if (sides[index].activeType() != TYPE_LIQUID) continue;
-            TileEntity neighbor = server.getBlockEntity(worldPosition.offset(direction));
+            TileEntity neighbor = server.getBlockEntity(worldPosition.offset(direction.getXOffset(), direction.getYOffset(), direction.getZOffset()));
             if (neighbor == null) continue;
             FluidStack out = LoliFluidStorage.extractAny(loli, fluidRate);
             if (out.isEmpty()) continue;
@@ -262,7 +262,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
             int index = direction.get3DDataValue();
             if (sides[index].activeMode() != FACE_OUTPUT) continue;
             if (sides[index].activeType() != TYPE_ENERGY) continue;
-            TileEntity neighbor = server.getBlockEntity(worldPosition.offset(direction));
+            TileEntity neighbor = server.getBlockEntity(worldPosition.offset(direction.getXOffset(), direction.getYOffset(), direction.getZOffset()));
             if (neighbor == null) continue;
             LinkTransferHolder.get().receiveEnergy(neighbor, direction.getOpposite(), BASE_ENERGY);
         }
@@ -323,6 +323,6 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
 
     @Override
     public void onDataPacket(NetworkManager net, SUpdateTileEntityPacket packet) {
-        load(getBlockState(), packet.getNbtCompound());
+        load(getBlockState(), packet.getUpdateTag());
     }
 }

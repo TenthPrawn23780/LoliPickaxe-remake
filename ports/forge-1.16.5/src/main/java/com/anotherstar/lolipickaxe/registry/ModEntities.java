@@ -18,7 +18,7 @@ public final class ModEntities {
     /** 萝莉实体：不会被真正击杀（由虚拟引擎兜底）。 */
     public static final RegistryObject<EntityType<LoliEntity>> LOLI = ENTITIES.register("loli",
             () -> EntityType.Builder.of(LoliEntity::new, EntityClassification.MONSTER)
-                    .size(0.6F, 1.5F)
+                    .sized(0.6F, 1.5F)
                     .setTrackingRange(10)
                     .build(new ResourceLocation(LoliPickaxe.MODID, "loli").toString()));
 

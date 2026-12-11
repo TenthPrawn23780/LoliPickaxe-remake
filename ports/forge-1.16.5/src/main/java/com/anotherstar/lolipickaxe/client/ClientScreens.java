@@ -12,7 +12,7 @@ public final class ClientScreens {
     private ClientScreens() {}
 
     public static void register() {
-        ScreenManager.registerFactory(
+        ScreenManager.register(
                 com.anotherstar.lolipickaxe.menu.ModMenus.STORAGE_LINK.get(),
                 StorageLinkScreen::new);
     }
