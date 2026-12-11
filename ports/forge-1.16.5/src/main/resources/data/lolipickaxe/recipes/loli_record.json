@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "lolipickaxe:loli_record",
+  "result": {
+    "item": "lolipickaxe:loli_record",
+    "count": 1
+  },
+  "ingredients": [
+    { "item": "minecraft:music_disc_13" },
+    { "item": "minecraft:diamond" },
+    { "item": "minecraft:glowstone_dust" },
+    { "item": "minecraft:amethyst_shard" }
+  ]
+}
