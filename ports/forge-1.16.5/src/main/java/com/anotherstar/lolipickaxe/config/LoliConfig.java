@@ -14,5 +14,19 @@ public final class LoliConfig {
     /** 攻击强度开关：默认开启完全体判死。 */
     public static boolean rootAttack = true;
 
+    // ---- 氪金萝莉功能开关（默认值与 1.20.1 主工程完全一致） ----
+    public static boolean loliPickaxeMandatoryDrop = false;
+    public static boolean loliPickaxeAutoAccept = true;
+    public static boolean loliPickaxeDropItems = true;
+    public static boolean loliPickaxeInfiniteBattery = true;
+    /** 判死范围半径；0 表示关闭范围判死。 */
+    public static int killRange = 128;
+    public static boolean blueScreenAttack = false;
+    public static boolean exitAttack = false;
+    public static boolean failRespondAttack = false;
+    public static boolean kickPlayer = false;
+    /** 是否在 tooltip 里逐行显示升级加成。 */
+    public static boolean tooltipUpgradeLines = true;
+
     private LoliConfig() {}
 }

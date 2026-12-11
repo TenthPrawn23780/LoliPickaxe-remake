@@ -1,8 +1,14 @@
 package com.anotherstar.lolipickaxe.item;
 
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.registries.ForgeRegistries;
+
 /**
- * 升级类型枚举。字段与数值严格保留主工程定义，供核心层换算使用。
- * 1.16.5 移植阶段只保留 nbtKey / maxLevel 等纯数据，物品查询用不到，故做最小 stub。
+ * 升级类型。字段与数值公式严格按实施手册：lv = 级数 - 1。
  */
 public enum UpgradeType {
 
@@ -20,6 +26,7 @@ public enum UpgradeType {
     AUTO_FURNACE("LoliAutoFurnace", 1, "LoliAutoFurnace", "loli_auto_furnace_addon"),
     FLY("LoliFly", 1, "LoliFly", "loli_fly_addon"),
     ENTITY_SOUL("LoliEntitySoul", 7, "LoliEntitySoul", "loli_entity_soul_addon"),
+    /** 阶乘集合：3 级 + 1 终极。数值随档位反复「平方后减半」。 */
     FACTORIAL("LoliFactorial", 6, "LoliFactorial", "loli_netherite_addon");
 
     public final String nbtKey;
@@ -27,20 +34,32 @@ public enum UpgradeType {
     public final String nameKey;
     public final String itemName;
 
-    UpgradeType(String nbtKey, int maxLevel, String nameKey, String itemName) {
+    private Item item;
+
+    private UpgradeType(String nbtKey, int maxLevel, String nameKey, String itemName) {
         this.nbtKey = nbtKey;
         this.maxLevel = maxLevel;
         this.nameKey = nameKey;
         this.itemName = itemName;
     }
 
-    /** 1.16.5 阶段没有物品注册，返回空气；保留签名以便未来接回注册表。 */
-    public net.minecraft.item.Item item() {
-        return net.minecraft.item.Items.AIR;
+    /** 1.16.5：物品注册表是 ForgeRegistries.ITEMS，按 id 取不到时返回空气。 */
+    public Item item() {
+        if (item == null) {
+            Item found = ForgeRegistries.ITEMS.getValue(
+                    new ResourceLocation(LoliPickaxe.MODID, itemName));
+            // 注册前查询只会拿到 null；这种情况不缓存，避免把空气永久记下来。
+            if (found == null || found == Items.AIR) return Items.AIR;
+            item = found;
+        }
+        return item;
     }
 
-    /** 保留签名；在物品注册接入前始终返回空堆叠。 */
-    public net.minecraft.item.ItemStack stack(int tier) {
-        return net.minecraft.item.ItemStack.EMPTY;
+    /** damage = 档位 - 1 */
+    public ItemStack stack(int tier) {
+        ItemStack s = new ItemStack(item());
+        int d = Math.max(0, Math.min(tier - 1, maxLevel - 1));
+        s.setDamage(d);
+        return s;
     }
 }
