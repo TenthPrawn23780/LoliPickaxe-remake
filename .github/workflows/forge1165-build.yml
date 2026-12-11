@@ -27,7 +27,32 @@ jobs:
           gradle-version: '7.6.4'
       - name: 构建 Forge 1.16.5 jar
         working-directory: ports/forge-1.16.5
+        id: build
         run: gradle build --no-daemon
+      - name: 诊断 1.16.5 真实 API 签名（构建失败时）
+        if: failure() && steps.build.outcome == 'failure'
+        working-directory: ports/forge-1.16.5
+        run: |
+          CP=$(find ~/.gradle/caches -name '*1.16.5*.jar' 2>/dev/null | grep -E 'client|joined|patched' | head -1)
+          echo "=== classpath: $CP ==="
+          for C in \
+            net.minecraft.inventory.container.Container \
+            net.minecraft.item.ItemStack \
+            net.minecraft.client.gui.screen.inventory.ContainerScreen \
+            net.minecraft.client.gui.font.FontRenderer \
+            net.minecraft.entity.Entity \
+            net.minecraft.entity.EntityType$Builder \
+            net.minecraft.world.World \
+            net.minecraft.util.math.AxisAlignedBB \
+            net.minecraft.block.material.Material \
+            net.minecraft.tileentity.TileEntityType$Builder \
+            net.minecraftforge.fml.DistExecutor \
+            net.minecraft.client.gui.ScreenManager \
+            net.minecraft.inventory.container.ContainerType \
+            net.minecraft.network.play.server.SUpdateTileEntityPacket; do
+            echo "########## $C"
+            javap -classpath "$CP" "$C" 2>&1 | grep -iE 'carried|clicked|renderBg|drawString|expand|getEntitiesWithinAABB|offset|getNbt|create\(|size\(|IRON|unsafeRunWhenOn|runWhenOn|registerFactory|isItemEqual|isSameItem|stillValid|updateGui|getBoundingBox|MatrixStack' | head -30
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: forge-1.16.5-jars
