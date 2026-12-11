@@ -20,7 +20,7 @@ import java.util.UUID;
 /**
  * 攻击/攻速属性、fortune 同步与属性上限解锁；不带事件订阅，由 PassiveBonusEvents 调度。
  *
- * <p>1.16.5 的属性实例是 AttributeInstance，修饰符用
+ * <p>1.16.5 的属性实例是 ModifiableAttributeInstance，修饰符用
  * AttributeModifier.Operation.ADDITION；附魔仍是 Enchantment 直接类型。</p>
  */
 public final class AttributeEvents {
@@ -61,7 +61,7 @@ public final class AttributeEvents {
         setModifier(speed, SPD_UUID, "LoliAttackSpeed", attackSpeed);
     }
 
-    private static void setModifier(ModifiableModifiableAttributeInstance attribute, UUID id, String name, double amount) {
+    private static void setModifier(ModifiableAttributeInstance attribute, UUID id, String name, double amount) {
         AttributeModifier current = attribute.getModifier(id);
         if (amount == 0.0D) {
             if (current != null) attribute.removeModifier(id);

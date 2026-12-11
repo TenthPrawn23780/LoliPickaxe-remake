@@ -9,7 +9,7 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.item.ArmorStandEntityEntityEntity;
+import net.minecraft.entity.item.ArmorStandEntity;
 import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.entity.item.ItemFrameEntity;
 import net.minecraft.entity.player.PlayerEntity;
@@ -34,8 +34,8 @@ import net.minecraftforge.fml.common.Mod;
  * 玩家侧防护：终极萝莉防遗失、防禁用、不可放入展示框/盔甲架/容器、真实伤害血量锁。
  *
  * <p>1.16.5 差异：容器是 Container / PlayerInventory / Slot.container(IInventory)；
- * 实体类是 ItemFrame / ArmorStandEntity；1.20 的 LivingTickEvent 对应
- * {@code LivingEvent.LivingUpdateEvent}；取消交互的结果枚举是 InteractionResult。</p>
+ * 实体类是 ItemFrameEntity / ArmorStandEntity；1.20 的 LivingTickEvent 对应
+ * {@code LivingEvent.LivingUpdateEvent}；取消交互的结果枚举是 ActionResultType。</p>
  */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class PlayerGuardEvents {
@@ -151,7 +151,7 @@ public final class PlayerGuardEvents {
         if (Factorial.level(stack) < 6) return false;
         // 六级：展示框与盔甲架；以及任何实现 IInventory 的实体会把物品收进去。
         return target instanceof ItemFrameEntity
-                || target instanceof ArmorStandEntityEntity
+                || target instanceof ArmorStandEntity
                 || target instanceof IInventory;
     }
 
