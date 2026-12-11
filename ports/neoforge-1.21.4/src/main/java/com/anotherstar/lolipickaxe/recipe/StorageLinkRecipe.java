@@ -44,10 +44,6 @@ public class StorageLinkRecipe implements net.minecraft.world.item.crafting.Craf
         return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink());
     }
 
-    @Override public RecipeType<?> getType() { return RecipeType.CRAFTING; }
-    @Override public java.util.List<ItemStack> display() {
-        return java.util.List.of(new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()));
-    }
 
     @Override
     public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
