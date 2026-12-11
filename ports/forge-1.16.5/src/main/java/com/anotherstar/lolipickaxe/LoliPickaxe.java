@@ -79,6 +79,8 @@ public class LoliPickaxe {
 
     /** 客户端界面工厂注册；专用服务器上不会加载客户端类。 */
     private void clientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                com.anotherstar.lolipickaxe.api.forge.ForgeClientPacketHandlers.INSTANCE);
         net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
                 net.minecraftforge.api.distmarker.Dist.CLIENT,
                 () -> () -> com.anotherstar.lolipickaxe.client.ClientScreens.register());

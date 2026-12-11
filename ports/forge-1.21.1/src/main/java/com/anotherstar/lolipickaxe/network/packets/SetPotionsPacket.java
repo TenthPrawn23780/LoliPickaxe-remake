@@ -22,7 +22,7 @@ public final class SetPotionsPacket {
         }
     }
     public void encode(FriendlyByteBuf buf) {
-        int n = Math.min(effects.size(), 64);
+        int n = Math.min(Math.min(effects.size(), levels.size()), 64);
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) {
             buf.writeUtf(effects.get(i), 128);
@@ -34,7 +34,7 @@ public final class SetPotionsPacket {
             ItemStack stack = ModNetwork.heldPickaxe(player);
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
             net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
-            int n = Math.min(effects.size(), 64);
+            int n = Math.min(Math.min(effects.size(), levels.size()), 64);
             for (int i = 0; i < n; i++) {
                 var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
                         .get(ResourceLocation.tryParse(effects.get(i)));
