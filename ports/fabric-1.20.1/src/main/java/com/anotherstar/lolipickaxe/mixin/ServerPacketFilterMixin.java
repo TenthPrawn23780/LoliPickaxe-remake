@@ -12,9 +12,7 @@ import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
-import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -28,7 +26,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerPacketFilterMixin {
 
-    @Shadow @Final private Connection connection;
+
+    /**
+     * connection 字段在 1.20.1/1.21.1/1.21.4 的 obf 名各不相同，refmap 又不生成该
+     * @Shadow 字段的映射，因此统一用反射按类型查找并缓存，避免跨版本 refmap 错乱。
+     * 只在受保护玩家的包过滤路径调用，不是每 tick 热路径。
+     */
+    private static java.lang.reflect.Field connectionField;
+    private Connection connectionOf(ServerGamePacketListenerImpl self) {
+        if (connectionField == null) {
+            try {
+                for (java.lang.reflect.Field f : ServerGamePacketListenerImpl.class.getDeclaredFields()) {
+                    if (f.getType() == Connection.class) {
+                        f.setAccessible(true);
+                        connectionField = f;
+                        break;
+                    }
+                }
+            } catch (Throwable ignored) { }
+        }
+        if (connectionField == null) return null;
+        try { return (Connection) connectionField.get(self); }
+        catch (IllegalAccessException e) { return null; }
+    }
 
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V",
             at = @At("HEAD"), cancellable = true)
@@ -36,6 +56,8 @@ public abstract class ServerPacketFilterMixin {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
         ServerPlayer receiver = self.player;
         if (receiver == null) return;
+        Connection connection = connectionOf(self);
+        if (connection == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
 
         if (packet instanceof ClientboundSetHealthPacket health) {
