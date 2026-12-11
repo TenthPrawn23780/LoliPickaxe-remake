@@ -3,7 +3,6 @@ package com.anotherstar.lolipickaxe.event;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.config.LegacyLoliSettings;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
@@ -320,11 +319,5 @@ public final class PassiveBonusEvents {
                 return;
             }
         }
-    }
-
-    // CuriosCompat 目前只有 stacks 一个方法，这里保留导入位置，接入饰品栏后无需改动事件层。
-    @SuppressWarnings("unused")
-    private static int curioCount(PlayerEntity player) {
-        return CuriosCompat.stacks(player).size();
     }
 }

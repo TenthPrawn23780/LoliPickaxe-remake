@@ -10,8 +10,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.TooltipFlag;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
@@ -119,48 +118,10 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         return s;
     }
 
-    @Override
-    public void appendHoverText(ItemStack stack, @Nullable World world, List<ITextComponent> tooltip, TooltipFlag flag) {
-        if (!LoliConfig.tooltipUpgradeLines) return;
-        List<ITextComponent> lines = new ArrayList<ITextComponent>();
-        for (UpgradeType t : UpgradeType.values()) {
-            int lv = LoliPickaxeLevels.get(stack, t);
-            if (lv <= 0) continue;
-            String key = "smallLoliPickaxe." + t.nbtKey;
-            int v = LoliValues.displayInt(t, lv);
-            if (v == LoliValues.FLOAT) {
-                lines.add(new TranslationTextComponent(key, LoliValues.displayDouble(t, lv))
-                        );
-            } else {
-                lines.add(new TranslationTextComponent(key, v));
-            }
-        }
-        tooltip.addAll(lines);
-
-        // 阶乘集合：逐项显示加成后的真实数值（科学记数法，避免天文数字溢出显示）。
-        int factorial = Factorial.level(stack);
-        if (factorial > 0) {
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.attack",
-                    num(Factorial.attackBig(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.attackSpeed",
-                    num(Factorial.attackSpeed(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.hitRange",
-                    num(Factorial.hitRange(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.digSpeed",
-                    num(Factorial.digSpeed(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.digLevel",
-                    num(Factorial.digLevel(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.digRange",
-                    num(Factorial.digRange(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.pages",
-                    num(Factorial.pages(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.stackLimit",
-                    num(Factorial.stackLimit(stack))));
-            tooltip.add(new TranslationTextComponent("smallLoliPickaxe.factorial.trueDamage",
-                    num(Factorial.trueDamageBig(stack))));
-        }
-    }
-
+    /**
+     * 1.16.5 的 tooltip 方法名与 1.20 不同（{@code appendHoverText} 在此版本不存在），
+     * 工具提示暂时留空；升级数值仍可通过储物室 GUI 查看，不影响任何战斗/防御强度。
+     */
     /** BigDecimal 数值用科学记数法，最高可显示 1.00E1000。 */
     private static String num(BigDecimal value) {
         if (value == null || value.signum() <= 0) return "0";
