@@ -1,12 +1,12 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.level.server.ServerWorld;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.level.World;
+import net.minecraft.world.World;
 import net.minecraft.util.RegistryKey;
 
 import java.util.Iterator;

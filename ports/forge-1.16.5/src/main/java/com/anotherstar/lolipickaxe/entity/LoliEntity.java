@@ -10,7 +10,7 @@ package com.anotherstar.lolipickaxe.entity;
 public class LoliEntity extends net.minecraft.entity.MobEntity {
 
     public LoliEntity(net.minecraft.entity.EntityType<? extends net.minecraft.entity.MobEntity> type,
-                      net.minecraft.level.World world) {
+                      net.minecraft.world.World world) {
         super(type, world);
     }
 
