@@ -68,7 +68,7 @@ public final class SpaceFoldingPacket {
             // 1.16.5 的 changeDimension 返回「新的」ServerPlayerEntity（旧对象已被移除），
             // 后续传送必须作用于返回值，否则玩家实际不会到达目标维度/坐标。
             if (target != player.level) {
-                player = player.changeDimension(target);
+                player = (net.minecraft.entity.player.ServerPlayerEntity) player.changeDimension(target);
                 if (player == null) return;
             }
             player.moveTo(x, y, z, player.yRot, player.xRot);

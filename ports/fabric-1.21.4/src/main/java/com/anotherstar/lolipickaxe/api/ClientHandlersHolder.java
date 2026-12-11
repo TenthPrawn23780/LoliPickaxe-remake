@@ -12,7 +12,7 @@ public final class ClientHandlersHolder {
     }
 
     public static ClientPacketHandlers get() {
-        return instance;
+        return instance == null ? NOOP : instance;
     }
 
     /** 未注入时安全空操作。 */

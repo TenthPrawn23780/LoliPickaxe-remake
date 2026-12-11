@@ -12,7 +12,8 @@ public final class ClientHandlersHolder {
     }
 
     public static ClientPacketHandlers get() {
-        return instance;
+        // 未注入时返回 NOOP，避免服务端/客户端未初始化时 NPE。
+        return instance == null ? NOOP : instance;
     }
 
     /** 未注入时安全空操作。 */

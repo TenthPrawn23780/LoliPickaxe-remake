@@ -16,6 +16,8 @@ public class LoliPickaxeClient implements ClientModInitializer {
         EventBus.register(LoliGuardEvents.class);
         ClientEvents.register();
         ClientKeybinds.register();
+        com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                com.anotherstar.lolipickaxe.api.forge.ForgeClientPacketHandlers.INSTANCE);
         ModNetwork.registerClient();
 
         // 客户端兜底：受保护玩家虚拟血量刷新 + 禁死亡界面/动画（主工程 ClientDefenseEvents/ClientGuardEvents）。
