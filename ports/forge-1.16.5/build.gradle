@@ -34,7 +34,12 @@ minecraft {
     }
 }
 
-sourceSets.main.resources { srcDir 'src/generated/resources' }
+// 追加 generated 目录，绝不能覆盖默认 src/main/resources —— 否则 254 个贴图/语言/配方全丢失。
+sourceSets.main.resources.srcDir 'src/generated/resources'
+sourceSets.main.resources.srcDir 'src/main/resources'
+// 大图不进 jar：运行时从 GitHub raw 下载（与主工程一致，避免 jar 膨胀到 30MB）。
+sourceSets.main.resources.exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
+sourceSets.main.resources.exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png' 
 
 repositories {
     // 官方仓库放最前，避免镜像 502 时 Forge 依赖解析失败。
