@@ -33,29 +33,22 @@ jobs:
         if: failure() && steps.build.outcome == 'failure'
         working-directory: ports/forge-1.16.5
         run: |
-          CP=$(find ~/.gradle/caches -name '*.jar' 2>/dev/null | grep -E 'forge-1.16.5.*client|1.16.5.*mapped|recomp|joined.*mapped' | head -1)
-          if [ -z "$CP" ]; then CP=$(find ports/forge-1.16.5/build -name '*.jar' 2>/dev/null | head -1); fi
-          echo "=== classpath: $CP ==="
-          echo "=== 候选 jars ==="
-          find ~/.gradle/caches -name '*.jar' 2>/dev/null | grep -iE '1.16.5|forge' | head -20
-          for C in \
-            net.minecraft.inventory.container.Container \
-            net.minecraft.item.ItemStack \
-            net.minecraft.client.gui.screen.inventory.ContainerScreen \
-            net.minecraft.client.gui.font.FontRenderer \
-            net.minecraft.entity.Entity \
-            net.minecraft.entity.EntityType$Builder \
-            net.minecraft.world.World \
-            net.minecraft.util.math.AxisAlignedBB \
-            net.minecraft.block.material.Material \
-            net.minecraft.tileentity.TileEntityType$Builder \
-            net.minecraftforge.fml.DistExecutor \
-            net.minecraft.client.gui.ScreenManager \
-            net.minecraft.inventory.container.ContainerType \
-            net.minecraft.network.play.server.SUpdateTileEntityPacket; do
-            echo "########## $C"
-            javap -classpath "$CP" "$C" 2>&1 | head -60
+          CP=$(find ~/.gradle/caches -name '*mapped_official_1.16.5.jar' 2>/dev/null | head -1)
+          echo "=== CP=$CP ==="
+          javap -classpath "$CP" net.minecraft.inventory.container.Container > /tmp/api.txt 2>&1 || true
+          for C in net.minecraft.item.ItemStack net.minecraft.client.gui.screen.inventory.ContainerScreen \
+            net.minecraft.client.gui.font.FontRenderer net.minecraft.entity.Entity \
+            'net.minecraft.entity.EntityType$Builder' net.minecraft.world.World \
+            net.minecraft.util.math.AxisAlignedBB net.minecraft.block.material.Material \
+            'net.minecraft.tileentity.TileEntityType$Builder' net.minecraftforge.fml.DistExecutor \
+            net.minecraft.client.gui.ScreenManager net.minecraft.inventory.container.ContainerType \
+            net.minecraft.network.play.server.SUpdateTileEntityPacket \
+            net.minecraft.client.gui.widget.button.Button net.minecraft.tileentity.TileEntity \
+            net.minecraft.block.BlockState net.minecraft.item.ItemProperties; do
+            echo "##### $C" >> /tmp/api.txt
+            javap -classpath "$CP" "$C" >> /tmp/api.txt 2>&1 || true
           done
+          cat /tmp/api.txt
       - uses: actions/upload-artifact@v4
         with:
           name: forge-1.16.5-jars
