@@ -607,7 +607,9 @@ public class LoliPickaxeMenu extends Container {
         }
         // 搜索过滤时容器里只是「压缩后的显示副本」，任何取出/放入都不会写回 NBT：
         // 取出会变成复制，放入会直接丢失。这里统一拦掉储藏格的点击（背包格照常）。
-        if (isFiltered() && slotId >= 0 && slotId < STORAGE_SLOTS) return;
+        if (isFiltered() && slotId >= 0 && slotId < STORAGE_SLOTS) {
+            return com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
+        }
         // 光标上有东西、且目标格是「不同种物品」时，原版交换只把显示数量（≤127）还给玩家，
         // 会把整格 BigInteger 真实数量销毁。这里再兜一层（Slot#mayPlace 之外）。
         if (clickType == ClickType.PICKUP
