@@ -4,7 +4,6 @@ import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.network.Connection;
-import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
@@ -50,9 +49,10 @@ public abstract class ServerPacketFilterMixin {
         catch (IllegalAccessException e) { return null; }
     }
 
-    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V",
+    // 1.21.1 的 ServerGamePacketListenerImpl 只有 send(Packet) 单参重载（1.21.4 才有双参）。
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)V",
             at = @At("HEAD"), cancellable = true)
-    private void loli$filterPacket(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
+    private void loli$filterPacket(Packet<?> packet, CallbackInfo ci) {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
         ServerPlayer receiver = self.player;
         if (receiver == null) return;
