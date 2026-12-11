@@ -13,12 +13,11 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.Level;
 
 /** 无序合成：二级生物灵魂 + 一级范围攻击 + 一级范围挖掘 → 储物室链接方块。 */
-public class StorageLinkRecipe extends net.minecraft.world.item.crafting.CustomRecipe {
+public class StorageLinkRecipe implements net.minecraft.world.item.crafting.CraftingRecipe {
 
     private final CraftingBookCategory category;
 
     public StorageLinkRecipe(CraftingBookCategory category) {
-        super(category);
         this.category = category;
     }
 
@@ -50,7 +49,13 @@ public class StorageLinkRecipe extends net.minecraft.world.item.crafting.CustomR
         return java.util.List.of(new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()));
     }
 
-    @Override public RecipeSerializer<? extends net.minecraft.world.item.crafting.CustomRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
+    @Override
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        // 1.21.2+ 新增：本配方按 NBT 等级动态匹配，无法用 Ingredient 精确描述，故不进入配方书自动放置。
+        return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         return NonNullList.withSize(inv.size(), ItemStack.EMPTY);
     }
