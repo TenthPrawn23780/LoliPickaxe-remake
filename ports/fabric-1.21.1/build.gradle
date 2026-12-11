@@ -54,7 +54,7 @@ jar {
 // Fabric Loom 自动生成 refmap；显式指定名字与 mixins.json 的 refmap 字段一致。
 loom {
     mixin {
-        defaultRefmapName = "lolipickaxe.refmap.json"
+        defaultRefmapName = "lolipickaxe-1211.refmap.json"
     }
 }
 
