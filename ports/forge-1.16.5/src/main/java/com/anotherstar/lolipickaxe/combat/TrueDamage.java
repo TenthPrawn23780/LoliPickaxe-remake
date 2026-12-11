@@ -19,7 +19,7 @@ public final class TrueDamage {
     /** 普通伤害：走原版 hurt，允许护甲/限伤正常削减。 */
     public static void dealNormal(LivingEntity target, PlayerEntity attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        if (target.world.isRemote || target.removed || Protection.isProtectedExact(target)) return;
+        if (target.level.isClientSide || target.removed || Protection.isProtectedExact(target)) return;
         float damage = amount.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue();
         if (damage <= 0.0F) return;
         DamageSource source = attacker != null && !attacker.removed
@@ -31,7 +31,7 @@ public final class TrueDamage {
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
     public static void dealTrue(LivingEntity target, PlayerEntity attacker, BigDecimal amount) {
         if (target == null || amount == null || amount.signum() <= 0) return;
-        if (target == null || target.world.isRemote || target.removed || Protection.isProtectedExact(target)) return;
+        if (target == null || target.level.isClientSide || target.removed || Protection.isProtectedExact(target)) return;
         BigDecimal before = readHealthBig(target);
         if (before.signum() <= 0) return;
         BigDecimal actual = amount.min(before);

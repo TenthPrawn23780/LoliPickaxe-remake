@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.api;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.Direction;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.level.server.ServerWorld;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 

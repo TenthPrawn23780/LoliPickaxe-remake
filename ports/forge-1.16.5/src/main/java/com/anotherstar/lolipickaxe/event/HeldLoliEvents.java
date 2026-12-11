@@ -41,8 +41,8 @@ public final class HeldLoliEvents {
         }
         List<ItemStack> result = new ArrayList<>();
         Container menu = player.containerMenu;
-        for (int i = 0; i < menu.inventorySlots.size(); i++) {
-            addIfLoli(result, menu.getSlot(i).getStack());
+        for (int i = 0; i < menu.slots.size(); i++) {
+            addIfLoli(result, menu.getSlot(i).getItem());
         }
         addIfLoli(result, player.inventory.getCarried());
         return result;

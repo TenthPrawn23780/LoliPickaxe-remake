@@ -6,11 +6,11 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.level.server.ServerWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
+import net.minecraft.level.World;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -62,7 +62,7 @@ public final class DamageStore {
     }
 
     public static void submit(PlayerEntity attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
-        if (attacker == null || target == null || target.world.isRemote || target.removed) return;
+        if (attacker == null || target == null || target.level.isClientSide || target.removed) return;
         if (target instanceof PlayerEntity && Protection.isProtectedExact((PlayerEntity) target)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
@@ -108,7 +108,7 @@ public final class DamageStore {
         entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
-        INDEX.put(target.getUUID(), target.world.getDimensionKey());
+        INDEX.put(target.getUUID(), target.level.dimension());
         // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
         // 导致真伤结算期间的血量锁失效。
         ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
@@ -124,10 +124,10 @@ public final class DamageStore {
 
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
-        if (entity == null || entity.world.isRemote) return;
+        if (entity == null || entity.level.isClientSide) return;
         CompoundNBT data = entity.getPersistentData();
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
-            INDEX.put(entity.getUUID(), entity.world.getDimensionKey());
+            INDEX.put(entity.getUUID(), entity.level.dimension());
         }
     }
 
@@ -240,7 +240,7 @@ public final class DamageStore {
     }
 
     /** 清理某个维度里已不再加载的伤害储存索引，避免长期运行后无限增长。 */
-    public static void discardOffline(net.minecraft.world.server.ServerWorld level) {
+    public static void discardOffline(net.minecraft.level.server.ServerWorld level) {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(level.getDimensionKey())) return false;

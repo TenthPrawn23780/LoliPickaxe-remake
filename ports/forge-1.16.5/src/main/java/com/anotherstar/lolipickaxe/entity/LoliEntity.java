@@ -10,7 +10,7 @@ package com.anotherstar.lolipickaxe.entity;
 public class LoliEntity extends net.minecraft.entity.MobEntity {
 
     public LoliEntity(net.minecraft.entity.EntityType<? extends net.minecraft.entity.MobEntity> type,
-                      net.minecraft.world.World world) {
+                      net.minecraft.level.World world) {
         super(type, world);
     }
 
@@ -19,6 +19,6 @@ public class LoliEntity extends net.minecraft.entity.MobEntity {
      *（1.17 起才改名为 {@code AttributeSupplier.Builder} 并迁移到 world.entity 包）。
      */
     public static net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute createAttributes() {
-        return net.minecraft.entity.MobEntity.createMonsterAttributes();
+        return net.minecraft.entity.MobEntity.createMobAttributes();
     }
 }

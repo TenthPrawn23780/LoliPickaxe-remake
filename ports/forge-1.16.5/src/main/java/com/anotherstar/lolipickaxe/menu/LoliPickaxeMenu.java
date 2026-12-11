@@ -18,6 +18,12 @@ public class LoliPickaxeMenu extends Container {
         this.containerId = containerId;
     }
 
+    /** 1.16.5 的 Container 要求实现该抽象方法：容器仍然有效即可交互。 */
+    @Override
+    public boolean stillValid(net.minecraft.entity.player.PlayerEntity player) {
+        return true;
+    }
+
     public void setFluidCounts(String[] ids, String[] amounts) {}
     public void applySpecialDelta(int[] removed, StorageSpecial[] changed) {}
     public void setSpecials(StorageSpecial[] entries) {}

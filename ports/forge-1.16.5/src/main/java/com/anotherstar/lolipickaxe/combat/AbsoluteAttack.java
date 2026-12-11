@@ -1,12 +1,12 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.level.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.world.World;
+import net.minecraft.level.World;
 import net.minecraft.util.RegistryKey;
 
 import java.util.Iterator;
@@ -41,13 +41,13 @@ public final class AbsoluteAttack {
     }
 
     public static void start(LivingEntity target, PlayerEntity attacker) {
-        if (target == null || target.world.isRemote || target.removed) return;
-        if (attacker == null || attacker.world.isRemote || target == attacker) return;
+        if (target == null || target.level.isClientSide || target.removed) return;
+        if (attacker == null || attacker.level.isClientSide || target == attacker) return;
         // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
         if (Protection.isProtectedExact(target)) return;
         if (TASKS.size() >= 64) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
-                target.world.getDimensionKey(), attacker.getUUID(), MAX_TICKS));
+                target.level.dimension(), attacker.getUUID(), MAX_TICKS));
     }
 
     /** 平台无关的核心 tick：所有 loader 都在自己的服务端 tick 里调用它。 */
