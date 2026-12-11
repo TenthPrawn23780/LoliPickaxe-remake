@@ -35,15 +35,18 @@ jobs:
         run: |
           CP=$(find ~/.gradle/caches -name '*mapped_official_1.16.5.jar' 2>/dev/null | head -1)
           echo "=== CP=$CP ==="
-          javap -classpath "$CP" net.minecraft.inventory.container.Container > /tmp/api.txt 2>&1 || true
+          javap -classpath "$CP" -p net.minecraft.inventory.container.Container > /tmp/api.txt 2>&1 || true
+          javap -classpath "$CP" -p net.minecraft.client.gui.font.FontRenderer >> /tmp/api.txt 2>&1 || true
+          javap -classpath "$CP" -p net.minecraft.util.math.BlockPos >> /tmp/api.txt 2>&1 || true
+          javap -classpath "$CP" -p net.minecraft.tileentity.TileEntity >> /tmp/api.txt 2>&1 || true
           for C in net.minecraft.item.ItemStack net.minecraft.client.gui.screen.inventory.ContainerScreen \
-            net.minecraft.client.gui.font.FontRenderer net.minecraft.entity.Entity \
+            net.minecraft.entity.Entity \
             'net.minecraft.entity.EntityType$Builder' net.minecraft.world.World \
             net.minecraft.util.math.AxisAlignedBB net.minecraft.block.material.Material \
             'net.minecraft.tileentity.TileEntityType$Builder' net.minecraftforge.fml.DistExecutor \
             net.minecraft.client.gui.ScreenManager net.minecraft.inventory.container.ContainerType \
             net.minecraft.network.play.server.SUpdateTileEntityPacket \
-            net.minecraft.client.gui.widget.button.Button net.minecraft.tileentity.TileEntity \
+            net.minecraft.client.gui.widget.button.Button \
             net.minecraft.block.BlockState net.minecraft.item.ItemProperties; do
             echo "##### $C" >> /tmp/api.txt
             javap -classpath "$CP" "$C" >> /tmp/api.txt 2>&1 || true
