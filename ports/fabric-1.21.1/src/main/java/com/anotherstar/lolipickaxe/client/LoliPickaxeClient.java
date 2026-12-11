@@ -16,8 +16,6 @@ public class LoliPickaxeClient implements ClientModInitializer {
         EventBus.register(LoliGuardEvents.class);
         ClientEvents.register();
         ClientKeybinds.register();
-        com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
-                com.anotherstar.lolipickaxe.api.forge.ForgeClientPacketHandlers.INSTANCE);
         ModNetwork.registerClient();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
