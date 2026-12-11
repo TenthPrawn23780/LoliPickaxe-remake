@@ -32,6 +32,16 @@ public final class ModItems {
     public static final RegistryObject<Item> LOLI_PICKAXE = ITEMS.register("loli_pickaxe",
             () -> new LoliPickaxeItem(new Item.Properties().maxStackSize(1).rarity(Rarity.EPIC)));
 
+    /** 在线卡：物品 NBT 保存图片地址，地址由 UpdateCardUrlPacket 写入。 */
+    public static final RegistryObject<Item> ONLINE_CARD = ITEMS.register("online_card",
+            () -> new com.anotherstar.lolipickaxe.item.OnlineCardItem(
+                    new Item.Properties().maxStackSize(1).rarity(Rarity.UNCOMMON)));
+
+    /** 实体清理道具：清除附近卡住/异常的萝莉实体。 */
+    public static final RegistryObject<Item> BUG_ENTITY_CLEAR = ITEMS.register("bug_entity_clear",
+            () -> new com.anotherstar.lolipickaxe.item.BugEntityClearItem(
+                    new Item.Properties().maxStackSize(1).rarity(Rarity.UNCOMMON)));
+
     /** 升级材料：名字必须与 {@link UpgradeType#itemName} 完全一致，否则升级无法获取。 */
     private static final Map<UpgradeType, RegistryObject<Item>> ADDONS =
             new EnumMap<UpgradeType, RegistryObject<Item>>(UpgradeType.class);

@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.Slot;
@@ -23,7 +22,7 @@ public class UltimateStorageMenu extends Container {
 
     public static final int STORAGE_SLOTS = UltimateStorage.SLOTS;
 
-    private final IInventory container = new Inventory(STORAGE_SLOTS);
+    private final Inventory container = new Inventory(STORAGE_SLOTS);
     private final PlayerEntity player;
 
     public UltimateStorageMenu(int id, PlayerInventory inventory) {
