@@ -64,7 +64,7 @@ jobs:
             | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.1.jar` |
             | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.1.jar` |
             | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.1.jar` |
-            | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.4.jar` |
+            | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.5.jar` |
             | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.1.jar` |
             
             ### 特性
@@ -85,5 +85,5 @@ jobs:
             - 绝对不会攻击自己
             - 可选模组（JEI / Curios / Mekanism / ProjectE）为软兼容，未安装也能正常运行
           files: |
-            dist/LoliPickaxe-fabric-1.21.1-1.0.4.jar
+            dist/LoliPickaxe-fabric-1.21.1-1.0.5.jar
           fail_on_unmatched_files: false
