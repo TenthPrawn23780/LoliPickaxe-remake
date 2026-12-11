@@ -38,7 +38,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
 
     @Override
     public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundNBT nbt) {
-        Object provider = com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.get().energyProvider(stack);
+        Object provider = com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
         return provider instanceof ICapabilityProvider ? (ICapabilityProvider) provider : null;
     }
 

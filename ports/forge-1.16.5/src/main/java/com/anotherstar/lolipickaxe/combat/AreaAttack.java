@@ -40,17 +40,13 @@ public final class AreaAttack {
         double radius = radiusOf(stack);
         AxisAlignedBB box = player.getBoundingBox().grow(radius, radius, radius);
 
-        List<LivingEntity> targets = world.getEntitiesWithinAABB(LivingEntity.class, box, entity -> {
-            // 绝不攻击自己。
-            if (entity == player) return false;
-            if (!entity.isAlive()) return false;
-            return true;
-        });
+        // 用 2 参重载，避免 1.16.5 里 Predicate 泛型签名差异；过滤放在循环里。
+        List<LivingEntity> targets = world.getEntitiesWithinAABB(LivingEntity.class, box);
 
         int handled = 0;
         for (LivingEntity target : targets) {
             if (handled >= MAX_TARGETS) break;
-            if (target == player) continue;
+            if (target == player || !target.isAlive()) continue;
             AbsoluteAttack.start(target, player);
             handled++;
         }
