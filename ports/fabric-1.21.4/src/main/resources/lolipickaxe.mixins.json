@@ -13,7 +13,6 @@
     "ItemEntityMixin",
     "ArmorSlotMixin",
     "ContainerHelperMixin",
-    "EnchantmentHelperMixin",
     "EntityLavaMixin",
     "EntityLookupMixin",
     "EntityRemoveMixin",
