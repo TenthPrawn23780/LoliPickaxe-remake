@@ -14,8 +14,11 @@ public class LoliEntity extends net.minecraft.entity.MobEntity {
         super(type, world);
     }
 
-    /** 保留主工程的静态工厂签名，返回空构建器，待注册阶段填充。 */
-    public static net.minecraft.entity.ai.attributes.AttributeSupplier.Builder createAttributes() {
+    /**
+     * 1.16.5 的属性构建器类型是 {@code AttributeModifierMap.MutableAttribute}
+     *（1.17 起才改名为 {@code AttributeSupplier.Builder} 并迁移到 world.entity 包）。
+     */
+    public static net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute createAttributes() {
         return net.minecraft.entity.MobEntity.createMonsterAttributes();
     }
 }
