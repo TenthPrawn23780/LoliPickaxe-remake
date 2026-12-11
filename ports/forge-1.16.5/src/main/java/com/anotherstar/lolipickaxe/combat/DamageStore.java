@@ -243,7 +243,7 @@ public final class DamageStore {
     public static void discardOffline(net.minecraft.world.server.ServerWorld level) {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
-            if (!entry.getValue().equals(level.getDimensionKey())) return false;
+            if (!entry.getValue().equals(level.dimension())) return false;
             net.minecraft.entity.Entity entity = level.getEntity(entry.getKey());
             if (entity != null) return false;
             ACTIVE_TRUE.remove(entry.getKey());
