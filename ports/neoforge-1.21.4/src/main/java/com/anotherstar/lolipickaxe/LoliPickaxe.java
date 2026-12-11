@@ -55,6 +55,11 @@ public class LoliPickaxe {
         ModMenus.MENUS.register(bus);
 
         bus.addListener(this::commonSetup);
+        // 注入客户端包处理器（6 个 S→C 包的 UI 同步依赖它；只在物理客户端安装）。
+        bus.addListener(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent.class, event -> {
+            com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                    com.anotherstar.lolipickaxe.api.forge.ForgeClientPacketHandlers.INSTANCE);
+        });
         bus.addListener(ModEntities.Attributes::register);
         // NeoForge 1.21.1：网络包在 mod 总线用 RegisterPayloadHandlersEvent 注册。
         bus.addListener(ModNetwork::register);
