@@ -15,8 +15,10 @@ archivesBaseName = 'LoliPickaxe-remake-1.16.5'
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
 minecraft {
-    // Mojang 官方映射；gradle.properties 中 mappings=20210309-1.16.5。
-    mappings channel: 'official', version: '1.16.5'
+    // 1.16.5 使用 MCP snapshot 映射（人类可读名：world / isRemote / CompoundNBT / PlayerEntity …）。
+    // 注意：channel 必须是 snapshot 而不是 official —— official 只有 1.16.5 的残缺名，
+    // 与本项目按 MCP 名称写的共享源码不兼容。
+    mappings channel: 'snapshot', version: '20210309-1.16.5'
     runs {
         client {
             workingDirectory project.file('run')
