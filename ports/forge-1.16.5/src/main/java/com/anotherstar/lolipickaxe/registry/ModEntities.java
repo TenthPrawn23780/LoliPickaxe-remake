@@ -24,7 +24,8 @@ public final class ModEntities {
 
     /** 实体属性注册（1.16.5 是 EntityAttributeCreationEvent）。 */
     public static void registerAttributes(net.minecraftforge.event.entity.EntityAttributeCreationEvent event) {
-        event.put(LOLI.get(), LoliEntity.createAttributes());
+        // 1.16.5 的 EntityAttributeCreationEvent 需要 AttributeModifierMap，不是 MutableAttribute 构建器。
+        event.put(LOLI.get(), LoliEntity.createAttributes().create());
     }
 
     private ModEntities() {}

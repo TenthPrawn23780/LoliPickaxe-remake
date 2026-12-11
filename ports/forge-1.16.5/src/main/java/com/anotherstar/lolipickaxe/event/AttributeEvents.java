@@ -69,7 +69,7 @@ public final class AttributeEvents {
         }
         if (current != null && current.getAmount() == amount) return;
         if (current != null) attribute.removeModifier(id);
-        attribute.addModifier(new AttributeModifier(id, name, amount,
+        attribute.applyModifier(new AttributeModifier(id, name, amount,
                 AttributeModifier.Operation.ADDITION));
     }
 

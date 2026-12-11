@@ -59,7 +59,8 @@ public enum UpgradeType {
     public ItemStack stack(int tier) {
         ItemStack s = new ItemStack(item());
         int d = Math.max(0, Math.min(tier - 1, maxLevel - 1));
-        s.setDamage(d);
+        // 1.16.5 的 ItemStack 没有 setDamage 的稳定公共名，直接写原版 NBT 字段 "Damage"。
+        s.getOrCreateTag().putInt("Damage", d);
         return s;
     }
 }
