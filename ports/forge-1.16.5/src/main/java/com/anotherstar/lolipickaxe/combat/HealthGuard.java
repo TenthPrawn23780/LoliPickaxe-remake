@@ -105,8 +105,8 @@ public final class HealthGuard {
     }
 
     public static void lockHealth(LivingEntity target, float health, int ticks, DamageSource source) {
-        if (target == null || target.world.isRemote) return;
-        long expire = target.world.getGameTime() + Math.max(1, ticks);
+        if (target == null || target.level.isClientSide) return;
+        long expire = target.level.getGameTime() + Math.max(1, ticks);
         HEALTH_LOCKS.put(target.getUUID(), new HealthLock(health, expire, source));
     }
 
@@ -114,7 +114,7 @@ public final class HealthGuard {
         if (entity == null || HEALTH_LOCKS.isEmpty()) return false;
         HealthLock lock = HEALTH_LOCKS.get(entity.getUUID());
         if (lock == null) return false;
-        if (entity.removed || entity.world.getGameTime() > lock.expire()) {
+        if (entity.removed || entity.level.getGameTime() > lock.expire()) {
             HEALTH_LOCKS.remove(entity.getUUID());
             return false;
         }
@@ -126,11 +126,11 @@ public final class HealthGuard {
      * 与「取消回血事件」「清空伤害吸收」一起，构成多种防止对方改回血量的手段。
      */
     public static void enforceHealthLock(LivingEntity entity) {
-        if (entity == null || entity.world.isRemote) return;
+        if (entity == null || entity.level.isClientSide) return;
         if (HEALTH_LOCKS.isEmpty()) return;
         HealthLock lock = HEALTH_LOCKS.get(entity.getUUID());
         if (lock == null) return;
-        if (entity.removed || entity.world.getGameTime() > lock.expire()) {
+        if (entity.removed || entity.level.getGameTime() > lock.expire()) {
             HEALTH_LOCKS.remove(entity.getUUID());
             return;
         }

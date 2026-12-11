@@ -2,13 +2,13 @@ package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.server.ServerWorld;
+import net.minecraft.level.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
+import net.minecraft.level.World;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -99,7 +99,7 @@ public final class DefenseCore {
             if (!guarded) continue;
 
             protectedPlayers.add(id);
-            ServerWorld level = player.getServerWorld();
+            ServerWorld level = player.getLevel();
             WATCHED.put(id, new Watch(level.getDimensionKey(),
                     player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
 

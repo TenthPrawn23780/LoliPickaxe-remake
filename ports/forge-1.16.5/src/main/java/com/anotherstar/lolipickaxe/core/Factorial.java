@@ -157,7 +157,7 @@ public final class Factorial {
     /** 真伤入口：严格按 given 数值结算，超出部分交给溢出池。 */
     public static void applyTrueDamage(net.minecraft.entity.LivingEntity target, PlayerEntity player, BigDecimal amount) {
         if (target == null || player == null || amount == null || amount.signum() <= 0) return;
-        if (target.world.isRemote || target.removed) return;
+        if (target.level.isClientSide || target.removed) return;
         if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(target)) return;
         com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target, BigDecimal.ZERO, amount);
     }

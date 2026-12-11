@@ -146,7 +146,7 @@ public final class Execution {
      *   ④ 仍未移除的（假人、复活型、免疫移除）进入 60 tick 清理队列，逐 tick 强制删除。
      */
     public static void forceKill(LivingEntity target, DamageSource source) {
-        if (target == null || target.world.isRemote || target.removed) return;
+        if (target == null || target.level.isClientSide || target.removed) return;
         if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);
             return;
@@ -287,7 +287,7 @@ public final class Execution {
     }
 
     public static void setHealthRaw(LivingEntity target, float health) {
-        if (target == null || target.world.isRemote) return;
+        if (target == null || target.level.isClientSide) return;
         float before = target.getHealth();
         boolean previous = HealthGuard.beginHealthWrite();
         try {
@@ -395,7 +395,7 @@ public final class Execution {
      * 直接按正常死亡结算（掉落照常），避免它一直挂在客户端。
      */
     public static void finalizeDeath(LivingEntity target, DamageSource source) {
-        if (target == null || target.world.isRemote || target.removed) return;
+        if (target == null || target.level.isClientSide || target.removed) return;
         if (target instanceof net.minecraft.entity.player.PlayerEntity) return;
         // 还活着才补一次 die（正常掉落）；已经死过的只做移除，避免重复掉落。
         if (target.isAlive()) {
@@ -427,7 +427,7 @@ public final class Execution {
 
     /** 解除假死：清 dead/deathTime，恢复真实血量与姿态。 */
     public static void reviveFields(LivingEntity target) {
-        if (target == null || target.world.isRemote) return;
+        if (target == null || target.level.isClientSide) return;
         setField(target, new String[]{"dead", "f_20890_"}, Boolean.FALSE);
         setField(target, new String[]{"deathTime", "f_20919_"}, 0);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
@@ -443,7 +443,7 @@ public final class Execution {
 
     /** 强制把目标标记为已死亡（部分假人重写了 die/remove，需要写字段兜底）。 */
     public static void forceDeathFields(LivingEntity target) {
-        if (target == null || target.world.isRemote) return;
+        if (target == null || target.level.isClientSide) return;
         setField(target, new String[]{"dead", "f_20890_"}, Boolean.TRUE);
         setField(target, new String[]{"deathTime", "f_20919_"}, 20);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
@@ -487,7 +487,7 @@ public final class Execution {
             LivingEntity target = task.target();
             int left = task.ticks() - 1;
             KILL_QUEUE.remove(entry.getKey());
-            if (left <= 0 || target.removed || target.world.isRemote) continue;
+            if (left <= 0 || target.removed || target.level.isClientSide) continue;
             target.invulnerableTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
@@ -506,7 +506,7 @@ public final class Execution {
 
     /** 非生物实体也可被攻击路径直接清除。 */
     public static void forceKill(Entity target, DamageSource source) {
-        if (target == null || target.world.isRemote || target.removed) return;
+        if (target == null || target.level.isClientSide || target.removed) return;
         if (target instanceof LivingEntity) {
             forceKill((LivingEntity) target, source);
             return;
