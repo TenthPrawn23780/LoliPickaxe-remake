@@ -37,7 +37,7 @@ public final class SetPotionsPacket {
     }
 
     public void encode(PacketBuffer buf) {
-        int n = Math.min(effects.size(), 64);
+        int n = Math.min(Math.min(effects.size(), levels.size()), 64);
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) {
             buf.writeUtf(effects.get(i), 128);
@@ -50,7 +50,7 @@ public final class SetPotionsPacket {
             ItemStack stack = ModNetwork.heldPickaxe(player);
             if (!(stack.getItem() instanceof LoliPickaxeItem)) return;
             ListNBT list = new ListNBT();
-            int n = Math.min(effects.size(), 64);
+            int n = Math.min(Math.min(effects.size(), levels.size()), 64);
             for (int i = 0; i < n; i++) {
                 Effect effect = Registry.MOB_EFFECT.get(ResourceLocation.tryParse(effects.get(i)));
                 if (effect == null) continue;

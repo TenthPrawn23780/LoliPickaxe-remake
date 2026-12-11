@@ -26,7 +26,7 @@ public class ModNetwork {
     /** 包注册：服务端接收方向（C→S）。在 Fabric 通用入口调用。 */
     /** 包注册：服务端接收方向（C→S）。 */
     public static void register() {
-        // ① 先把所有 C→S payload 类型注册到注册表（Fabric 1.21 强制要求）。
+        // C→S：27 个包（权威方向，见 PACKET-IDS.md）
         PayloadTypeRegistry.playC2S().register(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(OpenBlacklistMenuPacket.TYPE, OpenBlacklistMenuPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(ChangePagePacket.TYPE, ChangePagePacket.STREAM_CODEC);
@@ -45,9 +45,15 @@ public class ModNetwork {
         PayloadTypeRegistry.playC2S().register(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(ClearAllLolisPacket.TYPE, ClearAllLolisPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket.STREAM_CODEC);
-        // ② 再注册接收器
-        // 只注册 C→S 的包；S→C 的包在 registerClient() 注册。
-        // 同一个 TYPE 不能同时作为两个方向的 receiver，否则 Fabric 校验报错。
+        PayloadTypeRegistry.playC2S().register(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(FlightSyncPacket.TYPE, FlightSyncPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket.STREAM_CODEC);
         serverReceiver(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket::handle);
         serverReceiver(OpenBlacklistMenuPacket.TYPE, OpenBlacklistMenuPacket::handle);
         serverReceiver(ChangePagePacket.TYPE, ChangePagePacket::handle);
@@ -66,44 +72,33 @@ public class ModNetwork {
         serverReceiver(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket::handle);
         serverReceiver(ClearAllLolisPacket.TYPE, ClearAllLolisPacket::handle);
         serverReceiver(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket::handle);
+        serverReceiver(UltimateAttackPacket.TYPE, UltimateAttackPacket::handle);
+        serverReceiver(SpaceFoldingPacket.TYPE, SpaceFoldingPacket::handle);
+        serverReceiver(UpdatePasswordPacket.TYPE, UpdatePasswordPacket::handle);
+        serverReceiver(SetPotionsPacket.TYPE, SetPotionsPacket::handle);
+        serverReceiver(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket::handle);
+        serverReceiver(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket::handle);
+        serverReceiver(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket::handle);
+        serverReceiver(FlightSyncPacket.TYPE, FlightSyncPacket::handle);
+        serverReceiver(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket::handle);
     }
 
     /** 客户端注册（在 Fabric 客户端入口调用，S→C 方向）。 */
     /** 客户端注册（S→C 方向）。 */
     public static void registerClient() {
-        // ① 先把所有 S→C payload 类型注册到注册表。
+        // S→C：6 个包（权威方向，见 PACKET-IDS.md）
         PayloadTypeRegistry.playS2C().register(FluidCountsPacket.TYPE, FluidCountsPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SpecialEntriesPacket.TYPE, SpecialEntriesPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(StorageDeltaPacket.TYPE, StorageDeltaPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SpecialDeltaPacket.TYPE, SpecialDeltaPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(ClientEffectPacket.TYPE, ClientEffectPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(StorageCountsPacket.TYPE, StorageCountsPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(FlightSyncPacket.TYPE, FlightSyncPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playS2C().register(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket.STREAM_CODEC);
-        // ② 再注册接收器
-        // 只注册 S→C 的包，与 PACKET-IDS.md 方向表一致。
         clientReceiver(FluidCountsPacket.TYPE, FluidCountsPacket::handle);
         clientReceiver(SpecialEntriesPacket.TYPE, SpecialEntriesPacket::handle);
         clientReceiver(StorageDeltaPacket.TYPE, StorageDeltaPacket::handle);
         clientReceiver(SpecialDeltaPacket.TYPE, SpecialDeltaPacket::handle);
-        clientReceiver(UltimateAttackPacket.TYPE, UltimateAttackPacket::handle);
-        clientReceiver(SpaceFoldingPacket.TYPE, SpaceFoldingPacket::handle);
-        clientReceiver(UpdatePasswordPacket.TYPE, UpdatePasswordPacket::handle);
-        clientReceiver(SetPotionsPacket.TYPE, SetPotionsPacket::handle);
-        clientReceiver(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket::handle);
-        clientReceiver(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket::handle);
-        clientReceiver(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket::handle);
         clientReceiver(ClientEffectPacket.TYPE, ClientEffectPacket::handle);
         clientReceiver(StorageCountsPacket.TYPE, StorageCountsPacket::handle);
-        clientReceiver(FlightSyncPacket.TYPE, FlightSyncPacket::handle);
-        clientReceiver(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket::handle);
     }
 
     private static <T extends net.minecraft.network.protocol.common.custom.CustomPacketPayload>
