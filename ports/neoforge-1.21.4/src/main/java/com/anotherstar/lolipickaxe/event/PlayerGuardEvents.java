@@ -88,8 +88,15 @@ public final class PlayerGuardEvents {
         if (!hasFactorial3(player)) return;
         var small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
         var ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
-        if (player.getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(small))) player.getCooldowns().removeCooldown(new net.minecraft.world.item.ItemStack(small));
-        if (player.getCooldowns().isOnCooldown(new net.minecraft.world.item.ItemStack(ultimate))) player.getCooldowns().removeCooldown(new net.minecraft.world.item.ItemStack(ultimate));
+        // 1.21.4：isOnCooldown 收 ItemStack，但 removeCooldown 收冷却组 ResourceLocation。
+        var smallStack = new net.minecraft.world.item.ItemStack(small);
+        if (player.getCooldowns().isOnCooldown(smallStack)) {
+            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(smallStack));
+        }
+        var ultimateStack = new net.minecraft.world.item.ItemStack(ultimate);
+        if (player.getCooldowns().isOnCooldown(ultimateStack)) {
+            player.getCooldowns().removeCooldown(player.getCooldowns().getCooldownGroup(ultimateStack));
+        }
     }
 
     private static boolean hasUltimateLoli(Player player) {

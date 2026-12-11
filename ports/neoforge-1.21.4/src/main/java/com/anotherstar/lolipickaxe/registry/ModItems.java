@@ -74,8 +74,8 @@ public class ModItems {
     // 1.21.1：ForgeSpawnEggItem 的第一参数是 RegistryObject/Holder<EntityType<?>>，
     // 不再是 Supplier；资源路径 loli_spawn_egg 保持不变。
     public static final DeferredItem<Item> LOLI_SPAWN_EGG = ITEMS.register("loli_spawn_egg",
-            () -> new net.neoforged.neoforge.common.DeferredSpawnEggItem(() -> ModEntities.LOLI.get(),
-                    0xFF88AA, 0xFFFFFF, new Item.Properties()));
+            // 1.21.4：NeoForge 移除了 DeferredSpawnEggItem，改用原版 SpawnEggItem（颜色参数已移除）。
+            () -> new net.minecraft.world.item.SpawnEggItem(ModEntities.LOLI.get(), new Item.Properties()));
 
     private static DeferredItem<Item> addon(UpgradeType type) {
         return ITEMS.register(type.itemName, () -> new com.anotherstar.lolipickaxe.item.AddonItem(type));

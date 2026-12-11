@@ -39,9 +39,10 @@ public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
             // 1.21.1：附魔在 ItemStack 上以 DataComponents.ENCHANTMENTS 存储，键为 Holder<Enchantment>。
             // 1.21.1：附魔是数据驱动注册表，通过 RegistryAccess 查询 Holder。
-            var ench = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
-                    .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                    .getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
+            var registry = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                    .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            var ench = registry.getOptional(ResourceLocation.tryParse(enchantment))
+                    .map(registry::wrapAsHolder).orElse(null);
             if (ench == null) return;
             // 用 Mutable 做读-改-写，避免直接构造不可变集合。
             var mutable = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(
