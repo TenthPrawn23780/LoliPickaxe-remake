@@ -7,6 +7,7 @@ import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.packets.*;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -25,6 +26,26 @@ public class ModNetwork {
     /** 包注册：服务端接收方向（C→S）。在 Fabric 通用入口调用。 */
     /** 包注册：服务端接收方向（C→S）。 */
     public static void register() {
+        // ① 先把所有 C→S payload 类型注册到注册表（Fabric 1.21 强制要求）。
+        PayloadTypeRegistry.playC2S().register(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(OpenBlacklistMenuPacket.TYPE, OpenBlacklistMenuPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(ChangePagePacket.TYPE, ChangePagePacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SetPagePacket.TYPE, SetPagePacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SetLinkFacePacket.TYPE, SetLinkFacePacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SetSearchPacket.TYPE, SetSearchPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(MineFluidPacket.TYPE, MineFluidPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(UnbindLinkPacket.TYPE, UnbindLinkPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(MoveSpecialPacket.TYPE, MoveSpecialPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(PrioritizeSpecialPacket.TYPE, PrioritizeSpecialPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SpecialClickPacket.TYPE, SpecialClickPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(UpdateLoliSettingsPacket.TYPE, UpdateLoliSettingsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(KillFacingPacket.TYPE, KillFacingPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(ForceEntityCleanupPacket.TYPE, ForceEntityCleanupPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SetSmallLoliConfigPacket.TYPE, SetSmallLoliConfigPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(ClearAllLolisPacket.TYPE, ClearAllLolisPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket.STREAM_CODEC);
+        // ② 再注册接收器
         // 只注册 C→S 的包；S→C 的包在 registerClient() 注册。
         // 同一个 TYPE 不能同时作为两个方向的 receiver，否则 Fabric 校验报错。
         serverReceiver(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket::handle);
@@ -50,6 +71,23 @@ public class ModNetwork {
     /** 客户端注册（在 Fabric 客户端入口调用，S→C 方向）。 */
     /** 客户端注册（S→C 方向）。 */
     public static void registerClient() {
+        // ① 先把所有 S→C payload 类型注册到注册表。
+        PayloadTypeRegistry.playS2C().register(FluidCountsPacket.TYPE, FluidCountsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(SpecialEntriesPacket.TYPE, SpecialEntriesPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(StorageDeltaPacket.TYPE, StorageDeltaPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(SpecialDeltaPacket.TYPE, SpecialDeltaPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(ClientEffectPacket.TYPE, ClientEffectPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(StorageCountsPacket.TYPE, StorageCountsPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(FlightSyncPacket.TYPE, FlightSyncPacket.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket.STREAM_CODEC);
+        // ② 再注册接收器
         // 只注册 S→C 的包，与 PACKET-IDS.md 方向表一致。
         clientReceiver(FluidCountsPacket.TYPE, FluidCountsPacket::handle);
         clientReceiver(SpecialEntriesPacket.TYPE, SpecialEntriesPacket::handle);
