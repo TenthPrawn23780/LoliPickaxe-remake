@@ -85,6 +85,10 @@ jar {
         exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
         exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
     }
+    // pack.mcmeta 是资源包必需元数据，显式再放一次确保不被 ForgeGradle 过滤掉。
+    from('src/main/resources') {
+        include 'pack.mcmeta'
+    }
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
         attributes([
