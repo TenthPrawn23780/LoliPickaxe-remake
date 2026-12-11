@@ -91,7 +91,7 @@ public final class DropGuardEvents {
         if (!(event.getEntityLiving() instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity player = (ServerPlayerEntity) event.getEntityLiving();
         List<ItemStack> kept = new ArrayList<ItemStack>();
-        List<ItemEntity> drops = event.getDrops();
+        java.util.Collection<ItemEntity> drops = event.getDrops();
         Iterator<ItemEntity> iterator = drops.iterator();
         while (iterator.hasNext()) {
             ItemEntity drop = iterator.next();
@@ -115,12 +115,12 @@ public final class DropGuardEvents {
     /** 重生时把死亡暂存的萝莉归还（Clone 与 Respawn 只会生效一次）。 */
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        restoreDeathKeep(event.getEntity());
+        restoreDeathKeep(event.getPlayer());
     }
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.isWasDeath()) restoreDeathKeep(event.getEntity());
+        if (event.isWasDeath()) restoreDeathKeep(event.getPlayer());
     }
 
     /**
@@ -129,8 +129,8 @@ public final class DropGuardEvents {
      */
     @SubscribeEvent
     public static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
-        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
         List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
         if (kept == null || kept.isEmpty()) return;
         UltimateStorage.unlock(player.getUUID());
@@ -340,7 +340,7 @@ public final class DropGuardEvents {
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         CompoundNBT tag = stack.getTag();
-        PlayerEntity picker = event.getEntity();
+        PlayerEntity picker = event.getPlayer();
         int level = Factorial.level(stack);
 
         // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。

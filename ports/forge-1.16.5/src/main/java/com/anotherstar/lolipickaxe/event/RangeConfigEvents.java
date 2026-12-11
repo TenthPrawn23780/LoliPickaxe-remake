@@ -34,7 +34,7 @@ public final class RangeConfigEvents {
     @SubscribeEvent(receiveCanceled = true)
     public static void onRightClick(PlayerInteractEvent.RightClickItem event) {
         World level = event.getWorld();
-        PlayerEntity player = event.getEntity();
+        PlayerEntity player = event.getPlayer();
         ItemStack stack = event.getItemStack();
         if (level == null || player == null || stack == null) return;
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;

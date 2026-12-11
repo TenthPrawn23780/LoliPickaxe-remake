@@ -22,7 +22,7 @@ import net.minecraft.inventory.container.InventoryMenu;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.InteractionResult;
+import net.minecraft.util.ActionResultType;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
@@ -133,7 +133,7 @@ public final class PlayerGuardEvents {
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (blockUltimateLoliIntoTarget(event.getTarget(), event.getItemStack())) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCancellationResult(ActionResultType.FAIL);
         }
     }
 
@@ -141,7 +141,7 @@ public final class PlayerGuardEvents {
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
         if (blockUltimateLoliIntoTarget(event.getTarget(), event.getItemStack())) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCancellationResult(ActionResultType.FAIL);
         }
     }
 

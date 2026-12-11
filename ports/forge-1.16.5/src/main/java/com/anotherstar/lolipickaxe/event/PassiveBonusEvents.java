@@ -169,22 +169,22 @@ public final class PassiveBonusEvents {
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        refreshFlight(event.getEntity());
+        refreshFlight(event.getPlayer());
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        refreshFlight(event.getEntity());
+        refreshFlight(event.getPlayer());
     }
 
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        refreshFlight(event.getEntity());
+        refreshFlight(event.getPlayer());
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID id = event.getEntity().getUUID();
+        UUID id = event.getPlayer().getUUID();
         APPLIED_BUFFS.remove(id);
         APPLIED_POTIONS.remove(id);
         WAS_FLYING.remove(id);

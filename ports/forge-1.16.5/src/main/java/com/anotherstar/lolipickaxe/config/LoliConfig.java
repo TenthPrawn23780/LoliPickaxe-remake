@@ -28,5 +28,13 @@ public final class LoliConfig {
     /** 是否在 tooltip 里逐行显示升级加成。 */
     public static boolean tooltipUpgradeLines = true;
 
+    /**
+     * 1.16.5 阶段只做内存初始化；完整 54 项配置文件的读写留待配置系统接入。
+     * 保留方法以保证主入口的调用形状与 1.20.1 一致。
+     */
+    public static void load() {
+        // 目前所有字段都用静态默认值，无需从磁盘读取。
+    }
+
     private LoliConfig() {}
 }

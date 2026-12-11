@@ -99,9 +99,9 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.getEntity() == null || event.getEntity().level.isClientSide) return;
-        if (!Protection.isProtectedExact(event.getEntity())) return;
-        PlayerEntity player = event.getEntity();
+        if (event.getEntity() == null || event.getPlayer().level.isClientSide) return;
+        if (!Protection.isProtectedExact(event.getPlayer())) return;
+        PlayerEntity player = event.getPlayer();
         player.setHealth(player.getMaxHealth());
     }
 }

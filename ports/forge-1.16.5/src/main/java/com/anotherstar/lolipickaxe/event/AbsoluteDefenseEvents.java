@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.event;
 import com.anotherstar.lolipickaxe.combat.DefenseCore;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -21,7 +22,7 @@ public final class AbsoluteDefenseEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        MinecraftServer server = event.server;
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         DefenseCore.tick(server);
     }
