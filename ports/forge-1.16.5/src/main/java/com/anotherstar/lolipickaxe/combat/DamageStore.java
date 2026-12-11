@@ -6,11 +6,11 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.level.server.ServerWorld;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.level.World;
+import net.minecraft.world.World;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -240,7 +240,7 @@ public final class DamageStore {
     }
 
     /** 清理某个维度里已不再加载的伤害储存索引，避免长期运行后无限增长。 */
-    public static void discardOffline(net.minecraft.level.server.ServerWorld level) {
+    public static void discardOffline(net.minecraft.world.server.ServerWorld level) {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(level.getDimensionKey())) return false;

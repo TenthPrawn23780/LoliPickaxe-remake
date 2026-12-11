@@ -2,13 +2,13 @@ package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.level.server.ServerWorld;
+import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.util.RegistryKey;
 import net.minecraft.item.ItemStack;
-import net.minecraft.level.World;
+import net.minecraft.world.World;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
