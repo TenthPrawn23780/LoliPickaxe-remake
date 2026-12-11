@@ -114,3 +114,50 @@
 - `ClientboundAddPlayerPacket` 不存在 → 用 `ClientboundAddEntityPacket(player, new ServerEntity(...))`
 - `BlockBehaviour.Properties.copy` → `ofFullCopy`
 - ForgeGradle 6 无 `reobfJar` 任务，build.gradle 里不能无条件 `finalizedBy 'reobfJar'`
+
+---
+
+## 六、1.16.5 实测确认的类名/方法名差异（来自 CI 编译反馈，权威）
+
+> 这段是 **CI 真实编译通过/失败** 得到的结论，不是推测。移植 1.16.5 时直接照此写。
+
+| 1.20.1 写法 | 1.16.5 正确写法 | 证据 |
+|---|---|---|
+| `net.minecraft.nbt.CompoundTag` | `net.minecraft.nbt.CompoundNBT` | 编译失败 → 改名后通过 |
+| `net.minecraft.client.util.ITooltipFlag` 之外 | `net.minecraft.item.TooltipFlag` **不存在** | 编译失败 |
+| `Item.appendHoverText(...)` | **1.16.5 不存在此方法**，不要覆盖 | 编译失败 |
+| `AttributeInstance` | `ModifiableAttributeInstance` | 编译失败 → 改名后通过 |
+| `ArmorStand` | `ArmorStandEntity` | 编译失败 |
+| `ItemFrame` | `ItemFrameEntity` | 编译失败 |
+| `net.minecraft.item.crafting.RecipeType` | `IRecipeType` | 编译失败 |
+| `SmeltingRecipe` | `FurnaceRecipe` | 编译失败 |
+| `TooltipFlag`（Item 侧） | `net.minecraft.client.util.ITooltipFlag` | 编译失败 |
+| `net.minecraftforge.event.server.ServerStartedEvent` | **不存在**；用 `net.minecraftforge.fml.event.server.FMLServerStartedEvent` 或 `WorldEvent.Load` | 编译失败 |
+| `net.minecraftforge.fml.network.IForgeContainerType` | **1.17+ 才有**；1.16.5 用 `ContainerType.create(IContainerFactory)` | 最后一个错误，改名后编译推进 |
+| `CraftingMenu` | `WorkbenchContainer` | 编译失败 |
+| `InventoryMenu` | `PlayerContainer` | 编译失败 |
+| `ItemStack.setDamageValue(int)` | `setDamage(int)` | 编译失败 |
+| `ModifiableAttributeInstance.addModifier(...)` | 1.16.5 该方法为 **private**，要用 `addTransientModifier` | 编译失败 |
+| `Entity.level()` | `entity.level`（字段） | 编译失败 |
+| `Entity.level().isClientSide()` | `entity.level.isClientSide`（字段） | 编译失败 |
+| `Entity.getYRot()/getXRot()` | `entity.yRot / entity.xRot`（字段） | 编译失败 |
+| `Level.getDimensionKey()` | `level.dimension()` | 编译失败 |
+| `MobEntity.createMonsterAttributes()` | `MobEntity.createMobAttributes()` | 编译失败 |
+| `AttributeSupplier.Builder` | `AttributeModifierMap.MutableAttribute` | 编译失败 |
+| `Dynamic` 事件：`ServerTickEvent.server` | **无此字段**，用 `ServerLifecycleHooks.getCurrentServer()` | 事件代理实测 |
+| `LevelTickEvent` / `LivingTickEvent` / `EntityJoinLevelEvent` | `WorldTickEvent` / `LivingEvent.LivingUpdateEvent` / `EntityJoinWorldEvent` | 事件代理实测 |
+| `LivingIncomingDamageEvent` | `LivingAttackEvent` + `LivingHurtEvent` + `LivingDamageEvent` | 事件代理实测 |
+| `ItemEntityPickupEvent` | `EntityItemPickupEvent` | 事件代理实测 |
+| `Entity.RemovalReason` | **1.16.5 不存在**（1.17+），`Entity.remove()` / `remove(boolean)` | 编译失败 |
+
+### 1.16.5 已确认可用的锚点（编译通过，可放心引用）
+- `net.minecraft.item.IItemTier` 的方法名：`getLevel/getUses/getSpeed/getAttackDamageBonus/getEnchantmentValue/getRepairIngredient`
+- `net.minecraft.item.PickaxeItem(IItemTier, int, float, Item.Properties)`
+- `net.minecraft.util.ActionResult`（`ActionResult.pass/success`）+ `net.minecraft.util.Hand`
+- `Item.use(World, PlayerEntity, Hand)`、`Item.canAttackBlock(BlockState, World, BlockPos, PlayerEntity)`
+- `ItemStack.getTag/getOrCreateTag/setTag`（NBT 时代，比 1.21 好写）
+- `PlayerEntity.getItemInHand(Hand)`、`player.isShiftKeyDown()`
+- `net.minecraft.util.text.ITextComponent / StringTextComponent / TranslationTextComponent`
+- `net.minecraft.util.text.TextFormatting`（1.20 的 `ChatFormatting`）
+- `ForgeRegistries.ITEMS.getValue(ResourceLocation)`、`net.minecraftforge.fml.RegistryObject`
+- `EntityType.Builder.create(EntityFactory, EntityClassification)` + `.build(String)`
