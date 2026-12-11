@@ -25,7 +25,7 @@ public final class ModBlocks {
             DeferredRegister.create(ForgeRegistries.ITEMS, LoliPickaxe.MODID);
 
     public static final RegistryObject<Block> STORAGE_LINK = BLOCKS.register("storage_link_block",
-            () -> new StorageLinkBlock(Block.Properties.create(Material.METAL)
+            () -> new StorageLinkBlock(net.minecraft.block.AbstractBlock.Properties.of(Material.METAL)
                     .hardnessAndResistance(5.0F, 1200.0F)));
 
     public static final RegistryObject<Item> STORAGE_LINK_ITEM = BLOCK_ITEMS.register("storage_link_block",

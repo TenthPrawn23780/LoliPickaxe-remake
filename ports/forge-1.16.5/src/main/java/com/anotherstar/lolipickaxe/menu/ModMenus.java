@@ -25,19 +25,19 @@ public final class ModMenus {
             DeferredRegister.create(ForgeRegistries.CONTAINERS, LoliPickaxe.MODID);
 
     public static final RegistryObject<ContainerType<LoliPickaxeMenu>> LOLI_PICKAXE =
-            MENUS.register("loli_pickaxe", () -> new ContainerType<LoliPickaxeMenu>(
+            MENUS.register("loli_pickaxe", () -> new ContainerType<LoliPickaxeMenu>((net.minecraftforge.fml.network.IContainerFactory<LoliPickaxeMenu>) 
                     (id, inv, buf) -> new LoliPickaxeMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<LoliBlacklistMenu>> LOLI_BLACKLIST =
-            MENUS.register("loli_blacklist", () -> new ContainerType<LoliBlacklistMenu>(
+            MENUS.register("loli_blacklist", () -> new ContainerType<LoliBlacklistMenu>((net.minecraftforge.fml.network.IContainerFactory<LoliBlacklistMenu>) 
                     (id, inv, buf) -> new LoliBlacklistMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<StorageLinkMenu>> STORAGE_LINK =
-            MENUS.register("storage_link", () -> new ContainerType<StorageLinkMenu>(
+            MENUS.register("storage_link", () -> new ContainerType<StorageLinkMenu>((net.minecraftforge.fml.network.IContainerFactory<StorageLinkMenu>) 
                     (id, inv, buf) -> new StorageLinkMenu(id, inv, buf.readBlockPos())));
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =
-            MENUS.register("ultimate_storage", () -> new ContainerType<UltimateStorageMenu>(
+            MENUS.register("ultimate_storage", () -> new ContainerType<UltimateStorageMenu>((net.minecraftforge.fml.network.IContainerFactory<UltimateStorageMenu>) 
                     (id, inv, buf) -> new UltimateStorageMenu(id, inv)));
 
     private ModMenus() {}
