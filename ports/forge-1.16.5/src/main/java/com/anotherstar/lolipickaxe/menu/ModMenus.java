@@ -7,7 +7,6 @@ import net.minecraft.inventory.container.ContainerType;
 import net.minecraft.inventory.container.Slot;
 import net.minecraftforge.fml.RegistryObject;
 import net.minecraftforge.fml.network.IContainerFactory;
-import net.minecraftforge.fml.network.IForgeContainerType;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
@@ -17,7 +16,7 @@ import java.util.function.Consumer;
  * 容器类型注册表（1.16.5）。
  *
  * <p>1.16.5 的容器类型在 {@code ForgeRegistries.CONTAINERS}，带额外数据的界面
- * （链接方块需要 BlockPos）用 {@link IForgeContainerType#create(IContainerFactory)}
+ * （链接方块需要 BlockPos）用 {@link ContainerType#create(IContainerFactory)}
  * 接收 {@code PacketBuffer}。</p>
  */
 public final class ModMenus {
@@ -26,19 +25,19 @@ public final class ModMenus {
             DeferredRegister.create(ForgeRegistries.CONTAINERS, LoliPickaxe.MODID);
 
     public static final RegistryObject<ContainerType<LoliPickaxeMenu>> LOLI_PICKAXE =
-            MENUS.register("loli_pickaxe", () -> IForgeContainerType.create(
+            MENUS.register("loli_pickaxe", () -> ContainerType.create(
                     (id, inv, buf) -> new LoliPickaxeMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<LoliBlacklistMenu>> LOLI_BLACKLIST =
-            MENUS.register("loli_blacklist", () -> IForgeContainerType.create(
+            MENUS.register("loli_blacklist", () -> ContainerType.create(
                     (id, inv, buf) -> new LoliBlacklistMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<StorageLinkMenu>> STORAGE_LINK =
-            MENUS.register("storage_link", () -> IForgeContainerType.create(
+            MENUS.register("storage_link", () -> ContainerType.create(
                     (id, inv, buf) -> new StorageLinkMenu(id, inv, buf.readBlockPos())));
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =
-            MENUS.register("ultimate_storage", () -> IForgeContainerType.create(
+            MENUS.register("ultimate_storage", () -> ContainerType.create(
                     (id, inv, buf) -> new UltimateStorageMenu(id, inv)));
 
     private ModMenus() {}
