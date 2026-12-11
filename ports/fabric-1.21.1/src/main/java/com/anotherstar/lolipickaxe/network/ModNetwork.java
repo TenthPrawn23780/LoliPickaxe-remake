@@ -23,8 +23,10 @@ import net.minecraft.world.item.ItemStack;
 public class ModNetwork {
 
     /** 包注册：服务端接收方向（C→S）。在 Fabric 通用入口调用。 */
+    /** 包注册：服务端接收方向（C→S）。 */
     public static void register() {
-        // 顺序 == PACKET-IDS.md；TYPE/STREAM_CODEC 由各包类提供。
+        // 只注册 C→S 的包；S→C 的包在 registerClient() 注册。
+        // 同一个 TYPE 不能同时作为两个方向的 receiver，否则 Fabric 校验报错。
         serverReceiver(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket::handle);
         serverReceiver(OpenBlacklistMenuPacket.TYPE, OpenBlacklistMenuPacket::handle);
         serverReceiver(ChangePagePacket.TYPE, ChangePagePacket::handle);
@@ -32,50 +34,25 @@ public class ModNetwork {
         serverReceiver(SetLinkFacePacket.TYPE, SetLinkFacePacket::handle);
         serverReceiver(SetSearchPacket.TYPE, SetSearchPacket::handle);
         serverReceiver(MineFluidPacket.TYPE, MineFluidPacket::handle);
-        serverReceiver(FluidCountsPacket.TYPE, FluidCountsPacket::handle);
         serverReceiver(UnbindLinkPacket.TYPE, UnbindLinkPacket::handle);
-        serverReceiver(SpecialEntriesPacket.TYPE, SpecialEntriesPacket::handle);
         serverReceiver(MoveSpecialPacket.TYPE, MoveSpecialPacket::handle);
         serverReceiver(PrioritizeSpecialPacket.TYPE, PrioritizeSpecialPacket::handle);
         serverReceiver(SpecialClickPacket.TYPE, SpecialClickPacket::handle);
-        serverReceiver(StorageDeltaPacket.TYPE, StorageDeltaPacket::handle);
-        serverReceiver(SpecialDeltaPacket.TYPE, SpecialDeltaPacket::handle);
-        serverReceiver(UltimateAttackPacket.TYPE, UltimateAttackPacket::handle);
-        serverReceiver(SpaceFoldingPacket.TYPE, SpaceFoldingPacket::handle);
-        serverReceiver(UpdatePasswordPacket.TYPE, UpdatePasswordPacket::handle);
-        serverReceiver(SetPotionsPacket.TYPE, SetPotionsPacket::handle);
-        serverReceiver(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket::handle);
         serverReceiver(UpdateLoliSettingsPacket.TYPE, UpdateLoliSettingsPacket::handle);
-        serverReceiver(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket::handle);
         serverReceiver(KillFacingPacket.TYPE, KillFacingPacket::handle);
         serverReceiver(ForceEntityCleanupPacket.TYPE, ForceEntityCleanupPacket::handle);
-        serverReceiver(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket::handle);
         serverReceiver(SetSmallLoliConfigPacket.TYPE, SetSmallLoliConfigPacket::handle);
         serverReceiver(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket::handle);
-        serverReceiver(ClientEffectPacket.TYPE, ClientEffectPacket::handle);
-        serverReceiver(StorageCountsPacket.TYPE, StorageCountsPacket::handle);
-        serverReceiver(FlightSyncPacket.TYPE, FlightSyncPacket::handle);
-        serverReceiver(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket::handle);
         serverReceiver(ClearAllLolisPacket.TYPE, ClearAllLolisPacket::handle);
         serverReceiver(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket::handle);
     }
 
     /** 客户端注册（在 Fabric 客户端入口调用，S→C 方向）。 */
+    /** 客户端注册（S→C 方向）。 */
     public static void registerClient() {
-        // 客户端同样按 PACKET-IDS.md 顺序全部注册，避免遗漏任一包类型。
-        clientReceiver(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket::handle);
-        clientReceiver(OpenBlacklistMenuPacket.TYPE, OpenBlacklistMenuPacket::handle);
-        clientReceiver(ChangePagePacket.TYPE, ChangePagePacket::handle);
-        clientReceiver(SetPagePacket.TYPE, SetPagePacket::handle);
-        clientReceiver(SetLinkFacePacket.TYPE, SetLinkFacePacket::handle);
-        clientReceiver(SetSearchPacket.TYPE, SetSearchPacket::handle);
-        clientReceiver(MineFluidPacket.TYPE, MineFluidPacket::handle);
+        // 只注册 S→C 的包，与 PACKET-IDS.md 方向表一致。
         clientReceiver(FluidCountsPacket.TYPE, FluidCountsPacket::handle);
-        clientReceiver(UnbindLinkPacket.TYPE, UnbindLinkPacket::handle);
         clientReceiver(SpecialEntriesPacket.TYPE, SpecialEntriesPacket::handle);
-        clientReceiver(MoveSpecialPacket.TYPE, MoveSpecialPacket::handle);
-        clientReceiver(PrioritizeSpecialPacket.TYPE, PrioritizeSpecialPacket::handle);
-        clientReceiver(SpecialClickPacket.TYPE, SpecialClickPacket::handle);
         clientReceiver(StorageDeltaPacket.TYPE, StorageDeltaPacket::handle);
         clientReceiver(SpecialDeltaPacket.TYPE, SpecialDeltaPacket::handle);
         clientReceiver(UltimateAttackPacket.TYPE, UltimateAttackPacket::handle);
@@ -83,19 +60,12 @@ public class ModNetwork {
         clientReceiver(UpdatePasswordPacket.TYPE, UpdatePasswordPacket::handle);
         clientReceiver(SetPotionsPacket.TYPE, SetPotionsPacket::handle);
         clientReceiver(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket::handle);
-        clientReceiver(UpdateLoliSettingsPacket.TYPE, UpdateLoliSettingsPacket::handle);
         clientReceiver(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket::handle);
-        clientReceiver(KillFacingPacket.TYPE, KillFacingPacket::handle);
-        clientReceiver(ForceEntityCleanupPacket.TYPE, ForceEntityCleanupPacket::handle);
         clientReceiver(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket::handle);
-        clientReceiver(SetSmallLoliConfigPacket.TYPE, SetSmallLoliConfigPacket::handle);
-        clientReceiver(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket::handle);
         clientReceiver(ClientEffectPacket.TYPE, ClientEffectPacket::handle);
         clientReceiver(StorageCountsPacket.TYPE, StorageCountsPacket::handle);
         clientReceiver(FlightSyncPacket.TYPE, FlightSyncPacket::handle);
         clientReceiver(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket::handle);
-        clientReceiver(ClearAllLolisPacket.TYPE, ClearAllLolisPacket::handle);
-        clientReceiver(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket::handle);
     }
 
     private static <T extends net.minecraft.network.protocol.common.custom.CustomPacketPayload>
