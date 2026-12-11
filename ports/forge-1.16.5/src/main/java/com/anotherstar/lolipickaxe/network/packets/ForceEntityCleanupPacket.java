@@ -34,7 +34,7 @@ public final class ForceEntityCleanupPacket {
                     instanceof com.anotherstar.lolipickaxe.item.BugEntityClearItem)) return;
             int removed = 0;
             List<LoliEntity> entities = player.level.getEntitiesOfClass(LoliEntity.class,
-                    new AxisAlignedBB(player.blockPosition()).grow(128.0D),
+                    new AxisAlignedBB(player.blockPosition()).inflate(128.0D),
                     entity -> true);
             for (LoliEntity entity : entities) {
                 if (target == ALL || entity.isBugged()) {

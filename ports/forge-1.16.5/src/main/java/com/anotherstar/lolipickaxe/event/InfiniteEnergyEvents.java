@@ -6,7 +6,6 @@ import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.common.capabilities.Capability;
 import net.minecraftforge.common.util.LazyOptional;
 import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.energy.IEnergyStorage;

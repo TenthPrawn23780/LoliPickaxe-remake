@@ -73,10 +73,12 @@ public final class CuriosSlotsEvents {
         if (player == null || player.level.isClientSide) return;
         int normalLevel = 0;
         boolean hasPickaxe = false;
+        boolean hasAnyLoli = false;
         // 与加成检测使用同一来源：主手/副手/背包/2x2 合成栏/光标/Curios。
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (!Factorial.canUse(stack, player)) continue;
+            hasAnyLoli = true;
             if (stack.getItem() instanceof LoliPickaxeItem) {
                 hasPickaxe = true;
             } else {
@@ -84,7 +86,8 @@ public final class CuriosSlotsEvents {
             }
         }
 
-        if (normalLevel <= 0 && !hasPickaxe) return;
+        // 任意普通萝莉（即使阶乘等级为 0）也至少给 1 个通用饰品槽。
+        if (!hasAnyLoli && !hasPickaxe) return;
         SlotBridge slots = bridge;
         // 只增不减：避免其他模组（例如诡厄巫法）已经提供的饰品格被回收，
         // 也避免 shrink 时把已佩戴的饰品挤掉/抛异常导致储物室打不开。

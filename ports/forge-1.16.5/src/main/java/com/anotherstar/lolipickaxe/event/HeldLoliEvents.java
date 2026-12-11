@@ -75,7 +75,7 @@ public final class HeldLoliEvents {
     /** 光标（容器界面里鼠标携带）上的萝莉。 */
     public static ItemStack carriedPickaxe(PlayerEntity player) {
         if (player == null || player.containerMenu == null) return ItemStack.EMPTY;
-        ItemStack stack = player.containerMenu.getCarried();
+        ItemStack stack = player.inventory.getCarried();
         if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem) return stack;
         return ItemStack.EMPTY;
     }
@@ -155,7 +155,7 @@ public final class HeldLoliEvents {
     public static List<ItemStack> menuPickaxes(PlayerEntity player) {
         List<ItemStack> result = new ArrayList<ItemStack>(2);
         if (player == null || player.containerMenu == null) return result;
-        if (player.containerMenu instanceof CraftingMenu) return result;
+        if (player.containerMenu instanceof WorkbenchContainer) return result;
         Container menu = player.containerMenu;
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);

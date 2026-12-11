@@ -7,6 +7,7 @@ import com.anotherstar.lolipickaxe.combat.Protection;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.ServerPlayerEntity;
@@ -29,9 +30,9 @@ import java.util.List;
  * 氪金萝莉攻击：命中即由服务端判定死亡，并向目标客户端发送对应的“恶搞”画面。
  * 目标如果是萝莉持有者，则交给绝对防御处理，不会死亡。
  *
- * <p>1.16.5 没有 1.20 的伤害类型标签与网络层：
- * 掉线打击用 LivingAttackEvent（在无敌帧/伤害取消之前触发）；
- * 客户端画面通过 {@link ClientEffectSink} 暴露注入点，网络层接入后即可真正下发。</p>
+ * <p>1.16.5 没有 1.20 的伤害类型标签：掉线打击用 LivingAttackEvent
+ * （在无敌帧/伤害取消之前触发）；客户端画面走 1.16.5 的 SimpleChannel
+ * （{@link ModNetwork#sendClientEffect}）下发给目标玩家。</p>
  */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class LoliAttackEvents {
@@ -39,20 +40,6 @@ public final class LoliAttackEvents {
     public static final int EFFECT_BLUE_SCREEN = 0;
     public static final int EFFECT_EXIT = 1;
     public static final int EFFECT_FAIL_RESPOND = 2;
-
-    /** 客户端画面下发钩子；1.16.5 网络层尚未迁入，未注入时只记录日志。 */
-    public interface ClientEffectSink {
-        void send(ServerPlayerEntity player, int effect, int ticks);
-    }
-
-    private static volatile ClientEffectSink clientEffectSink;
-
-    private LoliAttackEvents() {
-    }
-
-    public static void installClientEffectSink(ClientEffectSink sink) {
-        clientEffectSink = sink;
-    }
 
     /**
      * 掉线打击：手持氪金萝莉攻击玩家时，按配置踢出目标。
@@ -193,13 +180,8 @@ public final class LoliAttackEvents {
     }
 
     private static void sendClientEffect(ServerPlayerEntity player, int effect, int ticks) {
-        ClientEffectSink sink = clientEffectSink;
-        if (sink != null) {
-            sink.send(player, effect, ticks);
-            return;
-        }
-        // 网络层未接入时保持静默；攻击判定本身不受影响。
-        LoliPickaxe.LOGGER.debug("[LoliPickaxe] 客户端特效请求未接入：player={}, effect={}, ticks={}",
-                player.getName().getString(), Integer.valueOf(effect), Integer.valueOf(ticks));
+        // 与 1.20.1 相同的网络入口：Forge 1.16.5 用 SimpleChannel 把 ClientEffectPacket
+        // 只发给目标玩家，客户端收到后由 ClientHandlersHolder 播放蓝屏/退出/无响应画面。
+        ModNetwork.sendClientEffect(player, effect, ticks);
     }
 }

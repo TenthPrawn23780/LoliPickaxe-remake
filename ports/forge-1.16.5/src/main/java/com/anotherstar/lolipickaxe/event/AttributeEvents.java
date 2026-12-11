@@ -33,8 +33,8 @@ public final class AttributeEvents {
 
     public static void applyAttributes(PlayerEntity player, ItemStack stack) {
         if (player == null) return;
-        AttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        AttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
+        ModifiableAttributeInstance damage = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        ModifiableAttributeInstance speed = player.getAttribute(Attributes.ATTACK_SPEED);
         if (damage == null || speed == null) return;
 
         double attack = 0.0D;
@@ -61,7 +61,7 @@ public final class AttributeEvents {
         setModifier(speed, SPD_UUID, "LoliAttackSpeed", attackSpeed);
     }
 
-    private static void setModifier(AttributeInstance attribute, UUID id, String name, double amount) {
+    private static void setModifier(ModifiableModifiableAttributeInstance attribute, UUID id, String name, double amount) {
         AttributeModifier current = attribute.getModifier(id);
         if (amount == 0.0D) {
             if (current != null) attribute.removeModifier(id);

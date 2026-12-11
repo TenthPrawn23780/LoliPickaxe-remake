@@ -32,10 +32,10 @@ public final class KillFacingPacket {
             Entity best = null;
             double bestDist = Double.MAX_VALUE;
             List<LivingEntity> candidates = player.level.getEntitiesOfClass(LivingEntity.class,
-                    new AxisAlignedBB(eye, end).grow(1.0D),
+                    new AxisAlignedBB(eye, end).inflate(1.0D),
                     entity -> entity != player);
             for (LivingEntity entity : candidates) {
-                if (entity.getBoundingBox().grow(0.3D).clip(eye, end).isPresent()) {
+                if (entity.getBoundingBox().inflate(0.3D).clip(eye, end).isPresent()) {
                     double distance = entity.distanceToSqr(player);
                     if (distance < bestDist) {
                         bestDist = distance;

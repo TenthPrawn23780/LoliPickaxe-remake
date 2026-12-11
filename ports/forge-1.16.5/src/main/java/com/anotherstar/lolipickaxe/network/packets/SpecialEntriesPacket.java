@@ -47,9 +47,17 @@ public final class SpecialEntriesPacket {
     }
 
     public void handle(PacketContext ctx) {
-        if (!ctx.serverSide()) {
-            PacketHelper.client(handlers -> handlers.setSpecialEntries(containerId, entries));
+        try {
+            if (!ctx.serverSide()) {
+                ctx.enqueueWork(new Runnable() {
+                    @Override
+                    public void run() {
+                        PacketHelper.client(handlers -> handlers.setSpecialEntries(containerId, entries));
+                    }
+                });
+            }
+        } finally {
+            ctx.setHandled();
         }
-        ctx.setHandled();
     }
 }

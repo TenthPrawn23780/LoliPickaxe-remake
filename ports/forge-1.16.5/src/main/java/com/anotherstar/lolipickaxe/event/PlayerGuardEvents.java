@@ -9,16 +9,16 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.item.ArmorStand;
+import net.minecraft.entity.item.ArmorStandEntityEntityEntity;
 import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.entity.item.ItemFrame;
+import net.minecraft.entity.item.ItemFrameEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.WorkbenchContainer;
-import net.minecraft.inventory.container.InventoryMenu;
+import net.minecraft.inventory.container.PlayerContainer;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -34,7 +34,7 @@ import net.minecraftforge.fml.common.Mod;
  * 玩家侧防护：终极萝莉防遗失、防禁用、不可放入展示框/盔甲架/容器、真实伤害血量锁。
  *
  * <p>1.16.5 差异：容器是 Container / PlayerInventory / Slot.container(IInventory)；
- * 实体类是 ItemFrame / ArmorStand；1.20 的 LivingTickEvent 对应
+ * 实体类是 ItemFrame / ArmorStandEntity；1.20 的 LivingTickEvent 对应
  * {@code LivingEvent.LivingUpdateEvent}；取消交互的结果枚举是 InteractionResult。</p>
  */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -60,7 +60,7 @@ public final class PlayerGuardEvents {
         // 1.16.5 还没有 UltimateStorageMenu 类，按类名放行，后续接入时无需改动。
         if (menu.getClass().getName().contains("UltimateStorageMenu")) return;
         // 玩家自身物品栏（含 2x2）与工作台是升级合成路径，允许临时放入四级萝莉。
-        if (menu instanceof InventoryMenu || menu instanceof CraftingMenu) return;
+        if (menu instanceof PlayerContainer || menu instanceof WorkbenchContainer) return;
 
         boolean changed = false;
         for (int i = 0; i < menu.slots.size(); i++) {
@@ -150,8 +150,8 @@ public final class PlayerGuardEvents {
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
         if (Factorial.level(stack) < 6) return false;
         // 六级：展示框与盔甲架；以及任何实现 IInventory 的实体会把物品收进去。
-        return target instanceof ItemFrame
-                || target instanceof ArmorStand
+        return target instanceof ItemFrameEntity
+                || target instanceof ArmorStandEntityEntity
                 || target instanceof IInventory;
     }
 

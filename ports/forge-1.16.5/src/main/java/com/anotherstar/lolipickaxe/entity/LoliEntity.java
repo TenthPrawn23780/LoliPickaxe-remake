@@ -9,6 +9,9 @@ package com.anotherstar.lolipickaxe.entity;
  */
 public class LoliEntity extends net.minecraft.entity.MobEntity {
 
+    /** 存活超过 10 分钟仍未清理的实体视为异常（与 1.20.1 的判定一致）。 */
+    public static final int BUGGED_TICKS = 20 * 60 * 10;
+
     public LoliEntity(net.minecraft.entity.EntityType<? extends net.minecraft.entity.MobEntity> type,
                       net.minecraft.world.World world) {
         super(type, world);
@@ -20,5 +23,13 @@ public class LoliEntity extends net.minecraft.entity.MobEntity {
      */
     public static net.minecraft.entity.ai.attributes.AttributeModifierMap.MutableAttribute createAttributes() {
         return net.minecraft.entity.MobEntity.createMobAttributes();
+    }
+
+    /**
+     * 实体是否处于「卡住/失控」状态：显式打了 bugged 标签，或寿命超过 10 分钟。
+     * 清理道具只处理这种实体，正常萝莉不会被误删。
+     */
+    public boolean isBugged() {
+        return getTags().contains("bugged") || this.tickCount > BUGGED_TICKS;
     }
 }
