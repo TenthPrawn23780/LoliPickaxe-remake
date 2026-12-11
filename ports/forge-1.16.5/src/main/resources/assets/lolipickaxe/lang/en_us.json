@@ -139,7 +139,7 @@
   "item.lolipickaxe.loli_pickaxe": "§c氪金萝莉",
   "item.lolipickaxe.small_loli_pickaxe": "§c普通萝莉",
   "item.lolipickaxe.loli_dispersal": "§c萝莉退散!",
-  "item.lolipickaxe.bug_entity_clear": "§c清除只在客户端存在的生物(擦屁股)",
+  "item.lolipickaxe.bug_entity_clear": "Entity Cleanup Tool",
   "item.lolipickaxe.loli_coal_addon": "回到过去升级",
   "item.lolipickaxe.loli_iron_addon": "采集速度升级",
   "item.lolipickaxe.loli_gold_addon": "攻击伤害升级",
@@ -340,5 +340,17 @@
   "tooltip.lolipickaxe.fail_respond_tnt": "Right-click to ignite; the explosion does not break blocks",
   "enchantment.lolipickaxe.auto_furnace": "Auto Smelting",
   "death.attack.loli_area": "%1$s was wiped out by %2$s's loli area attack",
-  "death.attack.loli_kill": "%1$s was erased by %2$s's Loli Pickaxe"
+  "death.attack.loli_kill": "%1$s was erased by %2$s's Loli Pickaxe",
+  "item.lolipickaxe.online_card": "Online Card",
+  "message.lolipickaxe.link_occupied": "This link block is bound by another player",
+  "message.lolipickaxe.card_url": "Image URL: %s",
+  "side.lolipickaxe.none": "None",
+  "side.lolipickaxe.input": "Input",
+  "side.lolipickaxe.output": "Output",
+  "type.lolipickaxe.item": "Items",
+  "type.lolipickaxe.liquid": "Fluids",
+  "type.lolipickaxe.gas": "Gases",
+  "type.lolipickaxe.energy": "Energy",
+  "type.lolipickaxe.heat": "Heat",
+  "link.lolipickaxe.face": "Face %1$s: %2$s"
 }

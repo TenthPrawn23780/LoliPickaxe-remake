@@ -57,8 +57,11 @@ public class LoliPickaxe {
         ModBlocks.BLOCKS.register(bus);
         ModBlocks.BLOCK_ITEMS.register(bus);
         ModEntities.ENTITIES.register(bus);
+        com.anotherstar.lolipickaxe.registry.ModBlockEntities.TILE_ENTITIES.register(bus);
+        com.anotherstar.lolipickaxe.menu.ModMenus.MENUS.register(bus);
 
         bus.addListener(this::commonSetup);
+        bus.addListener(this::clientSetup);
         bus.addListener(ModEntities::registerAttributes);
     }
 
@@ -72,6 +75,13 @@ public class LoliPickaxe {
         });
         LOGGER.info("[LoliPickaxe] 1.16.5 加载完成，{} 种升级类型", 
                 com.anotherstar.lolipickaxe.item.UpgradeType.values().length);
+    }
+
+    /** 客户端界面工厂注册；专用服务器上不会加载客户端类。 */
+    private void clientSetup(net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent event) {
+        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
+                net.minecraftforge.api.distmarker.Dist.CLIENT,
+                () -> () -> com.anotherstar.lolipickaxe.client.ClientScreens.register());
     }
 
     /** 服务端就绪后启动战斗引擎的周期任务。 */

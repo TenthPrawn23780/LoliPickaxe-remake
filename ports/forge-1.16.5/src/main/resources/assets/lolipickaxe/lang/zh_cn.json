@@ -140,7 +140,7 @@
   "item.lolipickaxe.loli_pickaxe": "§c氪金萝莉",
   "item.lolipickaxe.small_loli_pickaxe": "§c普通萝莉",
   "item.lolipickaxe.loli_dispersal": "§c萝莉退散!",
-  "item.lolipickaxe.bug_entity_clear": "§c清除只在客户端存在的生物(擦屁股)",
+  "item.lolipickaxe.bug_entity_clear": "实体清理工具",
   "item.lolipickaxe.loli_coal_addon": "回到过去升级",
   "item.lolipickaxe.loli_iron_addon": "采集速度升级",
   "item.lolipickaxe.loli_gold_addon": "攻击伤害升级",
@@ -340,5 +340,17 @@
   "tooltip.lolipickaxe.fail_respond_tnt": "右键点燃；爆炸不破坏方块",
   "enchantment.lolipickaxe.auto_furnace": "自动熔炼",
   "death.attack.loli_area": "%1$s被%2$s用氪金萝莉的范围攻击抹杀了",
-  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了"
+  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了",
+  "item.lolipickaxe.online_card": "在线卡",
+  "message.lolipickaxe.link_occupied": "该链接方块已被其他玩家绑定",
+  "message.lolipickaxe.card_url": "图片地址：%s",
+  "side.lolipickaxe.none": "无",
+  "side.lolipickaxe.input": "输入",
+  "side.lolipickaxe.output": "输出",
+  "type.lolipickaxe.item": "物品",
+  "type.lolipickaxe.liquid": "液体",
+  "type.lolipickaxe.gas": "气体",
+  "type.lolipickaxe.energy": "能量",
+  "type.lolipickaxe.heat": "热量",
+  "link.lolipickaxe.face": "第 %1$s 面：%2$s"
 }
