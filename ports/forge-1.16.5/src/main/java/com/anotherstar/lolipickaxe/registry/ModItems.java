@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.item.Item;
-import net.minecraft.item.Rarity;
 import net.minecraftforge.fml.RegistryObject;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -26,21 +25,21 @@ public final class ModItems {
 
     /** 普通萝莉：不可堆叠（每把都有独立的升级 NBT）。 */
     public static final RegistryObject<Item> SMALL_LOLI_PICKAXE = ITEMS.register("small_loli_pickaxe",
-            () -> new SmallLoliPickaxeItem(new Item.Properties().maxStackSize(1).rarity(Rarity.RARE)));
+            () -> new SmallLoliPickaxeItem(new Item.Properties()));
 
     /** 氪金萝莉：神器。 */
     public static final RegistryObject<Item> LOLI_PICKAXE = ITEMS.register("loli_pickaxe",
-            () -> new LoliPickaxeItem(new Item.Properties().maxStackSize(1).rarity(Rarity.EPIC)));
+            () -> new LoliPickaxeItem(new Item.Properties()));
 
     /** 在线卡：物品 NBT 保存图片地址，地址由 UpdateCardUrlPacket 写入。 */
     public static final RegistryObject<Item> ONLINE_CARD = ITEMS.register("online_card",
             () -> new com.anotherstar.lolipickaxe.item.OnlineCardItem(
-                    new Item.Properties().maxStackSize(1).rarity(Rarity.UNCOMMON)));
+                    new Item.Properties()));
 
     /** 实体清理道具：清除附近卡住/异常的萝莉实体。 */
     public static final RegistryObject<Item> BUG_ENTITY_CLEAR = ITEMS.register("bug_entity_clear",
             () -> new com.anotherstar.lolipickaxe.item.BugEntityClearItem(
-                    new Item.Properties().maxStackSize(1).rarity(Rarity.UNCOMMON)));
+                    new Item.Properties()));
 
     /** 升级材料：名字必须与 {@link UpgradeType#itemName} 完全一致，否则升级无法获取。 */
     private static final Map<UpgradeType, RegistryObject<Item>> ADDONS =
@@ -51,8 +50,8 @@ public final class ModItems {
         // 15 个升级材料全部按 maxLevel 设置耐久，用 damage = 档位-1 表示等级。
         for (final UpgradeType type : UpgradeType.values()) {
             RegistryObject<Item> holder = ITEMS.register(type.itemName,
-                    () -> new Item(new Item.Properties().maxStackSize(1).maxDamage(type.maxLevel)
-                            .rarity(Rarity.UNCOMMON)));
+                    () -> new Item(new Item.Properties()
+                            ));
             ADDONS.put(type, holder);
         }
         ENTITY_SOUL_ADDON_HOLDER = ADDONS.get(UpgradeType.ENTITY_SOUL);

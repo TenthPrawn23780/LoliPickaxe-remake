@@ -29,7 +29,7 @@ public final class ModBlocks {
                     .hardnessAndResistance(5.0F, 1200.0F)));
 
     public static final RegistryObject<Item> STORAGE_LINK_ITEM = BLOCK_ITEMS.register("storage_link_block",
-            () -> new BlockItem(STORAGE_LINK.get(), new Item.Properties().maxStackSize(1)));
+            () -> new BlockItem(STORAGE_LINK.get(), new Item.Properties()));
 
     private ModBlocks() {}
 }

@@ -130,7 +130,7 @@ public class LoliBlacklistMenu extends Container {
     public void clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
         boolean ownSlot = slotId >= 0 && slotId < SLOTS;
         if (ownSlot && clickType == ClickType.PICKUP) {
-            ItemStack cursor = getCarried();
+            ItemStack cursor = getCarriedItem();
             if (!cursor.isEmpty()) {
                 // 已存在同一物品时不重复添加，也不消耗光标。
                 if (!alreadyListed(cursor)) {
@@ -142,7 +142,7 @@ public class LoliBlacklistMenu extends Container {
                     broadcastChanges();
                 }
                 // 光标物品始终不消耗
-                setCarried(cursor);
+                setCarriedItem(cursor);
                 return;
             }
         }

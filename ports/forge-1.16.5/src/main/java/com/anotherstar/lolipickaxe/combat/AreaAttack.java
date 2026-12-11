@@ -38,10 +38,10 @@ public final class AreaAttack {
         if (world == null || world.isClientSide) return;
 
         double radius = radiusOf(stack);
-        AxisAlignedBB box = player.getBoundingBox().grow(radius, radius, radius);
+        AxisAlignedBB box = player.getBoundingBox().expand(radius, radius, radius);
 
         // 用 2 参重载，避免 1.16.5 里 Predicate 泛型签名差异；过滤放在循环里。
-        List<LivingEntity> targets = world.getEntitiesWithinAABB(LivingEntity.class, box);
+        List<LivingEntity> targets = world.getEntitiesWithinAABB(LivingEntity.class, box, null);
 
         int handled = 0;
         for (LivingEntity target : targets) {

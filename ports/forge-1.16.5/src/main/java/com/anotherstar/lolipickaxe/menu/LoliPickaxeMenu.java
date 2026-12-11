@@ -96,7 +96,7 @@ public class LoliPickaxeMenu extends Container {
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
                     if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.isSameItemSameTags(stack, pickaxe)) return false;
+                    if (ItemStack.isItemEqual(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
                     if (Factorial.belongsToOther(stack, player)) return false;
                     return Factorial.level(stack) < 6;
@@ -565,7 +565,7 @@ public class LoliPickaxeMenu extends Container {
         if (button < 0 || button > 2) return;
         StorageSpecial special = specialAt(slotId);
         if (special == null) return;
-        ItemStack carried = getCarried();
+        ItemStack carried = getCarriedItem();
 
         if (special.kind() == StorageSpecial.FLUID) {
             Fluid fluid = LoliFluidStorage.byKey(special.id());
@@ -585,7 +585,7 @@ public class LoliPickaxeMenu extends Container {
                 result = fluids.drainBucketResult(index, carried, player);
             }
             if (!result.success()) return;
-            setCarried(result.carried());
+            setCarriedItem(result.carried());
             fluids.reload();
             syncStorage();
             return;
@@ -612,8 +612,8 @@ public class LoliPickaxeMenu extends Container {
         // 会把整格 BigInteger 真实数量销毁。这里再兜一层（Slot#mayPlace 之外）。
         if (clickType == ClickType.PICKUP
                 && slotId >= 0 && slotId < STORAGE_SLOTS
-                && !getCarried().isEmpty()
-                && !container.mayReplace(slotId, getCarried())) {
+                && !getCarriedItem().isEmpty()
+                && !container.mayReplace(slotId, getCarriedItem())) {
             return;
         }
         super.clicked(slotId, button, clickType, player);
@@ -730,7 +730,7 @@ public class LoliPickaxeMenu extends Container {
             int space;
             if (target.isEmpty()) {
                 space = max;
-            } else if (ItemStack.isSameItemSameTags(target, one)) {
+            } else if (ItemStack.isItemEqual(target, one)) {
                 space = max - target.getCount();
             } else {
                 continue;
@@ -758,7 +758,7 @@ public class LoliPickaxeMenu extends Container {
         // 萝莉镐不能放进自己的仓库（避免物品消失）；可以放进别的萝莉仓库。
         // 终极（四级）的萝莉镐防遗失，任何普通仓库都不接收。
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
-            boolean same = stack == pickaxe || ItemStack.isSameItemSameTags(stack, pickaxe);
+            boolean same = stack == pickaxe || ItemStack.isItemEqual(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
             if (Factorial.level(stack) >= 6) return ItemStack.EMPTY;
             // 与 Slot#mayPlace 保持一致：别人绑定的萝莉不能靠 Shift 移动绕过限制塞进来。
@@ -772,7 +772,7 @@ public class LoliPickaxeMenu extends Container {
             if (isSpecialSlot(i)) continue;
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
-            if (have.signum() > 0 && !ItemStack.isSameItemSameTags(existing, prototype)) continue;
+            if (have.signum() > 0 && !ItemStack.isItemEqual(existing, prototype)) continue;
             BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);
