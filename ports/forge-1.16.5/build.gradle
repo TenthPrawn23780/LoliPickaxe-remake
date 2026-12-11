@@ -34,12 +34,9 @@ minecraft {
     }
 }
 
-// 追加 generated 目录，绝不能覆盖默认 src/main/resources —— 否则 254 个贴图/语言/配方全丢失。
-sourceSets.main.resources.srcDir 'src/generated/resources'
-sourceSets.main.resources.srcDir 'src/main/resources'
-// 大图不进 jar：运行时从 GitHub raw 下载（与主工程一致，避免 jar 膨胀到 30MB）。
-sourceSets.main.resources.exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
-sourceSets.main.resources.exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png' 
+// 显式把 254 个资源打进 jar（大图排除，运行时从 GitHub raw 下载）。
+// 不要碰 sourceSets.main.resources：ForgeGradle 5 对该集合的处理会漏掉资源，
+// 直接在 jar 任务里 from 是最稳妥的做法。
 
 repositories {
     // 官方仓库放最前，避免镜像 502 时 Forge 依赖解析失败。
@@ -80,11 +77,15 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(ProcessResources).configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
-    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
 }
 
 jar {
+    // 显式打包资源，排除大图。
+    from('src/main/resources') {
+        exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
+        exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
         attributes([
             "Specification-Title"     : "lolipickaxe",
