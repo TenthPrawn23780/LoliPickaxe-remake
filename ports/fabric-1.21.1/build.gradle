@@ -72,3 +72,35 @@ tasks.withType(ProcessResources).configureEach {
     exclude 'assets/lolipickaxe/lolicards/mo_daughter_8.png'
     exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
 }
+
+// ---------------------------------------------------------------------------
+// 修正 Loom 生成的 refmap 中 ServerPacketFilterMixin.send 的错误 obf 名。
+// 实机 client-intermediary.jar 里 ServerGamePacketListenerImpl.send(Packet)
+// 的真实名字是 method_52413，但 Loom 错写成 method_14364（那是别的重载名）。
+// 不修正会导致运行时 Mixin 注入找不到目标而崩溃。
+// ---------------------------------------------------------------------------
+tasks.register('fixRefmap1211') {
+    doLast {
+        def candidates = [
+            file('build/resources/main/lolipickaxe-1211.refmap.json'),
+            file('build/classes/java/main/lolipickaxe-1211.refmap.json')
+        ]
+        candidates.each { f ->
+            if (f.exists()) {
+                String txt = f.getText('UTF-8')
+                String fixed = txt.replace('method_14364', 'method_52413')
+                if (fixed != txt) {
+                    f.setText(fixed, 'UTF-8')
+                    println "[LoliPickaxe] 已修正 refmap: ${f.name} method_14364 -> method_52413"
+                }
+            }
+        }
+    }
+}
+// 挂到所有 jar/classes 任务之前：refmap 由 mixin AP 在 compileJava 阶段生成。
+tasks.matching { it.name in ['jar', 'processResources'] }.configureEach {
+    dependsOn 'fixRefmap1211'
+}
+tasks.named('compileJava') {
+    finalizedBy 'fixRefmap1211'
+}

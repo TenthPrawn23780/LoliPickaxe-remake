@@ -49,7 +49,9 @@ public abstract class ServerPacketFilterMixin {
         catch (IllegalAccessException e) { return null; }
     }
 
-    // 1.21.1 的 ServerGamePacketListenerImpl 只有 send(Packet) 单参重载（1.21.4 才有双参）。
+    // 1.21.1 的 ServerGamePacketListenerImpl 只有 send(Packet) 单参（1.21.4 才有双参）。
+    // 注意：Loom 生成的 refmap 会把此方法错映射成 method_14364，
+    // 构建脚本 build.gradle 里会把它修正为实机确认的 method_52413。
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)V",
             at = @At("HEAD"), cancellable = true)
     private void loli$filterPacket(Packet<?> packet, CallbackInfo ci) {
