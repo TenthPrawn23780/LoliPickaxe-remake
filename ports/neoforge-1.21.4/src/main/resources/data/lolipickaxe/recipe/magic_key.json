@@ -2,13 +2,21 @@
   "type": "minecraft:crafting_shapeless",
   "group": "lolipickaxe:magic_key",
   "result": {
-    "item": "lolipickaxe:magic_key",
-    "count": 1
+    "count": 1,
+    "id": "lolipickaxe:magic_key"
   },
   "ingredients": [
-    { "item": "minecraft:gold_ingot" },
-    { "item": "minecraft:gold_ingot" },
-    { "item": "minecraft:iron_ingot" },
-    { "item": "minecraft:ender_eye" }
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:gold_ingot"
+    },
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:ender_eye"
+    }
   ]
 }

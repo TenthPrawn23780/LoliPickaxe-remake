@@ -1,6 +1,10 @@
 {
   "pack": {
     "description": "LoliPickaxe-remake resources",
-    "pack_format": 48
+    "pack_format": 46,
+    "supported_formats": {
+      "min_inclusive": 46,
+      "max_inclusive": 61
+    }
   }
 }

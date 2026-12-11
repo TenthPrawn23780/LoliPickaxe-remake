@@ -2,13 +2,21 @@
   "type": "minecraft:crafting_shapeless",
   "group": "lolipickaxe:loli_card_album",
   "result": {
-    "item": "lolipickaxe:loli_card_album",
-    "count": 1
+    "count": 1,
+    "id": "lolipickaxe:loli_card_album"
   },
   "ingredients": [
-    { "item": "minecraft:book" },
-    { "item": "minecraft:leather" },
-    { "item": "minecraft:leather" },
-    { "item": "lolipickaxe:loli_card" }
+    {
+      "item": "minecraft:book"
+    },
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "minecraft:leather"
+    },
+    {
+      "item": "lolipickaxe:loli_card"
+    }
   ]
 }

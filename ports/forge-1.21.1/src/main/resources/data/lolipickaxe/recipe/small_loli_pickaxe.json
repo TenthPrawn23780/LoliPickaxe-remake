@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "group": "lolipickaxe:small_loli_pickaxe",
   "result": {
-    "item": "lolipickaxe:small_loli_pickaxe",
-    "count": 1
+    "count": 1,
+    "id": "lolipickaxe:small_loli_pickaxe"
   },
   "pattern": [
     "ABC",
