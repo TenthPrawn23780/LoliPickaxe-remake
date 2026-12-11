@@ -87,12 +87,12 @@ public abstract class LivingEntityMixin {
     }
 
     @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
-    private void loli$dropsStart(DamageSource source, CallbackInfo ci) {
+    private void loli$dropsStart(ServerLevel level, DamageSource source, CallbackInfo ci) {
         DropCapture.DROPS.set(new ArrayList<>());
     }
 
     @Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
-    private void loli$dropsEnd(DamageSource source, CallbackInfo ci) {
+    private void loli$dropsEnd(ServerLevel level, DamageSource source, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         List<ItemEntity> drops = DropCapture.DROPS.get();
         DropCapture.DROPS.remove();
