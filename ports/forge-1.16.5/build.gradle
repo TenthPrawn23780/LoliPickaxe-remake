@@ -77,15 +77,12 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(ProcessResources).configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // 大图不进 jar：运行时从 GitHub raw 下载（与主工程一致）。
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
 }
 
 jar {
-    // 显式打包资源，排除大图。
-    from('src/main/resources') {
-        exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
-        exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
-    }
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     manifest {
         attributes([
             "Specification-Title"     : "lolipickaxe",
