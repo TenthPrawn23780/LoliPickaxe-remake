@@ -86,20 +86,20 @@ public class ModNetwork {
         registrar.playToClient(SpecialDeltaPacket.TYPE, SpecialDeltaPacket.STREAM_CODEC, handler(SpecialDeltaPacket::handle));
         registrar.playToServer(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC, handler(UltimateAttackPacket::handle));
         registrar.playToServer(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC, handler(SpaceFoldingPacket::handle));
-        registrar.playToClient(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC, handler(UpdatePasswordPacket::handle));
-        registrar.playToClient(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC, handler(SetPotionsPacket::handle));
-        registrar.playToClient(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC, handler(UpdateCardUrlPacket::handle));
+        registrar.playToServer(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC, handler(UpdatePasswordPacket::handle));
+        registrar.playToServer(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC, handler(SetPotionsPacket::handle));
+        registrar.playToServer(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC, handler(UpdateCardUrlPacket::handle));
         registrar.playToServer(UpdateLoliSettingsPacket.TYPE, UpdateLoliSettingsPacket.STREAM_CODEC, handler(UpdateLoliSettingsPacket::handle));
-        registrar.playToClient(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC, handler(UpdateEnchantmentsPacket::handle));
+        registrar.playToServer(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC, handler(UpdateEnchantmentsPacket::handle));
         registrar.playToServer(KillFacingPacket.TYPE, KillFacingPacket.STREAM_CODEC, handler(KillFacingPacket::handle));
         registrar.playToServer(ForceEntityCleanupPacket.TYPE, ForceEntityCleanupPacket.STREAM_CODEC, handler(ForceEntityCleanupPacket::handle));
-        registrar.playToClient(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket.STREAM_CODEC, handler(RefreshHeldItemPacket::handle));
+        registrar.playToServer(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket.STREAM_CODEC, handler(RefreshHeldItemPacket::handle));
         registrar.playToServer(SetSmallLoliConfigPacket.TYPE, SetSmallLoliConfigPacket.STREAM_CODEC, handler(SetSmallLoliConfigPacket::handle));
         registrar.playToServer(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket.STREAM_CODEC, handler(SetGlobalConfigPacket::handle));
         registrar.playToClient(ClientEffectPacket.TYPE, ClientEffectPacket.STREAM_CODEC, handler(ClientEffectPacket::handle));
         registrar.playToClient(StorageCountsPacket.TYPE, StorageCountsPacket.STREAM_CODEC, handler(StorageCountsPacket::handle));
         registrar.playToServer(FlightSyncPacket.TYPE, FlightSyncPacket.STREAM_CODEC, handler(FlightSyncPacket::handle));
-        registrar.playToClient(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket.STREAM_CODEC, handler(LeftAreaAttackPacket::handle));
+        registrar.playToServer(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket.STREAM_CODEC, handler(LeftAreaAttackPacket::handle));
         registrar.playToServer(ClearAllLolisPacket.TYPE, ClearAllLolisPacket.STREAM_CODEC, handler(ClearAllLolisPacket::handle));
         registrar.playToServer(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket.STREAM_CODEC, handler(OpenUltimateStoragePacket::handle));
     }
