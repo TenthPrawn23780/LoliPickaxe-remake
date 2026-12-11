@@ -14,7 +14,7 @@ import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
  * 包层过滤：只处理“受保护玩家自己”的移除包与血量包。
@@ -52,9 +52,9 @@ public abstract class ServerPacketFilterMixin {
     // 1.21.1 的 ServerGamePacketListenerImpl 只有 send(Packet) 单参（1.21.4 才有双参）。
     // 注意：Loom 生成的 refmap 会把此方法错映射成 method_14364，
     // 构建脚本 build.gradle 里会把它修正为实机确认的 method_52413。
-    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)V",
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)Z",
             at = @At("HEAD"), cancellable = true)
-    private void loli$filterPacket(Packet<?> packet, CallbackInfo ci) {
+    private void loli$filterPacket(Packet<?> packet, CallbackInfoReturnable<Boolean> cir) {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
         ServerPlayer receiver = self.player;
         if (receiver == null) return;
@@ -64,7 +64,7 @@ public abstract class ServerPacketFilterMixin {
 
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
-            ci.cancel();
+            cir.setReturnValue(false);
             // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
             connection.send(new ClientboundSetHealthPacket(
                     Math.max(20.0F, receiver.getMaxHealth()),
@@ -73,13 +73,13 @@ public abstract class ServerPacketFilterMixin {
         }
         // 受保护玩家不应收到自己的“战斗击杀”界面，否则客户端会进入死亡状态。
         if (packet instanceof ClientboundPlayerCombatKillPacket kill) {
-            if (kill.playerId() == receiver.getId()) ci.cancel();
+            if (kill.playerId() == receiver.getId()) { cir.setReturnValue(false); return; }
             return;
         }
         // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。
         if (packet instanceof ClientboundEntityEventPacket event) {
             int id = ((com.anotherstar.lolipickaxe.mixin.EntityEventPacketAccessor) event).loli$entityId();
-            if (id == receiver.getId()) ci.cancel();
+            if (id == receiver.getId()) { cir.setReturnValue(false); return; }
             return;
         }
         if (packet instanceof ClientboundRemoveEntitiesPacket remove) {
@@ -94,8 +94,8 @@ public abstract class ServerPacketFilterMixin {
                 kept.add(id);
             }
             if (filtered) {
-                ci.cancel();
                 if (!kept.isEmpty()) connection.send(new ClientboundRemoveEntitiesPacket(kept));
+                cir.setReturnValue(false);
             }
         }
     }

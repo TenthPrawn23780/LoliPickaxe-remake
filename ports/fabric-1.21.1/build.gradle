@@ -88,7 +88,11 @@ tasks.register('fixRefmap1211') {
         candidates.each { f ->
             if (f.exists()) {
                 String txt = f.getText('UTF-8')
-                String fixed = txt.replace('method_14364', 'method_52413')
+                // 同时修正方法名与返回类型描述符（实机 method_52413 返回 boolean=Z）
+                String fixed = txt.replace('method_14364(Lnet/minecraft/class_2596;)V',
+                                           'method_52413(Lnet/minecraft/class_2596;)Z')
+                                  .replace('method_52413(Lnet/minecraft/class_2596;)V',
+                                           'method_52413(Lnet/minecraft/class_2596;)Z')
                 if (fixed != txt) {
                     f.setText(fixed, 'UTF-8')
                     println "[LoliPickaxe] 已修正 refmap: ${f.name} method_14364 -> method_52413"
