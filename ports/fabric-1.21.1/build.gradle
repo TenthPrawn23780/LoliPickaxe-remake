@@ -88,11 +88,11 @@ tasks.register('fixRefmap1211') {
         candidates.each { f ->
             if (f.exists()) {
                 String txt = f.getText('UTF-8')
-                // 同时修正方法名与返回类型描述符（实机 method_52413 返回 boolean=Z）
-                String fixed = txt.replace('method_14364(Lnet/minecraft/class_2596;)V',
-                                           'method_52413(Lnet/minecraft/class_2596;)Z')
-                                  .replace('method_52413(Lnet/minecraft/class_2596;)V',
-                                           'method_52413(Lnet/minecraft/class_2596;)Z')
+                // 用正则统一修正：无论 Loom 生成 send / method_14364 / 其它名，V 还是 Z，
+                // 一律替换为实机确认的 method_52413(... )Z（返回 boolean）。
+                String fixed = txt.replaceAll(
+                    /Lnet\/minecraft\/class_3244;[A-Za-z0-9_]+\(Lnet\/minecraft\/class_2596;\)[VZ]/,
+                    'Lnet/minecraft/class_3244;method_52413(Lnet/minecraft/class_2596;)Z')
                 if (fixed != txt) {
                     f.setText(fixed, 'UTF-8')
                     println "[LoliPickaxe] 已修正 refmap: ${f.name} method_14364 -> method_52413"
@@ -107,4 +107,17 @@ tasks.matching { it.name in ['jar', 'processResources'] }.configureEach {
 }
 tasks.named('compileJava') {
     finalizedBy 'fixRefmap1211'
+}
+// 双保险：jar 打包前再修一次（此时 refmap 一定已最终生成）
+tasks.named('jar') {
+    doFirst {
+        def f = file('build/resources/main/lolipickaxe-1211.refmap.json')
+        if (f.exists()) {
+            String txt = f.getText('UTF-8')
+            String fixed = txt.replaceAll(
+                /Lnet\/minecraft\/class_3244;[A-Za-z0-9_]+\(Lnet\/minecraft\/class_2596;\)[VZ]/,
+                'Lnet/minecraft/class_3244;method_52413(Lnet/minecraft/class_2596;)Z')
+            if (fixed != txt) { f.setText(fixed, 'UTF-8'); println "[LoliPickaxe] jar前修正refmap完成" }
+        }
+    }
 }
