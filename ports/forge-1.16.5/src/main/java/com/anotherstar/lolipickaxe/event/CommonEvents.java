@@ -25,7 +25,6 @@ import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.event.server.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.server.ServerLifecycleHooks;
 
@@ -37,7 +36,7 @@ import java.util.Optional;
  * <p>1.16.5 差异：配方类型是 {@code IRecipeType}；实体加入世界事件叫
  * EntityJoinWorldEvent；Forge 1.16.5 没有 1.20 的 ServerTickEvent#server 字段，
  * 服务端 tick 用 {@link ServerLifecycleHooks#getCurrentServer()} 取当前服务器；
- * 也没有 net.minecraftforge.event.server.FMLServerStartedEvent，启动扫描改在
+ * 也没有 net.minecraftforge.event.server.ServerStartedEvent，启动扫描改在
  * {@link WorldEvent.Load}（Forge 总线）里做一次。</p>
  */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -94,7 +93,7 @@ public final class CommonEvents {
 
     /**
      * 服务器启动/维度加载时扫描已加载实体，恢复上次存档里的伤害储存索引。
-     * 1.16.5 Forge 没有 net.minecraftforge.event.server.FMLServerStartedEvent，
+     * 1.16.5 Forge 没有 net.minecraftforge.event.server.ServerStartedEvent，
      * 用 WorldEvent.Load 作为最接近的替代事件；区块里的实体随后由
      * EntityJoinWorldEvent 继续补登记。
      */

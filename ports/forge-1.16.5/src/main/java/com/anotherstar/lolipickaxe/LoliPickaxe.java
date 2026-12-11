@@ -42,7 +42,8 @@ public class LoliPickaxe {
         com.anotherstar.lolipickaxe.api.LoliSnapshotHolder.install(
                 new com.anotherstar.lolipickaxe.api.LoliSnapshotProvider() {
                     @Override
-                    public java.util.List<net.minecraft.item.ItemStack> snapshot(net.minecraft.entity.player.PlayerEntity player) {
+                    public java.util.List<net.minecraft.item.ItemStack> findPickaxes(
+                            net.minecraft.entity.player.ServerPlayerEntity player) {
                         return com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player);
                     }
                 });

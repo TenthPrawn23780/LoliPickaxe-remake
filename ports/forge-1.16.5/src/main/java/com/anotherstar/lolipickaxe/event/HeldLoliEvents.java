@@ -74,7 +74,7 @@ public final class HeldLoliEvents {
 
     /** 光标（容器界面里鼠标携带）上的萝莉。 */
     public static ItemStack carriedPickaxe(PlayerEntity player) {
-        if (player == null || player.containerMenu == null) return ItemStack.EMPTY;
+        if (player == null || player.inventory == null || player.containerMenu == null) return ItemStack.EMPTY;
         ItemStack stack = player.inventory.getCarried();
         if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem) return stack;
         return ItemStack.EMPTY;
