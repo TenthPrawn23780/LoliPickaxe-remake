@@ -15,7 +15,7 @@ public final class ModBlockEntities {
 
     public static final RegistryObject<TileEntityType<StorageLinkBlockEntity>> STORAGE_LINK =
             TILE_ENTITIES.register("storage_link_block",
-                    () -> TileEntityType.Builder.create(StorageLinkBlockEntity::new,
+                    () -> TileEntityType.Builder.<StorageLinkBlockEntity>of(StorageLinkBlockEntity::new,
                             ModBlocks.STORAGE_LINK.get()).build(null));
 
     private ModBlockEntities() {}

@@ -32,7 +32,7 @@ final class PacketHelper {
 
     /** 只在物理客户端执行客户端界面更新；未安装客户端处理器时安全跳过。 */
     static void client(final Consumer<ClientPacketHandlers> action) {
-        DistExecutor.runWhenOn(net.minecraftforge.fml.Dist.CLIENT,
+        DistExecutor.runWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                 new java.util.function.Supplier<Runnable>() {
                     @Override
                     public Runnable get() {
@@ -71,7 +71,7 @@ final class PacketHelper {
 
     /** 客户端专用动作；专用服务器上不会执行。 */
     static void clientRun(Runnable action) {
-        DistExecutor.runWhenOn(net.minecraftforge.fml.Dist.CLIENT,
+        DistExecutor.runWhenOn(net.minecraftforge.api.distmarker.Dist.CLIENT,
                 new java.util.function.Supplier<Runnable>() {
                     @Override
                     public Runnable get() {

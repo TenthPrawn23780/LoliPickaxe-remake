@@ -96,7 +96,7 @@ public class LoliPickaxeMenu extends Container {
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
                     if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.isItemEqual(stack, pickaxe)) return false;
+                    if (ItemStack.isSameIgnoreDurability(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
                     if (Factorial.belongsToOther(stack, player)) return false;
                     return Factorial.level(stack) < 6;
@@ -565,7 +565,7 @@ public class LoliPickaxeMenu extends Container {
         if (button < 0 || button > 2) return;
         StorageSpecial special = specialAt(slotId);
         if (special == null) return;
-        ItemStack carried = getCarriedItem();
+        ItemStack carried = com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
 
         if (special.kind() == StorageSpecial.FLUID) {
             Fluid fluid = LoliFluidStorage.byKey(special.id());
@@ -585,7 +585,7 @@ public class LoliPickaxeMenu extends Container {
                 result = fluids.drainBucketResult(index, carried, player);
             }
             if (!result.success()) return;
-            setCarriedItem(result.carried());
+            com.anotherstar.lolipickaxe.util.ContainerCarried.set(this, result.carried());
             fluids.reload();
             syncStorage();
             return;
@@ -599,11 +599,11 @@ public class LoliPickaxeMenu extends Container {
     /* ---------------- 容器交互 ---------------- */
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
+    public ItemStack clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
         StorageSpecial special = specialAt(slotId);
         if (special != null) {
             handleSpecialClick(slotId, button, player);
-            return;
+            return com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
         }
         // 搜索过滤时容器里只是「压缩后的显示副本」，任何取出/放入都不会写回 NBT：
         // 取出会变成复制，放入会直接丢失。这里统一拦掉储藏格的点击（背包格照常）。
@@ -612,11 +612,11 @@ public class LoliPickaxeMenu extends Container {
         // 会把整格 BigInteger 真实数量销毁。这里再兜一层（Slot#mayPlace 之外）。
         if (clickType == ClickType.PICKUP
                 && slotId >= 0 && slotId < STORAGE_SLOTS
-                && !getCarriedItem().isEmpty()
-                && !container.mayReplace(slotId, getCarriedItem())) {
-            return;
+                && !com.anotherstar.lolipickaxe.util.ContainerCarried.get(this).isEmpty()
+                && !container.mayReplace(slotId, com.anotherstar.lolipickaxe.util.ContainerCarried.get(this))) {
+            return com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
         }
-        super.clicked(slotId, button, clickType, player);
+        return super.clicked(slotId, button, clickType, player);
     }
 
     @Override
@@ -730,7 +730,7 @@ public class LoliPickaxeMenu extends Container {
             int space;
             if (target.isEmpty()) {
                 space = max;
-            } else if (ItemStack.isItemEqual(target, one)) {
+            } else if (ItemStack.isSameIgnoreDurability(target, one)) {
                 space = max - target.getCount();
             } else {
                 continue;
@@ -758,7 +758,7 @@ public class LoliPickaxeMenu extends Container {
         // 萝莉镐不能放进自己的仓库（避免物品消失）；可以放进别的萝莉仓库。
         // 终极（四级）的萝莉镐防遗失，任何普通仓库都不接收。
         if (stack.getItem() instanceof SmallLoliPickaxeItem) {
-            boolean same = stack == pickaxe || ItemStack.isItemEqual(stack, pickaxe);
+            boolean same = stack == pickaxe || ItemStack.isSameIgnoreDurability(stack, pickaxe);
             if (same) return ItemStack.EMPTY;
             if (Factorial.level(stack) >= 6) return ItemStack.EMPTY;
             // 与 Slot#mayPlace 保持一致：别人绑定的萝莉不能靠 Shift 移动绕过限制塞进来。
@@ -772,7 +772,7 @@ public class LoliPickaxeMenu extends Container {
             if (isSpecialSlot(i)) continue;
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
-            if (have.signum() > 0 && !ItemStack.isItemEqual(existing, prototype)) continue;
+            if (have.signum() > 0 && !ItemStack.isSameIgnoreDurability(existing, prototype)) continue;
             BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);

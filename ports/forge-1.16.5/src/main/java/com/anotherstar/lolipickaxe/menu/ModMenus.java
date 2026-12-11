@@ -25,19 +25,19 @@ public final class ModMenus {
             DeferredRegister.create(ForgeRegistries.CONTAINERS, LoliPickaxe.MODID);
 
     public static final RegistryObject<ContainerType<LoliPickaxeMenu>> LOLI_PICKAXE =
-            MENUS.register("loli_pickaxe", () -> ContainerType.create(
+            MENUS.register("loli_pickaxe", () -> new ContainerType<LoliPickaxeMenu>(
                     (id, inv, buf) -> new LoliPickaxeMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<LoliBlacklistMenu>> LOLI_BLACKLIST =
-            MENUS.register("loli_blacklist", () -> ContainerType.create(
+            MENUS.register("loli_blacklist", () -> new ContainerType<LoliBlacklistMenu>(
                     (id, inv, buf) -> new LoliBlacklistMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<StorageLinkMenu>> STORAGE_LINK =
-            MENUS.register("storage_link", () -> ContainerType.create(
+            MENUS.register("storage_link", () -> new ContainerType<StorageLinkMenu>(
                     (id, inv, buf) -> new StorageLinkMenu(id, inv, buf.readBlockPos())));
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =
-            MENUS.register("ultimate_storage", () -> ContainerType.create(
+            MENUS.register("ultimate_storage", () -> new ContainerType<UltimateStorageMenu>(
                     (id, inv, buf) -> new UltimateStorageMenu(id, inv)));
 
     private ModMenus() {}

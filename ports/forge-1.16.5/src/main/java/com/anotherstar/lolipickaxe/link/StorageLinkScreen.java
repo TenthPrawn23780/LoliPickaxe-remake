@@ -20,18 +20,24 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
             "type.lolipickaxe.energy", "type.lolipickaxe.heat"
     };
 
+    // 1.16.5 官方映射下父类尺寸/位置字段是私有的，界面自己声明同名可写字段。
+    private int xSize = 220;
+    private int ySize = 166;
+    private int guiLeft;
+    private int guiTop;
+
     private final Button[] faceButtons = new Button[6];
     private final Button[] typeButtons = new Button[6];
 
     public StorageLinkScreen(StorageLinkMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
-        this.xSize = 220;
-        this.ySize = 166;
     }
 
     @Override
     protected void init() {
         super.init();
+        this.guiLeft = getGuiLeft();
+        this.guiTop = getGuiTop();
         for (int i = 0; i < 6; i++) {
             final int index = i;
             Button face = new Button(guiLeft + 8, guiTop + 18 + i * 22, 96, 20,
@@ -86,9 +92,17 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
         return new TranslationTextComponent(key);
     }
 
+    /** 1.16.5 的抽象渲染方法（1.20 是 renderBg(GuiGraphics,...)）。 */
     @Override
-    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY) {
-        this.font.drawString(this.title.getString(), 8, 6, 4210752);
-        this.font.drawString(menu.bound() ? menu.loliName() : "-", 8, this.ySize - 96, 4210752);
+    protected void renderBg(com.mojang.blaze3d.matrix.MatrixStack matrixStack, float partialTicks, int mouseX, int mouseY) {
+        // 纯色背景即可，按钮与文字由父类和 renderForeground 绘制。
+        fill(matrixStack, guiLeft, guiTop, guiLeft + xSize, guiTop + ySize, 0xC0101010);
+    }
+
+    @Override
+    protected void renderLabels(com.mojang.blaze3d.matrix.MatrixStack matrixStack, int mouseX, int mouseY) {
+        super.renderLabels(matrixStack, mouseX, mouseY);
+        drawString(matrixStack, this.font, this.title.getString(), 8, 6, 4210752);
+        drawString(matrixStack, this.font, menu.bound() ? menu.loliName() : "-", 8, this.ySize - 96, 4210752);
     }
 }

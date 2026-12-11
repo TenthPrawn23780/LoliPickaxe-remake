@@ -127,10 +127,10 @@ public class LoliBlacklistMenu extends Container {
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
+    public ItemStack clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
         boolean ownSlot = slotId >= 0 && slotId < SLOTS;
         if (ownSlot && clickType == ClickType.PICKUP) {
-            ItemStack cursor = getCarriedItem();
+            ItemStack cursor = com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
             if (!cursor.isEmpty()) {
                 // 已存在同一物品时不重复添加，也不消耗光标。
                 if (!alreadyListed(cursor)) {
@@ -142,8 +142,8 @@ public class LoliBlacklistMenu extends Container {
                     broadcastChanges();
                 }
                 // 光标物品始终不消耗
-                setCarriedItem(cursor);
-                return;
+                com.anotherstar.lolipickaxe.util.ContainerCarried.set(this, cursor);
+                return com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
             }
         }
         // 黑名单格每格只记 1 个物品：交换、拖拽、复制这类点击方式会把整叠物品换进去而只存 1 个，
@@ -151,14 +151,15 @@ public class LoliBlacklistMenu extends Container {
         if (ownSlot && clickType != ClickType.PICKUP
                 && clickType != ClickType.QUICK_MOVE
                 && clickType != ClickType.THROW) {
-            return;
+            return com.anotherstar.lolipickaxe.util.ContainerCarried.get(this);
         }
-        super.clicked(slotId, button, clickType, player);
+        ItemStack result = super.clicked(slotId, button, clickType, player);
         if (ownSlot) {
             slots.get(slotId).setChanged();
             save();
             broadcastChanges();
         }
+        return result;
     }
 
     @Override
