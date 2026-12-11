@@ -3,7 +3,7 @@ loaderVersion="[36,)"
 license="All Rights Reserved"
 [[mods]]
 modId="lolipickaxe"
-version="1.0.0"
+version="1.0.1"
 displayName="LoliPickaxe-remake"
 description='''氪金萝莉 重制版（Forge 1.16.5）'''
 [[dependencies.lolipickaxe]]
