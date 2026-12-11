@@ -87,9 +87,9 @@ public final class MiningEvents {
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getWorld() == null || event.getWorld().isClientSide) return;
         if (event.getHand() != Hand.MAIN_HAND) return;
-        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
         if (!(event.getWorld() instanceof ServerWorld)) return;
-        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
         ServerWorld level = (ServerWorld) event.getWorld();
         ItemStack stack = player.getMainHandItem();
         // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
