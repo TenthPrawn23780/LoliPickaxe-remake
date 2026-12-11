@@ -2,13 +2,21 @@
   "type": "minecraft:crafting_shapeless",
   "group": "lolipickaxe:loli_dispersal",
   "result": {
-    "item": "lolipickaxe:loli_dispersal",
-    "count": 4
+    "count": 4,
+    "id": "lolipickaxe:loli_dispersal"
   },
   "ingredients": [
-    { "item": "minecraft:ender_pearl" },
-    { "item": "minecraft:slime_ball" },
-    { "item": "minecraft:sugar" },
-    { "item": "minecraft:gunpowder" }
+    {
+      "item": "minecraft:ender_pearl"
+    },
+    {
+      "item": "minecraft:slime_ball"
+    },
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "item": "minecraft:gunpowder"
+    }
   ]
 }

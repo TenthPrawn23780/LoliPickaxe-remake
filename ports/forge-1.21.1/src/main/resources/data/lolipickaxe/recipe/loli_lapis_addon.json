@@ -2,8 +2,8 @@
   "type": "minecraft:crafting_shaped",
   "group": "lolipickaxe:loli_lapis_addon",
   "result": {
-    "item": "lolipickaxe:loli_lapis_addon",
-    "count": 1
+    "count": 1,
+    "id": "lolipickaxe:loli_lapis_addon"
   },
   "pattern": [
     "XYX",
