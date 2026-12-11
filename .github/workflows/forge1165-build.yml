@@ -33,8 +33,11 @@ jobs:
         if: failure() && steps.build.outcome == 'failure'
         working-directory: ports/forge-1.16.5
         run: |
-          CP=$(find ~/.gradle/caches -name '*1.16.5*.jar' 2>/dev/null | grep -E 'client|joined|patched' | head -1)
+          CP=$(find ~/.gradle/caches -name '*.jar' 2>/dev/null | grep -E 'forge-1.16.5.*client|1.16.5.*mapped|recomp|joined.*mapped' | head -1)
+          if [ -z "$CP" ]; then CP=$(find ports/forge-1.16.5/build -name '*.jar' 2>/dev/null | head -1); fi
           echo "=== classpath: $CP ==="
+          echo "=== 候选 jars ==="
+          find ~/.gradle/caches -name '*.jar' 2>/dev/null | grep -iE '1.16.5|forge' | head -20
           for C in \
             net.minecraft.inventory.container.Container \
             net.minecraft.item.ItemStack \
@@ -51,7 +54,7 @@ jobs:
             net.minecraft.inventory.container.ContainerType \
             net.minecraft.network.play.server.SUpdateTileEntityPacket; do
             echo "########## $C"
-            javap -classpath "$CP" "$C" 2>&1 | grep -iE 'carried|clicked|renderBg|drawString|expand|getEntitiesWithinAABB|offset|getNbt|create\(|size\(|IRON|unsafeRunWhenOn|runWhenOn|registerFactory|isItemEqual|isSameItem|stillValid|updateGui|getBoundingBox|MatrixStack' | head -30
+            javap -classpath "$CP" "$C" 2>&1 | head -60
           done
       - uses: actions/upload-artifact@v4
         with:
