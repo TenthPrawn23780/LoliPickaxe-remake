@@ -43,9 +43,18 @@ public final class FluidCountsPacket {
     }
 
     public void handle(PacketContext ctx) {
-        if (!ctx.serverSide()) {
-            PacketHelper.client(handlers -> handlers.setFluidCounts(containerId, ids, amounts));
+        try {
+            if (!ctx.serverSide()) {
+                // 界面更新必须回客户端主线程执行，不能停在网络线程。
+                ctx.enqueueWork(new Runnable() {
+                    @Override
+                    public void run() {
+                        PacketHelper.client(handlers -> handlers.setFluidCounts(containerId, ids, amounts));
+                    }
+                });
+            }
+        } finally {
+            ctx.setHandled();
         }
-        ctx.setHandled();
     }
 }

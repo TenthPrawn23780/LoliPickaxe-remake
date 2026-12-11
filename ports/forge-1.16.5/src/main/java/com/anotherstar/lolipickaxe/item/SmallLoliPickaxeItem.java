@@ -37,7 +37,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isCorrectToolForDrops(BlockState state) { return true; }
 
     @Override
-    public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
+    public ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundNBT nbt) {
         Object provider = com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.get().energyProvider(stack);
         return provider instanceof ICapabilityProvider ? (ICapabilityProvider) provider : null;
     }

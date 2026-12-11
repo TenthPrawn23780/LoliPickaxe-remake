@@ -16,30 +16,34 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipeType;
-import net.minecraft.item.crafting.SmeltingRecipe;
+import net.minecraft.item.crafting.FurnaceRecipe;
 import net.minecraft.server.MinecraftServer;
-import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import net.minecraft.world.World;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.event.entity.living.LivingDropsEvent;
-import net.minecraftforge.fml.event.server.FMLServerStartedEvent;
+import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.event.server.FMLServerStartedEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.server.ServerLifecycleHooks;
 
 import java.util.Optional;
 
 /**
  * 主总线：自动熔炼、伤害储存结算、实体索引恢复与生物灵魂掉落。
  *
- * <p>1.16.5 差异：
- * 1) 配方接口是 RecipeManager.getRecipeFor(RecipeType, IInventory, World)；
- * 2) 实体加入世界事件叫 EntityJoinWorldEvent，取世界用 getWorld()；
- * 3) Service 端 tick 的服务器对象在 event.server 字段上。</p>
+ * <p>1.16.5 差异：配方类型是 {@code IRecipeType}；实体加入世界事件叫
+ * EntityJoinWorldEvent；Forge 1.16.5 没有 1.20 的 ServerTickEvent#server 字段，
+ * 服务端 tick 用 {@link ServerLifecycleHooks#getCurrentServer()} 取当前服务器；
+ * 也没有 net.minecraftforge.event.server.FMLServerStartedEvent，启动扫描改在
+ * {@link WorldEvent.Load}（Forge 总线）里做一次。</p>
  */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class CommonEvents {
+
+    private static volatile boolean attributeCapsUnlocked;
 
     private CommonEvents() {
     }
@@ -49,8 +53,8 @@ public final class CommonEvents {
         if (level == null || level.isClientSide || input.isEmpty()) return ItemStack.EMPTY;
         Inventory inventory = new Inventory(1);
         inventory.setItem(0, input.copy());
-        Optional<SmeltingRecipe> recipe = level.getRecipeManager()
-                .getRecipeFor(RecipeType.SMELTING, inventory, level);
+        Optional<FurnaceRecipe> recipe = level.getRecipeManager()
+                .getRecipeFor(IRecipeType.SMELTING, inventory, level);
         if (!recipe.isPresent()) return ItemStack.EMPTY;
         ItemStack out = recipe.get().getResultItem().copy();
         if (out.isEmpty()) return ItemStack.EMPTY;
@@ -88,19 +92,23 @@ public final class CommonEvents {
         }
     }
 
-    /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
+    /**
+     * 服务器启动/维度加载时扫描已加载实体，恢复上次存档里的伤害储存索引。
+     * 1.16.5 Forge 没有 net.minecraftforge.event.server.FMLServerStartedEvent，
+     * 用 WorldEvent.Load 作为最接近的替代事件；区块里的实体随后由
+     * EntityJoinWorldEvent 继续补登记。
+     */
     @SubscribeEvent
-    public static void onServerStarted(ServerStartedEvent event) {
-        // 1.20.1 在模组构造期调用；1.16.5 的入口类还是最小 stub，改在服务端启动完成时执行，
-        // 只做一次反射扫描，不影响事件层其余逻辑。
-        AttributeEvents.unlockAttributeCaps();
-        MinecraftServer server = event.getServer();
-        if (server == null) return;
-        for (ServerWorld level : server.getAllLevels()) {
-            for (Entity entity : level.getAllEntities()) {
-                if (entity instanceof LivingEntity) {
-                    DamageStore.register((LivingEntity) entity);
-                }
+    public static void onWorldLoad(WorldEvent.Load event) {
+        if (!(event.getWorld() instanceof ServerWorld)) return;
+        if (!attributeCapsUnlocked) {
+            attributeCapsUnlocked = true;
+            AttributeEvents.unlockAttributeCaps();
+        }
+        ServerWorld level = (ServerWorld) event.getWorld();
+        for (Entity entity : level.getAllEntities()) {
+            if (entity instanceof LivingEntity) {
+                DamageStore.register((LivingEntity) entity);
             }
         }
     }

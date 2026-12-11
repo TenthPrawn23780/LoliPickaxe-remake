@@ -18,17 +18,26 @@ public final class RefreshHeldItemPacket {
     public void encode(PacketBuffer buf) {}
 
     public void handle(PacketContext ctx) {
-        if (!ctx.serverSide()) {
-            PacketHelper.clientRun(new Runnable() {
-                @Override
-                public void run() {
-                    net.minecraft.client.Minecraft minecraft = net.minecraft.client.Minecraft.getInstance();
-                    if (minecraft.player != null && minecraft.player.inventory != null) {
-                        minecraft.player.inventory.setChanged();
+        try {
+            if (!ctx.serverSide()) {
+                ctx.enqueueWork(new Runnable() {
+                    @Override
+                    public void run() {
+                        PacketHelper.clientRun(new Runnable() {
+                            @Override
+                            public void run() {
+                                net.minecraft.client.Minecraft minecraft =
+                                        net.minecraft.client.Minecraft.getInstance();
+                                if (minecraft.player != null && minecraft.player.inventory != null) {
+                                    minecraft.player.inventory.setChanged();
+                                }
+                            }
+                        });
                     }
-                }
-            });
+                });
+            }
+        } finally {
+            ctx.setHandled();
         }
-        ctx.setHandled();
     }
 }

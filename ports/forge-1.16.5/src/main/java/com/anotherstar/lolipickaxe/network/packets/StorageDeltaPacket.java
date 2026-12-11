@@ -43,9 +43,17 @@ public final class StorageDeltaPacket {
     }
 
     public void handle(PacketContext ctx) {
-        if (!ctx.serverSide()) {
-            PacketHelper.client(handlers -> handlers.applyCountDelta(containerId, slots, counts));
+        try {
+            if (!ctx.serverSide()) {
+                ctx.enqueueWork(new Runnable() {
+                    @Override
+                    public void run() {
+                        PacketHelper.client(handlers -> handlers.applyCountDelta(containerId, slots, counts));
+                    }
+                });
+            }
+        } finally {
+            ctx.setHandled();
         }
-        ctx.setHandled();
     }
 }

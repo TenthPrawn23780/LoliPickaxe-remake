@@ -59,7 +59,7 @@ public final class SpaceFoldingPacket {
             // 直接遍历已加载的世界比对维度注册名，只允许传送到真实存在的维度。
             ServerWorld target = null;
             for (ServerWorld candidate : server.getAllLevels()) {
-                if (candidate.dimension().getLocation().equals(targetId)) {
+                if (candidate.dimension().location().equals(targetId)) {
                     target = candidate;
                     break;
                 }
