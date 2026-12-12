@@ -56,23 +56,24 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     public LoliPickaxeScreen(LoliPickaxeMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
-        this.imageWidth = 240;
-        this.imageHeight = 256;
+        this.xSize = 240;
+        this.ySize = 256;
     }
 
     @Override
     protected void init() {
         super.init();
-        clearWidgets();
-        addButton(Button.builder(new StringTextComponent("<"), b -> ModNetwork.sendChangePage(-1))
-                .bounds(leftPos + 173, topPos + 22, 20, 20).build());
-        addButton(Button.builder(new StringTextComponent(">"), b -> ModNetwork.sendChangePage(1))
-                .bounds(leftPos + 213, topPos + 22, 20, 20).build());
+        this.children.clear();
+        this.buttons.clear();
+        addButton(new Button(guiLeft + 173, guiTop + 22, 20, 20,
+                new StringTextComponent("<"), b -> ModNetwork.sendChangePage(-1)));
+        addButton(new Button(guiLeft + 213, guiTop + 22, 20, 20,
+                new StringTextComponent(">"), b -> ModNetwork.sendChangePage(1)));
 
-        searchField = new TextFieldWidget(this.font, leftPos + 8, topPos - 18, 110, 16,
+        searchField = new TextFieldWidget(this.font, guiLeft + 8, guiTop - 18, 110, 16,
                 new TranslationTextComponent("gui.lolipickaxe.search"));
         searchField.setMaxStringLength(48);
-        searchField.setSuggestion(new TranslationTextComponent("gui.lolipickaxe.search"));
+        searchField.setSuggestion(new TranslationTextComponent("gui.lolipickaxe.search").getString());
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder，避免清空或重复发包。
         searchField.setText(searchInput);
         searchField.setResponder(text -> {
@@ -82,13 +83,13 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         });
         addButton(searchField);
 
-        pageField = new TextFieldWidget(this.font, leftPos + 148, topPos - 18, 38, 16,
+        pageField = new TextFieldWidget(this.font, guiLeft + 148, guiTop - 18, 38, 16,
                 new TranslationTextComponent("gui.lolipickaxe.page"));
         pageField.setMaxStringLength(6);
         pageField.setText(String.valueOf(menu.page() + 1));
         syncedPage = menu.page();
         addButton(pageField);
-        addButton(new Button(leftPos + 190, topPos - 20, 42, 18, new TranslationTextComponent("gui.lolipickaxe.go"), b -> {
+        addButton(new Button(guiLeft + 190, guiTop - 20, 42, 18, new TranslationTextComponent("gui.lolipickaxe.go"), b -> {
             try {
                 ModNetwork.sendSetPage(Math.max(0, Integer.parseInt(pageField.getText().trim()) - 1));
             } catch (NumberFormatException ignored) {
@@ -105,8 +106,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     }
 
     @Override
-    protected void containerTick() {
-        super.containerTick();
+    protected void tick() {
+        super.tick();
         syncPageField();
     }
 
@@ -133,12 +134,12 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
 
     @Override
-    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
-        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos, 0, 0, 240, 256);
+    protected void drawGuiContainerBackgroundLayer(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+        GuiCompat.blit(matrixStack, TEXTURE, guiLeft, guiTop, 0, 0, 240, 256);
     }
 
     @Override
-    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY) {
+    protected void drawGuiContainerForegroundLayer(MatrixStack matrixStack, int mouseX, int mouseY) {
         GuiCompat.drawString(this.font, matrixStack, this.title, 173, 8, 0xFF404040, false);
         int page = menu.page();
         if (labelPage != page) {
@@ -186,8 +187,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             if (index < 0 || index >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
             if (special.page() != menu.page()) continue;
             Slot slot = menu.getSlot(index);
-            int x = leftPos + slot.x;
-            int y = topPos + slot.y;
+            int x = guiLeft + slot.x;
+            int y = guiTop + slot.y;
             if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) return special;
         }
         return null;
@@ -222,8 +223,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             Slot slot = menu.getSlot(i);
             ItemStack stack = slot.getItem();
             if (!stack.isEmpty() && !matches(i, stack)) {
-                GuiCompat.fill(matrixStack, leftPos + slot.x, topPos + slot.y,
-                        leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
+                GuiCompat.fill(matrixStack, guiLeft + slot.x, guiTop + slot.y,
+                        guiLeft + slot.x + 16, guiTop + slot.y + 16, 0xE6000000);
             }
         }
     }
@@ -235,8 +236,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             if (slotIndex < 0 || slotIndex >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
             if (special.page() != menu.page()) continue;
             Slot slot = menu.getSlot(slotIndex);
-            int x = leftPos + slot.x;
-            int y = topPos + slot.y;
+            int x = guiLeft + slot.x;
+            int y = guiTop + slot.y;
 
             if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
                 net.minecraft.fluid.Fluid fluid = fluid(special.id());
@@ -281,8 +282,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             int width = countWidths[i];
             // 短数字与原版同大小；长数字（科学记数法）等比缩小，避免重叠和溢出。
             float scale = width > 20 ? 20.0F / width : 1.0F;
-            int x = leftPos + slot.x;
-            int y = topPos + slot.y;
+            int x = guiLeft + slot.x;
+            int y = guiTop + slot.y;
 
             matrixStack.push();
             matrixStack.translate(x + 17 - width * scale, y + 9 + (1.0F - scale) * 9.0F, 300.0F);
@@ -298,7 +299,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         String text = format(count);
         countValues[slot] = count;
         countTexts[slot] = text;
-        countWidths[slot] = this.font.width(text);
+        countWidths[slot] = this.font.getStringWidth(text);
         return text;
     }
 

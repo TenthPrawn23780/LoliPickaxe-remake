@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Slot.class)
 public abstract class ArmorSlotMixin {
 
-    @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "canTakeStack", at = @At("HEAD"), cancellable = true)
     private void loli$allowPickup(PlayerEntity player, CallbackInfoReturnable<Boolean> cir) {
         if (player == null) return;
         if (!CurseRules.ignoresBindingCurse(player)) return;

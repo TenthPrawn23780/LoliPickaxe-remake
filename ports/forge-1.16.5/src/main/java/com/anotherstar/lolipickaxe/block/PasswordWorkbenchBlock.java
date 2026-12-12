@@ -20,7 +20,7 @@ public class PasswordWorkbenchBlock extends Block {
     public PasswordWorkbenchBlock(AbstractBlock.Properties props) { super(props); }
 
     @Override
-    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+    public ActionResultType onBlockActivated(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.passwordEnabled) {
             return ActionResultType.FAIL;
         }
@@ -30,6 +30,6 @@ public class PasswordWorkbenchBlock extends Block {
                     new TranslationTextComponent("block.lolipickaxe.password_workbench"));
             player.openContainer(provider);
         }
-        return ActionResultType.sidedSuccess(level.isRemote);
+        return ActionResultType.func_233537_a_(level.isRemote);
     }
 }

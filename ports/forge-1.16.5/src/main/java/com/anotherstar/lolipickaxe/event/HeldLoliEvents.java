@@ -47,7 +47,7 @@ public final class HeldLoliEvents {
         ItemStack curio = com.anotherstar.lolipickaxe.curios.CuriosCompat.firstLoli(player);
         if (!curio.isEmpty()) return curio;
         for (int i = 0; i < 36; i++) {
-            ItemStack s = player.inventory.getItem(i);
+            ItemStack s = player.inventory.getStackInSlot(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
         }
         // 合成栏 / 工作台 / 合成结果格里的萝莉也要被检测到。
@@ -91,10 +91,10 @@ public final class HeldLoliEvents {
     public static java.util.List<ItemStack> findPickaxes(PlayerEntity player) {
         if (player == null) return java.util.Collections.<ItemStack>emptyList();
         CachedLists cached = TICK_CACHE.get(player.getUniqueID());
-        if (cached != null && cached.tick() == player.tickCount) return cached.all();
+        if (cached != null && cached.tick() == player.ticksExisted) return cached.all();
         java.util.List<ItemStack> fresh = scanPickaxes(player);
         trimCache();
-        TICK_CACHE.put(player.getUniqueID(), new CachedLists(player.tickCount, fresh, null));
+        TICK_CACHE.put(player.getUniqueID(), new CachedLists(player.ticksExisted, fresh, null));
         return fresh;
     }
 
@@ -109,7 +109,7 @@ public final class HeldLoliEvents {
             result.add(player.getHeldItemOffhand());
         }
         for (int i = 0; i < 36; i++) {
-            ItemStack s = player.inventory.getItem(i);
+            ItemStack s = player.inventory.getStackInSlot(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
         }
         for (ItemStack s : menuPickaxes(player)) result.add(s);
@@ -125,7 +125,7 @@ public final class HeldLoliEvents {
     public static java.util.List<ItemStack> findUsablePickaxes(PlayerEntity player) {
         if (player == null) return java.util.Collections.<ItemStack>emptyList();
         CachedLists cached = TICK_CACHE.get(player.getUniqueID());
-        if (cached != null && cached.tick() == player.tickCount && cached.usable() != null) {
+        if (cached != null && cached.tick() == player.ticksExisted && cached.usable() != null) {
             return cached.usable();
         }
         java.util.List<ItemStack> all = findPickaxes(player);
@@ -133,7 +133,7 @@ public final class HeldLoliEvents {
         for (ItemStack stack : all) {
             if (com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) result.add(stack);
         }
-        TICK_CACHE.put(player.getUniqueID(), new CachedLists(player.tickCount, all, result));
+        TICK_CACHE.put(player.getUniqueID(), new CachedLists(player.ticksExisted, all, result));
         return result;
     }
 
@@ -191,7 +191,7 @@ public final class HeldLoliEvents {
             com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
                     com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);
             if (!settings.counterAttack) return;
-            if (player.distanceTo(attacker) > Math.max(1, settings.attackRange)) return;
+            if (player.getDistance(attacker) > Math.max(1, settings.attackRange)) return;
         } else {
             if (!com.anotherstar.lolipickaxe.config.LoliConfig.counterAttack) return;
             // 氪金萝莉的反伤与近战同强度：直接判定攻击者死亡（同样结算掉落）。

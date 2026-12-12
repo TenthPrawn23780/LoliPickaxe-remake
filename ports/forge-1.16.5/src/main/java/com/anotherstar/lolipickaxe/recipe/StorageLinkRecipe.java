@@ -37,7 +37,7 @@ public class StorageLinkRecipe implements ICraftingRecipe {
         boolean soul = false, quartz = false, emerald = false;
         int count = 0;
         for (int i = 0; i < inv.getSizeInventory(); i++) {
-            ItemStack stack = inv.getItem(i);
+            ItemStack stack = inv.getStackInSlot(i);
             if (stack.isEmpty()) continue;
             count++;
             if (stack.getItem() == UpgradeType.ENTITY_SOUL.item() && AddonItem.tier(stack) == 2) soul = true;

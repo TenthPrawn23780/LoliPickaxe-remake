@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(LivingEntity.class)
 public abstract class ClientVirtualHealthMixin {
 
-    @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
     private void loli$clientDead(CallbackInfoReturnable<Boolean> cir) {
         if (VirtualEngine.clientProtected(this)) cir.setReturnValue(false);
     }

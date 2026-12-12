@@ -50,7 +50,7 @@ public class AddonItem extends Item {
         return new TranslationTextComponent("item.loliMaterialFormat", base, level);
     }
 
-    @Override public int getEnchantmentValue() { return 0; }
+    @Override public int getItemEnchantability() { return 0; }
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
 
     @Override

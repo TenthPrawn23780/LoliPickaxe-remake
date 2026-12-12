@@ -77,7 +77,8 @@ class LegacyLoliConfigScreen extends Screen {
 
     @Override
     public void init() {
-        clearWidgets();
+        this.children.clear();
+        this.buttons.clear();
         if (names.isEmpty()) return;
         if (page >= names.size()) page = names.size() - 1;
         if (page < 0) page = 0;
@@ -281,7 +282,8 @@ class LegacySmallLoliConfigScreen extends Screen {
 
     @Override
     public void init() {
-        clearWidgets();
+        this.children.clear();
+        this.buttons.clear();
         if (!loaded) {
             loaded = true;
             keys = computeKeys();
@@ -487,7 +489,7 @@ final class LegacyScrollList {
     }
 
     private static ITextComponent trim(FontRenderer font, ITextComponent label, int maxWidth) {
-        if (font.width(label) <= maxWidth) return label;
+        if (font.getStringWidth(label) <= maxWidth) return label;
         String text = label.getString();
         String cut = font.trimStringToWidth(text, Math.max(0, maxWidth - 8)) + "…";
         return new StringTextComponent(cut).mergeStyle(label.getStyle());
@@ -624,7 +626,8 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     @Override
     public void init() {
-        clearWidgets();
+        this.children.clear();
+        this.buttons.clear();
         if (!loaded) {
             loaded = true;
             all.clear();
@@ -639,7 +642,7 @@ abstract class LegacyDualListScreen<T> extends Screen {
         searchField = new TextFieldWidget(font, cx - 160, cy - 138, 100, 16, StringTextComponent.EMPTY);
         searchField.setMaxStringLength(32);
         searchField.setText(query);
-        searchField.setSuggestion(new StringTextComponent("搜索…"));
+        searchField.setSuggestion(new StringTextComponent("搜索…").getString());
         searchField.setResponder(s -> {
             query = s;
             rebuildView();
@@ -745,7 +748,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getHeldItemMainhand();
     }
 
-    @Override protected ITextComponent label(Enchantment ench) { return new TranslationTextComponent(ench.getTranslationKey()); }
+    @Override protected ITextComponent label(Enchantment ench) { return ench.getDisplayName(1); }
 
     @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
 
@@ -764,12 +767,12 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
         List<ITextComponent> out = new ArrayList<>(selected.size());
         for (Sel<Enchantment> entry : selected) {
             Enchantment ench = entry.value();
-            ITextComponent name = new TranslationTextComponent(ench.getTranslationKey());
-            if (ench.isCurse()) name = name.copy().mergeStyle(TextFormatting.RED);
+            ITextComponent name = ench.getDisplayName(1);
+            if (ench.isCurse()) name = name.deepCopy().mergeStyle(TextFormatting.RED);
             int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
-                out.add(StringTextComponent.EMPTY.append(name)
-                        .append(new StringTextComponent(" " + RomanNumerals.toRoman(shown)).mergeStyle(TextFormatting.GOLD)));
+                out.add(StringTextComponent.EMPTY.appendSibling(name)
+                        .appendSibling(new StringTextComponent(" " + RomanNumerals.toRoman(shown)).mergeStyle(TextFormatting.GOLD)));
             } else {
                 out.add(name);
             }
@@ -841,8 +844,8 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
     protected List<ITextComponent> selectedLabels() {
         List<ITextComponent> out = new ArrayList<>(selected.size());
         for (Sel<Effect> entry : selected) {
-            out.add(StringTextComponent.EMPTY.append(entry.value().getDisplayName())
-                    .append(new StringTextComponent(" " + RomanNumerals.toRoman(entry.level() + 1)).mergeStyle(TextFormatting.GREEN)));
+            out.add(StringTextComponent.EMPTY.appendSibling(entry.value().getDisplayName())
+                    .appendSibling(new StringTextComponent(" " + RomanNumerals.toRoman(entry.level() + 1)).mergeStyle(TextFormatting.GREEN)));
         }
         return out;
     }
@@ -888,12 +891,13 @@ class LegacySpaceFoldingScreen extends Screen {
 
     @Override
     public void init() {
-        clearWidgets();
+        this.children.clear();
+        this.buttons.clear();
         dimensions.clear();
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() != null) {
-            dimensions.addAll(mc.getConnection().levels().stream()
-                    .map(k -> k.location()).sorted(Comparator.comparing(ResourceLocation::toString)).collect(java.util.stream.Collectors.toList()));
+            dimensions.addAll(mc.getConnection().getDimensionKeys().stream()
+                    .map(k -> k.getLocation()).sorted(Comparator.comparing(ResourceLocation::toString)).collect(java.util.stream.Collectors.toList()));
         }
         ResourceLocation current = mc.world == null ? null : mc.world.getDimensionKey().getLocation();
         if (selectedDim == null || !dimensions.contains(selectedDim)) selectedDim = current;
@@ -910,7 +914,7 @@ class LegacySpaceFoldingScreen extends Screen {
 
         dimField = new TextFieldWidget(font, barX, barY + barH + 4, barW, 18, StringTextComponent.EMPTY);
         dimField.setMaxStringLength(256);
-        dimField.setSuggestion(new StringTextComponent("世界ID，如 minecraft:overworld"));
+        dimField.setSuggestion(new StringTextComponent("世界ID，如 minecraft:overworld").getString());
         addButton(dimField);
 
         int fieldY = barY + barH + 34;
@@ -1109,7 +1113,7 @@ class LegacySpaceFoldingScreen extends Screen {
     }
 
     private String trim(String text, int maxWidth) {
-        if (font.width(text) <= maxWidth) return text;
+        if (font.getStringWidth(text) <= maxWidth) return text;
         return font.trimStringToWidth(text, Math.max(0, maxWidth - 8)) + "…";
     }
 
@@ -1132,7 +1136,8 @@ class LegacyCardOnlineConfigScreen extends Screen {
 
     @Override
     public void init() {
-        clearWidgets();
+        this.children.clear();
+        this.buttons.clear();
         int cx = width / 2;
         int cy = height / 2;
         urlField = new TextFieldWidget(font, cx - 80, cy - 20, 160, 20, StringTextComponent.EMPTY);

@@ -78,7 +78,7 @@ public class ModRecipes {
             ItemStack pick = ItemStack.EMPTY;
             Map<UpgradeType, Integer> ups = new LinkedHashMap<>();
             for (int i = 0; i < inv.getSizeInventory(); i++) {
-                ItemStack s = inv.getItem(i);
+                ItemStack s = inv.getStackInSlot(i);
                 if (s.isEmpty()) continue;
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
                     if (!pick.isEmpty() || s.getCount() != 1) return null;
@@ -97,7 +97,7 @@ public class ModRecipes {
                 int tier = 0;
                 boolean found = false;
                 for (int i = 0; i < inv.getSizeInventory(); i++) {
-                    ItemStack s = inv.getItem(i);
+                    ItemStack s = inv.getStackInSlot(i);
                     if (!(s.getItem() instanceof AddonItem)) continue;
                     AddonItem a = (AddonItem) s.getItem();
                     if (a.type() == t) {
@@ -113,7 +113,7 @@ public class ModRecipes {
 
         static ItemStack findPickaxe(CraftingInventory inv) {
             for (int i = 0; i < inv.getSizeInventory(); i++) {
-                if (inv.getItem(i).getItem().getClass() == SmallLoliPickaxeItem.class) return inv.getItem(i);
+                if (inv.getStackInSlot(i).getItem().getClass() == SmallLoliPickaxeItem.class) return inv.getStackInSlot(i);
             }
             return ItemStack.EMPTY;
         }
@@ -139,7 +139,7 @@ public class ModRecipes {
             ItemStack pick = ItemStack.EMPTY;
             ItemStack soul = ItemStack.EMPTY;
             for (int i = 0; i < inv.getSizeInventory(); i++) {
-                ItemStack s = inv.getItem(i);
+                ItemStack s = inv.getStackInSlot(i);
                 if (s.isEmpty()) continue;
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
                     if (!pick.isEmpty() || s.getCount() != 1) return false;
@@ -205,7 +205,7 @@ public class ModRecipes {
             int tier = -1;
             int count = 0;
             for (int i = 0; i < inv.getSizeInventory(); i++) {
-                ItemStack s = inv.getItem(i);
+                ItemStack s = inv.getStackInSlot(i);
                 if (s.isEmpty()) continue;
                 if (!(s.getItem() instanceof AddonItem)) return null;
                 AddonItem a = (AddonItem) s.getItem();

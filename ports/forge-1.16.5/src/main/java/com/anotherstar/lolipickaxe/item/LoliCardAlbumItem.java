@@ -28,13 +28,13 @@ public class LoliCardAlbumItem extends Item {
     }
 
     @Override
-    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
+    public ActionResult<ItemStack> onItemRightClick(World level, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
         if (level.isRemote) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.anotherstar.lolipickaxe.client.LoliCardScreens.openAlbum(stack));
         }
-        return ActionResult.success(stack);
+        return ActionResult.resultSuccess(stack);
     }
 
     @Override

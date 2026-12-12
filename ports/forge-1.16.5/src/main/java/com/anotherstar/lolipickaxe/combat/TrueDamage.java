@@ -53,7 +53,7 @@ public final class TrueDamage {
             DamageSource source = attacker != null
                     ? attackernet.minecraft.util.DamageSource.causePlayerDamage(attacker)
                     : targetnet.minecraft.util.DamageSource.GENERIC;
-            target.die(source);
+            target.onDeath(source);
         }
     }
 

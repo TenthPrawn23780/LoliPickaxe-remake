@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerPlayerEntity.class)
 public abstract class ServerPlayerDefenseMixin {
 
-    @Inject(method = "die", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "onDeath", at = @At("HEAD"), cancellable = true)
     private void loli$blockPlayerDie(DamageSource source, CallbackInfo ci) {
         ServerPlayerEntity self = (ServerPlayerEntity) (Object) this;
         if (!LoliArbiter.allowDie(self)) {

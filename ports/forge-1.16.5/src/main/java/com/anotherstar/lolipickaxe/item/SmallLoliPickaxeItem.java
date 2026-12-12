@@ -28,10 +28,10 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         super(LoliTier.INSTANCE, 0, 0.0F, props);
     }
 
-    @Override public int getEnchantmentValue() { return 0; }
-    @Override public boolean isBarVisible(ItemStack stack) { return false; }
+    @Override public int getItemEnchantability() { return 0; }
+    @Override public boolean showDurabilityBar(ItemStack stack) { return false; }
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
-    @Override public boolean isCorrectToolForDrops(BlockState state) { return true; }
+    @Override public boolean canHarvestBlock(BlockState state) { return true; }
 
     @Override
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, CompoundNBT nbt) {
@@ -51,20 +51,20 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
 
     /** 潜行右键兜底：即使 RightClickItem 事件被其他模组拦截，也能触发范围攻击。 */
     @Override
-    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
+    public ActionResult<ItemStack> onItemRightClick(World level, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
         if (player.isSecondaryUseActive()) {
-            if (!hasAnyUpgrade(stack)) return ActionResult.pass(stack);
+            if (!hasAnyUpgrade(stack)) return ActionResult.resultPass(stack);
             if (!level.isRemote) {
                 AreaAttackEvents.areaAttack(player, stack);
             }
-            return ActionResult.success(stack);
+            return ActionResult.resultSuccess(stack);
         }
-        return super.use(level, player, hand);
+        return super.onItemRightClick(level, player, hand);
     }
 
     @Override
-    public boolean canAttackBlock(BlockState state, World level, BlockPos pos, PlayerEntity player) {
+    public boolean canPlayerBreakBlockWhileHolding(BlockState state, World level, BlockPos pos, PlayerEntity player) {
         return true;
     }
 
@@ -85,8 +85,8 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
 
     /** 第一次获得带阶乘集合的物品的玩家即成为制作者。 */
     @Override
-    public void onCraftedBy(ItemStack stack, World level, PlayerEntity player) {
-        super.onCraftedBy(stack, level, player);
+    public void onCreated(ItemStack stack, World level, PlayerEntity player) {
+        super.onCreated(stack, level, player);
         // 制作者是第一次给予升级的玩家，之后永久不变。
         com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
     }

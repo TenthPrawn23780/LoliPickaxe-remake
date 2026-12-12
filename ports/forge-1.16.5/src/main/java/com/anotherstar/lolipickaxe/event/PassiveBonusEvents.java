@@ -76,7 +76,7 @@ public final class PassiveBonusEvents {
             // 非制作者且未开放他人使用时：不给任何加成，只提示。
             for (ItemStack heldStack : HeldLoliEvents.findPickaxes(player)) {
                 if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(heldStack, player)) {
-                    if (player.tickCount % 40 == 0) {
+                    if (player.ticksExisted % 40 == 0) {
                         player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.not_creator"), true);
                     }
                     break;
@@ -94,9 +94,9 @@ public final class PassiveBonusEvents {
                 clearDebuffsAtMaxBuff(player, bags);
                 // 绝对防御：氪金萝莉（或勇气之霎满级）持有者每 tick 回满并清除负面状态。
                 if (LoliCombat.isProtected(player)) {
-                    if (player.tickCount % 10 == 0) {
-                        for (EffectInstance instance : List.copyOf(player.getActivePotionEffects())) {
-                            if (!instance.getActivePotionEffect().isBeneficial()) player.removeActivePotionEffect(instance.getActivePotionEffect());
+                    if (player.ticksExisted % 10 == 0) {
+                        for (EffectInstance instance : new java.util.ArrayList<>(player.getActivePotionEffects())) {
+                            if (!instance.getPotion().isBeneficial()) player.removeActivePotionEffect(instance.getPotion());
                         }
                     }
                 }
@@ -143,7 +143,7 @@ public final class PassiveBonusEvents {
             }
             // flying 完全交给客户端上报（FlightSyncPacket），服务端不再主动改它，
             // 这样玩家双击空格可以正常停下飞行，Boss 的服务端修改又会被客户端覆盖。
-            if (sync || player.tickCount % 20 == 0) {
+            if (sync || player.ticksExisted % 20 == 0) {
                 serverPlayer.sendPlayerAbilities();
             }
             data.putBoolean(FLIGHT_TAG, true);
@@ -246,7 +246,7 @@ public final class PassiveBonusEvents {
     /** 配置页保存的药水效果：背包里每一把萝莉都会生效，不要求手持；全部丢弃后效果消失。 */
     private static void applyStoredPotions(PlayerEntity player, java.util.List<ItemStack> bags) {
         // 效果本身持续几百 tick，没必要每 tick 重新解析物品 NBT 与注册表。
-        if ((player.tickCount % 10) != 0) return;
+        if ((player.ticksExisted % 10) != 0) return;
         UUID id = player.getUniqueID();
         Set<Effect> applied = new HashSet<>();
         for (ItemStack bag : bags) {
@@ -283,9 +283,9 @@ public final class PassiveBonusEvents {
             }
         }
         if (!immune) return;
-        for (EffectInstance instance : List.copyOf(player.getActivePotionEffects())) {
-            if (!instance.getActivePotionEffect().isBeneficial()) {
-                player.removeActivePotionEffect(instance.getActivePotionEffect());
+        for (EffectInstance instance : new java.util.ArrayList<>(player.getActivePotionEffects())) {
+            if (!instance.getPotion().isBeneficial()) {
+                player.removeActivePotionEffect(instance.getPotion());
             }
         }
     }
@@ -306,7 +306,7 @@ public final class PassiveBonusEvents {
         if (!(event.getEntityLiving() instanceof PlayerEntity)) return;
         PlayerEntity player = (PlayerEntity) event.getEntityLiving();
         EffectInstance instance = event.getEffectInstance();
-        if (instance == null || instance.getActivePotionEffect().isBeneficial()) return;
+        if (instance == null || instance.getPotion().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {
                 event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);

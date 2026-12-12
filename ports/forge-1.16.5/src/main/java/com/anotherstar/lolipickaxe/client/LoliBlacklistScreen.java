@@ -15,14 +15,14 @@ public class LoliBlacklistScreen extends ContainerScreen<LoliBlacklistMenu> {
 
     public LoliBlacklistScreen(LoliBlacklistMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 256;
+        this.xSize = 176;
+        this.ySize = 256;
         this.inventoryLabelY = 174;
     }
 
     @Override
-    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
-        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos, 0, 0, 176, 256);
+    protected void drawGuiContainerBackgroundLayer(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+        GuiCompat.blit(matrixStack, TEXTURE, guiLeft, guiTop, 0, 0, 176, 256);
     }
 
     @Override

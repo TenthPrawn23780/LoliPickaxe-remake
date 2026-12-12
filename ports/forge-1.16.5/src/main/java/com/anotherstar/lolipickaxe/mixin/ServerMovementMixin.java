@@ -26,7 +26,7 @@ public abstract class ServerMovementMixin {
         ServerPlayerEntity self = this.player;
         if (self == null || !Protection.isProtected(self)) return;
         // 只有真的被标记死亡/移除时才修复，避免每个移动包都重写血量与能力。
-        if (!self.removed && self.deathTime == 0 && !self.isDeadOrDying()) {
+        if (!self.removed && self.deathTime == 0 && self.isAlive()) {
             if (self.noClip) self.noClip = false;
             return;
         }

@@ -32,7 +32,7 @@ public final class ClientEffects {
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             }
             for (int i = 0; !holder && i < mc.player.inventory.getSizeInventory(); i++) {
-                holder = mc.player.inventory.getItem(i).getItem()
+                holder = mc.player.inventory.getStackInSlot(i).getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             }
             if (holder) return;
@@ -41,7 +41,7 @@ public final class ClientEffects {
             if (type == EXIT) {
                 disconnect(mc);
             } else {
-                mc.setScreen(new LockedScreen(type));
+                mc.displayGuiScreen(new LockedScreen(type));
             }
         });
     }

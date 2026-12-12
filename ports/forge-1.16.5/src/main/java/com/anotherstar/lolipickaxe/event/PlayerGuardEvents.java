@@ -47,7 +47,7 @@ public final class PlayerGuardEvents {
         ServerPlayerEntity player = (ServerPlayerEntity) event.player;
         if (player.world.isRemote) return;
         // 容器扫描开销与槽位数成正比，没必要每 tick 做。
-        if ((player.tickCount % 5) != 0) return;
+        if ((player.ticksExisted % 5) != 0) return;
         Container menu = player.openContainer;
         if (menu == null) return;
         if (menu instanceof UltimateStorageMenu) return;
@@ -65,7 +65,7 @@ public final class PlayerGuardEvents {
             ItemStack back = stack.copy();
             slot.set(ItemStack.EMPTY);
             UltimateStorage.unlock(player.getUniqueID());
-            if (!player.inventory.add(back) && !UltimateStorage.store(player.getUniqueID(), back)) {
+            if (!player.inventory.addItemStackToInventory(back) && !UltimateStorage.store(player.getUniqueID(), back)) {
                 // 背包和专属储物室都满时放在脚下，掉落物仍会被本类的生成保护接管。
                 ItemEntity dropped = new ItemEntity(player.world,
                         player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), back);
@@ -76,7 +76,7 @@ public final class PlayerGuardEvents {
             slot.onSlotChanged();
             changed = true;
         }
-        if (changed) menu.broadcastChanges();
+        if (changed) menu.detectAndSendChanges();
     }
 
     /** 防禁用：阶乘集合三级的萝莉不会被冷却（清掉手持/背包中该物品的冷却计时）。 */
@@ -86,7 +86,7 @@ public final class PlayerGuardEvents {
         PlayerEntity player = event.player;
         if (player.world.isRemote) return;
         // 第一次拿到四级阶乘萝莉/氪金萝莉时永久解锁专属储物室。
-        if ((player.tickCount & 15) == 0
+        if ((player.ticksExisted & 15) == 0
                 && !UltimateStorage.isUnlocked(player.getUniqueID())
                 && hasUltimateLoli(player)) {
             UltimateStorage.unlock(player.getUniqueID());

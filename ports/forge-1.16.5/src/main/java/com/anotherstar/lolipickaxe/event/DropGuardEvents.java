@@ -137,7 +137,7 @@ public final class DropGuardEvents {
         for (ItemStack stack : kept) {
             if (!UltimateStorage.store(player.getUniqueID(), stack)) {
                 // 储物室也满了：直接放回背包，背包满才放弃（极端情况）。
-                player.inventory.add(stack);
+                player.inventory.addItemStackToInventory(stack);
             }
         }
     }
@@ -148,7 +148,7 @@ public final class DropGuardEvents {
         if (kept == null || kept.isEmpty()) return;
         for (ItemStack stack : kept) {
             UltimateStorage.unlock(player.getUniqueID());
-            if (player.inventory.add(stack)) continue;
+            if (player.inventory.addItemStackToInventory(stack)) continue;
             if (UltimateStorage.store(player.getUniqueID(), stack)) continue;
             ItemEntity dropped = new ItemEntity(player.world,
                     player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), stack);
@@ -193,7 +193,7 @@ public final class DropGuardEvents {
             event.setCanceled(true);
             // 拥有六级萝莉即永久解锁专属储物室。
             UltimateStorage.unlock(player.getUniqueID());
-            if (player.inventory.add(back)) return;
+            if (player.inventory.addItemStackToInventory(back)) return;
             // 背包满：直接收进专属储物室；储物室也满时才生成受保护的掉落物。
             if (UltimateStorage.store(player.getUniqueID(), back)) return;
             ItemEntity dropped = new ItemEntity(player.world,

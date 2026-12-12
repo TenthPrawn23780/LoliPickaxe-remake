@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(HopperTileEntity.class)
 public abstract class HopperBlockEntityMixin {
 
-    @Inject(method = "tryMoveInItem", at = @At("HEAD"), cancellable = true, require = 0)
+    @Inject(method = "insertStack", at = @At("HEAD"), cancellable = true, require = 0)
     private static void loli$blockHopper(IInventory source, IInventory destination, ItemStack stack,
                                          int slot, Direction direction,
                                          CallbackInfoReturnable<ItemStack> cir) {

@@ -45,7 +45,7 @@ public abstract class ServerPacketFilterMixin {
             // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
             this.networkManager.sendPacket(new SUpdateHealthPacket(
                     Math.max(20.0F, receiver.getMaxHealth()),
-                    health.getFood(), health.getSaturation()));
+                    health.getFoodLevel(), health.getSaturationLevel()));
             return;
         }
         // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。

@@ -59,7 +59,7 @@ public class SafeEffectTntBlock extends Block {
     }
 
     @Override
-    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+    public ActionResultType onBlockActivated(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
         if (level.isRemote) return ActionResultType.SUCCESS;
         FuseEvents.ignite(level, pos, type);
         level.removeBlock(pos, false);

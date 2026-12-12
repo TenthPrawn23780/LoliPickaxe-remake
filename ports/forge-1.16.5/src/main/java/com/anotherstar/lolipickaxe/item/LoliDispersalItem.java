@@ -16,7 +16,7 @@ public class LoliDispersalItem extends Item implements DispersibleLoli {
     public LoliDispersalItem(Properties props) { super(props); }
 
     @Override
-    public net.minecraft.util.ActionResultType interactLivingEntity(ItemStack stack, PlayerEntity player, LivingEntity target, Hand hand) {
+    public net.minecraft.util.ActionResultType itemInteractionForEntity(ItemStack stack, PlayerEntity player, LivingEntity target, Hand hand) {
         if (player.world.isRemote) return net.minecraft.util.ActionResultType.SUCCESS;
         if (DispersibleLoli.tryDisperse(target, player.world, player, stack)) {
             stack.shrink(1);
@@ -26,12 +26,12 @@ public class LoliDispersalItem extends Item implements DispersibleLoli {
     }
 
     @Override
-    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
+    public ActionResult<ItemStack> onItemRightClick(World level, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
         if (!level.isRemote) {
             level.playSound(null, player.getPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.6F, 1.4F);
         }
-        return ActionResult.success(stack);
+        return ActionResult.resultSuccess(stack);
     }
 
     @Override

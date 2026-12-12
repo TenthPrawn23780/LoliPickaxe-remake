@@ -22,7 +22,7 @@ public final class KillFacingPacket {
             double bestDist = Double.MAX_VALUE;
             for (LivingEntity e : player.world.getEntitiesWithinAABB(LivingEntity.class,
                     new AxisAlignedBB(eye, end).grow(1.0D), e -> e != player)) {
-                if (e.getBoundingBox().grow(0.3D).clip(eye, end).isPresent()) {
+                if (e.getBoundingBox().grow(0.3D).rayTrace(eye, end).isPresent()) {
                     double d = e.getDistanceSq(player);
                     if (d < bestDist) { bestDist = d; best = e; }
                 }

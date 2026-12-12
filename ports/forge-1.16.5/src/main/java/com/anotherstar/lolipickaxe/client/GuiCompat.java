@@ -79,7 +79,7 @@ public final class GuiCompat extends AbstractGui {
     /** 方块图集里的精灵（等价 GuiGraphics#blit 的 atlas 版本）。 */
     public static void blitAtlas(MatrixStack matrixStack, int x, int y, int u, int v, int width, int height) {
         Minecraft.getInstance().getTextureManager()
-                .bindTexture(net.minecraft.inventory.container.PlayerContainer.BLOCK_ATLAS);
+                .bindTexture(net.minecraft.inventory.container.PlayerContainer.LOCATION_BLOCKS_TEXTURE);
         AbstractGui.blit(matrixStack, x, y, u, v, width, height);
     }
 

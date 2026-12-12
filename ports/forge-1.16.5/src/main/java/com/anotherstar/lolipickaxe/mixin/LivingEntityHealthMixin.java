@@ -27,7 +27,7 @@ public abstract class LivingEntityHealthMixin {
     }
 
     /** 外部 hurt：仲裁层拒绝时直接返回 false。 */
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "attackEntityFrom", at = @At("HEAD"), cancellable = true)
     private void loli$guardHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!LoliArbiter.allowHurt(self, source)) {
@@ -37,7 +37,7 @@ public abstract class LivingEntityHealthMixin {
     }
 
     /** 外部 die：仲裁层拒绝时取消。 */
-    @Inject(method = "die", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "onDeath", at = @At("HEAD"), cancellable = true)
     private void loli$guardDie(DamageSource source, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!LoliArbiter.allowDie(self)) {

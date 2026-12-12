@@ -24,10 +24,10 @@ public final class InfiniteEnergyEvents {
         if (player.world.isRemote) return;
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeInfiniteBattery) return;
         // 充满是幂等的，没必要每 tick 扫一遍背包；每 8 tick 一次足够。
-        if ((player.tickCount & 7) != 0) return;
+        if ((player.ticksExisted & 7) != 0) return;
         if (!holdsLoliPickaxe(player)) return;
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            charge(player.inventory.getItem(i));
+            charge(player.inventory.getStackInSlot(i));
         }
         charge(player.getHeldItemMainhand());
         charge(player.getHeldItemOffhand());
@@ -41,7 +41,7 @@ public final class InfiniteEnergyEvents {
         if (isBatteryLoli(player.getHeldItemMainhand())) return true;
         if (isBatteryLoli(player.getHeldItemOffhand())) return true;
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            if (isBatteryLoli(player.inventory.getItem(i))) return true;
+            if (isBatteryLoli(player.inventory.getStackInSlot(i))) return true;
         }
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             if (isBatteryLoli(stack)) return true;
