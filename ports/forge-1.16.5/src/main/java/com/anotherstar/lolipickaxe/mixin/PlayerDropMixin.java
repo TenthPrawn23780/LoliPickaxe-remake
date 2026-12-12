@@ -23,10 +23,7 @@ public abstract class PlayerDropMixin {
         // 再 dropItem），只返回 null 会让物品凭空消失。这里直接把物品放回背包，
         // 放不下就进专属储物室，保证任何情况下都不会丢。
         if (!LoliArbiter.isLoliItem(stack)) return;
-        ItemStack back = stack.copy();
-        if (!self.inventory.addItemStackToInventory(back)) {
-            com.anotherstar.lolipickaxe.storage.UltimateStorage.store(self.getUniqueID(), back);
-        }
+        LoliArbiter.restoreIfMissing(self, stack);
         // 关键：客户端在本地也跑过 drop（已经把自己背包里那格清空），而服务端这里又把物品补回去了，
         // 净变化为 0，detectAndSendChanges 认为「没变化」不会发包 —— 客户端就一直显示空，
         // 表现为「物品假消失，重新加载才出现」。这里强制把玩家背包整格同步过去。
