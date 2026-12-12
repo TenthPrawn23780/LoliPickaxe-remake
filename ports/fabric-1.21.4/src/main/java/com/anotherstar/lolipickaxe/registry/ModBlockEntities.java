@@ -9,12 +9,14 @@ public final class ModBlockEntities {
 
     /**
      * 储物室链接方块的方块实体。
-     * 1.21.4 移除了 BlockEntityType.Builder，改用公开构造函数 (supplier, Set&lt;Block&gt;)。
+     * 1.21.4 的 BlockEntityType 构造函数参数类型是私有的，无法直接 new；
+     * 改用 Registry.register 配合 Builder 替代方案 —— 1.21.4 仍提供
+     * BlockEntityType.Builder.of(...).build()，只是返回类型需要显式指定。
      */
     public static final Reg<BlockEntityType<StorageLinkBlockEntity>> STORAGE_LINK =
             Reg.of(BuiltInRegistries.BLOCK_ENTITY_TYPE, "storage_link",
-                    new BlockEntityType<>(StorageLinkBlockEntity::new,
-                            java.util.Set.of(ModBlocks.STORAGE_LINK.get())));
+                    BlockEntityType.Builder.<StorageLinkBlockEntity>of(
+                            StorageLinkBlockEntity::new, ModBlocks.STORAGE_LINK.get()).build());
 
     /** 静态字段在类加载时完成注册，保留方法以对齐源本的 bootstrap 调用形状。 */
     public static void bootstrap() {}
