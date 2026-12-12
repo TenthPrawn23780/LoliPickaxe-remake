@@ -169,7 +169,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             this.renderCounts(matrixStack);
             StorageSpecial hovered = specialUnderMouse(mouseX, mouseY);
             if (hovered != null) {
-                this.func_238654_b_(matrixStack, specialTooltip(hovered), mouseX, mouseY);
+                net.minecraftforge.fml.client.gui.GuiUtils.drawHoveringText(
+                        specialTooltip(hovered), mouseX, mouseY, this.width, this.height, -1, this.font);
             } else {
                 this.renderHoveredTooltip(matrixStack, mouseX, mouseY);
             }
