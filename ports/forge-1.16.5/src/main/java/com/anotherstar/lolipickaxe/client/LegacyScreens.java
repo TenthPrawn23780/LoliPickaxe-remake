@@ -31,6 +31,8 @@ import java.util.Map;
 import java.util.Set;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.core.LoliValues;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /* 与原版 1.12 一致的界面：配置页 / 附魔 / 药水 / 空间折叠 / 在线卡配置。 */
 
@@ -489,7 +491,7 @@ final class LegacyScrollList {
     }
 
     private static ITextComponent trim(FontRenderer font, ITextComponent label, int maxWidth) {
-        if (font.getStringWidth(label) <= maxWidth) return label;
+        if (font.getStringWidth(label.getString()) <= maxWidth) return label;
         String text = label.getString();
         String cut = font.trimStringToWidth(text, Math.max(0, maxWidth - 8)) + "…";
         return new StringTextComponent(cut).mergeStyle(label.getStyle());
@@ -822,7 +824,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
             ResourceLocation effectId =
                     com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(entry.getString("id"));
             Effect effect = effectId == null ? null
-                    : net.minecraft.util.registry.Registry.EFFECTS.getValueForKey(effectId);
+                    : net.minecraft.util.registry.Registry.EFFECTS.getOrDefault(effectId);
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }
@@ -1144,7 +1146,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
         urlField.setMaxStringLength(500);
         CompoundNBT tag = stack.getTag();
         if (tag != null && tag.contains("ImageUrl")) urlField.setText(tag.getString("ImageUrl"));
-        urlField.setFocused(true);
+        urlField.setFocused2(true);
         addButton(urlField);
         addButton(new Button(cx - 100, cy + 10, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             ModNetwork.sendCardUrl(urlField.getText());

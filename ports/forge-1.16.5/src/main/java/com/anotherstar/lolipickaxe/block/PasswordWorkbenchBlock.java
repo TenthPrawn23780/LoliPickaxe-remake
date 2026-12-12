@@ -13,6 +13,7 @@ import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /** 密码工作台：右键打开密码界面。 */
 public class PasswordWorkbenchBlock extends Block {
