@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigInteger;
 
@@ -37,9 +37,9 @@ public final class LoliGasStorage {
     /** 存入指定注册名的气体；@return 实际存入量（可能因满仓少于请求值）。 */
     public static long insert(ItemStack pickaxe, String gasId, long amount) {
         if (pickaxe == null || gasId == null || gasId.isEmpty() || amount <= 0L) return 0L;
-        CompoundTag tag = pickaxe.getOrCreateTag();
-        ListTag list = tag.getList(TAG_GASES, 10);
-        CompoundTag entry = null;
+        CompoundNBT tag = pickaxe.getOrCreateTag();
+        ListNBT list = tag.getList(TAG_GASES, 10);
+        CompoundNBT entry = null;
         for (int i = 0; i < list.size(); i++) {
             if (gasId.equals(list.getCompound(i).getString("Gas"))) {
                 entry = list.getCompound(i);
@@ -47,7 +47,7 @@ public final class LoliGasStorage {
             }
         }
         if (entry == null) {
-            entry = new CompoundTag();
+            entry = new CompoundNBT();
             entry.putString("Gas", gasId);
             list.add(entry);
         }
@@ -63,11 +63,11 @@ public final class LoliGasStorage {
     /** 取出指定注册名的气体；@return 实际取出量。 */
     public static long extract(ItemStack pickaxe, String gasId, long max) {
         if (pickaxe == null || gasId == null || gasId.isEmpty() || max <= 0L) return 0L;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return 0L;
-        ListTag list = tag.getList(TAG_GASES, 10);
+        ListNBT list = tag.getList(TAG_GASES, 10);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             if (!gasId.equals(entry.getString("Gas"))) continue;
             BigInteger current = read(entry);
             BigInteger take = current.min(BigInteger.valueOf(max));
@@ -88,11 +88,11 @@ public final class LoliGasStorage {
     /** 取出任意一种气体，最多 max；返回空条目表示没有可取的。 */
     public static Entry extractAny(ItemStack pickaxe, long max) {
         if (pickaxe == null || max <= 0L) return new Entry("", BigInteger.ZERO);
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return new Entry("", BigInteger.ZERO);
-        ListTag list = tag.getList(TAG_GASES, 10);
+        ListNBT list = tag.getList(TAG_GASES, 10);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             BigInteger current = read(entry);
             if (current.signum() <= 0) continue;
             String gasId = entry.getString("Gas");
@@ -114,10 +114,10 @@ public final class LoliGasStorage {
     /** 把指定气体移到列表最前，链接方块输出时优先取它。 */
     public static void prioritize(ItemStack pickaxe, String gasId) {
         if (pickaxe == null || gasId == null || gasId.isEmpty()) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return;
-        ListTag list = tag.getList(TAG_GASES, 10);
-        CompoundTag found = null;
+        ListNBT list = tag.getList(TAG_GASES, 10);
+        CompoundNBT found = null;
         for (int i = 0; i < list.size(); i++) {
             if (gasId.equals(list.getCompound(i).getString("Gas"))) {
                 found = list.getCompound(i).copy();
@@ -126,7 +126,7 @@ public final class LoliGasStorage {
             }
         }
         if (found == null) return;
-        ListTag reordered = new ListTag();
+        ListNBT reordered = new ListNBT();
         reordered.add(found);
         for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
         tag.put(TAG_GASES, reordered);
@@ -136,11 +136,11 @@ public final class LoliGasStorage {
     public static java.util.List<Entry> listEntries(ItemStack pickaxe) {
         java.util.List<Entry> out = new java.util.ArrayList<>();
         if (pickaxe == null) return out;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return out;
-        ListTag list = tag.getList(TAG_GASES, 10);
+        ListNBT list = tag.getList(TAG_GASES, 10);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             String gasId = entry.getString("Gas");
             if (gasId.isEmpty()) continue;
             BigInteger amount = read(entry);
@@ -157,7 +157,7 @@ public final class LoliGasStorage {
         return total;
     }
 
-    private static BigInteger read(CompoundTag entry) {
+    private static BigInteger read(CompoundNBT entry) {
         try {
             return new BigInteger(entry.getString("Amount")).max(BigInteger.ZERO).min(MAX);
         } catch (Exception e) {

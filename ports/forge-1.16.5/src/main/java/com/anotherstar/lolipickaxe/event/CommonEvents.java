@@ -3,10 +3,10 @@ package com.anotherstar.lolipickaxe.event;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.SmeltingRecipe;
-import net.minecraft.world.level.Level;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.IRecipeType;
+import net.minecraft.item.crafting.FurnaceRecipe;
+import net.minecraft.world.World;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -19,10 +19,10 @@ public final class CommonEvents {
     private CommonEvents() {}
 
     /** 按熔炉配方熔炼一次；失败返回 EMPTY。 */
-    public static ItemStack smelt(Level level, ItemStack input) {
-        if (level.isClientSide() || input.isEmpty()) return ItemStack.EMPTY;
+    public static ItemStack smelt(World level, ItemStack input) {
+        if (level.isRemote || input.isEmpty()) return ItemStack.EMPTY;
         SmeltingRecipe recipe = level.getRecipeManager()
-                .getRecipeFor(RecipeType.SMELTING, new net.minecraft.world.SimpleContainer(input), level)
+                .getRecipeFor(IRecipeType.SMELTING, new net.minecraft.inventory.PlayerInventory(input), level)
                 .orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
         ItemStack out = recipe.getResultItem(level.registryAccess()).copy();
@@ -54,18 +54,18 @@ public final class CommonEvents {
     /** 实体重新加载时恢复 NBT 伤害储存索引。 */
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
-        if (event.getLevel().isClientSide()) return;
-        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+        if (event.getLevel().isRemote) return;
+        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
     }
 
     /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
     @SubscribeEvent
-    public static void onServerStarted(net.minecraftforge.event.server.ServerStartedEvent event) {
+    public static void onServerStarted(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
         for (var level : event.getServer().getAllLevels()) {
             for (var entity : level.getAllEntities()) {
-                if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
+                if (entity instanceof net.minecraft.entity.LivingEntity living) {
                     com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
                 }
             }
@@ -75,14 +75,14 @@ public final class CommonEvents {
     /** 生物死亡概率掉落生物灵魂（原版 LoliDropEvent）。 */
     @SubscribeEvent
     public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
-        if (event.getEntity() instanceof net.minecraft.world.entity.player.Player) return;
+        if (event.getEntity().world.isRemote) return;
+        if (event.getEntity() instanceof net.minecraft.entity.player.PlayerEntity) return;
         if (event.getEntity() instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) return;
         double p = com.anotherstar.lolipickaxe.config.LoliConfig.entitySoulDropProbability;
         if (p <= 0.0D) return;
         if (event.getEntity().getRandom().nextDouble() >= p) return;
-        event.getDrops().add(new net.minecraft.world.entity.item.ItemEntity(
-                event.getEntity().level(), event.getEntity().getX(), event.getEntity().getY(), event.getEntity().getZ(),
+        event.getDrops().add(new net.minecraft.entity.item.ItemEntity(
+                event.getEntity().world, event.getEntity().getX(), event.getEntity().getY(), event.getEntity().getZ(),
                 new ItemStack(com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get())));
     }
 }

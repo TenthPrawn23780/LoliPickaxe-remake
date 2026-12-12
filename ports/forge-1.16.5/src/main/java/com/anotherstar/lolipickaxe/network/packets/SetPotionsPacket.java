@@ -1,11 +1,11 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.ITextComponent;
 import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
 public final class SetPotionsPacket {
     private java.util.List<String> effects = new java.util.ArrayList<>();
@@ -14,14 +14,14 @@ public final class SetPotionsPacket {
     public SetPotionsPacket(java.util.List<String> effects, java.util.List<Integer> levels) {
         this.effects = effects; this.levels = levels;
     }
-    public SetPotionsPacket(FriendlyByteBuf buf) {
+    public SetPotionsPacket(PacketBuffer buf) {
         int n = Math.max(0, Math.min(buf.readVarInt(), 64));
         for (int i = 0; i < n; i++) {
             effects.add(buf.readUtf(128));
             levels.add(buf.readVarInt());
         }
     }
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         int n = Math.min(Math.min(effects.size(), levels.size()), 64);
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) {
@@ -33,21 +33,21 @@ public final class SetPotionsPacket {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = ModNetwork.heldPickaxe(player);
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-            net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+            net.minecraft.nbt.ListNBT list = new net.minecraft.nbt.ListNBT();
             int n = Math.min(Math.min(effects.size(), levels.size()), 64);
             for (int i = 0; i < n; i++) {
-                var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
+                var effect = net.minecraft.util.registry.Registry.MOB_EFFECT
                         .get(ResourceLocation.tryParse(effects.get(i)));
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(levels.get(i), 10));
-                net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+                net.minecraft.nbt.CompoundNBT tag = new net.minecraft.nbt.CompoundNBT();
                 tag.putString("id", effects.get(i));
                 tag.putInt("lvl", amp);
                 list.add(tag);
             }
             stack.getOrCreateTag().put("LoliPotion", list);
-            player.getInventory().setChanged();
-            player.displayClientMessage(Component.translatable("message.lolipickaxe.potions_updated"), true);
+            player.inventory.setChanged();
+            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.potions_updated"), true);
         });
     }
 }

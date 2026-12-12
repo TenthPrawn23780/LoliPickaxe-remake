@@ -3,9 +3,9 @@ package com.anotherstar.lolipickaxe.event;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.Factorial;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -20,28 +20,28 @@ public final class InfiniteEnergyEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
-        if (player.level().isClientSide()) return;
+        PlayerEntity player = event.player;
+        if (player.world.isRemote) return;
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeInfiniteBattery) return;
         // 充满是幂等的，没必要每 tick 扫一遍背包；每 8 tick 一次足够。
         if ((player.tickCount & 7) != 0) return;
         if (!holdsLoliPickaxe(player)) return;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            charge(player.getInventory().getItem(i));
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            charge(player.inventory.getItem(i));
         }
-        charge(player.getMainHandItem());
-        charge(player.getOffhandItem());
+        charge(player.getHeldItemMainhand());
+        charge(player.getHeldItemOffhand());
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             charge(stack);
         }
     }
 
     /** 只有阶乘集合等级 ≥ 4 的萝莉才提供无限能量。 */
-    private static boolean holdsLoliPickaxe(Player player) {
-        if (isBatteryLoli(player.getMainHandItem())) return true;
-        if (isBatteryLoli(player.getOffhandItem())) return true;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (isBatteryLoli(player.getInventory().getItem(i))) return true;
+    private static boolean holdsLoliPickaxe(PlayerEntity player) {
+        if (isBatteryLoli(player.getHeldItemMainhand())) return true;
+        if (isBatteryLoli(player.getHeldItemOffhand())) return true;
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            if (isBatteryLoli(player.inventory.getItem(i))) return true;
         }
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
             if (isBatteryLoli(stack)) return true;

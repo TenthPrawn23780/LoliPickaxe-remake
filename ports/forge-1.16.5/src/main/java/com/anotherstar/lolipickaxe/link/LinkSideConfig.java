@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.link;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.CompoundNBT;
 
 /**
  * 一个面的配置：资源类型 × 方向。
@@ -41,12 +41,12 @@ public final class LinkSideConfig {
 
     public void setActiveMode(int mode) { setMode(activeType, mode); }
 
-    public void write(CompoundTag tag) {
+    public void write(CompoundNBT tag) {
         tag.putInt("Type", activeType);
         tag.putByteArray("Modes", modes);
     }
 
-    public void read(CompoundTag tag) {
+    public void read(CompoundNBT tag) {
         setActiveType(tag.getInt("Type"));
         byte[] loaded = tag.getByteArray("Modes");
         for (int i = 0; i < Math.min(modes.length, loaded.length); i++) {

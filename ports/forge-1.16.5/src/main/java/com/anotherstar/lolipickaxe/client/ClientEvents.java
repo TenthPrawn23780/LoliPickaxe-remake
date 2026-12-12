@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.client;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
-import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.ScreenManager;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -25,16 +25,16 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
-            MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
-            MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
-            MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
-            MenuScreens.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-            MenuScreens.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+            ScreenManager.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
+            ScreenManager.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+            ScreenManager.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
+            ScreenManager.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
+            ScreenManager.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
             EntityRenderers.register(ModEntities.LOLI.get(), LoliRenderer::new);
             // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
             net.minecraft.client.renderer.item.ItemProperties.register(
                     com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get(),
-                    new net.minecraft.resources.ResourceLocation(LoliPickaxe.MODID, "end"),
+                    new net.minecraft.util.ResourceLocation(LoliPickaxe.MODID, "end"),
                     (stack, level, entity, seed) ->
                             com.anotherstar.lolipickaxe.item.AddonItem.tier(stack)
                                     >= com.anotherstar.lolipickaxe.item.UpgradeType.ENTITY_SOUL.maxLevel ? 1.0F : 0.0F);

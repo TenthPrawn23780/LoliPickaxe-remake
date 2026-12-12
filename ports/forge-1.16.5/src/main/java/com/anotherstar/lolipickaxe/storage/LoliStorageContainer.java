@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigInteger;
 
@@ -58,7 +58,7 @@ public class LoliStorageContainer implements Container {
     public boolean mayReplace(int slot, ItemStack stack) {
         if (slot < 0 || slot >= prototypes.length || stack == null || stack.isEmpty()) return false;
         if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return true;
-        return ItemStack.isSameItemSameTags(prototypes[slot], stack);
+        return ItemStack.areItemsEqualIgnoreDurability(prototypes[slot], stack);
     }
 
     @Override
@@ -121,7 +121,7 @@ public class LoliStorageContainer implements Container {
             one.setCount(1);
             prototypes[slot] = one;
             counts[slot] = BigInteger.valueOf(incoming);
-        } else if (ItemStack.isSameItemSameTags(prototypes[slot], stack)) {
+        } else if (ItemStack.areItemsEqualIgnoreDurability(prototypes[slot], stack)) {
             // Slot#set 传入的是“新的显示数量”，真实数量只补差额，避免覆盖大数量。
             int shown = counts[slot].min(BigInteger.valueOf(DISPLAY_LIMIT)).intValue();
             int delta = incoming - shown;
@@ -147,7 +147,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public boolean stillValid(Player player) {
+    public boolean stillValid(PlayerEntity player) {
         return true;
     }
 

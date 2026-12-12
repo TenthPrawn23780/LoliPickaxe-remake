@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.network.PacketBuffer;
 
 
 /** 删除链接方块绑定。 */
@@ -14,14 +14,14 @@ public final class UnbindLinkPacket {
 
     public UnbindLinkPacket(BlockPos pos) { this.pos = pos; }
 
-    public UnbindLinkPacket(FriendlyByteBuf buf) { this.pos = buf.readBlockPos(); }
+    public UnbindLinkPacket(PacketBuffer buf) { this.pos = buf.readBlockPos(); }
 
-    public void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); }
+    public void encode(PacketBuffer buf) { buf.writeBlockPos(pos); }
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
-            if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;
+            if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
+            if (!(player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity link)) return;
             // 解绑会把别人的自动化直接停掉：只有所有者（或 OP）可以操作。
             if (!link.canConfigure(player)) return;
             link.unbind();

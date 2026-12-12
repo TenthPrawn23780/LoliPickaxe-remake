@@ -1,14 +1,14 @@
 package com.anotherstar.lolipickaxe.block;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockRayTraceResult;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -28,27 +28,27 @@ public class SafeEffectTntBlock extends Block {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
+    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+        if (level.isRemote) return ActionResultType.SUCCESS;
         FuseEvents.ignite(level, pos, type);
         level.removeBlock(pos, false);
-        return InteractionResult.CONSUME;
+        return ActionResultType.CONSUME;
     }
 
     /** 引信与爆炸结算。 */
     public static final class FuseEvents {
 
         /** 引信必须按「维度 + 坐标」区分，否则主世界与下界同坐标的 TNT 会互相串爆。 */
-        private record FuseKey(net.minecraft.resources.ResourceKey<Level> dimension, BlockPos pos) {}
+        private record FuseKey(net.minecraft.util.RegistryKey<World> dimension, BlockPos pos) {}
 
         private static final Map<FuseKey, Integer> PENDING = new ConcurrentHashMap<>();
         private static final int DEFAULT_FUSE = 40;
 
-        public static void ignite(Level level, BlockPos pos, EffectType type) {
+        public static void ignite(World level, BlockPos pos, EffectType type) {
             PENDING.put(new FuseKey(level.dimension(), pos.immutable()), DEFAULT_FUSE);
         }
 
-        public static void tick(ServerLevel level) {
+        public static void tick(ServerWorld level) {
             if (PENDING.isEmpty()) return;
             var dimension = level.dimension();
             var iterator = PENDING.entrySet().iterator();
@@ -63,7 +63,7 @@ public class SafeEffectTntBlock extends Block {
                 iterator.remove();
                 BlockPos pos = entry.getKey().pos();
                 level.explode(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                        2.0F, Level.ExplosionInteraction.NONE);
+                        2.0F, World.ExplosionInteraction.NONE);
                 // 崩溃 / 蓝屏 / 无响应只允许由氪金萝莉近战触发，TNT 仅造成爆炸，不下发效果。
             }
         }

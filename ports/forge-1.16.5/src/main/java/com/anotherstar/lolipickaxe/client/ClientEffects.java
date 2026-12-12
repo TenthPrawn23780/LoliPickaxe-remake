@@ -1,9 +1,9 @@
 package com.anotherstar.lolipickaxe.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.text.ITextComponent;
 
 /**
  * 服务器下发的「崩溃 / 蓝屏 / 无响应」打击（实装版）。
@@ -24,14 +24,14 @@ public final class ClientEffects {
         Minecraft mc = Minecraft.getInstance();
         // 氪金萝莉持有者无视崩溃 / 蓝屏 / 无响应。
         if (mc.player != null) {
-            boolean holder = mc.player.getMainHandItem().getItem()
+            boolean holder = mc.player.getHeldItemMainhand().getItem()
                     instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             if (!holder) {
-                holder = mc.player.getOffhandItem().getItem()
+                holder = mc.player.getHeldItemOffhand().getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             }
-            for (int i = 0; !holder && i < mc.player.getInventory().getContainerSize(); i++) {
-                holder = mc.player.getInventory().getItem(i).getItem()
+            for (int i = 0; !holder && i < mc.player.inventory.getContainerSize(); i++) {
+                holder = mc.player.inventory.getItem(i).getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             }
             if (holder) return;
@@ -48,7 +48,7 @@ public final class ClientEffects {
     /** 崩溃/退出打击：真正断开与服务器的连接。 */
     private static void disconnect(Minecraft mc) {
         if (mc.getConnection() != null) {
-            mc.getConnection().getConnection().disconnect(Component.literal("连接已丢失"));
+            mc.getConnection().getConnection().disconnect(new StringTextComponent("连接已丢失"));
         }
     }
 
@@ -58,7 +58,7 @@ public final class ClientEffects {
         private final int type;
 
         private LockedScreen(int type) {
-            super(Component.literal("LoliPickaxe"));
+            super(new StringTextComponent("LoliPickaxe"));
             this.type = type;
         }
 

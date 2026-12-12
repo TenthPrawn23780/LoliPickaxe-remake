@@ -3,9 +3,9 @@ package com.anotherstar.lolipickaxe.storage;
 import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigInteger;
 import com.anotherstar.lolipickaxe.core.Factorial;
@@ -29,7 +29,7 @@ public final class PagedPickaxeStorage {
     /**
      * 服务端硬上限：任何来源的页码（NBT 里的 CurPage、客户端包里的 page/delta）都必须落在
      * [0, MAX_PAGE]。saveVirtual 会按 page 补齐 PageList，不钳制的话客户端只要发一个
-     * SetPagePacket(2^31-1) 再放一件物品，服务端就会尝试分配上亿个 CompoundTag 直接 OOM。
+     * SetPagePacket(2^31-1) 再放一件物品，服务端就会尝试分配上亿个 CompoundNBT 直接 OOM。
      */
     public static final int MAX_PAGE = 4096;
 
@@ -44,11 +44,11 @@ public final class PagedPickaxeStorage {
     /** 该页该格是否被特殊条目（液体/气体/热量/能量）保留。 */
     public static boolean isSpecialSlot(ItemStack pickaxe, int page, int slot) {
         if (pickaxe == null) return false;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return false;
-        ListTag layout = tag.getList("LoliSpecialLayout", 10);
+        ListNBT layout = tag.getList("LoliSpecialLayout", 10);
         for (int i = 0; i < layout.size(); i++) {
-            CompoundTag e = layout.getCompound(i);
+            CompoundNBT e = layout.getCompound(i);
             if (e.getInt("Page") == page && e.getInt("Slot") == slot) return true;
         }
         return false;
@@ -56,17 +56,17 @@ public final class PagedPickaxeStorage {
 
     /**
      * 一次性把「特殊条目占位」展开成 Set，供 insert 的三层循环查询。
-     * 原来的 isSpecialSlot 每次都要重新取一遍 ListTag，在「掉落物 × 页 × 81 格」里会重复几十万次；
+     * 原来的 isSpecialSlot 每次都要重新取一遍 ListNBT，在「掉落物 × 页 × 81 格」里会重复几十万次；
      * 没有占位时返回空集合，查询零分配。
      */
     private static java.util.Set<Long> specialSlotKeys(ItemStack pickaxe) {
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return java.util.Set.of();
-        ListTag layout = tag.getList("LoliSpecialLayout", 10);
+        ListNBT layout = tag.getList("LoliSpecialLayout", 10);
         if (layout.isEmpty()) return java.util.Set.of();
         java.util.Set<Long> keys = new java.util.HashSet<>(Math.max(4, layout.size() * 2));
         for (int i = 0; i < layout.size(); i++) {
-            CompoundTag e = layout.getCompound(i);
+            CompoundNBT e = layout.getCompound(i);
             keys.add(slotKey(e.getInt("Page"), e.getInt("Slot")));
         }
         return keys;
@@ -83,12 +83,12 @@ public final class PagedPickaxeStorage {
                 && com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe) > 0;
     }
 
-    public static CompoundTag pages(ItemStack pickaxe) {
+    public static CompoundNBT pages(ItemStack pickaxe) {
         return pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
     }
 
     /** 读取大数量；兼容旧的 int/byte 数据。 */
-    public static BigInteger readCount(CompoundTag entry) {
+    public static BigInteger readCount(CompoundNBT entry) {
         if (entry.contains(TAG_COUNT_BIG)) {
             try {
                 BigInteger value = new BigInteger(entry.getString(TAG_COUNT_BIG));
@@ -104,32 +104,32 @@ public final class PagedPickaxeStorage {
     }
 
     /** 只取物品原型（Count=1），数量由 readCount 单独读取。 */
-    public static ItemStack readPrototype(CompoundTag entry) {
-        CompoundTag copy = entry.copy();
+    public static ItemStack readPrototype(CompoundNBT entry) {
+        CompoundNBT copy = entry.copy();
         copy.putByte("Count", (byte) 1);
         ItemStack stack = ItemStack.of(copy);
         if (!stack.isEmpty()) stack.setCount(1);
         return stack;
     }
 
-    public static CompoundTag saveVirtualEntry(ItemStack prototype, BigInteger count) {
+    public static CompoundNBT saveVirtualEntry(ItemStack prototype, BigInteger count) {
         ItemStack one = prototype.copy();
         one.setCount(1);
-        CompoundTag entry = one.save(new CompoundTag());
+        CompoundNBT entry = one.save(new CompoundNBT());
         entry.putString(TAG_COUNT_BIG, count.toString());
         return entry;
     }
 
     public static void loadVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
         container.clearContent();
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return;
         if (page < 0 || page > MAX_PAGE) return;
-        ListTag list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
+        ListNBT list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
         if (page >= list.size()) return;
-        ListTag items = list.getCompound(page).getList(TAG_ITEMS, 10);
+        ListNBT items = list.getCompound(page).getList(TAG_ITEMS, 10);
         for (int i = 0; i < items.size(); i++) {
-            CompoundTag entry = items.getCompound(i);
+            CompoundNBT entry = items.getCompound(i);
             int slot = entry.getByte("Slot") & 255;
             if (slot >= SLOTS_PER_PAGE) continue;
             ItemStack prototype = readPrototype(entry);
@@ -141,15 +141,15 @@ public final class PagedPickaxeStorage {
     public static void saveVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
         // 页码先做服务端钳制：超界页既不写数据也不补齐 PageList（否则会被伪造页码撑爆内存）。
         if (page < 0 || page > MAX_PAGE) return;
-        CompoundTag tag = pickaxe.getOrCreateTag();
-        CompoundTag pages = tag.getCompound(TAG_PAGES);
-        ListTag list = pages.getList(TAG_PAGE_LIST, 10);
-        ListTag items = new ListTag();
+        CompoundNBT tag = pickaxe.getOrCreateTag();
+        CompoundNBT pages = tag.getCompound(TAG_PAGES);
+        ListNBT list = pages.getList(TAG_PAGE_LIST, 10);
+        ListNBT items = new ListNBT();
         for (int i = 0; i < SLOTS_PER_PAGE; i++) {
             ItemStack prototype = container.prototype(i);
             BigInteger count = container.count(i);
             if (prototype.isEmpty() || count.signum() <= 0) continue;
-            CompoundTag entry = saveVirtualEntry(prototype, count);
+            CompoundNBT entry = saveVirtualEntry(prototype, count);
             entry.putByte("Slot", (byte) i);
             items.add(entry);
         }
@@ -159,8 +159,8 @@ public final class PagedPickaxeStorage {
             tag.put(TAG_PAGES, pages);
             return;
         }
-        while (list.size() <= page) list.add(new CompoundTag());
-        CompoundTag pageTag = list.getCompound(page);
+        while (list.size() <= page) list.add(new CompoundNBT());
+        CompoundNBT pageTag = list.getCompound(page);
         pageTag.put(TAG_ITEMS, items);
         list.set(page, pageTag);
         pages.put(TAG_PAGE_LIST, list);
@@ -193,13 +193,13 @@ public final class PagedPickaxeStorage {
     }
 
     public static int curPage(ItemStack pickaxe) {
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return 0;
         return clampPage(tag.getCompound(TAG_PAGES).getInt(TAG_CUR_PAGE));
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
-        CompoundTag pages = pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
+        CompoundNBT pages = pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
         pages.putInt(TAG_CUR_PAGE, clampPage(page));
         pickaxe.getOrCreateTag().put(TAG_PAGES, pages);
     }
@@ -210,16 +210,16 @@ public final class PagedPickaxeStorage {
      */
     public static ItemStack extractAny(ItemStack pickaxe, int max) {
         if (max <= 0 || pickaxe == null || pickaxe.isEmpty()) return ItemStack.EMPTY;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return ItemStack.EMPTY;
-        CompoundTag pages = tag.getCompound(TAG_PAGES);
-        ListTag list = pages.getList(TAG_PAGE_LIST, 10);
+        CompoundNBT pages = tag.getCompound(TAG_PAGES);
+        ListNBT list = pages.getList(TAG_PAGE_LIST, 10);
         int pagesLimit = Math.min(list.size(), MAX_PAGE);
         for (int p = 0; p < pagesLimit; p++) {
-            CompoundTag pageTag = list.getCompound(p);
-            ListTag items = pageTag.getList(TAG_ITEMS, 10);
+            CompoundNBT pageTag = list.getCompound(p);
+            ListNBT items = pageTag.getList(TAG_ITEMS, 10);
             for (int i = 0; i < items.size(); i++) {
-                CompoundTag entry = items.getCompound(i);
+                CompoundNBT entry = items.getCompound(i);
                 ItemStack proto = readPrototype(entry);
                 BigInteger count = readCount(entry);
                 if (proto.isEmpty() || count.signum() <= 0) continue;
@@ -247,9 +247,9 @@ public final class PagedPickaxeStorage {
 
     /** 自动收纳：真实数量用 BigInteger 叠放；氪金萝莉会自动开新页。 */
     public static java.util.List<ItemStack> insert(ItemStack pickaxe, java.util.List<ItemStack> drops) {
-        CompoundTag tag = pickaxe.getOrCreateTag();
-        CompoundTag pages = tag.getCompound(TAG_PAGES);
-        ListTag list = pages.getList(TAG_PAGE_LIST, 10);
+        CompoundNBT tag = pickaxe.getOrCreateTag();
+        CompoundNBT pages = tag.getCompound(TAG_PAGES);
+        ListNBT list = pages.getList(TAG_PAGE_LIST, 10);
         boolean unlimited = unlimitedPages(pickaxe);
         // 特殊条目占位只展开一次，后面的三层循环直接查集合，不再逐格读 NBT。
         java.util.Set<Long> specialSlots = specialSlotKeys(pickaxe);
@@ -260,7 +260,7 @@ public final class PagedPickaxeStorage {
             pageCount = Math.min(Math.max(1, list.size()), MAX_PAGE);
         } else {
             pageCount = Math.min(pageCount(pickaxe), MAX_PAGE);
-            while (list.size() < pageCount) list.add(new CompoundTag());
+            while (list.size() < pageCount) list.add(new CompoundNBT());
         }
         // 记录真正改动过的页；收尾时只重新序列化这些页，没动过的页原样留在 NBT 里，避免整包重写。
         java.util.BitSet dirtyPages = new java.util.BitSet();
@@ -272,9 +272,9 @@ public final class PagedPickaxeStorage {
             java.util.Arrays.fill(slotProtos, ItemStack.EMPTY);
             BigInteger[] slotCounts = new BigInteger[SLOTS_PER_PAGE];
             java.util.Arrays.fill(slotCounts, BigInteger.ZERO);
-            ListTag items = list.getCompound(p).getList(TAG_ITEMS, 10);
+            ListNBT items = list.getCompound(p).getList(TAG_ITEMS, 10);
             for (int i = 0; i < items.size(); i++) {
-                CompoundTag entry = items.getCompound(i);
+                CompoundNBT entry = items.getCompound(i);
                 int slot = entry.getByte("Slot") & 255;
                 if (slot >= SLOTS_PER_PAGE) continue;
                 ItemStack proto = readPrototype(entry);
@@ -301,7 +301,7 @@ public final class PagedPickaxeStorage {
                 BigInteger[] slotCounts = counts.get(p);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
                     if (specialSlots.contains(slotKey(p, i))) continue;
-                    if (slotProtos[i].isEmpty() || !ItemStack.isSameItemSameTags(slotProtos[i], proto)) continue;
+                    if (slotProtos[i].isEmpty() || !ItemStack.areItemsEqualIgnoreDurability(slotProtos[i], proto)) continue;
                     BigInteger space = MAX_COUNT.subtract(slotCounts[i]);
                     if (space.signum() <= 0) continue;
                     BigInteger move = left.min(space);
@@ -353,20 +353,20 @@ public final class PagedPickaxeStorage {
         }
 
         pageCount = protos.size();
-        while (list.size() < pageCount) list.add(new CompoundTag());
+        while (list.size() < pageCount) list.add(new CompoundNBT());
         for (int p = 0; p < pageCount; p++) {
             // 没被改动过的页跳过重写：旧实现每次收纳都会把所有页重新序列化一遍。
             if (!dirtyPages.get(p)) continue;
-            ListTag items = new ListTag();
+            ListNBT items = new ListNBT();
             ItemStack[] slotProtos = protos.get(p);
             BigInteger[] slotCounts = counts.get(p);
             for (int i = 0; i < SLOTS_PER_PAGE; i++) {
                 if (slotProtos[i].isEmpty() || slotCounts[i].signum() <= 0) continue;
-                CompoundTag entry = saveVirtualEntry(slotProtos[i], slotCounts[i]);
+                CompoundNBT entry = saveVirtualEntry(slotProtos[i], slotCounts[i]);
                 entry.putByte("Slot", (byte) i);
                 items.add(entry);
             }
-            CompoundTag pageTag = list.getCompound(p);
+            CompoundNBT pageTag = list.getCompound(p);
             pageTag.put(TAG_ITEMS, items);
             list.set(p, pageTag);
         }

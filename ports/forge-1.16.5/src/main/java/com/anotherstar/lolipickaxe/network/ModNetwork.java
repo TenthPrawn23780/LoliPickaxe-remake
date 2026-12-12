@@ -11,21 +11,21 @@ import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
 import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
-import net.minecraft.core.BlockPos;
+import net.minecraft.util.math.BlockPos;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkEvent;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.inventory.container.SimpleNamedContainerProvider;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraftforge.fml.network.NetworkEvent;
+import net.minecraftforge.fml.network.NetworkRegistry;
+import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.core.Factorial;
@@ -85,7 +85,7 @@ public class ModNetwork {
 
     public static void sendSearch(String text) { CHANNEL.sendToServer(new SetSearchPacket(text)); }
 
-    public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
+    public static void sendMineFluid(net.minecraft.util.math.BlockPos pos) {
         CHANNEL.sendToServer(new MineFluidPacket(pos));
     }
 
@@ -105,22 +105,22 @@ public class ModNetwork {
         CHANNEL.sendToServer(new UltimateAttackPacket(entityId));
     }
 
-    public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
+    public static void sendSpecialDelta(ServerPlayerEntity player, int containerId, int[] removed,
                                         com.anotherstar.lolipickaxe.storage.StorageSpecial[] changed) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new SpecialDeltaPacket(containerId, removed, changed));
     }
 
-    public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
+    public static void sendSpecials(ServerPlayerEntity player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new SpecialEntriesPacket(containerId, entries));
     }
 
-    public static void sendFluidCounts(ServerPlayer player, int containerId, String[] ids, String[] amounts) {
+    public static void sendFluidCounts(ServerPlayerEntity player, int containerId, String[] ids, String[] amounts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new FluidCountsPacket(containerId, ids, amounts));
     }
 
@@ -164,22 +164,22 @@ public class ModNetwork {
     }
 
     /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */
-    public static void sendClientEffect(ServerPlayer player, int type, int ticks) {
+    public static void sendClientEffect(ServerPlayerEntity player, int type, int ticks) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new ClientEffectPacket(type, ticks));
     }
 
     /** 同步储藏室每格的真实大数量（字符串形式，支持超过 long）。 */
-    public static void sendStorageDelta(ServerPlayer player, int containerId, int[] slots, String[] counts) {
+    public static void sendStorageDelta(ServerPlayerEntity player, int containerId, int[] slots, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new StorageDeltaPacket(containerId, slots, counts));
     }
 
-    public static void sendStorageCounts(ServerPlayer player, int containerId, int page, String[] counts) {
+    public static void sendStorageCounts(ServerPlayerEntity player, int containerId, int page, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(net.minecraftforge.network.PacketDistributor.PLAYER.with(() -> player),
+        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
                 new StorageCountsPacket(containerId, com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.clampPage(page), counts));
     }
 
@@ -188,12 +188,12 @@ public class ModNetwork {
      * 由 Forge 适配层把 NetworkEvent.Context 包装进来。
      */
     public static void work(com.anotherstar.lolipickaxe.api.PacketContext ctx,
-                            java.util.function.Consumer<ServerPlayer> action) {
+                            java.util.function.Consumer<ServerPlayerEntity> action) {
         try {
             ctx.enqueueWork(() -> {
-                ServerPlayer player = ctx.player();
+                ServerPlayerEntity player = ctx.player();
                 // 包处理一律在主线程执行，这里再兜一次：玩家已断开/已移除就不动作。
-                if (player == null || player.hasDisconnected() || player.isRemoved()) return;
+                if (player == null || player.hasDisconnected() || player.removed) return;
                 action.accept(player);
             });
         } finally {
@@ -214,7 +214,7 @@ public class ModNetwork {
      * 正常点击 / 打字远低于这个频率，被限制的只会是异常发包。
      * 只会从 enqueueWork（主线程）里调用，因此数组写入不需要额外同步。
      */
-    public static boolean allowMenuAction(ServerPlayer player, int channel) {
+    public static boolean allowMenuAction(ServerPlayerEntity player, int channel) {
         if (player == null || channel < 0 || channel > 1) return false;
         java.util.UUID id = player.getUUID();
         int tick = player.tickCount;
@@ -230,50 +230,50 @@ public class ModNetwork {
     }
 
     /** 服务端校验：玩家身上（快捷栏/背包/副手）是否真的有一把萝莉镐。 */
-    public static net.minecraft.world.item.ItemStack heldPickaxe(ServerPlayer player) {
-        var main = player.getMainHandItem();
+    public static net.minecraft.item.ItemStack heldPickaxe(ServerPlayerEntity player) {
+        var main = player.getHeldItemMainhand();
         if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
-        var off = player.getOffhandItem();
+        var off = player.getHeldItemOffhand();
         if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            var st = player.getInventory().getItem(i);
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            var st = player.inventory.getItem(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return st;
         }
-        return net.minecraft.world.item.ItemStack.EMPTY;
+        return net.minecraft.item.ItemStack.EMPTY;
     }
 
     /** 只取主手/副手，用于“手持哪把就开哪把”的储物室路由。 */
-    static net.minecraft.world.item.ItemStack handPickaxe(ServerPlayer player) {
-        var main = player.getMainHandItem();
+    static net.minecraft.item.ItemStack handPickaxe(ServerPlayerEntity player) {
+        var main = player.getHeldItemMainhand();
         if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
-        var off = player.getOffhandItem();
+        var off = player.getHeldItemOffhand();
         if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
-        return net.minecraft.world.item.ItemStack.EMPTY;
+        return net.minecraft.item.ItemStack.EMPTY;
     }
 
-    public static void openUltimateStorage(ServerPlayer player) {
+    public static void openUltimateStorage(ServerPlayerEntity player) {
         if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
-        player.openMenu(new SimpleMenuProvider(
+        player.openMenu(new SimpleNamedContainerProvider(
                 (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
-                Component.translatable("container.lolipickaxe.ultimate_storage")));
+                new TranslationTextComponent("container.lolipickaxe.ultimate_storage")));
     }
 
-    public static void openLoliStorage(ServerPlayer player, ItemStack stack) {
+    public static void openLoliStorage(ServerPlayerEntity player, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
-        Component title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
-                ? Component.translatable("container.lolipickaxe.loli_pickaxe")
-                : Component.translatable("container.lolipickaxe.small_loli_pickaxe");
-        player.openMenu(new SimpleMenuProvider(
+        ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
+                : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");
+        player.openMenu(new SimpleNamedContainerProvider(
                 (id, inv, p) -> new LoliPickaxeMenu(id, inv, stack), title));
     }
 
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
-    public static boolean carriesFlightPickaxe(ServerPlayer player) {
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            var st = player.getInventory().getItem(i);
+    public static boolean carriesFlightPickaxe(ServerPlayerEntity player) {
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            var st = player.inventory.getItem(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                     && LoliPickaxeLevels.get(st, UpgradeType.FLY) > 0) return true;
         }

@@ -1,14 +1,14 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 
 public final class UpdatePasswordPacket {
     private String password = "";
     public UpdatePasswordPacket() {}
     public UpdatePasswordPacket(String password) { this.password = password; }
-    public UpdatePasswordPacket(FriendlyByteBuf buf) { this.password = buf.readUtf(64); }
-    public void encode(FriendlyByteBuf buf) { buf.writeUtf(password, 64); }
+    public UpdatePasswordPacket(PacketBuffer buf) { this.password = buf.readUtf(64); }
+    public void encode(PacketBuffer buf) { buf.writeUtf(password, 64); }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (!player.hasPermissions(2)) return;

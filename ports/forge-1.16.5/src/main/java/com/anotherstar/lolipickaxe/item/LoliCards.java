@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.item;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
 import java.util.ArrayList;
 import java.util.List;

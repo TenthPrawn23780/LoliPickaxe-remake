@@ -1,12 +1,12 @@
 package com.anotherstar.lolipickaxe.item;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.world.World;
+import net.minecraft.block.Block;
 
 import java.util.List;
 
@@ -23,7 +23,7 @@ public class LegacyBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> lines, TooltipFlag flag) {
-        if (tooltip != null) lines.add(Component.translatable(tooltip.key()).withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> lines, ITooltipFlag flag) {
+        if (tooltip != null) lines.add(new TranslationTextComponent(tooltip.key()).mergeStyle(TextFormatting.GRAY));
     }
 }

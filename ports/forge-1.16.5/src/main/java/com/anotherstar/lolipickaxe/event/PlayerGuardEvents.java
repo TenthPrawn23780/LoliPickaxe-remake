@@ -6,17 +6,17 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.menu.UltimateStorageMenu;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.CraftingMenu;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.inventory.container.WorkbenchContainer;
+import net.minecraft.inventory.container.PlayerContainer;
+import net.minecraft.inventory.container.Slot;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -26,9 +26,9 @@ import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
-import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.Container;
+import net.minecraft.entity.item.ItemFrameEntity;
+import net.minecraft.entity.item.ArmorStandEntity;
+import net.minecraft.inventory.IInventory;
 import com.anotherstar.lolipickaxe.combat.DamageStore;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -43,34 +43,34 @@ public final class PlayerGuardEvents {
     @SubscribeEvent
     public static void onContainerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
-        if (player.level().isClientSide()) return;
+        if (!(event.player instanceof ServerPlayerEntity player)) return;
+        if (player.world.isRemote) return;
         // 容器扫描开销与槽位数成正比，没必要每 tick 做。
         if ((player.tickCount % 5) != 0) return;
-        AbstractContainerMenu menu = player.containerMenu;
+        Container menu = player.openContainer;
         if (menu == null) return;
         if (menu instanceof UltimateStorageMenu) return;
         // 玩家自身物品栏（含 2x2）与工作台是升级合成路径，允许临时放入四级萝莉。
-        if (menu instanceof InventoryMenu || menu instanceof CraftingMenu) return;
+        if (menu instanceof PlayerContainer || menu instanceof WorkbenchContainer) return;
 
         boolean changed = false;
         for (int i = 0; i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
             // 只检查容器侧槽位，玩家背包槽位不处理。
-            if (slot.container instanceof Inventory) continue;
+            if (slot.container instanceof PlayerInventory) continue;
             ItemStack stack = slot.getItem();
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (Factorial.level(stack) < UpgradeType.FACTORIAL.maxLevel) continue;
             ItemStack back = stack.copy();
             slot.set(ItemStack.EMPTY);
             UltimateStorage.unlock(player.getUUID());
-            if (!player.getInventory().add(back) && !UltimateStorage.store(player.getUUID(), back)) {
+            if (!player.inventory.add(back) && !UltimateStorage.store(player.getUUID(), back)) {
                 // 背包和专属储物室都满时放在脚下，掉落物仍会被本类的生成保护接管。
-                ItemEntity dropped = new ItemEntity(player.level(),
+                ItemEntity dropped = new ItemEntity(player.world,
                         player.getX(), player.getY() + 0.5D, player.getZ(), back);
                 dropped.setInvulnerable(true);
                 dropped.setExtendedLifetime();
-                player.level().addFreshEntity(dropped);
+                player.world.addEntity(dropped);
             }
             slot.setChanged();
             changed = true;
@@ -82,8 +82,8 @@ public final class PlayerGuardEvents {
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
-        if (player.level().isClientSide()) return;
+        PlayerEntity player = event.player;
+        if (player.world.isRemote) return;
         // 第一次拿到四级阶乘萝莉/氪金萝莉时永久解锁专属储物室。
         if ((player.tickCount & 15) == 0
                 && !UltimateStorage.isUnlocked(player.getUUID())
@@ -97,14 +97,14 @@ public final class PlayerGuardEvents {
         if (player.getCooldowns().isOnCooldown(ultimate)) player.getCooldowns().removeCooldown(ultimate);
     }
 
-    private static boolean hasUltimateLoli(Player player) {
+    private static boolean hasUltimateLoli(PlayerEntity player) {
         for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
             if (Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) return true;
         }
         return false;
     }
 
-    private static boolean hasFactorial3(Player player) {
+    private static boolean hasFactorial3(PlayerEntity player) {
         for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
             if (Factorial.level(stack) >= 3) return true;
         }
@@ -119,7 +119,7 @@ public final class PlayerGuardEvents {
     public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
         if (blockUltimateLoliIntoTarget(event.getTarget(), event.getItemStack())) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCancellationResult(ActionResultType.FAIL);
         }
     }
 
@@ -127,7 +127,7 @@ public final class PlayerGuardEvents {
     public static void onEntityInteractSpecific(PlayerInteractEvent.EntityInteractSpecific event) {
         if (blockUltimateLoliIntoTarget(event.getTarget(), event.getItemStack())) {
             event.setCanceled(true);
-            event.setCancellationResult(InteractionResult.FAIL);
+            event.setCancellationResult(ActionResultType.FAIL);
         }
     }
 
@@ -136,9 +136,9 @@ public final class PlayerGuardEvents {
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
         if (Factorial.level(stack) < 6) return false;
         // 六级：展示框（含荧光展示框）与盔甲架；以及任何实现 Container 的实体会把物品收进去。
-        return target instanceof net.minecraft.world.entity.decoration.ItemFrame
-                || target instanceof net.minecraft.world.entity.decoration.ArmorStand
-                || target instanceof net.minecraft.world.Container;
+        return target instanceof net.minecraft.entity.item.ItemFrameEntity
+                || target instanceof net.minecraft.entity.item.ArmorStandEntity
+                || target instanceof net.minecraft.inventory.IInventory;
     }
 
     /**
@@ -147,7 +147,7 @@ public final class PlayerGuardEvents {
      */
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         if (LoliCombat.isHealthLocked(event.getEntity()) || DamageStore.hasActiveTrue(event.getEntity())) {
             event.setCanceled(true);
         }
@@ -155,7 +155,7 @@ public final class PlayerGuardEvents {
 
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         // 血量锁只在有锁时才有实际动作，内部已做空集合快速返回。
         LoliCombat.enforceHealthLock(event.getEntity());
 }

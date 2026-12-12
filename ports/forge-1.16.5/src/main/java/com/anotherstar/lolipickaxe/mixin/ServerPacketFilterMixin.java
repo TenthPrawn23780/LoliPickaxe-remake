@@ -10,7 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -34,7 +34,7 @@ public abstract class ServerPacketFilterMixin {
             at = @At("HEAD"), cancellable = true)
     private void loli$filterPacket(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
-        ServerPlayer receiver = self.player;
+        ServerPlayerEntity receiver = self.player;
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
 

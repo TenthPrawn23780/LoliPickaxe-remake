@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.curios;
 
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 
@@ -25,39 +25,39 @@ public final class CuriosCompat {
         return cached;
     }
 
-    public static List<ItemStack> stacks(Player player) {
+    public static List<ItemStack> stacks(PlayerEntity player) {
         return player != null && loaded() ? CuriosDirect.stacks(player) : List.of();
     }
 
-    public static boolean replace(Player player, ItemStack oldStack, ItemStack newStack) {
+    public static boolean replace(PlayerEntity player, ItemStack oldStack, ItemStack newStack) {
         return player != null && loaded() && CuriosDirect.replace(player, oldStack, newStack);
     }
 
-    public static int slotCount(Player player, String type) {
+    public static int slotCount(PlayerEntity player, String type) {
         return player != null && loaded() ? CuriosDirect.slotCount(player, type) : 0;
     }
 
-    public static int occupied(Player player, String type) {
+    public static int occupied(PlayerEntity player, String type) {
         return player != null && loaded() ? CuriosDirect.occupied(player, type) : 0;
     }
 
-    public static void ensureSlot(Player player, String type, int desired) {
+    public static void ensureSlot(PlayerEntity player, String type, int desired) {
         if (player != null && loaded()) CuriosDirect.ensureSlot(player, type, desired);
     }
 
-    public static void setSlotCount(Player player, String type, int target) {
+    public static void setSlotCount(PlayerEntity player, String type, int target) {
         if (player != null && loaded()) CuriosDirect.setSlotCount(player, type, target);
     }
 
-    public static ItemStack firstLoli(Player player) {
+    public static ItemStack firstLoli(PlayerEntity player) {
         return player != null && loaded() ? CuriosDirect.firstLoli(player) : ItemStack.EMPTY;
     }
 
-    public static boolean isLoliInCurios(Player player) {
+    public static boolean isLoliInCurios(PlayerEntity player) {
         return !firstLoli(player).isEmpty();
     }
 
-    public static void enforceSingleLoli(Player player) {
+    public static void enforceSingleLoli(PlayerEntity player) {
         if (player != null && loaded()) CuriosDirect.enforceSingleLoli(player);
     }
 }

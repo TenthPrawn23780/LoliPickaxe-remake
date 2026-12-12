@@ -1,10 +1,10 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.chat.Component;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.ITextComponent;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ResourceLocation;
 
 public final class SpaceFoldingPacket {
     private String dim = "";
@@ -13,10 +13,10 @@ public final class SpaceFoldingPacket {
     public SpaceFoldingPacket(String dim, double x, double y, double z) {
         this.dim = dim == null ? "" : dim; this.x = x; this.y = y; this.z = z;
     }
-    public SpaceFoldingPacket(FriendlyByteBuf buf) {
+    public SpaceFoldingPacket(PacketBuffer buf) {
         this.dim = buf.readUtf(256); this.x = buf.readDouble(); this.y = buf.readDouble(); this.z = buf.readDouble();
     }
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeUtf(dim, 256); buf.writeDouble(x); buf.writeDouble(y); buf.writeDouble(z);
     }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
@@ -31,11 +31,11 @@ public final class SpaceFoldingPacket {
             if (rl == null) return;
             var server = player.getServer();
             if (server == null) return;
-            var level = server.getLevel(net.minecraft.resources.ResourceKey.create(
-                    net.minecraft.core.registries.Registries.DIMENSION, rl));
+            var level = server.getLevel(net.minecraft.util.RegistryKey.create(
+                    net.minecraft.util.registry.Registry.DIMENSION, rl));
             if (level == null) return;
-            player.teleportTo(level, x, y, z, player.getYRot(), player.getXRot());
-            player.displayClientMessage(Component.translatable("message.lolipickaxe.space_folding"), true);
+            player.teleportTo(level, x, y, z, player.rotationYaw, player.rotationPitch);
+            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.space_folding"), true);
         });
     }
 }

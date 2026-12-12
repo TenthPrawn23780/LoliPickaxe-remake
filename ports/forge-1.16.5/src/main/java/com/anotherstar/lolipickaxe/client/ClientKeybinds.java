@@ -4,9 +4,9 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
+import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
@@ -19,17 +19,17 @@ public final class ClientKeybinds {
 
     public static final String CATEGORY = "key.categories.lolipickaxe";
 
-    public static final KeyMapping OPEN_CONFIG = new KeyMapping("key.lolipickaxe.loli_config",
+    public static final KeyBinding OPEN_CONFIG = new KeyBinding("key.lolipickaxe.loli_config",
             InputConstants.Type.KEYSYM, InputConstants.KEY_N, CATEGORY);
-    public static final KeyMapping OPEN_ENCHANT = new KeyMapping("key.lolipickaxe.loli_enchantment",
+    public static final KeyBinding OPEN_ENCHANT = new KeyBinding("key.lolipickaxe.loli_enchantment",
             InputConstants.Type.KEYSYM, InputConstants.KEY_M, CATEGORY);
-    public static final KeyMapping OPEN_POTION = new KeyMapping("key.lolipickaxe.loli_potion",
+    public static final KeyBinding OPEN_POTION = new KeyBinding("key.lolipickaxe.loli_potion",
             InputConstants.Type.KEYSYM, InputConstants.KEY_P, CATEGORY);
-    public static final KeyMapping SPACE_FOLD = new KeyMapping("key.lolipickaxe.loli_space_folding",
+    public static final KeyBinding SPACE_FOLD = new KeyBinding("key.lolipickaxe.loli_space_folding",
             InputConstants.Type.KEYSYM, InputConstants.KEY_K, CATEGORY);
-    public static final KeyMapping OPEN_MENU = new KeyMapping("key.lolipickaxe.loli_container",
+    public static final KeyBinding OPEN_MENU = new KeyBinding("key.lolipickaxe.loli_container",
             InputConstants.Type.KEYSYM, InputConstants.KEY_B, CATEGORY);
-    public static final KeyMapping OPEN_BLACKLIST = new KeyMapping("key.lolipickaxe.loli_container_blacklist",
+    public static final KeyBinding OPEN_BLACKLIST = new KeyBinding("key.lolipickaxe.loli_container_blacklist",
             InputConstants.Type.KEYSYM, InputConstants.KEY_U, CATEGORY);
 
     private ClientKeybinds() {}
@@ -96,25 +96,25 @@ public final class ClientKeybinds {
         /** 普通萝莉需加载储存室升级（下界之星）才能打开；氪金萝莉始终可以。 */
         private static boolean canOpenStorage(Minecraft mc) {
             if (mc.player == null) return false;
-            net.minecraft.world.item.ItemStack held = mc.player.getMainHandItem();
+            net.minecraft.item.ItemStack held = mc.player.getHeldItemMainhand();
             if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
             if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
             return com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                     held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         }
         private static boolean holdsAnyLoli(Minecraft mc) {
-            return mc.player != null && mc.player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem;
+            return mc.player != null && mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem;
         }
         private static boolean holdsRealLoli(Minecraft mc) {
             return mc.player != null
-                    && mc.player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+                    && mc.player.getHeldItemMainhand().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
         }
         private static boolean hasRealLoli(Minecraft mc) {
             if (mc.player == null) return false;
-            if (mc.player.getOffhandItem().getItem()
+            if (mc.player.getHeldItemOffhand().getItem()
                     instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
-            for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
-                if (mc.player.getInventory().getItem(i).getItem()
+            for (int i = 0; i < mc.player.inventory.getContainerSize(); i++) {
+                if (mc.player.inventory.getItem(i).getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
             }
             return false;

@@ -1,13 +1,13 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.network.PacketBuffer;
+import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
 public final class OpenUltimateStoragePacket {
     public OpenUltimateStoragePacket() {}
-    public OpenUltimateStoragePacket(FriendlyByteBuf buf) {}
-    public void encode(FriendlyByteBuf buf) {}
+    public OpenUltimateStoragePacket(PacketBuffer buf) {}
+    public void encode(PacketBuffer buf) {}
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // 潜行：专属储物室；空手：优先饰品栏里的萝莉。

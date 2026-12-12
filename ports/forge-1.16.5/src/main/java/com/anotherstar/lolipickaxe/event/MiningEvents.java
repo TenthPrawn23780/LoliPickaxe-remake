@@ -8,22 +8,22 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.block.BlockState;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.fluid.FluidState;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.CompoundNBT;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -51,9 +51,9 @@ public final class MiningEvents {
 
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        ItemStack stack = player.getMainHandItem();
+        if (!(event.getPlayer() instanceof ServerPlayerEntity player)) return;
+        if (!(event.getLevel() instanceof ServerWorld level)) return;
+        ItemStack stack = player.getHeldItemMainhand();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
@@ -70,11 +70,11 @@ public final class MiningEvents {
      */
     @SubscribeEvent(receiveCanceled = true)
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getLevel().isClientSide()) return;
-        if (event.getHand() != InteractionHand.MAIN_HAND) return;
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        ItemStack stack = player.getMainHandItem();
+        if (event.getLevel().isRemote) return;
+        if (event.getHand() != Hand.MAIN_HAND) return;
+        if (!(event.getEntity() instanceof ServerPlayerEntity player)) return;
+        if (!(event.getLevel() instanceof ServerWorld level)) return;
+        ItemStack stack = player.getHeldItemMainhand();
         // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
         BlockPos center = event.getPos();
@@ -87,7 +87,7 @@ public final class MiningEvents {
         breakArea(level, player, stack, center);
     }
 
-    private static void breakArea(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos center) {
+    private static void breakArea(ServerWorld level, ServerPlayerEntity player, ItemStack stack, BlockPos center) {
         if (!LoliConfig.areaBreakEnabled) return;
         int range = Math.min(rangeOf(stack), maxRangeOf(stack));
         if (range <= 0) return;
@@ -143,7 +143,7 @@ public final class MiningEvents {
             BlockPos pos = fluidPositions.get(i);
             FluidState fluidState = fluidStates.get(i);
             boolean source = fluidState.isSource();
-            level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, net.minecraft.block.Blocks.AIR.defaultBlockState(), 3);
             if (source) {
                 LoliFluidStorage.insert(stack, new FluidStack(fluidState.getType(), 1000),
                         java.math.BigInteger.valueOf(1000));
@@ -155,7 +155,7 @@ public final class MiningEvents {
      * 单格结算：原版顺序为 掉落 → 黑名单 → 自动熔炼 → 自动收纳，收纳失败才掉出。
      * 公开签名保持不变（其它地方可能直接调用），内部按单格上下文结算一次。
      */
-    public static void breakBlock(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos, BlockState state) {
+    public static void breakBlock(ServerWorld level, ServerPlayerEntity player, ItemStack stack, BlockPos pos, BlockState state) {
         if (state.isAir()) return;
         if (state.liquid()) {
             if (canMineLiquid(stack)) breakFluid(level, pos, state, stack);
@@ -167,7 +167,7 @@ public final class MiningEvents {
     }
 
     /** 带上下文的内部重载：物品状态已在 ctx 里读好，掉落物先攒起来，整轮只写一次储物室。 */
-    private static void breakBlock(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos pos,
+    private static void breakBlock(ServerWorld level, ServerPlayerEntity player, ItemStack stack, BlockPos pos,
                                    BlockState state, BreakContext ctx) {
         if (state.isAir()) return;
         if (state.liquid()) {
@@ -184,10 +184,10 @@ public final class MiningEvents {
     }
 
     /** 单格掉落结算：掉落 → 黑名单 → 自动熔炼；物品状态全部取自 ctx，不再重复读 NBT。 */
-    private static List<ItemStack> collectOutput(ServerLevel level, ServerPlayer player, BlockPos pos,
+    private static List<ItemStack> collectOutput(ServerWorld level, ServerPlayerEntity player, BlockPos pos,
                                                  BlockState state, BreakContext ctx) {
-        BlockEntity be = level.getBlockEntity(pos);
-        List<ItemStack> drops = new ArrayList<>(net.minecraft.world.level.block.Block.getDrops(
+        TileEntity be = level.getTileEntity(pos);
+        List<ItemStack> drops = new ArrayList<>(net.minecraft.block.Block.getDrops(
                 state, level, pos, be, player, ctx.tool));
         if (drops.isEmpty() && LoliConfig.loliPickaxeMandatoryDrop) {
             drops.add(new ItemStack(state.getBlock()));
@@ -210,35 +210,35 @@ public final class MiningEvents {
      * 自动收纳时整批只调用一次 PagedPickaxeStorage.insert；只有普通萝莉页数有限、真的装不下时，
      * 才回滚到插入前的快照，按方块逐个重放，保证溢出物掉在各自原来的方块位置。
      */
-    private static void flushBatch(ServerLevel level, ServerPlayer player, ItemStack stack, BreakContext ctx) {
+    private static void flushBatch(ServerWorld level, ServerPlayerEntity player, ItemStack stack, BreakContext ctx) {
         List<ItemStack> drops = ctx.pendingDrops;
         List<BlockPos> positions = ctx.pendingPositions;
         if (drops.isEmpty()) return;
 
         if (!ctx.auto) {
             for (int i = 0; i < drops.size(); i++) {
-                net.minecraft.world.level.block.Block.popResource(level, positions.get(i), drops.get(i));
+                net.minecraft.block.Block.popResource(level, positions.get(i), drops.get(i));
             }
             return;
         }
 
         // 掉落物按方块顺序添加，首尾坐标相同就说明整批来自同一格（单格破坏的常见情况）。
         boolean multi = !positions.get(0).equals(positions.get(positions.size() - 1));
-        CompoundTag snapshot = null;
+        CompoundNBT snapshot = null;
         if (multi) {
-            CompoundTag tag = stack.getTag();
+            CompoundNBT tag = stack.getTag();
             snapshot = tag == null ? null : tag.copy();
         }
 
         List<ItemStack> left = PagedPickaxeStorage.insert(stack, drops);
-        player.getInventory().setChanged();
+        player.inventory.setChanged();
         if (left.isEmpty()) return;
 
         if (!multi) {
             // 单格：与旧逻辑一致，放不下的直接掉在这一格。
             BlockPos pos = positions.get(0);
             for (ItemStack rest : left) {
-                net.minecraft.world.level.block.Block.popResource(level, pos, rest);
+                net.minecraft.block.Block.popResource(level, pos, rest);
             }
             return;
         }
@@ -252,9 +252,9 @@ public final class MiningEvents {
             while (end < drops.size() && positions.get(end).equals(pos)) end++;
             List<ItemStack> rest = PagedPickaxeStorage.insert(stack, drops.subList(start, end));
             for (ItemStack item : rest) {
-                net.minecraft.world.level.block.Block.popResource(level, pos, item);
+                net.minecraft.block.Block.popResource(level, pos, item);
             }
-            player.getInventory().setChanged();
+            player.inventory.setChanged();
             start = end;
         }
     }
@@ -302,10 +302,10 @@ public final class MiningEvents {
             return new BreakContext(loli, smelt, auto, blacklistOf(stack), stack.copy(), canMineLiquid(stack));
         }
 
-        /** 掉落物是否命中黑名单：查一次性建好的集合，不再每掉落物遍历一次 ListTag。 */
+        /** 掉落物是否命中黑名单：查一次性建好的集合，不再每掉落物遍历一次 ListNBT。 */
         private boolean isBlacklisted(ItemStack drop) {
             if (blacklist.isEmpty()) return false;
-            return blacklist.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM
+            return blacklist.contains(net.minecraft.util.registry.Registry.ITEM
                     .getKey(drop.getItem()).toString());
         }
     }
@@ -337,24 +337,24 @@ public final class MiningEvents {
      * 三级挖掘等级起：只有完整液体源才计入 1000mB。
      * 流动液体（不完整）直接移除，但不给任何 mB，避免把流动水刷成完整液体。
      */
-    private static void breakFluid(ServerLevel level, BlockPos pos, BlockState state, ItemStack stack) {
+    private static void breakFluid(ServerWorld level, BlockPos pos, BlockState state, ItemStack stack) {
         FluidState fluidState = state.getFluidState();
         if (fluidState.isEmpty()) return;
-        net.minecraft.world.level.material.Fluid fluid = fluidState.getType();
+        net.minecraft.fluid.Fluid fluid = fluidState.getType();
         boolean source = fluidState.isSource();
         // 正常邻居更新：挖掉液体后周围水会按原版流动，不会留下悬空液体。
-        level.setBlock(pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, net.minecraft.block.Blocks.AIR.defaultBlockState(), 3);
         if (!source) return;
         if (!level.getFluidState(pos).isEmpty()) return;
         LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));
     }
 
     /** 网络入口：客户端准星对准液体左键时调用。 */
-    public static void mineFluidAt(ServerPlayer player, BlockPos pos) {
+    public static void mineFluidAt(ServerPlayerEntity player, BlockPos pos) {
         if (player == null || pos == null) return;
-        ItemStack stack = player.getMainHandItem();
+        ItemStack stack = player.getHeldItemMainhand();
         if (!canMineLiquid(stack)) return;
-        if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
+        if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
         BlockState state = player.serverLevel().getBlockState(pos);
         if (!state.liquid()) return;
         breakFluid(player.serverLevel(), pos, state, stack);
@@ -363,13 +363,13 @@ public final class MiningEvents {
     /** 黑名单：命中方块则不掉落。 */
     public static boolean isBlacklisted(ItemStack pickaxe, BlockState state) {
         return blacklisted(pickaxe,
-                net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString());
+                net.minecraft.util.registry.Registry.BLOCK.getKey(state.getBlock()).toString());
     }
 
     /** 黑名单：命中掉落物则忽略。 */
     public static boolean isBlacklisted(ItemStack pickaxe, ItemStack drop) {
         return blacklisted(pickaxe,
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(drop.getItem()).toString());
+                net.minecraft.util.registry.Registry.ITEM.getKey(drop.getItem()).toString());
     }
 
     private static boolean blacklisted(ItemStack pickaxe, String name) {

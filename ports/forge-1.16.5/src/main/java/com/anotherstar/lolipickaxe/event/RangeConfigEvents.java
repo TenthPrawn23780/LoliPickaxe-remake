@@ -8,15 +8,15 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.event.MiningEvents;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.network.chat.Component;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Hand;
+import net.minecraft.util.SoundCategory;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class RangeConfigEvents {
@@ -26,11 +26,11 @@ public final class RangeConfigEvents {
 
     @SubscribeEvent(receiveCanceled = true)
     public static void onRightClick(PlayerInteractEvent.RightClickItem event) {
-        Level level = event.getLevel();
-        Player player = event.getEntity();
+        World level = event.getLevel();
+        PlayerEntity player = event.getEntity();
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        if (level.isClientSide()) return;
+        if (level.isRemote) return;
         if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) {
             // 没有任何升级：不提供范围/右键功能，等同于空手。
             return;
@@ -60,13 +60,13 @@ public final class RangeConfigEvents {
         int next = !has ? 1 : (cur >= max ? 0 : cur + 1);
         setRange(player, event.getHand(), stack, next);
         int side = 1 + 2 * next;
-        player.displayClientMessage(Component.translatable("smallLoliPickaxe.loliPickaxe.range", side, side, side), true);
-        level.playSound(null, player.blockPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.0F);
+        player.sendStatusMessage(new TranslationTextComponent("smallLoliPickaxe.loliPickaxe.range", side, side, side), true);
+        level.playSound(null, player.getPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
+                net.minecraft.util.SoundCategory.PLAYERS, 0.8F, 1.0F);
         event.setCanceled(true);
     }
 
-    private static void setRange(Player player, net.minecraft.world.InteractionHand hand, ItemStack stack, int range) {
+    private static void setRange(PlayerEntity player, net.minecraft.util.Hand hand, ItemStack stack, int range) {
         ItemStack out = stack.copy();
         out.getOrCreateTag().putInt(MiningEvents.TAG_RANGE, Math.max(0, range));
         player.setItemInHand(hand, out);

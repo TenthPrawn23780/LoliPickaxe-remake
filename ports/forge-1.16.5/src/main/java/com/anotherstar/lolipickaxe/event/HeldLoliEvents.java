@@ -6,13 +6,13 @@ import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.inventory.CraftingMenu;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.CraftingInventory;
+import net.minecraft.inventory.container.WorkbenchContainer;
+import net.minecraft.inventory.container.Slot;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,21 +31,21 @@ public final class HeldLoliEvents {
      * 光标（容器界面里鼠标携带）上的物品：整理背包时萝莉被举在光标上，
      * 也应当继续被检测到，避免加成与「是否持有」判定出现瞬间断档。
      */
-    public static ItemStack carriedPickaxe(Player player) {
-        if (player == null || player.containerMenu == null) return ItemStack.EMPTY;
-        ItemStack stack = player.containerMenu.getCarried();
+    public static ItemStack carriedPickaxe(PlayerEntity player) {
+        if (player == null || player.openContainer == null) return ItemStack.EMPTY;
+        ItemStack stack = player.openContainer.getCarried();
         if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem) return stack;
         return ItemStack.EMPTY;
     }
 
-    public static ItemStack findPickaxe(Player player) {
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getMainHandItem();
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) return player.getOffhandItem();
+    public static ItemStack findPickaxe(PlayerEntity player) {
+        if (player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) return player.getHeldItemMainhand();
+        if (player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem) return player.getHeldItemOffhand();
         // 空手时优先饰品栏中的萝莉，保证打开储物室时客户端/服务端目标一致。
         ItemStack curio = com.anotherstar.lolipickaxe.curios.CuriosCompat.firstLoli(player);
         if (!curio.isEmpty()) return curio;
         for (int i = 0; i < 36; i++) {
-            ItemStack s = player.getInventory().getItem(i);
+            ItemStack s = player.inventory.getItem(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
         }
         // 合成栏 / 工作台 / 合成结果格里的萝莉也要被检测到。
@@ -69,7 +69,7 @@ public final class HeldLoliEvents {
     }
 
     /** 背包里所有萝莉镐：状态/药水效果不再只取第一把，非手持也能生效；光标上的也计入。 */
-    public static java.util.List<ItemStack> findPickaxes(Player player) {
+    public static java.util.List<ItemStack> findPickaxes(PlayerEntity player) {
         if (player == null) return java.util.List.of();
         CachedLists cached = TICK_CACHE.get(player.getUUID());
         if (cached != null && cached.tick() == player.tickCount) return cached.all();
@@ -79,18 +79,18 @@ public final class HeldLoliEvents {
         return fresh;
     }
 
-    private static java.util.List<ItemStack> scanPickaxes(Player player) {
+    private static java.util.List<ItemStack> scanPickaxes(PlayerEntity player) {
         // 构造期（LivingEntity.<init>）背包还没初始化，直接返回空表。
-        if (player.getInventory() == null) return java.util.List.of();
+        if (player.inventory == null) return java.util.List.of();
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
-        if (player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem) {
-            result.add(player.getMainHandItem());
+        if (player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) {
+            result.add(player.getHeldItemMainhand());
         }
-        if (player.getOffhandItem().getItem() instanceof SmallLoliPickaxeItem) {
-            result.add(player.getOffhandItem());
+        if (player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem) {
+            result.add(player.getHeldItemOffhand());
         }
         for (int i = 0; i < 36; i++) {
-            ItemStack s = player.getInventory().getItem(i);
+            ItemStack s = player.inventory.getItem(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
         }
         for (ItemStack s : menuPickaxes(player)) result.add(s);
@@ -102,7 +102,7 @@ public final class HeldLoliEvents {
     }
 
     /** 只返回真正允许该玩家使用的萝莉：非制作者且未开放他人使用时不计入任何加成。 */
-    public static java.util.List<ItemStack> findUsablePickaxes(Player player) {
+    public static java.util.List<ItemStack> findUsablePickaxes(PlayerEntity player) {
         if (player == null) return java.util.List.of();
         CachedLists cached = TICK_CACHE.get(player.getUUID());
         if (cached != null && cached.tick() == player.tickCount && cached.usable() != null) {
@@ -117,18 +117,18 @@ public final class HeldLoliEvents {
         return result;
     }
 
-    public static ItemStack findUsablePickaxe(Player player) {
+    public static ItemStack findUsablePickaxe(PlayerEntity player) {
         for (ItemStack stack : findUsablePickaxes(player)) return stack;
         return ItemStack.EMPTY;
     }
 
     /** 只检测玩家自身 2x2 合成栏；3x3 合成台与合成结果格不再计入。 */
-    public static java.util.List<ItemStack> menuPickaxes(Player player) {
+    public static java.util.List<ItemStack> menuPickaxes(PlayerEntity player) {
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
-        if (player.containerMenu == null) return result;
-        if (player.containerMenu instanceof CraftingMenu) return result;
-        for (Slot slot : player.containerMenu.slots) {
-            if (!(slot.container instanceof CraftingContainer)) continue;
+        if (player.openContainer == null) return result;
+        if (player.openContainer instanceof WorkbenchContainer) return result;
+        for (Slot slot : player.openContainer.slots) {
+            if (!(slot.container instanceof CraftingInventory)) continue;
             ItemStack stack = slot.getItem();
             if (stack.getItem() instanceof SmallLoliPickaxeItem) result.add(stack);
         }
@@ -137,8 +137,8 @@ public final class HeldLoliEvents {
 
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        if (player.level().isClientSide()) return;
+        if (!(event.getEntity() instanceof PlayerEntity player)) return;
+        if (player.world.isRemote) return;
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
@@ -154,8 +154,8 @@ public final class HeldLoliEvents {
 
     @SubscribeEvent(receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
-        if (!(event.getEntity() instanceof Player player)) return;
-        if (player.level().isClientSide()) return;
+        if (!(event.getEntity() instanceof PlayerEntity player)) return;
+        if (player.world.isRemote) return;
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         // 反击：装了黑曜石升级后，只要被攻击就反击；哪怕伤害被完全抵消（未掉血）也触发。

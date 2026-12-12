@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigDecimal;
 
@@ -15,7 +15,7 @@ public final class LoliHeatStorage {
 
     public static BigDecimal amount(ItemStack pickaxe) {
         if (pickaxe == null) return BigDecimal.ZERO;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_HEAT)) return BigDecimal.ZERO;
         try {
             return new BigDecimal(tag.getString(TAG_HEAT)).max(BigDecimal.ZERO).min(MAX);

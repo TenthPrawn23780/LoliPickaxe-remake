@@ -1,13 +1,13 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
+import net.minecraft.util.RegistryKey;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -24,10 +24,10 @@ public final class AbsoluteAttack {
     private static final int MAX_TICKS = 200;
     private static final class Task {
         final UUID target;
-        final ResourceKey<Level> dimension;
+        final RegistryKey<World> dimension;
         final UUID attacker;
         int ticks;
-        Task(UUID target, ResourceKey<Level> dimension, UUID attacker, int ticks) {
+        Task(UUID target, RegistryKey<World> dimension, UUID attacker, int ticks) {
             this.target = target; this.dimension = dimension; this.attacker = attacker; this.ticks = ticks;
         }
     }
@@ -40,14 +40,14 @@ public final class AbsoluteAttack {
         return id != null && TASKS.containsKey(id);
     }
 
-    public static void start(LivingEntity target, Player attacker) {
-        if (target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (attacker == null || attacker.level().isClientSide() || target == attacker) return;
+    public static void start(LivingEntity target, PlayerEntity attacker) {
+        if (target == null || target.world.isRemote || target.removed) return;
+        if (attacker == null || attacker.world.isRemote || target == attacker) return;
         // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
         if (Protection.isProtectedExact(target)) return;
         if (TASKS.size() >= 64) return;
         TASKS.put(target.getUUID(), new Task(target.getUUID(),
-                target.level().dimension(), attacker.getUUID(), MAX_TICKS));
+                target.world.dimension(), attacker.getUUID(), MAX_TICKS));
     }
 
     /** 平台无关的核心 tick：所有 loader 都在自己的服务端 tick 里调用它。 */
@@ -56,10 +56,10 @@ public final class AbsoluteAttack {
         Iterator<Map.Entry<UUID, Task>> it = TASKS.entrySet().iterator();
         while (it.hasNext()) {
             Task task = it.next().getValue();
-            ServerLevel level = server.getLevel(task.dimension);
+            ServerWorld level = server.getLevel(task.dimension);
             Entity entity = level == null ? null : level.getEntity(task.target);
             if (entity == null) {
-                for (ServerLevel candidate : server.getAllLevels()) {
+                for (ServerWorld candidate : server.getAllLevels()) {
                     Entity found = candidate.getEntity(task.target);
                     if (found != null) { entity = found; level = candidate; break; }
                 }

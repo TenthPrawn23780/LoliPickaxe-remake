@@ -2,19 +2,19 @@ package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobCategory;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.EntityClassification;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.RegistryObject;
 
 public class ModEntities {
 
     public static final DeferredRegister<EntityType<?>> ENTITIES =
-            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, LoliPickaxe.MODID);
+            DeferredRegister.create(ForgeRegistry.ENTITY_TYPES, LoliPickaxe.MODID);
 
     public static final RegistryObject<EntityType<LoliEntity>> LOLI = ENTITIES.register("loli",
-            () -> EntityType.Builder.of(LoliEntity::new, MobCategory.MONSTER)
+            () -> EntityType.Builder.of(LoliEntity::new, EntityClassification.MONSTER)
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
                     .build(LoliPickaxe.MODID + ":loli"));

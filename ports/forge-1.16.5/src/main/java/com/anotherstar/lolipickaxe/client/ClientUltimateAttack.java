@@ -4,10 +4,10 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.EntityRayTraceResult;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -35,7 +35,7 @@ public final class ClientUltimateAttack {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null) return;
         // 只认主手氪金萝莉；背包/饰品/光标里的不触发。
-        if (!(mc.player.getMainHandItem().getItem() instanceof LoliPickaxeItem)) return;
+        if (!(mc.player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem)) return;
         Entity target = aimTarget(mc);
         if (target == null) return;
         ModNetwork.sendUltimateAttack(target.getId());
@@ -43,20 +43,20 @@ public final class ClientUltimateAttack {
 
     private static Entity aimTarget(Minecraft mc) {
         // 正常准星命中优先。
-        if (mc.hitResult instanceof EntityHitResult hit) {
+        if (mc.hitResult instanceof EntityRayTraceResult hit) {
             Entity entity = hit.getEntity();
             if (entity != null && entity != mc.player && entity.isAlive()) return entity;
         }
-        Vec3 eye = mc.player.getEyePosition(1.0F);
-        Vec3 look = mc.player.getViewVector(1.0F).normalize();
+        Vector3d eye = mc.player.getEyePosition(1.0F);
+        Vector3d look = mc.player.getViewVector(1.0F).normalize();
         Entity best = null;
         double bestCos = -1.0D;
         double bestDist = Double.MAX_VALUE;
         for (Entity entity : mc.level.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity living) || entity == mc.player) continue;
             if (!living.isAlive()) continue;
-            Vec3 center = living.getBoundingBox().getCenter();
-            double distSqr = eye.distanceToSqr(center);
+            Vector3d center = living.getBoundingBox().getCenter();
+            double distSqr = eye.getDistanceSq(center);
             if (distSqr > MAX_DISTANCE_SQR || distSqr <= 0.0D) continue;
             double cos = look.dot(center.subtract(eye).normalize());
             if (cos < MAX_COS) continue;

@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.api;
 
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.core.Direction;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.Direction;
 
 /** 未注入时所有传输都是空操作（链接方块不崩，只是不搬运外部容器）。 */
 public final class LinkTransferHolder {
@@ -16,10 +16,10 @@ public final class LinkTransferHolder {
     public static LinkTransferBridge get() { return instance; }
 
     public static final LinkTransferBridge NOOP = new LinkTransferBridge() {
-        @Override public ItemStack extractItems(BlockEntity n, Direction s, int c) { return ItemStack.EMPTY; }
-        @Override public ItemStack insertItem(BlockEntity n, Direction s, ItemStack stack) { return stack; }
-        @Override public long extractFluid(BlockEntity n, Direction s, String f, int c) { return 0L; }
-        @Override public int insertFluid(BlockEntity n, Direction s, String f, int a) { return 0; }
-        @Override public boolean receiveEnergy(BlockEntity n, Direction s, int a) { return false; }
+        @Override public ItemStack extractItems(TileEntity n, Direction s, int c) { return ItemStack.EMPTY; }
+        @Override public ItemStack insertItem(TileEntity n, Direction s, ItemStack stack) { return stack; }
+        @Override public long extractFluid(TileEntity n, Direction s, String f, int c) { return 0L; }
+        @Override public int insertFluid(TileEntity n, Direction s, String f, int a) { return 0; }
+        @Override public boolean receiveEnergy(TileEntity n, Direction s, int a) { return false; }
     };
 }

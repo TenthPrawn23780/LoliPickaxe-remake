@@ -9,18 +9,18 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientWorld;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.math.shapes.VoxelShape;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -40,7 +40,7 @@ public final class ClientOutlineEvents {
      * 判定本身要遍历背包里的萝莉，不能放在每帧执行的渲染阶段里。
      */
     private static UUID cachedPlayerId;
-    private static ClientLevel cachedLevel;
+    private static ClientWorld cachedLevel;
     private static int cachedTick = Integer.MIN_VALUE;
     private static boolean cachedAllowed;
 
@@ -55,13 +55,13 @@ public final class ClientOutlineEvents {
         if (!hasOutlinePickaxe(mc)) return;
 
         double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.gameMode.getPickRange());
-        Vec3 eye = mc.player.getEyePosition(event.getPartialTick());
-        Vec3 look = mc.player.getViewVector(event.getPartialTick());
-        Vec3 end = eye.add(look.scale(reach));
-        HitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(
-                eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                net.minecraft.world.level.ClipContext.Fluid.SOURCE_ONLY, mc.player));
-        if (!(hit instanceof BlockHitResult blockHit) || hit.getType() == HitResult.Type.MISS) return;
+        Vector3d eye = mc.player.getEyePosition(event.getPartialTick());
+        Vector3d look = mc.player.getViewVector(event.getPartialTick());
+        Vector3d end = eye.add(look.scale(reach));
+        RayTraceResult hit = mc.level.clip(new net.minecraft.util.math.RayTraceContext(
+                eye, end, net.minecraft.util.math.RayTraceContext.Block.OUTLINE,
+                net.minecraft.util.math.RayTraceContext.Fluid.SOURCE_ONLY, mc.player));
+        if (!(hit instanceof BlockRayTraceResult blockHit) || hit.getType() == RayTraceResult.Type.MISS) return;
 
         BlockPos pos = blockHit.getBlockPos();
         BlockState state = mc.level.getBlockState(pos);
@@ -70,7 +70,7 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) return;
 
         PoseStack pose = event.getPoseStack();
-        Vec3 camera = event.getCamera().getPosition();
+        Vector3d camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
@@ -86,7 +86,7 @@ public final class ClientOutlineEvents {
      * 结果按（玩家 + 世界 + tickCount）缓存，同一 tick 内的多帧直接命中缓存。
      */
     private static boolean hasOutlinePickaxe(Minecraft mc) {
-        Player player = mc.player;
+        PlayerEntity player = mc.player;
         if (player == null) return false;
         if (player.getUUID().equals(cachedPlayerId) && mc.level == cachedLevel && player.tickCount == cachedTick) {
             return cachedAllowed;

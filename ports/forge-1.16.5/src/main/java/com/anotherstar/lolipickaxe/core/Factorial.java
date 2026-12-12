@@ -6,10 +6,10 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 import java.math.BigDecimal;
 import java.math.MathContext;
@@ -141,9 +141,9 @@ public final class Factorial {
     }
 
     /** 忽略护甲等减伤的真实伤害来源（loli_area 在 bypasses_armor 标签内）。 */
-    public static DamageSource trueDamageSource(Player player) {
-        var holder = player.level().registryAccess()
-                .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE)
+    public static DamageSource trueDamageSource(PlayerEntity player) {
+        var holder = player.world.registryAccess()
+                .registryOrThrow(net.minecraft.util.registry.Registry.DAMAGE_TYPE)
                 .getHolderOrThrow(com.anotherstar.lolipickaxe.registry.ModDamageTypes.LOLI_AREA);
         return new DamageSource(holder, player, player);
     }
@@ -153,15 +153,15 @@ public final class Factorial {
      * 超过剩余血量时也不走氪金萝莉的攻击判定，而是直接置零并走正常死亡流程；
      * 同时在短时间内锁定血量，防止目标用回血/重置血量的方式把血量设回去。
      */
-    public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, double amount) {
+    public static void applyTrueDamage(net.minecraft.entity.LivingEntity target, PlayerEntity player, double amount) {
         if (!Double.isFinite(amount) || amount <= 0.0D) return;
         applyTrueDamage(target, player, BigDecimal.valueOf(amount));
     }
 
     /** 真伤入口：严格按 given 数值结算，超出部分交给溢出池。 */
-    public static void applyTrueDamage(net.minecraft.world.entity.LivingEntity target, Player player, BigDecimal amount) {
+    public static void applyTrueDamage(net.minecraft.entity.LivingEntity target, PlayerEntity player, BigDecimal amount) {
         if (target == null || player == null || amount == null || amount.signum() <= 0) return;
-        if (target.level().isClientSide() || target.isRemoved()) return;
+        if (target.world.isRemote || target.removed) return;
         if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(target)) return;
         com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target, BigDecimal.ZERO, amount);
     }
@@ -169,35 +169,35 @@ public final class Factorial {
     /* ---------------- 制作者 ---------------- */
 
     public static UUID creator(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag == null || !tag.hasUUID(TAG_CREATOR)) return null;
         try { return tag.getUUID(TAG_CREATOR); } catch (Exception e) { return null; }
     }
 
     /** 第一次获得带阶乘集合的物品的玩家即为制作者（氪金萝莉除外）。 */
-    public static void claim(ItemStack stack, Player player) {
+    public static void claim(ItemStack stack, PlayerEntity player) {
         if (!isLoli(stack) || player == null) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
         if (level(stack) <= 0) return;
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
         stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUUID());
     }
 
     public static boolean creatorOnly(ItemStack stack) {
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag == null || !tag.contains(TAG_CREATOR_ONLY)) return true;
         return tag.getBoolean(TAG_CREATOR_ONLY);
     }
 
-    public static void setCreator(ItemStack stack, Player player) {
+    public static void setCreator(ItemStack stack, PlayerEntity player) {
         if (stack == null || stack.isEmpty() || player == null) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
         stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUUID());
     }
 
     /** 是否绑定了制作者且制作者不是该玩家：这种萝莉不允许放进自己的储物室。 */
-    public static boolean belongsToOther(ItemStack stack, Player player) {
+    public static boolean belongsToOther(ItemStack stack, PlayerEntity player) {
         if (stack == null || stack.isEmpty() || player == null) return false;
         if (!isLoli(stack)) return false;
         UUID creator = creator(stack);
@@ -211,7 +211,7 @@ public final class Factorial {
     }
 
     /** 四级起是否允许该玩家使用（配置关闭时任何人都能用）。 */
-    public static boolean canUse(ItemStack stack, Player player) {
+    public static boolean canUse(ItemStack stack, PlayerEntity player) {
         if (!isLoli(stack) || player == null) return false;
         if (stack.getItem() instanceof LoliPickaxeItem) return true;
         if (level(stack) < 5) return true;
@@ -223,7 +223,7 @@ public final class Factorial {
     }
 
     /** 四级起只有制作者（或已配置允许他人使用）才获得加成。 */
-    public static boolean bonusesActive(ItemStack stack, Player player) {
+    public static boolean bonusesActive(ItemStack stack, PlayerEntity player) {
         if (!isLoli(stack)) return false;
         if (level(stack) <= 0) return false;
         if (level(stack) < 5) return true;

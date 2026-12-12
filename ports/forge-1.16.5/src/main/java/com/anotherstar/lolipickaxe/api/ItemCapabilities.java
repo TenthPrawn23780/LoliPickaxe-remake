@@ -10,5 +10,5 @@ package com.anotherstar.lolipickaxe.api;
 public interface ItemCapabilities {
 
     /** 返回的 provider 由平台自己 cast；共享层只透传，不关心具体类型。 */
-    Object energyProvider(net.minecraft.world.item.ItemStack stack);
+    Object energyProvider(net.minecraft.item.ItemStack stack);
 }

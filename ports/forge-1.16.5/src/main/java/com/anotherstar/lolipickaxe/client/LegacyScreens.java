@@ -5,22 +5,22 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.widget.button.Button;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.potion.Effect;
+import net.minecraft.item.ItemStack;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -232,7 +232,7 @@ class LegacySmallLoliConfigScreen extends Screen {
 
     /** 只有手持的普通萝莉加载了对应升级时，才显示该配置项；无升级则空列表（空界面）。 */
     private static List<String> computeKeys() {
-        net.minecraft.world.item.ItemStack stack = held();
+        net.minecraft.item.ItemStack stack = held();
         List<String> list = new ArrayList<>();
         // 仅普通萝莉使用本界面；氪金萝莉走全局配置。
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return list;
@@ -258,15 +258,15 @@ class LegacySmallLoliConfigScreen extends Screen {
         return list;
     }
 
-    private static net.minecraft.world.item.ItemStack held() {
+    private static net.minecraft.item.ItemStack held() {
         return Minecraft.getInstance().player == null
-                ? net.minecraft.world.item.ItemStack.EMPTY
+                ? net.minecraft.item.ItemStack.EMPTY
                 : Minecraft.getInstance().player.getMainHandItem();
     }
 
     /** 数值项的可配置上限；-1 表示该项不是数值。 */
     private static int allowedMax(String key) {
-        net.minecraft.world.item.ItemStack stack = held();
+        net.minecraft.item.ItemStack stack = held();
         if ("diggingRange".equals(key)) {
             return com.anotherstar.lolipickaxe.event.MiningEvents.maxRangeOf(stack);
         }
@@ -287,7 +287,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         if (!loaded) {
             loaded = true;
             keys = computeKeys();
-            net.minecraft.world.item.ItemStack stack = held();
+            net.minecraft.item.ItemStack stack = held();
             for (String key : keys) values.put(key, com.anotherstar.lolipickaxe.config.LegacyLoliSettings.get(stack, key));
         }
         if (keys.isEmpty()) {

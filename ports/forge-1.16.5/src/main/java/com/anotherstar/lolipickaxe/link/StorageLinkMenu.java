@@ -1,29 +1,29 @@
 package com.anotherstar.lolipickaxe.link;
 
 import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 
 /** 储物室链接方块的六面 I/O 配置菜单。 */
-public class StorageLinkMenu extends AbstractContainerMenu {
+public class StorageLinkMenu extends Container {
 
     private final BlockPos pos;
-    private final Player player;
+    private final PlayerEntity player;
     private final int[] faces = new int[6];
     private final int[] types = new int[6];
     private String ownerName = "";
     private String loliName = "";
     private boolean bound;
 
-    public StorageLinkMenu(int id, Inventory inventory, BlockPos pos) {
+    public StorageLinkMenu(int id, PlayerInventory inventory, BlockPos pos) {
         super(ModMenus.STORAGE_LINK.get(), id);
         this.pos = pos;
         this.player = inventory.player;
-        if (inventory.player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) {
+        if (inventory.player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity link) {
             for (int i = 0; i < 6; i++) {
                 faces[i] = link.face(i);
                 types[i] = link.type(i);
@@ -31,7 +31,7 @@ public class StorageLinkMenu extends AbstractContainerMenu {
             bound = link.isBound();
             ownerName = link.ownerName();
             loliName = link.loliName();
-            if (inventory.player.level() instanceof net.minecraft.server.level.ServerLevel server) {
+            if (inventory.player.world instanceof net.minecraft.world.server.ServerWorld server) {
                 if (ownerName.isEmpty()) ownerName = link.boundPlayerName(server);
                 if (loliName.isEmpty()) loliName = link.boundLoliName(server);
             }
@@ -40,7 +40,7 @@ public class StorageLinkMenu extends AbstractContainerMenu {
 
     /** 客户端每帧刷新绑定信息，避免方块实体同步晚于界面打开时一直显示“未绑定”。 */
     public void refresh() {
-        if (player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link) {
+        if (player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity link) {
             for (int i = 0; i < 6; i++) {
                 faces[i] = link.face(i);
                 types[i] = link.type(i);
@@ -76,10 +76,10 @@ public class StorageLinkMenu extends AbstractContainerMenu {
     }
 
     @Override
-    public boolean stillValid(Player player) {
-        return player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
+    public boolean stillValid(PlayerEntity player) {
+        return player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
     }
 
     @Override
-    public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    public ItemStack quickMoveStack(PlayerEntity player, int index) { return ItemStack.EMPTY; }
 }

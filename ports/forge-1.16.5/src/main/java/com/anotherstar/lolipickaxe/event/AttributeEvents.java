@@ -16,24 +16,24 @@ import java.util.Map;
 import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
-import net.minecraft.world.effect.MobEffect;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.network.chat.Component;
+import net.minecraft.potion.Effect;
+import net.minecraft.potion.Effects;
+import net.minecraft.potion.EffectInstance;
+import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
+import net.minecraft.entity.ai.attributes.Attribute;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.Event;
 import java.lang.reflect.Field;
-import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.enchantment.EnchantmentHelper;
 
 /** 攻击/攻速属性、fortune 同步与属性上限解锁；不带事件订阅，由 PassiveBonusEvents 调度。 */
 public final class AttributeEvents {
@@ -44,9 +44,9 @@ public final class AttributeEvents {
     private static final UUID SPD_UUID = UUID.fromString("3d1a1000-0000-4000-8000-000000000002");
 
 
-    public static void applyAttributes(Player player, ItemStack stack) {
-        AttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
-        AttributeInstance spd = player.getAttribute(Attributes.ATTACK_SPEED);
+    public static void applyAttributes(PlayerEntity player, ItemStack stack) {
+        ModifiableAttributeInstance dmg = player.getAttribute(Attributes.ATTACK_DAMAGE);
+        ModifiableAttributeInstance spd = player.getAttribute(Attributes.ATTACK_SPEED);
         if (dmg == null || spd == null) return;
 
         double atk = 0.0D;
@@ -73,7 +73,7 @@ public final class AttributeEvents {
         setMod(spd, SPD_UUID, "LoliAttackSpeed", spdAmt);
     }
 
-    private static void setMod(AttributeInstance attr, UUID id, String name, double amount) {
+    private static void setMod(ModifiableAttributeInstance attr, UUID id, String name, double amount) {
         AttributeModifier current = attr.getModifier(id);
         if (amount == 0.0D) {
             if (current != null) attr.removeModifier(id);
@@ -84,18 +84,18 @@ public final class AttributeEvents {
         attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
     }
 
-    public static void syncFortune(Player player, ItemStack stack) {
+    public static void syncFortune(PlayerEntity player, ItemStack stack) {
         int level = LoliPickaxeLevels.get(stack, UpgradeType.LAPIS);
         if (level <= 0) return;
         int target = LoliValues.fortune(level);
-        ItemStack held = player.getMainHandItem();
-        int cur = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, held);
+        ItemStack held = player.getHeldItemMainhand();
+        int cur = net.minecraft.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
+                net.minecraft.enchantment.Enchantments.BLOCK_FORTUNE, held);
         if (cur == target) return;
         ItemStack copy = held.copy();
-        copy.enchant(net.minecraft.world.item.enchantment.Enchantments.BLOCK_FORTUNE, target);
-        copy.enchant(net.minecraft.world.item.enchantment.Enchantments.MOB_LOOTING, target);
-        player.getInventory().setItem(player.getInventory().selected, copy);
+        copy.enchant(net.minecraft.enchantment.Enchantments.BLOCK_FORTUNE, target);
+        copy.enchant(net.minecraft.enchantment.Enchantments.MOB_LOOTING, target);
+        player.inventory.setItem(player.inventory.selected, copy);
     }
 
     /* ---------------- 飞行 / 常驻效果 ---------------- */
@@ -112,7 +112,7 @@ public final class AttributeEvents {
         unlock(Attributes.ATTACK_SPEED);
     }
 
-    private static void unlock(net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+    private static void unlock(net.minecraft.entity.ai.attributes.Attribute attribute) {
         try {
             for (java.lang.reflect.Field field : attribute.getClass().getDeclaredFields()) {
                 if (field.getType() != double.class) continue;
@@ -120,7 +120,7 @@ public final class AttributeEvents {
                 double value = field.getDouble(attribute);
                 if (value > 0.0D) {
                     field.setDouble(attribute, com.anotherstar.lolipickaxe.core.Factorial.MAX);
-                    LoliPickaxe.LOGGER.info("[LoliPickaxe] 已解除属性上限：{}", attribute.getDescriptionId());
+                    LoliPickaxe.LOGGER.info("[LoliPickaxe] 已解除属性上限：{}", attribute.getTranslationKey());
                 }
             }
         } catch (Throwable throwable) {

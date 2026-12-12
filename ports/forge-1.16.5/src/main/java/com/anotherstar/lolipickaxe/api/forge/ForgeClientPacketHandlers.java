@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.api.forge;
 import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.inventory.container.Container;
 
 /** 1.20.1 Forge 客户端包处理实现。只在客户端加载，专用服务器不会解析到本类。 */
 public final class ForgeClientPacketHandlers implements ClientPacketHandlers {
@@ -15,7 +15,7 @@ public final class ForgeClientPacketHandlers implements ClientPacketHandlers {
     private static LoliPickaxeMenu menu(int containerId) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return null;
-        AbstractContainerMenu open = mc.player.containerMenu;
+        Container open = mc.player.openContainer;
         if (open instanceof LoliPickaxeMenu loli && loli.containerId == containerId) return loli;
         return null;
     }

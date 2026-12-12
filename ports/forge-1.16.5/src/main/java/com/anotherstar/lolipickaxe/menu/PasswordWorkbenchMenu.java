@@ -1,28 +1,28 @@
 package com.anotherstar.lolipickaxe.menu;
 
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.inventory.PlayerInventory;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.inventory.container.Slot;
+import net.minecraft.item.ItemStack;
 
 /** 密码工作台：9 格输入 + 1 格输出。 */
-public class PasswordWorkbenchMenu extends AbstractContainerMenu {
+public class PasswordWorkbenchMenu extends Container {
 
     public static final int INPUT_SLOTS = 9;
     public static final int RESULT_SLOT = 9;
 
-    private final SimpleContainer input = new SimpleContainer(INPUT_SLOTS);
-    private final SimpleContainer result = new SimpleContainer(1);
+    private final PlayerInventory input = new PlayerInventory(INPUT_SLOTS);
+    private final PlayerInventory result = new PlayerInventory(1);
     private final BlockPos pos;
 
-    public PasswordWorkbenchMenu(int id, Inventory inventory) {
+    public PasswordWorkbenchMenu(int id, PlayerInventory inventory) {
         this(id, inventory, BlockPos.ZERO);
     }
 
-    public PasswordWorkbenchMenu(int id, Inventory inventory, BlockPos pos) {
+    public PasswordWorkbenchMenu(int id, PlayerInventory inventory, BlockPos pos) {
         super(ModMenus.PASSWORD_WORKBENCH.get(), id);
         this.pos = pos;
         for (int i = 0; i < INPUT_SLOTS; i++) {
@@ -36,27 +36,27 @@ public class PasswordWorkbenchMenu extends AbstractContainerMenu {
 
     public BlockPos pos() { return pos; }
 
-    @Override public boolean stillValid(Player player) { return true; }
+    @Override public boolean stillValid(PlayerEntity player) { return true; }
 
     /**
      * 这个界面没有对应的方块实体，输入格只存在于菜单对象里：
      * 关闭时必须把东西还给玩家，否则放进合成格的物品会随菜单一起消失。
      */
     @Override
-    public void removed(Player player) {
+    public void removed(PlayerEntity player) {
         super.removed(player);
-        if (player.level().isClientSide()) return;
+        if (player.world.isRemote) return;
         for (int i = 0; i < INPUT_SLOTS; i++) {
             ItemStack stack = input.removeItemNoUpdate(i);
             if (stack.isEmpty()) continue;
-            if (!player.getInventory().add(stack)) player.drop(stack, false);
+            if (!player.inventory.add(stack)) player.drop(stack, false);
         }
         input.setChanged();
     }
 
     /** 输入格 <-> 背包；输出格（第 9 格）永远不参与快速移动。 */
     @Override
-    public ItemStack quickMoveStack(Player player, int index) {
+    public ItemStack quickMoveStack(PlayerEntity player, int index) {
         if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
         if (index == RESULT_SLOT) return ItemStack.EMPTY;
         Slot slot = this.slots.get(index);

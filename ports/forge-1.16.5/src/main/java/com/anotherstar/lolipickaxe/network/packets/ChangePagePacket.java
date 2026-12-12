@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
@@ -16,13 +16,13 @@ public final class ChangePagePacket {
 
     public ChangePagePacket(int delta) { this.delta = delta; }
 
-    public ChangePagePacket(FriendlyByteBuf buf) { this.delta = buf.readVarInt(); }
+    public ChangePagePacket(PacketBuffer buf) { this.delta = buf.readVarInt(); }
 
-    public void encode(FriendlyByteBuf buf) { buf.writeVarInt(delta); }
+    public void encode(PacketBuffer buf) { buf.writeVarInt(delta); }
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
+            if (!(player.openContainer instanceof LoliPickaxeMenu menu)) return;
             if (menu.pickaxe().isEmpty()) return;
             if (!ModNetwork.allowMenuAction(player, ModNetwork.ACTION_PAGE)) return;
             int step = Math.max(-MAX_DELTA, Math.min(MAX_DELTA, delta));

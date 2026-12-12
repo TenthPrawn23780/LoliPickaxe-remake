@@ -1,15 +1,15 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 
 public final class UpdateLoliSettingsPacket {
     public UpdateLoliSettingsPacket() {}
-    public UpdateLoliSettingsPacket(FriendlyByteBuf buf) {}
-    public void encode(FriendlyByteBuf buf) {}
+    public UpdateLoliSettingsPacket(PacketBuffer buf) {}
+    public void encode(PacketBuffer buf) {}
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
+            if (!(player.openContainer instanceof LoliPickaxeMenu menu)) return;
             menu.savePage();
         });
     }
