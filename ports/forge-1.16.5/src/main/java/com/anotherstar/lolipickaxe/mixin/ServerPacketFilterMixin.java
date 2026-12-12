@@ -29,7 +29,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ServerPlayNetHandler.class)
 public abstract class ServerPacketFilterMixin {
 
-    @Shadow @Final private NetworkManager networkManager;
+    // 1.16.5 MCP 里这个字段叫 netManager（1.20 才是 networkManager）。
+    @Shadow @Final private NetworkManager netManager;
     @Shadow public ServerPlayerEntity player;
 
     @Inject(method = "sendPacket(Lnet/minecraft/network/IPacket;)V", at = @At("HEAD"), cancellable = true)
@@ -43,7 +44,7 @@ public abstract class ServerPacketFilterMixin {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
             ci.cancel();
             // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
-            this.networkManager.sendPacket(new SUpdateHealthPacket(
+            this.netManager.sendPacket(new SUpdateHealthPacket(
                     Math.max(20.0F, receiver.getMaxHealth()),
                     health.getFoodLevel(), health.getSaturationLevel()));
             return;
@@ -73,7 +74,7 @@ public abstract class ServerPacketFilterMixin {
                 if (count > 0) {
                     int[] result = new int[count];
                     System.arraycopy(kept, 0, result, 0, count);
-                    this.networkManager.sendPacket(new SDestroyEntitiesPacket(result));
+                    this.netManager.sendPacket(new SDestroyEntitiesPacket(result));
                 }
             }
         }
