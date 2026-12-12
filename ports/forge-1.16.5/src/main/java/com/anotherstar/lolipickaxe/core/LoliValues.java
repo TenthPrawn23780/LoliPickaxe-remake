@@ -54,30 +54,36 @@ public final class LoliValues {
     /** 统一浮点值（没有浮点语义的返回 0） */
     public static double value(UpgradeType type, int level) {
         if (level <= 0) return 0;
-        return switch (type) {
-            case COAL -> dodge(level);
-            case IRON -> diggingSpeed(level);
-            case GOLD -> attackDamage(level);
-            case REDSTONE -> attackSpeed(level);
-            case LAPIS -> fortune(level);
-            case DIAMOND -> diggingLevel(level);
-            case EMERALD -> diggingRange(level);
-            case OBSIDIAN -> antiInjury(level);
-            case GLOW -> buff(level);
-            case QUARTZ -> hitRange(level);
-            case NETHER_STAR -> backpackPage(level);
-            case AUTO_FURNACE, FLY, ENTITY_SOUL -> 1;
-            case FACTORIAL -> level;
-        };
+        // Java 8：switch 箭头表达式降级为经典 switch（语义完全一致）。
+        switch (type) {
+            case COAL: return dodge(level);
+            case IRON: return diggingSpeed(level);
+            case GOLD: return attackDamage(level);
+            case REDSTONE: return attackSpeed(level);
+            case LAPIS: return fortune(level);
+            case DIAMOND: return diggingLevel(level);
+            case EMERALD: return diggingRange(level);
+            case OBSIDIAN: return antiInjury(level);
+            case GLOW: return buff(level);
+            case QUARTZ: return hitRange(level);
+            case NETHER_STAR: return backpackPage(level);
+            case AUTO_FURNACE:
+            case FLY:
+            case ENTITY_SOUL: return 1;
+            case FACTORIAL: return level;
+            default: return 0;
+        }
     }
 
     /** tooltip：浮点能力返回 FLOAT */
     public static int displayInt(UpgradeType type, int level) {
         if (level <= 0) return 0;
-        return switch (type) {
-            case COAL, GOLD, OBSIDIAN -> FLOAT;
-            default -> (int) value(type, level);
-        };
+        switch (type) {
+            case COAL:
+            case GOLD:
+            case OBSIDIAN: return FLOAT;
+            default: return (int) value(type, level);
+        }
     }
 
     public static double displayDouble(UpgradeType type, int level) {

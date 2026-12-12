@@ -8,16 +8,15 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.util.NonNullList;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.item.crafting.ICraftingRecipe;
-import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.item.crafting.IRecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.item.crafting.IRecipeType;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.World;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -49,16 +48,12 @@ public class ModRecipes {
     private ModRecipes() {}
 
     /** 普通萝莉逐级升级。 */
-    public static class SmallLoliUpgradeRecipe implements CraftingRecipe {
+    public static class SmallLoliUpgradeRecipe implements ICraftingRecipe {
         private final ResourceLocation id;
-        private final CraftingBookCategory category;
 
-        public SmallLoliUpgradeRecipe(ResourceLocation id, CraftingBookCategory category) {
+        public SmallLoliUpgradeRecipe(ResourceLocation id) {
             this.id = id;
-            this.category = category;
         }
-
-        @Override public CraftingBookCategory category() { return category; }
 
         @Override
         public boolean matches(CraftingInventory inv, World level) {
@@ -66,7 +61,7 @@ public class ModRecipes {
         }
 
         @Override
-        public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
+        public ItemStack getCraftingResult(CraftingInventory inv) {
             Map<UpgradeType, Integer> ups = scan(inv);
             if (ups == null) return ItemStack.EMPTY;
             ItemStack pick = findPickaxe(inv).copy();
@@ -83,13 +78,14 @@ public class ModRecipes {
         static Map<UpgradeType, Integer> scan(CraftingInventory inv) {
             ItemStack pick = ItemStack.EMPTY;
             Map<UpgradeType, Integer> ups = new LinkedHashMap<>();
-            for (int i = 0; i < inv.getContainerSize(); i++) {
+            for (int i = 0; i < inv.getSizeInventory(); i++) {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
                     if (!pick.isEmpty() || s.getCount() != 1) return null;
                     pick = s;
-                } else if (s.getItem() instanceof AddonItem) { AddonItem addon = (AddonItem) s.getItem();
+                } else if (s.getItem() instanceof AddonItem) {
+                    AddonItem addon = (AddonItem) s.getItem();
                     if (s.getCount() != 1) return null;
                     if (ups.containsKey(addon.type())) return null;
                     ups.put(addon.type(), 1);
@@ -101,10 +97,11 @@ public class ModRecipes {
             for (UpgradeType t : ups.keySet()) {
                 int tier = 0;
                 boolean found = false;
-                for (int i = 0; i < inv.getContainerSize(); i++) {
+                for (int i = 0; i < inv.getSizeInventory(); i++) {
                     ItemStack s = inv.getItem(i);
-                    AddonItem a = s.getItem() instanceof AddonItem ? (AddonItem) s.getItem() : null;
-                    if (a != null &&  && a.type() == t) {
+                    if (!(s.getItem() instanceof AddonItem)) continue;
+                    AddonItem a = (AddonItem) s.getItem();
+                    if (a.type() == t) {
                         tier = AddonItem.tier(s);
                         found = true;
                     }
@@ -116,44 +113,41 @@ public class ModRecipes {
         }
 
         static ItemStack findPickaxe(CraftingInventory inv) {
-            for (int i = 0; i < inv.getContainerSize(); i++) {
+            for (int i = 0; i < inv.getSizeInventory(); i++) {
                 if (inv.getItem(i).getItem().getClass() == SmallLoliPickaxeItem.class) return inv.getItem(i);
             }
             return ItemStack.EMPTY;
         }
 
-        @Override public boolean canCraftInDimensions(int w, int h) { return w >= 3 && h >= 3; }
-        @Override public ItemStack getResultItem(RegistryAccess access) { return ItemStack.EMPTY; }
+        @Override public boolean canFit(int w, int h) { return w >= 3 && h >= 3; }
+        @Override public ItemStack getRecipeOutput() { return ItemStack.EMPTY; }
         @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
-        @Override public boolean isSpecial() { return true; }
+        @Override public boolean isDynamic() { return true; }
         @Override public ResourceLocation getId() { return id; }
         @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
+        @Override public IRecipeType<?> getType() { return IRecipeType.CRAFTING; }
     }
 
     /** 普通萝莉（13 项全满）+ 满档生物灵魂 → 氪金萝莉。 */
-    public static class LoliPickaxeUpgradeRecipe implements CraftingRecipe {
+    public static class LoliPickaxeUpgradeRecipe implements ICraftingRecipe {
         private final ResourceLocation id;
-        private final CraftingBookCategory category;
 
-        public LoliPickaxeUpgradeRecipe(ResourceLocation id, CraftingBookCategory category) {
+        public LoliPickaxeUpgradeRecipe(ResourceLocation id) {
             this.id = id;
-            this.category = category;
         }
-
-        @Override public CraftingBookCategory category() { return category; }
 
         @Override
         public boolean matches(CraftingInventory inv, World level) {
             ItemStack pick = ItemStack.EMPTY;
             ItemStack soul = ItemStack.EMPTY;
-            for (int i = 0; i < inv.getContainerSize(); i++) {
+            for (int i = 0; i < inv.getSizeInventory(); i++) {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
                     if (!pick.isEmpty() || s.getCount() != 1) return false;
                     pick = s;
-                AddonItem a = s.getItem() instanceof AddonItem ? (AddonItem) s.getItem() : null;
-                if (a != null &&  && a.type() == UpgradeType.ENTITY_SOUL) {
+                } else if (s.getItem() instanceof AddonItem
+                        && ((AddonItem) s.getItem()).type() == UpgradeType.ENTITY_SOUL) {
                     if (!soul.isEmpty() || s.getCount() != 1) return false;
                     soul = s;
                 } else {
@@ -170,7 +164,7 @@ public class ModRecipes {
         }
 
         @Override
-        public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
+        public ItemStack getCraftingResult(CraftingInventory inv) {
             if (!matches(inv, null)) return ItemStack.EMPTY;
             ItemStack pick = SmallLoliUpgradeRecipe.findPickaxe(inv);
             ItemStack result = new ItemStack(ModItems.LOLI_PICKAXE.get());
@@ -186,25 +180,22 @@ public class ModRecipes {
             return result;
         }
 
-        @Override public boolean canCraftInDimensions(int w, int h) { return w * h >= 2; }
-        @Override public ItemStack getResultItem(RegistryAccess access) { return new ItemStack(ModItems.LOLI_PICKAXE.get()); }
+        @Override public boolean canFit(int w, int h) { return w * h >= 2; }
+        @Override public ItemStack getRecipeOutput() { return new ItemStack(ModItems.LOLI_PICKAXE.get()); }
         @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
-        @Override public boolean isSpecial() { return true; }
+        @Override public boolean isDynamic() { return true; }
         @Override public ResourceLocation getId() { return id; }
         @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
+        @Override public IRecipeType<?> getType() { return IRecipeType.CRAFTING; }
     }
 
     /** 叠合：9 合 1 升档；单放 1 个高档 → 9 个低档。 */
-    public static class SuperpositionRecipe implements CraftingRecipe {
+    public static class SuperpositionRecipe implements ICraftingRecipe {
         private final ResourceLocation id;
-        private final CraftingBookCategory category;
 
-        public SuperpositionRecipe(ResourceLocation id, CraftingBookCategory category) {
+        public SuperpositionRecipe(ResourceLocation id) {
             this.id = id;
-            this.category = category;
         }
-
-        @Override public CraftingBookCategory category() { return category; }
 
         @Override
         public boolean matches(CraftingInventory inv, World level) {
@@ -216,7 +207,7 @@ public class ModRecipes {
             UpgradeType type = null;
             int tier = -1;
             int count = 0;
-            for (int i = 0; i < inv.getContainerSize(); i++) {
+            for (int i = 0; i < inv.getSizeInventory(); i++) {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (!(s.getItem() instanceof AddonItem)) return null;
@@ -233,7 +224,7 @@ public class ModRecipes {
         }
 
         @Override
-        public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
+        public ItemStack getCraftingResult(CraftingInventory inv) {
             int[] r = scan(inv);
             if (r == null) return ItemStack.EMPTY;
             UpgradeType type = UpgradeType.values()[r[0]];
@@ -243,12 +234,13 @@ public class ModRecipes {
             return out;
         }
 
-        @Override public boolean canCraftInDimensions(int w, int h) { return (w == 3 && h == 3) || (w == 1 && h == 1); }
-        @Override public ItemStack getResultItem(RegistryAccess access) { return ItemStack.EMPTY; }
+        @Override public boolean canFit(int w, int h) { return (w == 3 && h == 3) || (w == 1 && h == 1); }
+        @Override public ItemStack getRecipeOutput() { return ItemStack.EMPTY; }
         @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
-        @Override public boolean isSpecial() { return true; }
+        @Override public boolean isDynamic() { return true; }
         @Override public ResourceLocation getId() { return id; }
         @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
+        @Override public IRecipeType<?> getType() { return IRecipeType.CRAFTING; }
     }
 
     /** 便于其它类判断物品是否为氪金萝莉。 */

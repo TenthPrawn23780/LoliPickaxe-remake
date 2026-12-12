@@ -8,7 +8,6 @@ import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -39,18 +38,17 @@ public final class ClientKeybinds {
         Minecraft.getInstance().setScreen(new LegacyCardOnlineConfigScreen(stack));
     }
 
-    @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
-    public static final class Register {
-        @SubscribeEvent
-        public static void onRegister(RegisterKeyMappingsEvent event) {
-            event.register(OPEN_CONFIG);
-            event.register(OPEN_ENCHANT);
-            event.register(OPEN_POTION);
-            event.register(SPACE_FOLD);
-            event.register(OPEN_MENU);
-            event.register(OPEN_BLACKLIST);
-        }
-        private Register() {}
+    /**
+     * 1.16.5 没有 {@code RegisterKeyMappingsEvent}（1.17+），按键在客户端初始化时
+     * 用 {@code ClientRegistry.registerKeyBinding} 逐个登记。
+     */
+    public static void register() {
+        net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(OPEN_CONFIG);
+        net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(OPEN_ENCHANT);
+        net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(OPEN_POTION);
+        net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(SPACE_FOLD);
+        net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(OPEN_MENU);
+        net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(OPEN_BLACKLIST);
     }
 
     @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT)
@@ -113,7 +111,7 @@ public final class ClientKeybinds {
             if (mc.player == null) return false;
             if (mc.player.getHeldItemOffhand().getItem()
                     instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
-            for (int i = 0; i < mc.player.inventory.getContainerSize(); i++) {
+            for (int i = 0; i < mc.player.inventory.getSizeInventory(); i++) {
                 if (mc.player.inventory.getItem(i).getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
             }

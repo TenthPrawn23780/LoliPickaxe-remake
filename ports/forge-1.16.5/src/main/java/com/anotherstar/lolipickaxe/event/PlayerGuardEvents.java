@@ -155,7 +155,7 @@ public final class PlayerGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
+    public static void onLivingTick(LivingEvent.LivingUpdateEvent event) {
         if (event.getEntity().world.isRemote) return;
         // 血量锁只在有锁时才有实际动作，内部已做空集合快速返回。
         LoliCombat.enforceHealthLock(event.getEntity());

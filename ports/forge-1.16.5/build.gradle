@@ -18,13 +18,13 @@ minecraft {
     // 目标版本 1.16.5，Forge 36.2.42（见 gradle.properties）。
     //
     // 注意（与 ports/API-DELTA.md 第六节的约定）：本工程源码按 1.16.5 的 MCP 名编写
-    // （CompoundNBT / IRecipeType / ArmorStandEntity / ContainerType / ModifiableAttributeInstance …），
+    // （CompoundNBT / IRecipeType / ArmorStandEntity / ContainerType / ModifiableAttributeInstance /
+    // AbstractBlock.Properties.create / EntityType.Builder.size / TileEntity.read-write …），
     // 这是 API-DELTA 第六节「CI 实测确认」的权威对照表要求的写法。
-    // 若要把 mappings 换成 MCP 名（channel snapshot 20210309-1.16.5）才能与源码一致，
-    // 只需把下面这行替换为：
-    //     mappings channel: 'snapshot', version: project.mappings
-    // 两者是同一套 1.16.5，只有名字空间不同。
-    mappings channel: 'official', version: '1.16.5'
+    // 因此 mappings 必须用 MCP snapshot（20210309-1.16.5，见 gradle.properties 的 mappings），
+    // 不能用 official：official 是 Mojang 名（CompoundTag / Level / BlockEntity …），
+    // 与源码里的 MCP 名对不上，会全量报「找不到符号」。
+    mappings channel: 'snapshot', version: project.mappings
     runs {
         client {
             workingDirectory project.file('run')
@@ -45,6 +45,7 @@ repositories {
     // 官方仓库放最前，避免镜像 502 时 Forge 依赖解析失败。
     maven { name 'MinecraftForge'; url 'https://maven.minecraftforge.net' }
     maven { name 'Sponge'; url 'https://repo.spongepowered.org/repository/maven-public/' }
+    maven { name 'BlameJared'; url 'https://maven.blamejared.com/' }
     maven { url = 'https://maven.aliyun.com/repository/public' }
     maven { url = 'https://maven.aliyun.com/repository/central' }
     mavenCentral()
@@ -52,7 +53,9 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${project.forge_version}"
-    // JEI / Curios / Mekanism / ProjectE 全部软兼容（反射调用），不需要编译期依赖。
+    // Curios / Mekanism / ProjectE 全部软兼容（反射调用），不需要编译期依赖。
+    // JEI 只有插件类需要 API：编译期依赖，运行期缺失也不影响（@JeiPlugin 不会被加载）。
+    compileOnly "mezz.jei:jei-1.16.5:7.7.1.152"
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 

@@ -6,6 +6,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockRayTraceResult;
@@ -30,11 +31,29 @@ public class SafeEffectTntBlock extends Block {
     public BlockPos pos() { return pos; }
     public EffectType type() { return type; }
     public int fuse() { return fuse; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof PendingEffect)) return false;
+            PendingEffect other = (PendingEffect) o;
+            return java.util.Objects.equals(this.pos, other.pos) && java.util.Objects.equals(this.type, other.type) && java.util.Objects.equals(this.fuse, other.fuse);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.pos) ^ java.util.Objects.hashCode(this.type) ^ java.util.Objects.hashCode(this.fuse);
+        }
+
+        @Override
+        public String toString() {
+            return "PendingEffect(" + "pos=" + this.pos + ", " + "type=" + this.type + ", " + "fuse=" + this.fuse + ")";
+        }
+    }
 
     private final EffectType type;
 
-    public SafeEffectTntBlock(EffectType type, Properties props) {
+    public SafeEffectTntBlock(EffectType type, AbstractBlock.Properties props) {
         super(props);
         this.type = type;
     }
@@ -61,7 +80,25 @@ public class SafeEffectTntBlock extends Block {
 
     public net.minecraft.util.RegistryKey<World> dimension() { return dimension; }
     public BlockPos pos() { return pos; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof FuseKey)) return false;
+            FuseKey other = (FuseKey) o;
+            return java.util.Objects.equals(this.dimension, other.dimension) && java.util.Objects.equals(this.pos, other.pos);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.dimension) ^ java.util.Objects.hashCode(this.pos);
+        }
+
+        @Override
+        public String toString() {
+            return "FuseKey(" + "dimension=" + this.dimension + ", " + "pos=" + this.pos + ")";
+        }
+    }
 
         private static final Map<FuseKey, Integer> PENDING = new ConcurrentHashMap<>();
         private static final int DEFAULT_FUSE = 40;
@@ -75,7 +112,7 @@ public class SafeEffectTntBlock extends Block {
             RegistryKey<World> dimension = level.dimension();
             java.util.Iterator<java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>>> iterator = PENDING.entrySet().iterator();
             while (iterator.hasNext()) {
-                var entry = iterator.next();
+                java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>> entry = iterator.next();
                 if (!entry.getKey().dimension().equals(dimension)) continue;
                 int left = entry.getValue() - 1;
                 if (left > 0) {
@@ -93,5 +130,5 @@ public class SafeEffectTntBlock extends Block {
         private FuseEvents() {}
     }
 
-    private SafeEffectTntBlock() { this(EffectType.BLUE_SCREEN, Properties.of()); }
+    private SafeEffectTntBlock() { this(EffectType.BLUE_SCREEN, AbstractBlock.Properties.create(net.minecraft.block.material.Material.TNT)); }
 }

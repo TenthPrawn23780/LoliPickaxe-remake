@@ -8,7 +8,6 @@ import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.inventory.container.PlayerContainer;
-import net.minecraftforge.client.extensions.common.IClientFluidTypeExtensions;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
 import net.minecraft.util.text.ITextComponent;
@@ -196,26 +195,22 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     private java.util.List<ITextComponent> specialTooltip(com.anotherstar.lolipickaxe.storage.StorageSpecial special) {
         if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
-            var fluid = fluid(special.id());
+            net.minecraft.fluid.Fluid fluid = fluid(special.id());
             if (fluid != net.minecraft.fluid.Fluids.EMPTY) {
                 return java.util.Arrays.asList(
                         new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
-                        fluid.getFluidType().getDescription(),
+                        fluid.getAttributes().getDisplayName(new net.minecraftforge.fluids.FluidStack(fluid, 1)),
                         new StringTextComponent("储量：" + special.amount() + " / "
                                 + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
                         new TranslationTextComponent("tooltip.lolipickaxe.fluid_bucket"));
             }
         }
-        String unit;
-switch (special.kind()) {
-    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS:
-        unit = " mB";
-        break;
-    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT:
-        unit = " J";
-            default: "";
-        break;
-}
+        String unit = "";
+        if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS) {
+            unit = " mB";
+        } else if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT) {
+            unit = " J";
+        }
         return java.util.Arrays.asList(
                 new StringTextComponent(special.name()),
                 new StringTextComponent("含量：" + special.amount() + unit));
@@ -244,32 +239,29 @@ switch (special.kind()) {
             int y = topPos + slot.y;
 
             if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
-                var fluid = fluid(special.id());
+                net.minecraft.fluid.Fluid fluid = fluid(special.id());
                 if (fluid == net.minecraft.fluid.Fluids.EMPTY) continue;
-                IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
-                net.minecraft.util.ResourceLocation still = ext.getStillTexture();
+                // 1.16.5：流体属性在 IFluidAttributes 上（1.20 的 IClientFluidTypeExtensions 不存在）。
+                net.minecraftforge.fluids.FluidAttributes attributes = fluid.getAttributes();
+                net.minecraft.util.ResourceLocation still = attributes.getStillTexture();
                 if (still != null) {
                     TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
-                            .getTextureAtlas(PlayerContainer.BLOCK_ATLAS).apply(still);
-                    int tint = ext.getTintColor();
+                            .getAtlasSpriteGetter(PlayerContainer.LOCATION_BLOCKS_TEXTURE).apply(still);
+                    int tint = attributes.getColor();
                     float a = ((tint >> 24) & 0xFF) / 255.0F;
                     if (a <= 0.0F) a = 1.0F;
-                    RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
+                    RenderSystem.color4f(((tint >> 16) & 0xFF) / 255.0F,
                             ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
-                    GuiCompat.blit(matrixStack, x, y, 0, 16, 16, sprite);
-                    RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                    GuiCompat.blitSprite(matrixStack, sprite, x, y, 16, 16);
+                    RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
                 }
             } else {
-                String symbol;
-switch (special.kind()) {
-    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS:
-        symbol = "气";
-        break;
-    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT:
-        symbol = "热";
-                    default: "FE";
-        break;
-}
+                String symbol = "FE";
+                if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS) {
+                    symbol = "气";
+                } else if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT) {
+                    symbol = "热";
+                }
                 GuiCompat.fill(matrixStack, x, y, x + 16, y + 16, 0xFF2A2A2A);
                 GuiCompat.drawCenteredString(this.font, matrixStack, symbol, x + 8, y + 4, 0xFFB0E0FF);
             }
@@ -315,53 +307,49 @@ switch (special.kind()) {
      * ProjectE 会按 127 计算“整组 EMC”。这里改为按真实 BigInteger 数量显示总价。
      */
     @Override
-    protected List<ITextComponent> getTooltipFromContainerItem(ItemStack stack) {
+    protected List<ITextComponent> getTooltipFromItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
-        if (slot != null && slot.index < LoliPickaxeMenu.STORAGE_SLOTS) {
-            var special = specialAt(slot.index);
+        if (slot != null && slot.getSlotIndex() < LoliPickaxeMenu.STORAGE_SLOTS) {
+            StorageSpecial special = specialAt(slot.getSlotIndex());
             if (special != null) {
                 String amount = special.amount();
                 if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
-                    var fluid = fluid(special.id());
+                    net.minecraft.fluid.Fluid fluid = fluid(special.id());
                     if (fluid != net.minecraft.fluid.Fluids.EMPTY) {
                         return java.util.Arrays.asList(
                                 new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
-                                fluid.getFluidType().getDescription(),
+                                fluid.getAttributes().getDisplayName(new net.minecraftforge.fluids.FluidStack(fluid, 1)),
                                 new StringTextComponent("储量：" + amount + " / "
                                         + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
                                 new TranslationTextComponent("tooltip.lolipickaxe.fluid_bucket"));
                     }
                 }
-                String unit;
-switch (special.kind()) {
-    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS:
-        unit = " mB";
-        break;
-    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT:
-        unit = " J";
-            default: "";
-        break;
-}
+                String unit = "";
+        if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS) {
+            unit = " mB";
+        } else if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT) {
+            unit = " J";
+        }
                 return java.util.Arrays.asList(
                         new StringTextComponent(special.name()),
                         new StringTextComponent("含量：" + amount + unit));
             }
         }
-        if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
-            return super.getTooltipFromContainerItem(stack);
+        if (slot == null || slot.getSlotIndex() >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
+            return super.getTooltipFromItem(stack);
         }
-        if (!matches(slot.index, stack)) return java.util.Collections.<String>emptyList();
-        BigInteger real = menu.virtualCount(slot.index);
+        if (!matches(slot.getSlotIndex(), stack)) return java.util.Collections.<ItemStack>emptyList();
+        BigInteger real = menu.virtualCount(slot.getSlotIndex());
         if (real.compareTo(BigInteger.valueOf(stack.getCount())) <= 0) {
-            return super.getTooltipFromContainerItem(stack);
+            return super.getTooltipFromItem(stack);
         }
         ItemStack one = com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1);
-        List<ITextComponent> lines = super.getTooltipFromContainerItem(one);
-        lines.add(new TranslationTextComponent("tooltip.lolipickaxe.real_count", countText(slot.index, real))
+        List<ITextComponent> lines = super.getTooltipFromItem(one);
+        lines.add(new TranslationTextComponent("tooltip.lolipickaxe.real_count", countText(slot.getSlotIndex(), real))
                 .mergeStyle(TextFormatting.AQUA));
         long unit = projecteValue(one);
         if (unit > 0L) {
-            lines.add(new TranslationTextComponent("tooltip.lolipickaxe.emc_total", emcTotalText(slot.index, real, unit))
+            lines.add(new TranslationTextComponent("tooltip.lolipickaxe.emc_total", emcTotalText(slot.getSlotIndex(), real, unit))
                     .mergeStyle(TextFormatting.YELLOW));
         }
         return lines;

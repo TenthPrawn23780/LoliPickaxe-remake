@@ -19,7 +19,25 @@ public class LegacyBlockItem extends BlockItem {public static final class Toolti
     }
 
     public String key() { return key; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Tooltip)) return false;
+            Tooltip other = (Tooltip) o;
+            return java.util.Objects.equals(this.key, other.key);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.key);
+        }
+
+        @Override
+        public String toString() {
+            return "Tooltip(" + "key=" + this.key + ")";
+        }
+    }
 
     private final Tooltip tooltip;
 

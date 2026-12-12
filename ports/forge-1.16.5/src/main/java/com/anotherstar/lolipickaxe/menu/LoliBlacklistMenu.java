@@ -39,7 +39,7 @@ public class LoliBlacklistMenu extends Container {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 @Override public int getMaxStackSize() { return 1; }
                 /** 只允许 clicked() 里的专用逻辑写入；原版交换/拖拽直接覆盖会吞掉光标物品。 */
-                @Override public boolean mayPlace(ItemStack stack) { return false; }
+                @Override public boolean isItemValid(ItemStack stack) { return false; }
             });
         }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
@@ -140,11 +140,11 @@ public class LoliBlacklistMenu extends Container {
     }
 
     @Override
-    public void removed(PlayerEntity player) {
+    public void onContainerClosed(PlayerEntity player) {
         super.removed(player);
         save();
     }
 
-    @Override public boolean stillValid(PlayerEntity player) { return true; }
-    @Override public ItemStack quickMoveStack(PlayerEntity player, int index) { return ItemStack.EMPTY; }
+    @Override public boolean canInteractWith(PlayerEntity player) { return true; }
+    @Override public ItemStack transferStackInSlot(PlayerEntity player, int index) { return ItemStack.EMPTY; }
 }

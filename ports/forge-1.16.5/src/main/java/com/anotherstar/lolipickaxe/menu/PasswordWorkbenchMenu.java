@@ -29,21 +29,21 @@ public class PasswordWorkbenchMenu extends Container {
             addSlot(new Slot(input, i, 30 + (i % 3) * 18, 17 + (i / 3) * 18));
         }
         addSlot(new Slot(result, 0, 124, 35) {
-            @Override public boolean mayPlace(ItemStack stack) { return false; }
+            @Override public boolean isItemValid(ItemStack stack) { return false; }
         });
         ModMenus.addPlayerSlots(this::addSlot, inventory, 84);
     }
 
     public BlockPos pos() { return pos; }
 
-    @Override public boolean stillValid(PlayerEntity player) { return true; }
+    @Override public boolean canInteractWith(PlayerEntity player) { return true; }
 
     /**
      * 这个界面没有对应的方块实体，输入格只存在于菜单对象里：
      * 关闭时必须把东西还给玩家，否则放进合成格的物品会随菜单一起消失。
      */
     @Override
-    public void removed(PlayerEntity player) {
+    public void onContainerClosed(PlayerEntity player) {
         super.removed(player);
         if (player.world.isRemote) return;
         for (int i = 0; i < INPUT_SLOTS; i++) {
@@ -56,20 +56,20 @@ public class PasswordWorkbenchMenu extends Container {
 
     /** 输入格 <-> 背包；输出格（第 9 格）永远不参与快速移动。 */
     @Override
-    public ItemStack quickMoveStack(PlayerEntity player, int index) {
-        if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
+    public ItemStack transferStackInSlot(PlayerEntity player, int index) {
+        if (index < 0 || index >= this.inventorySlots.size()) return ItemStack.EMPTY;
         if (index == RESULT_SLOT) return ItemStack.EMPTY;
-        Slot slot = this.slots.get(index);
+        Slot slot = this.inventorySlots.get(index);
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
-        ItemStack original = slot.getItem().copy();
+        ItemStack original = slot.getStack().copy();
         boolean moved;
         if (index < INPUT_SLOTS) {
-            moved = this.moveItemStackTo(slot.getItem(), RESULT_SLOT + 1, this.slots.size(), true);
+            moved = this.moveItemStackTo(slot.getStack(), RESULT_SLOT + 1, this.inventorySlots.size(), true);
         } else {
-            moved = this.moveItemStackTo(slot.getItem(), 0, INPUT_SLOTS, false);
+            moved = this.moveItemStackTo(slot.getStack(), 0, INPUT_SLOTS, false);
         }
         if (!moved) return ItemStack.EMPTY;
-        if (slot.getItem().isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+        if (slot.getStack().isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
         return original;
     }
 }

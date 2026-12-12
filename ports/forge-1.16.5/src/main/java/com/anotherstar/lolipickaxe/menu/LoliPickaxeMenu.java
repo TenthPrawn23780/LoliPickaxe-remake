@@ -55,7 +55,7 @@ public class LoliPickaxeMenu extends Container {
             final int slotIndex = i;
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
                 /** 不允许放入自己；四级（终极）防遗失，任何普通仓库都不接收。 */
-                @Override public boolean mayPlace(ItemStack stack) {
+                @Override public boolean isItemValid(ItemStack stack) {
                     if (isSpecialSlot(slotIndex)) return false;
                     if (isFiltered()) return false;
                     // 非同种物品不能覆盖整格：原版交换只把「显示数量」（≤127）还给玩家，
@@ -175,7 +175,7 @@ public class LoliPickaxeMenu extends Container {
         }
         if (!exists) return;
         if (kind == StorageSpecial.FLUID) {
-            LoliFluidStorage.Fluid fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(id);
+            net.minecraft.fluid.Fluid fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(id);
             if (fluid == net.minecraft.fluid.Fluids.EMPTY) return;
             com.anotherstar.lolipickaxe.storage.LoliFluidStorage.prioritize(pickaxe, fluid);
             fluids.reload();
@@ -236,7 +236,7 @@ public class LoliPickaxeMenu extends Container {
         // 1) 先算出当前真实存在的条目（顺序与原实现一致：液体 -> 气体 -> 热量 -> 能量）。
         java.util.List<String[]> fluidEntries = new java.util.ArrayList<>();
         for (int i = 0; i < fluids.size(); i++) {
-            var fluid = fluids.fluid(i);
+            net.minecraft.fluid.Fluid fluid = fluids.fluid(i);
             if (fluid == net.minecraft.fluid.Fluids.EMPTY) continue;
             fluidEntries.add(new String[] {
                     net.minecraft.util.registry.Registry.FLUID.getKey(fluid).toString(),
@@ -405,9 +405,10 @@ public class LoliPickaxeMenu extends Container {
         if (player.world.isRemote || pickaxe.isEmpty()) return;
         // 液体是直接写 NBT 的，先把视图重读一遍，否则桶交互后界面上的储量会是旧值。
         fluids.reload();
-        super.broadcastChanges();
-        if (!(player instanceof ServerPlayerEntity) || sp.hasDisconnected()) return;
+        super.detectAndSendChanges();
+        if (!(player instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity sp = (ServerPlayerEntity) player;
+        if (sp.hasDisconnected()) return;
         String[] counts = container.countStrings();
         lastSentCounts = counts;
         ModNetwork.sendStorageCounts(sp, containerId, page, counts);
@@ -527,7 +528,7 @@ public class LoliPickaxeMenu extends Container {
         ItemStack carried = getCarried();
 
         if (special.kind() == StorageSpecial.FLUID) {
-            LoliFluidStorage.Fluid fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
+            net.minecraft.fluid.Fluid fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
             if (fluid == net.minecraft.fluid.Fluids.EMPTY) return;
             FluidSlotHandler handler = new FluidSlotHandler(pickaxe, fluid);
 
@@ -536,9 +537,9 @@ public class LoliPickaxeMenu extends Container {
             boolean emptyContainer = true;
             int needed = 0;
             LazyOptional<net.minecraftforge.fluids.capability.IFluidHandlerItem> itemCap = com.anotherstar.lolipickaxe.core.StackCounts.withCount(carried, 1).getCapability(
-                    net.minecraftforge.energy.CapabilityEnergy.FLUID_HANDLER_ITEM).resolve();
+                    net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY).resolve();
             if (itemCap.isPresent()) {
-                var itemHandler = itemCap.get();
+                net.minecraftforge.fluids.capability.IFluidHandlerItem itemHandler = itemCap.get();
                 FluidStack content = itemHandler.getFluidInTank(0);
                 if (!content.isEmpty()) {
                     emptyContainer = false;
@@ -613,9 +614,10 @@ public class LoliPickaxeMenu extends Container {
 
     @Override
     public void broadcastChanges() {
-        super.broadcastChanges();
-        ServerPlayerEntity serverPlayer = !pickaxe.isEmpty() && player instanceof ServerPlayerEntity ? (ServerPlayerEntity) !pickaxe.isEmpty() && player : null;
-        if (serverPlayer != null &&  && serverPlayer.tickCount % 10 == 0) {
+        super.detectAndSendChanges();
+        ServerPlayerEntity serverPlayer =
+                !pickaxe.isEmpty() && player instanceof ServerPlayerEntity ? (ServerPlayerEntity) player : null;
+        if (serverPlayer != null && serverPlayer.tickCount % 10 == 0) {
             // 液体是直接写 NBT 的（链接方块、桶交互），每 10 tick 重读一次，界面上的储量才不会停在旧值。
             fluids.reload();
             // 只有数量真的变化时才同步，避免每 10 tick 都发 81 个字符串造成卡顿。
@@ -683,7 +685,7 @@ public class LoliPickaxeMenu extends Container {
     }
 
     @Override
-    public void removed(PlayerEntity player) {
+    public void onContainerClosed(PlayerEntity player) {
         super.removed(player);
         if (!player.world.isRemote && !pickaxe.isEmpty() && !isFiltered()) {
             PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
@@ -691,7 +693,7 @@ public class LoliPickaxeMenu extends Container {
     }
 
     @Override
-    public boolean stillValid(PlayerEntity player) { return true; }
+    public boolean canInteractWith(PlayerEntity player) { return true; }
 
     /**
      * Shift+左/右键快速移动。
@@ -699,11 +701,11 @@ public class LoliPickaxeMenu extends Container {
      * 背包 -> 储藏格：同类合并到 BigInteger 计数，没有同类则占用空格。
      */
     @Override
-    public ItemStack quickMoveStack(PlayerEntity player, int index) {
+    public ItemStack transferStackInSlot(PlayerEntity player, int index) {
         // 搜索过滤状态下容器只是显示副本，任何移动都不会写回 NBT：直接拒绝，避免复制/丢失。
         if (isFiltered()) return ItemStack.EMPTY;
-        if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
-        Slot slot = this.slots.get(index);
+        if (index < 0 || index >= this.inventorySlots.size()) return ItemStack.EMPTY;
+        Slot slot = this.inventorySlots.get(index);
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
         // 特殊格（液体/气体/热量/能量）不是物品格，永远不参与快速移动。
         // 注意用 specialAt 而不是 isSpecialSlot：格子里已经有物品时按普通物品格处理，不能卡住取物。
@@ -761,7 +763,7 @@ public class LoliPickaxeMenu extends Container {
     }
 
     private ItemStack moveIntoStorage(Slot slot) {
-        ItemStack stack = slot.getItem();
+        ItemStack stack = slot.getStack();
         if (stack.isEmpty()) return ItemStack.EMPTY;
         // 萝莉镐不能放进自己的仓库（避免物品消失）；可以放进别的萝莉仓库。
         // 终极（四级）的萝莉镐防遗失，任何普通仓库都不接收。

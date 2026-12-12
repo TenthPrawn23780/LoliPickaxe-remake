@@ -36,7 +36,7 @@ public final class SetPotionsPacket {
             net.minecraft.nbt.ListNBT list = new net.minecraft.nbt.ListNBT();
             int n = Math.min(Math.min(effects.size(), levels.size()), 64);
             for (int i = 0; i < n; i++) {
-                var effect = net.minecraft.util.registry.Registry.EFFECT
+                net.minecraft.potion.Effect effect = net.minecraft.util.registry.Registry.EFFECT
                         .get(ResourceLocation.tryParse(effects.get(i)));
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(levels.get(i), 10));

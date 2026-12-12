@@ -9,6 +9,7 @@ import net.minecraft.inventory.container.INamedContainerProvider;
 import net.minecraft.inventory.container.SimpleNamedContainerProvider;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockRayTraceResult;
@@ -16,7 +17,7 @@ import net.minecraft.util.math.BlockRayTraceResult;
 /** 密码工作台：右键打开密码界面。 */
 public class PasswordWorkbenchBlock extends Block {
 
-    public PasswordWorkbenchBlock(Properties props) { super(props); }
+    public PasswordWorkbenchBlock(AbstractBlock.Properties props) { super(props); }
 
     @Override
     public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {

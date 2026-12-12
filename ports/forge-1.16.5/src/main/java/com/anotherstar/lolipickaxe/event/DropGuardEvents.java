@@ -70,7 +70,25 @@ public final class DropGuardEvents {
     public double x() { return x; }
     public double y() { return y; }
     public double z() { return z; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Reborn)) return false;
+            Reborn other = (Reborn) o;
+            return java.util.Objects.equals(this.stack, other.stack) && java.util.Objects.equals(this.x, other.x) && java.util.Objects.equals(this.y, other.y) && java.util.Objects.equals(this.z, other.z);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.stack) ^ java.util.Objects.hashCode(this.x) ^ java.util.Objects.hashCode(this.y) ^ java.util.Objects.hashCode(this.z);
+        }
+
+        @Override
+        public String toString() {
+            return "Reborn(" + "stack=" + this.stack + ", " + "x=" + this.x + ", " + "y=" + this.y + ", " + "z=" + this.z + ")";
+        }
+    }
 
     private DropGuardEvents() {}
 

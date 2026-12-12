@@ -57,7 +57,7 @@ public final class AbsoluteAttack {
         while (it.hasNext()) {
             Task task = it.next().getValue();
             ServerWorld level = server.getLevel(task.dimension);
-            Entity entity = level == null ? null : level.getEntity(task.target);
+            Entity entity = level == null ? null : level.getEntityByID(task.target);
             if (entity == null) {
                 for (ServerWorld candidate : server.getAllLevels()) {
                     Entity found = candidate.getEntity(task.target);
@@ -73,7 +73,7 @@ public final class AbsoluteAttack {
             // 不改创造模式：直接走原版 die/血量写入，创造模式也不能免疫。
             target.setInvulnerable(false);
             target.setInvisible(false);
-            target.invulnerableTime = 0;
+            target.hurtResistantTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
             Execution.forceKill(target, target.damageSources().genericKill());

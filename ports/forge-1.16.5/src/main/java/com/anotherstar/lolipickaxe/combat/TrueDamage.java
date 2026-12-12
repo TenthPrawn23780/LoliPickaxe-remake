@@ -36,7 +36,7 @@ public final class TrueDamage {
         if (before.signum() <= 0) return;
         BigDecimal actual = amount.min(before);
         BigDecimal after = before.subtract(actual).max(BigDecimal.ZERO);
-        target.invulnerableTime = 0;
+        target.hurtResistantTime = 0;
         target.hurtTime = 0;
         target.setAbsorptionAmount(0.0F);
         if (attacker != null) {

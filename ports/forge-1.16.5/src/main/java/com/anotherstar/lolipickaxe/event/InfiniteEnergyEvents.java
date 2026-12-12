@@ -26,7 +26,7 @@ public final class InfiniteEnergyEvents {
         // 充满是幂等的，没必要每 tick 扫一遍背包；每 8 tick 一次足够。
         if ((player.tickCount & 7) != 0) return;
         if (!holdsLoliPickaxe(player)) return;
-        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             charge(player.inventory.getItem(i));
         }
         charge(player.getHeldItemMainhand());
@@ -40,7 +40,7 @@ public final class InfiniteEnergyEvents {
     private static boolean holdsLoliPickaxe(PlayerEntity player) {
         if (isBatteryLoli(player.getHeldItemMainhand())) return true;
         if (isBatteryLoli(player.getHeldItemOffhand())) return true;
-        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             if (isBatteryLoli(player.inventory.getItem(i))) return true;
         }
         for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
@@ -58,7 +58,7 @@ public final class InfiniteEnergyEvents {
     private static void charge(ItemStack stack) {
         if (stack.isEmpty()) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
-        stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(energy -> {
+        stack.getCapability(net.minecraftforge.energy.CapabilityEnergy.ENERGY).ifPresent(energy -> {
             if (!energy.canReceive()) return;
             // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。
             for (int i = 0; i < 64; i++) {

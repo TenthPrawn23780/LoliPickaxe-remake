@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
 
 /**
  * 服务器下发的「崩溃 / 蓝屏 / 无响应」打击（实装版）。
@@ -30,7 +31,7 @@ public final class ClientEffects {
                 holder = mc.player.getHeldItemOffhand().getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             }
-            for (int i = 0; !holder && i < mc.player.inventory.getContainerSize(); i++) {
+            for (int i = 0; !holder && i < mc.player.inventory.getSizeInventory(); i++) {
                 holder = mc.player.inventory.getItem(i).getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
             }
@@ -48,8 +49,15 @@ public final class ClientEffects {
     /** 崩溃/退出打击：真正断开与服务器的连接。 */
     private static void disconnect(Minecraft mc) {
         if (mc.getConnection() != null) {
-            mc.getConnection().getConnection().disconnect(new StringTextComponent("连接已丢失"));
+            mc.getConnection().getNetworkManager().closeChannel(new StringTextComponent("连接已丢失"));
         }
+    }
+
+    /** Java 8 没有 String.repeat，自己拼点。 */
+    private static String dots(int count) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < count; i++) out.append('.');
+        return out.toString();
     }
 
     /** 蓝屏 / 未响应：全屏、无法关闭，ESC 与点击均无效。 */
@@ -79,8 +87,8 @@ public final class ClientEffects {
                 GuiCompat.fill(matrixStack, 0, 0, width, height, 0xFF303030);
                 GuiCompat.drawCenteredString(font, matrixStack, "程序未响应", width / 2, height / 2 - 20, 0xFFFFFFFF);
                 GuiCompat.drawCenteredString(font, matrixStack, "氪金萝莉没有响应。", width / 2, height / 2 + 4, 0xFFCCCCCC);
-                long dots = (System.currentTimeMillis() / 400L) % 4L;
-                GuiCompat.drawCenteredString(font, matrixStack, "等待响应中" + ".".repeat((int) dots),
+                long dotCount = (System.currentTimeMillis() / 400L) % 4L;
+                GuiCompat.drawCenteredString(font, matrixStack, "等待响应中" + dots((int) dotCount),
                         width / 2, height / 2 + 28, 0xFFAAAAAA);
                 GuiCompat.drawCenteredString(font, matrixStack, "此画面无法关闭，请结束游戏进程", width / 2, height / 2 + 56, 0xFF888888);
             }

@@ -2,31 +2,26 @@ package com.anotherstar.lolipickaxe.recipe;
 
 import com.anotherstar.lolipickaxe.item.AddonItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import com.anotherstar.lolipickaxe.registry.ModBlocks;
 import net.minecraft.util.NonNullList;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.item.crafting.ICraftingRecipe;
-import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.item.crafting.IRecipeSerializer;
+import net.minecraft.item.crafting.IRecipeType;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.world.World;
 
 /** 无序合成：二级生物灵魂 + 一级范围攻击 + 一级范围挖掘 → 储物室链接方块。 */
-public class StorageLinkRecipe implements CraftingRecipe {
+public class StorageLinkRecipe implements ICraftingRecipe {
 
     private final ResourceLocation id;
-    private final CraftingBookCategory category;
 
-    public StorageLinkRecipe(ResourceLocation id, CraftingBookCategory category) {
+    public StorageLinkRecipe(ResourceLocation id) {
         this.id = id;
-        this.category = category;
     }
 
     @Override public ResourceLocation getId() { return id; }
-    @Override public CraftingBookCategory category() { return category; }
 
     /** 给配方书/JEI 提供可见的无序材料（实际档位仍由 matches 精确校验）。 */
     @Override
@@ -42,7 +37,7 @@ public class StorageLinkRecipe implements CraftingRecipe {
     public boolean matches(CraftingInventory inv, World level) {
         boolean soul = false, quartz = false, emerald = false;
         int count = 0;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
+        for (int i = 0; i < inv.getSizeInventory(); i++) {
             ItemStack stack = inv.getItem(i);
             if (stack.isEmpty()) continue;
             count++;
@@ -55,14 +50,16 @@ public class StorageLinkRecipe implements CraftingRecipe {
     }
 
     @Override
-    public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
+    public ItemStack getCraftingResult(CraftingInventory inv) {
         return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink());
     }
 
-    @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 3; }
-    @Override public ItemStack getResultItem(RegistryAccess access) { return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()); }
+    @Override public boolean canFit(int width, int height) { return width * height >= 3; }
+    @Override public ItemStack getRecipeOutput() { return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()); }
     @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
+    @Override public IRecipeType<?> getType() { return IRecipeType.CRAFTING; }
+    @Override public boolean isDynamic() { return true; }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInventory inv) {
-        return NonNullList.withSize(inv.getContainerSize(), ItemStack.EMPTY);
+        return NonNullList.withSize(inv.getSizeInventory(), ItemStack.EMPTY);
     }
 }

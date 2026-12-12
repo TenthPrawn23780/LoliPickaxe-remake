@@ -80,7 +80,25 @@ public final class HealthGuard {
     public float health() { return health; }
     public long expire() { return expire; }
     public DamageSource source() { return source; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof HealthLock)) return false;
+            HealthLock other = (HealthLock) o;
+            return java.util.Objects.equals(this.health, other.health) && java.util.Objects.equals(this.expire, other.expire) && java.util.Objects.equals(this.source, other.source);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.health) ^ java.util.Objects.hashCode(this.expire) ^ java.util.Objects.hashCode(this.source);
+        }
+
+        @Override
+        public String toString() {
+            return "HealthLock(" + "health=" + this.health + ", " + "expire=" + this.expire + ", " + "source=" + this.source + ")";
+        }
+    }
 
     public static void lockHealth(LivingEntity target, float health, int ticks, DamageSource source) {
         if (target == null || target.world.isRemote) return;
@@ -115,7 +133,7 @@ public final class HealthGuard {
         if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
         if (lock.health() <= 0.0F) {
             if (entity.getHealth() > 0.0F) {
-                entity.invulnerableTime = 0;
+                entity.hurtResistantTime = 0;
                 Execution.setHealthRaw(entity, 0.0F);
                 entity.die(lock.source());
                 Execution.forceDeathFields(entity);
@@ -123,7 +141,7 @@ public final class HealthGuard {
             return;
         }
         if (entity.getHealth() > lock.health()) {
-            entity.invulnerableTime = 0;
+            entity.hurtResistantTime = 0;
             Execution.setHealthRaw(entity, lock.health());
         }
     }

@@ -109,11 +109,11 @@ public final class AreaAttackEvents {
                 LoliCombat.hitWithLoli(target, player, true);
             } else if (loli) {
                 // 非制作者：只造成普通范围伤害，不触发萝莉真伤/处决。
-                target.invulnerableTime = 0;
+                target.hurtResistantTime = 0;
                 target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
             } else {
                 // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
-                target.invulnerableTime = 0;
+                target.hurtResistantTime = 0;
                 target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
                 if (extraBig.signum() > 0) {
                     com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,

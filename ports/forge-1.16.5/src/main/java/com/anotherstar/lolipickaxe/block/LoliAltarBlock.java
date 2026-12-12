@@ -8,10 +8,11 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResultType;
-import net.minecraft.entity.MobEntitySpawnType;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockRayTraceResult;
@@ -25,7 +26,7 @@ public class LoliAltarBlock extends Block {
     /** 33 行 × 33 列：'#' = 黑曜石边框，'L' = 祭坛中心，' ' = 任意。 */
     public static final List<String> PATTERN = buildPattern();
 
-    public LoliAltarBlock(Properties props) { super(props); }
+    public LoliAltarBlock(AbstractBlock.Properties props) { super(props); }
 
     private static List<String> buildPattern() {
         List<String> rows = new ArrayList<>();
@@ -62,16 +63,16 @@ public class LoliAltarBlock extends Block {
         if (level.isRemote) return ActionResultType.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
         if (!(held.getItem() instanceof SmallLoliPickaxeItem)) {
-            player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.need_loli"), true);
+            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.altar.need_loli"), true);
             return ActionResultType.CONSUME;
         }
         // 祭坛召唤默认关闭，仅可通过修改配置文件（不是 UI 配置）开启。
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.altarSummonEnabled) {
-            player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.disabled"), true);
+            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.altar.disabled"), true);
             return ActionResultType.CONSUME;
         }
         if (!matches(level, pos)) {
-            player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.no_pattern"), true);
+            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.altar.no_pattern"), true);
             return ActionResultType.CONSUME;
         }
         if (level instanceof ServerWorld) { ServerWorld server = (ServerWorld) level;
@@ -83,7 +84,7 @@ public class LoliAltarBlock extends Block {
             LoliEntity loli = type.create(server);
             if (loli != null) {
                 loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
-                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
+                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), SpawnReason.EVENT, null, null);
                 server.addEntity(loli);
             }
             level.playSound(null, pos, ModSounds.LOLICRAFT.get(), net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);

@@ -52,7 +52,25 @@ public final class DefenseCore {
     public float yaw() { return yaw; }
     public float pitch() { return pitch; }
     public boolean player() { return player; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Watch)) return false;
+            Watch other = (Watch) o;
+            return java.util.Objects.equals(this.dimension, other.dimension) && java.util.Objects.equals(this.x, other.x) && java.util.Objects.equals(this.y, other.y) && java.util.Objects.equals(this.z, other.z) && java.util.Objects.equals(this.yaw, other.yaw) && java.util.Objects.equals(this.pitch, other.pitch) && java.util.Objects.equals(this.player, other.player);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.dimension) ^ java.util.Objects.hashCode(this.x) ^ java.util.Objects.hashCode(this.y) ^ java.util.Objects.hashCode(this.z) ^ java.util.Objects.hashCode(this.yaw) ^ java.util.Objects.hashCode(this.pitch) ^ java.util.Objects.hashCode(this.player);
+        }
+
+        @Override
+        public String toString() {
+            return "Watch(" + "dimension=" + this.dimension + ", " + "x=" + this.x + ", " + "y=" + this.y + ", " + "z=" + this.z + ", " + "yaw=" + this.yaw + ", " + "pitch=" + this.pitch + ", " + "player=" + this.player + ")";
+        }
+    }
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
     /** 受保护玩家身上的萝莉快照，专门应对延迟 purge/强制掉落。 */
@@ -97,7 +115,7 @@ public final class DefenseCore {
                 revive(player);
                 Execution.reviveFields(player);
                 player.deathTime = 0;
-                player.setPose(net.minecraft.world.entity.Pose.STANDING);
+                player.setPose(net.minecraft.entity.Pose.STANDING);
                 if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.abilities.mayfly) {
                     player.abilities.flying = true;
                 }
@@ -109,9 +127,9 @@ public final class DefenseCore {
             player.setNoGravity(false);
             LoliCombat.keepAlive(player);
 
-            if (wasRemoved && player.connection != null && level.getEntity(player.getId()) == null) {
+            if (wasRemoved && player.connection != null && level.getEntityByID(player.getId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
+                player.connection.send(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
             }
             if ((player.tickCount % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));
@@ -119,7 +137,7 @@ public final class DefenseCore {
             Integer restoreAt = RESTORE_AT.get(id);
             if (restoreAt != null && player.tickCount >= restoreAt) {
                 RESTORE_AT.remove(id);
-                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, java.util.Collections.<String>emptyList())) {
+                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, java.util.Collections.<ItemStack>emptyList())) {
                     LoliArbiter.restoreIfMissing(player, stack);
                 }
             }

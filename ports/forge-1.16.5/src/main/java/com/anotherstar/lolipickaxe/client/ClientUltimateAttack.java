@@ -53,7 +53,9 @@ public final class ClientUltimateAttack {
         double bestCos = -1.0D;
         double bestDist = Double.MAX_VALUE;
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity) || entity == mc.player) { LivingEntity living = (LivingEntity) entity; continue; }
+            if (!(entity instanceof LivingEntity)) continue;
+            LivingEntity living = (LivingEntity) entity;
+            if (entity == mc.player) continue;
             if (!living.isAlive()) continue;
             Vector3d center = living.getBoundingBox().getCenter();
             double distSqr = eye.getDistanceSq(center);

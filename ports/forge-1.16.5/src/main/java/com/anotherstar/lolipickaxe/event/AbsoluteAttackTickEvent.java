@@ -14,6 +14,6 @@ public final class AbsoluteAttackTickEvent {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        AbsoluteAttack.tick(event.getServer());
+        AbsoluteAttack.tick(net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer());
     }
 }

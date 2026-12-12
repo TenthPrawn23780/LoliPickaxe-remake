@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.client;
 import com.anotherstar.lolipickaxe.item.LoliCardAlbumItem;
 import com.anotherstar.lolipickaxe.item.LoliCardItem;
 import com.anotherstar.lolipickaxe.item.LoliCards;
-import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.renderer.texture.NativeImage;
 import net.minecraft.client.Minecraft;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.widget.button.Button;
@@ -153,8 +153,8 @@ public final class LoliCardScreens {
             ResourceLocation rl = texture(key);
             try {
                 net.minecraft.resources.IResource resource = Minecraft.getInstance().getResourceManager().getResource(rl);
-                if (resource.isEmpty()) return new int[]{256, 256};
-                try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
+                if (resource == null) return new int[]{256, 256};
+                try (InputStream in = resource.getInputStream(); NativeImage image = NativeImage.read(in)) {
                     return new int[]{image.getWidth(), image.getHeight()};
                 }
             } catch (Exception e) {
@@ -167,7 +167,7 @@ public final class LoliCardScreens {
                         float zoom, int panX, int panY) {
         if (LoliCards.isRemote(id) && !REMOTE_READY.contains(id)) {
             ensureTexture(id);
-            matrixStack.drawCenteredString(Minecraft.getInstance().font, LOADING_LABEL,
+            GuiCompat.drawCenteredString(Minecraft.getInstance().font, matrixStack, LOADING_LABEL,
                     screenW / 2, screenH / 2, 0xFFFFFFFF);
             return;
         }
@@ -180,7 +180,7 @@ public final class LoliCardScreens {
         int y = (int) (screenH * 0.46F) - h / 2 + panY;
         ensureTexture(id);
         // 目标尺寸 w×h，UV 从 0,0 取完整原图 size[0]×size[1]，再按纹理尺寸缩放。
-        GuiCompat.blit(matrixStack, texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
+        GuiCompat.blitFull(matrixStack, texture(id), x, y, w, h, size[0], size[1]);
     }
 
     static final class CardScreen extends Screen {

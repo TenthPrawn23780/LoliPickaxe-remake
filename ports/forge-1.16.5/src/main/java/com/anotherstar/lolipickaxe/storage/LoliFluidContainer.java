@@ -19,7 +19,7 @@ import java.util.List;
  * 储物室的液体视图：每种液体占一格，格子内显示液体本身（不显示桶），
  * 单格容量默认 10000 mB，并随堆叠上限配置放大。
  */
-public class LoliFluidContainer implements Container {
+public class LoliFluidContainer implements net.minecraft.inventory.IInventory {
 
     public static final int SLOTS = 9;
     public static final int BASE_CAPACITY = 10000;
@@ -130,7 +130,25 @@ public class LoliFluidContainer implements Container {
 
     public ItemStack carried() { return carried; }
     public boolean success() { return success; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof BucketResult)) return false;
+            BucketResult other = (BucketResult) o;
+            return java.util.Objects.equals(this.carried, other.carried) && java.util.Objects.equals(this.success, other.success);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.carried) ^ java.util.Objects.hashCode(this.success);
+        }
+
+        @Override
+        public String toString() {
+            return "BucketResult(" + "carried=" + this.carried + ", " + "success=" + this.success + ")";
+        }
+    }
 
     /** 空桶取液：消耗一个空桶；光标只剩一个时直接把光标换成液体桶。 */
     public BucketResult fillBucketResult(int slot, ItemStack carried, PlayerEntity player) {
@@ -156,8 +174,8 @@ public class LoliFluidContainer implements Container {
 
     /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
     public BucketResult drainBucketResult(int slot, ItemStack carried, PlayerEntity player) {
-        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem)) {
-        net.minecraft.world.item.BucketItem bucketItem = (net.minecraft.world.item.BucketItem) carried.getItem();
+        if (!(carried.getItem() instanceof net.minecraft.item.BucketItem)) {
+        net.minecraft.item.BucketItem bucketItem = (net.minecraft.item.BucketItem) carried.getItem();
             return new BucketResult(carried, false);
         }
         Fluid fluid = bucketItem.getFluid();
@@ -186,18 +204,18 @@ public class LoliFluidContainer implements Container {
         return new BucketResult(result, true);
     }
 
-    @Override public int getContainerSize() { return SLOTS; }
+    @Override public int getSizeInventory() { return SLOTS; }
 
     @Override public boolean isEmpty() { return fluids.isEmpty(); }
 
     @Override
-    public ItemStack getItem(int slot) {
+    public ItemStack getStackInSlot(int slot) {
         // 液体格由界面单独绘制液体纹理，不返回桶物品，避免显示桶图标或误给桶。
         return ItemStack.EMPTY;
     }
 
     @Override
-    public ItemStack removeItem(int slot, int amount) {
+    public ItemStack decrStackSize(int slot, int amount) {
         if (slot < 0 || slot >= fluids.size()) return ItemStack.EMPTY;
         amounts.set(slot, BigInteger.ZERO);
         flush();
@@ -206,11 +224,11 @@ public class LoliFluidContainer implements Container {
     }
 
     @Override
-    public ItemStack removeItemNoUpdate(int slot) { return removeItem(slot, 1); }
+    public ItemStack removeStackFromSlot(int slot) { return removeItem(slot, 1); }
 
-    @Override public void setItem(int slot, ItemStack stack) { }
+    @Override public void setInventorySlotContents(int slot, ItemStack stack) { }
 
-    @Override public void setChanged() { }
+    @Override public void markDirty() { }
 
     @Override public boolean stillValid(PlayerEntity player) { return true; }
 
