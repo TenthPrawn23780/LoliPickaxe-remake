@@ -33,7 +33,7 @@ public final class ClientFlightSync {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) {
+        if (mc.player == null || mc.world == null) {
             wasHolding = false;
             return;
         }

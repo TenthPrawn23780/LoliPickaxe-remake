@@ -90,11 +90,11 @@ public final class HeldLoliEvents {
     /** 背包里所有萝莉镐：状态/药水效果不再只取第一把，非手持也能生效；光标上的也计入。 */
     public static java.util.List<ItemStack> findPickaxes(PlayerEntity player) {
         if (player == null) return java.util.Collections.<ItemStack>emptyList();
-        CachedLists cached = TICK_CACHE.get(player.getUUID());
+        CachedLists cached = TICK_CACHE.get(player.getUniqueID());
         if (cached != null && cached.tick() == player.tickCount) return cached.all();
         java.util.List<ItemStack> fresh = scanPickaxes(player);
         trimCache();
-        TICK_CACHE.put(player.getUUID(), new CachedLists(player.tickCount, fresh, null));
+        TICK_CACHE.put(player.getUniqueID(), new CachedLists(player.tickCount, fresh, null));
         return fresh;
     }
 
@@ -124,7 +124,7 @@ public final class HeldLoliEvents {
     /** 只返回真正允许该玩家使用的萝莉：非制作者且未开放他人使用时不计入任何加成。 */
     public static java.util.List<ItemStack> findUsablePickaxes(PlayerEntity player) {
         if (player == null) return java.util.Collections.<ItemStack>emptyList();
-        CachedLists cached = TICK_CACHE.get(player.getUUID());
+        CachedLists cached = TICK_CACHE.get(player.getUniqueID());
         if (cached != null && cached.tick() == player.tickCount && cached.usable() != null) {
             return cached.usable();
         }
@@ -133,7 +133,7 @@ public final class HeldLoliEvents {
         for (ItemStack stack : all) {
             if (com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player)) result.add(stack);
         }
-        TICK_CACHE.put(player.getUUID(), new CachedLists(player.tickCount, all, result));
+        TICK_CACHE.put(player.getUniqueID(), new CachedLists(player.tickCount, all, result));
         return result;
     }
 
@@ -183,7 +183,7 @@ public final class HeldLoliEvents {
         // 反击：装了黑曜石升级后，只要被攻击就反击；哪怕伤害被完全抵消（未掉血）也触发。
         int level = LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN);
         if (level <= 0) return;
-        Entity src = event.getSource().getEntity();
+        Entity src = event.getSource().getTrueSource();
         if (!(src instanceof LivingEntity)) return;
         LivingEntity attacker = (LivingEntity) src;
         if (attacker == player) return;

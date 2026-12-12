@@ -78,7 +78,7 @@ public final class LoliDefenseEvents {
         ServerPlayerEntity player = (ServerPlayerEntity) entity;
         if (player.connection == null) return;
         // 只在服务端实体索引里真的找不到自己时补一次，避免重复生成包打乱客户端实体列表。
-        if (player.world.getEntityByID(player.getId()) != null) return;
+        if (player.world.getEntityByID(player.getEntityId()) != null) return;
         player.connection.send(new SSpawnPlayerPacket(player));
     }
 

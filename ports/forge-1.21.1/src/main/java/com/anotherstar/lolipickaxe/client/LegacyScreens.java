@@ -189,7 +189,8 @@ class LegacyLoliConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
@@ -402,7 +403,8 @@ class LegacySmallLoliConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
@@ -684,7 +686,8 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         if (allList != null) {
             allList.render(graphics, font, mouseX, mouseY);
             selectedList.render(graphics, font, mouseX, mouseY);
@@ -1036,7 +1039,8 @@ class LegacySpaceFoldingScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         int cx = width / 2;
         int cy = height / 2;
         // 不透明底板，避免世界与下层文字透出来和输入框/列表文字互相覆盖。
@@ -1127,7 +1131,8 @@ class LegacyCardOnlineConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         graphics.blit(LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);

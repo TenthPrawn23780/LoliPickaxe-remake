@@ -29,7 +29,7 @@ public final class ClientFluidMining {
     public static void onMousePress(InputEvent.MouseButton.Pre event) {
         if (event.getButton() != 0 || event.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.gameMode == null) return;
+        if (mc.player == null || mc.world == null || mc.screen != null || mc.gameMode == null) return;
         if (tryMineFluid(mc)) event.setCanceled(true);
     }
 
@@ -37,7 +37,7 @@ public final class ClientFluidMining {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null || mc.gameMode == null) return;
+        if (mc.player == null || mc.world == null || mc.screen != null || mc.gameMode == null) return;
         if (!mc.options.keyAttack.isDown()) return;
         if ((mc.player.tickCount & 3) != 0) return;
         tryMineFluid(mc);
@@ -51,11 +51,11 @@ public final class ClientFluidMining {
 
         double reach = Math.max(1.0D, mc.gameMode.getPickRange());
         Vector3d eye = mc.player.getEyePosition();
-        Vector3d look = mc.player.getViewVector(1.0F);
+        Vector3d look = mc.player.getLook(1.0F);
         // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。
         for (double d = 0.0D; d <= reach; d += 0.2D) {
             BlockPos pos = BlockPos.containing(eye.add(look.scale(d)));
-            if (mc.level.getFluidState(pos).isEmpty()) continue;
+            if (mc.world.getFluidState(pos).isEmpty()) continue;
             ModNetwork.sendMineFluid(pos);
             return true;
         }

@@ -94,14 +94,14 @@ public final class DamageStore {
         CompoundNBT entry = null;
         for (int i = 0; i < stores.size(); i++) {
             CompoundNBT candidate = stores.getCompound(i);
-            if (candidate.hasUUID(TAG_UUID) && attacker.getUUID().equals(candidate.getUUID(TAG_UUID))) {
+            if (candidate.hasUUID(TAG_UUID) && attacker.getUniqueID().equals(candidate.getUUID(TAG_UUID))) {
                 entry = candidate;
                 break;
             }
         }
         if (entry == null) {
             entry = new CompoundNBT();
-            entry.putUUID(TAG_UUID, attacker.getUUID());
+            entry.putUUID(TAG_UUID, attacker.getUniqueID());
             entry.putString(TAG_NAME, attacker.getGameProfile().getName());
             stores.add(entry);
         }
@@ -109,10 +109,10 @@ public final class DamageStore {
         entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
-        INDEX.put(target.getUUID(), target.world.dimension());
+        INDEX.put(target.getUniqueID(), target.world.dimension());
         // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
         // 导致真伤结算期间的血量锁失效。
-        ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
+        ACTIVE_TRUE.put(target.getUniqueID(), hasTrue(stores));
     }
 
     private static BigDecimal read(CompoundNBT tag, String key) {
@@ -128,7 +128,7 @@ public final class DamageStore {
         if (entity == null || entity.world.isRemote) return;
         CompoundNBT data = entity.getPersistentData();
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
-            INDEX.put(entity.getUUID(), entity.world.dimension());
+            INDEX.put(entity.getUniqueID(), entity.world.dimension());
         }
     }
 
@@ -218,9 +218,9 @@ public final class DamageStore {
                 if (stores.isEmpty()) data.remove(TAG_STORES);
                 else data.put(TAG_STORES, stores);
             }
-            ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
+            ACTIVE_TRUE.put(target.getUniqueID(), hasTrue(stores));
             if (stores.isEmpty() || target.removed) {
-                ACTIVE_TRUE.remove(target.getUUID());
+                ACTIVE_TRUE.remove(target.getUniqueID());
                 iterator.remove();
             }
         }
@@ -230,8 +230,8 @@ public final class DamageStore {
     public static boolean hasActiveTrue(LivingEntity target) {
         if (target == null) return false;
         // 快速路径：未登记过伤害储存的实体不读 NBT，避免影响普通生物/其他模组。
-        if (!INDEX.containsKey(target.getUUID())) return false;
-        return Boolean.TRUE.equals(ACTIVE_TRUE.get(target.getUUID()));
+        if (!INDEX.containsKey(target.getUniqueID())) return false;
+        return Boolean.TRUE.equals(ACTIVE_TRUE.get(target.getUniqueID()));
     }
 
     private static boolean hasTrue(ListNBT stores) {

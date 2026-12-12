@@ -65,7 +65,7 @@ public class StorageLinkBlock extends ContainerBlock {
             UUID id = UUID.randomUUID();
             CompoundNBT tag = held.getOrCreateTag();
             tag.putUUID(TAG_LINK_ID, id);
-            link.bind(player.getUUID(), id, player.getGameProfile().getName(), held.getDisplayName().getString());
+            link.bind(player.getUniqueID(), id, player.getGameProfile().getName(), held.getDisplayName().getString());
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.link_bound",
                     held.getDisplayName()), true);
             return ActionResultType.CONSUME;

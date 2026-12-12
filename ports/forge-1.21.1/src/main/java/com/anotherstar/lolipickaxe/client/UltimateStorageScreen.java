@@ -88,7 +88,8 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderSearchMask(graphics);
         // 1.20.1 的 AbstractContainerScreen 不会自动绘制物品提示，必须显式调用。

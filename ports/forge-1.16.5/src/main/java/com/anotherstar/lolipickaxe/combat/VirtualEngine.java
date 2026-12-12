@@ -34,7 +34,7 @@ public final class VirtualEngine {
 
     public static void serverRefresh(PlayerEntity player, boolean value) {
         if (player == null) return;
-        UUID id = player.getUUID();
+        UUID id = player.getUniqueID();
         if (value) SERVER_PROTECTED.add(id);
         else SERVER_PROTECTED.remove(id);
     }
@@ -61,7 +61,7 @@ public final class VirtualEngine {
             localProtected = false;
             return;
         }
-        localId = player.getUUID();
+        localId = player.getUniqueID();
         localProtected = value;
     }
 
@@ -70,7 +70,7 @@ public final class VirtualEngine {
         UUID id = localId;
         if (!(entity instanceof PlayerEntity)) return false;
         PlayerEntity player = (PlayerEntity) entity;
-        return id != null && id.equals(player.getUUID());
+        return id != null && id.equals(player.getUniqueID());
     }
 
     /* ---------------- 统一读判定 ---------------- */
@@ -78,13 +78,13 @@ public final class VirtualEngine {
     /** 服务端读层：萝莉实体恒为真，玩家查快照。 */
     public static boolean readProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) entity; return serverProtected(player.getUUID()); }
+        if (entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) entity; return serverProtected(player.getUniqueID()); }
         return false;
     }
 
     /** 击杀账本中的目标。 */
     public static boolean condemned(LivingEntity entity) {
-        return entity != null && AbsoluteAttack.isCondemned(entity.getUUID());
+        return entity != null && AbsoluteAttack.isCondemned(entity.getUniqueID());
     }
 
     /** 服务端是否有任何受保护玩家（没有时所有注入点直接放行）。 */

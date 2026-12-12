@@ -20,10 +20,10 @@ public final class ClientAreaAttack {
     private ClientAreaAttack() {}
 
     @SubscribeEvent
-    public static void onAttack(InputEvent.InteractionKeyMappingTriggered event) {
+    public static void onAttack(InputEvent.ClickInputEvent event) {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null) return;
+        if (mc.player == null || mc.world == null) return;
         ItemStack stack = mc.player.getHeldItemMainhand();
         // 普通萝莉与氪金萝莉都在对空/生物左键时触发范围攻击（挖掘方块时不触发）。
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;

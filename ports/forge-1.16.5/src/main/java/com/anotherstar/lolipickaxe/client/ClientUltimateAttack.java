@@ -33,12 +33,12 @@ public final class ClientUltimateAttack {
     public static void onMouse(InputEvent.MouseButton.Pre event) {
         if (event.getButton() != 0 || event.getAction() != GLFW.GLFW_PRESS) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.level == null || mc.screen != null) return;
+        if (mc.player == null || mc.world == null || mc.screen != null) return;
         // 只认主手氪金萝莉；背包/饰品/光标里的不触发。
         if (!(mc.player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem)) return;
         Entity target = aimTarget(mc);
         if (target == null) return;
-        ModNetwork.sendUltimateAttack(target.getId());
+        ModNetwork.sendUltimateAttack(target.getEntityId());
     }
 
     private static Entity aimTarget(Minecraft mc) {
@@ -48,11 +48,11 @@ public final class ClientUltimateAttack {
             if (entity != null && entity != mc.player && entity.isAlive()) return entity;
         }
         Vector3d eye = mc.player.getEyePosition(1.0F);
-        Vector3d look = mc.player.getViewVector(1.0F).normalize();
+        Vector3d look = mc.player.getLook(1.0F).normalize();
         Entity best = null;
         double bestCos = -1.0D;
         double bestDist = Double.MAX_VALUE;
-        for (Entity entity : mc.level.entitiesForRendering()) {
+        for (Entity entity : mc.world.entitiesForRendering()) {
             if (!(entity instanceof LivingEntity)) continue;
             LivingEntity living = (LivingEntity) entity;
             if (entity == mc.player) continue;

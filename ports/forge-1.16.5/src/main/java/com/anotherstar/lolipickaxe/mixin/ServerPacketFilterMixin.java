@@ -36,7 +36,7 @@ public abstract class ServerPacketFilterMixin {
     private void loli$filterPacket(IPacket<?> packet, CallbackInfo ci) {
         ServerPlayerEntity receiver = this.player;
         if (receiver == null) return;
-        if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
+        if (!VirtualEngine.serverProtected(receiver.getUniqueID())) return;
 
         if (packet instanceof SUpdateHealthPacket) {
             SUpdateHealthPacket health = (SUpdateHealthPacket) packet;

@@ -85,7 +85,7 @@ public final class DefenseCore {
 
         // 单次遍历：一次实时判定，同时刷新虚拟引擎快照并完成恢复。
         for (ServerPlayerEntity player : server.getPlayerList().getPlayers()) {
-            UUID id = player.getUUID();
+            UUID id = player.getUniqueID();
             onlineIds.add(id);
             boolean guarded = Protection.isProtectedExact(player);
             VirtualEngine.serverRefresh(player, guarded);
@@ -127,7 +127,7 @@ public final class DefenseCore {
             player.setNoGravity(false);
             LoliCombat.keepAlive(player);
 
-            if (wasRemoved && player.connection != null && level.getEntityByID(player.getId()) == null) {
+            if (wasRemoved && player.connection != null && level.getEntityByID(player.getEntityId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
                 player.connection.send(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
             }
@@ -176,8 +176,8 @@ public final class DefenseCore {
     /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */
     public static void markRestore(ServerPlayerEntity player) {
         if (player == null) return;
-        LOLI_SNAPSHOT.put(player.getUUID(), snapshotLolis(player));
-        RESTORE_AT.put(player.getUUID(), player.tickCount + 10);
+        LOLI_SNAPSHOT.put(player.getUniqueID(), snapshotLolis(player));
+        RESTORE_AT.put(player.getUniqueID(), player.tickCount + 10);
     }
 
     private static List<ItemStack> snapshotLolis(ServerPlayerEntity player) {

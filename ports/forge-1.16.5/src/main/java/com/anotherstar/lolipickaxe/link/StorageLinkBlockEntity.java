@@ -56,7 +56,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
     /** 只有所有者（未绑定时任何人都可以）能改配置 / 解绑；OP 例外，方便清理遗留方块。 */
     public boolean canConfigure(net.minecraft.entity.player.PlayerEntity player) {
         if (player == null) return false;
-        if (owner == null || owner.equals(player.getUUID())) return true;
+        if (owner == null || owner.equals(player.getUniqueID())) return true;
         if (!(player instanceof ServerPlayerEntity)) return false;
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         return serverPlayer.hasPermissionLevel(2);

@@ -20,7 +20,7 @@ public final class SetSmallLoliConfigPacket {
             // 「非制作者使用」开关只有制作者能改。
             if ("creatorOnly".equals(key)) {
                 java.util.UUID creator = com.anotherstar.lolipickaxe.core.Factorial.creator(stack);
-                if (creator != null && !creator.equals(player.getUUID())) {
+                if (creator != null && !creator.equals(player.getUniqueID())) {
                     player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.not_creator_config"), true);
                     return;
                 }

@@ -75,8 +75,8 @@ public final class Execution {
 
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
     public static DamageSource killSource(DamageSource fallback) {
-        if (fallback != null && fallback.getEntity() instanceof PlayerEntity) {
-            PlayerEntity player = (PlayerEntity) fallback.getEntity();
+        if (fallback != null && fallback.getTrueSource() instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) fallback.getTrueSource();
             // 1.16.5 没有伤害类型注册表：直接用带 bypass 标记的 DamageSource。
             return ModDamageTypes.loliKill(player);
         }
@@ -136,10 +136,10 @@ public final class Execution {
             Protection.keepAlive(target);
             return;
         }
-        if (!HealthGuard.beginKilling(target.getUUID())) return;
+        if (!HealthGuard.beginKilling(target.getUniqueID())) return;
         try {
             // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
-            if (source.getEntity() instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) source.getEntity();
+            if (source.getTrueSource() instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) source.getTrueSource();
                 target.setLastHurtByPlayer(player);
             }
             // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
@@ -186,10 +186,10 @@ public final class Execution {
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);
             // ⑤ 无论是否已移除，只要对象还在，就逐 tick 压零血量；根源级额外持续移除。
             if (!target.removed) {
-                KILL_QUEUE.put(target.getUUID(), new KillTask(target, trueSource, HealthGuard.KILL_LOCK_TICKS, root));
+                KILL_QUEUE.put(target.getUniqueID(), new KillTask(target, trueSource, HealthGuard.KILL_LOCK_TICKS, root));
             }
         } finally {
-            HealthGuard.endKilling(target.getUUID());
+            HealthGuard.endKilling(target.getUniqueID());
         }
     }
 
