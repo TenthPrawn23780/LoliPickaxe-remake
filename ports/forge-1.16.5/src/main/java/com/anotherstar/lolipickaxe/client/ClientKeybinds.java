@@ -107,7 +107,12 @@ public final class ClientKeybinds {
             if (mc.player == null) return false;
             net.minecraft.item.ItemStack held = mc.player.getHeldItemMainhand();
             if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
-            if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
+            // 副手也算「手持」：服务端 handPickaxe 同样认主手/副手，两边保持一致。
+            net.minecraft.item.ItemStack off = mc.player.getHeldItemOffhand();
+            if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
+            if (!(held.getItem() instanceof SmallLoliPickaxeItem)
+                    && !(off.getItem() instanceof SmallLoliPickaxeItem)) return false;
+            if (!(held.getItem() instanceof SmallLoliPickaxeItem)) held = off;
             return com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                     held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         }
