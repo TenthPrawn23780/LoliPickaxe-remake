@@ -51,7 +51,7 @@ public abstract class ServerPacketFilterMixin {
         }
         // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。
         if (packet instanceof SEntityStatusPacket) {
-            int id = PacketFields.entityEventId(packet);
+            int id = com.anotherstar.lolipickaxe.util.PacketFields.entityEventId(packet);
             if (id == receiver.getEntityId()) ci.cancel();
             return;
         }
