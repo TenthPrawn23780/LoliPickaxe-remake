@@ -168,7 +168,7 @@ public final class HeldLoliEvents {
             return;
         }
         double chance = LoliValues.dodge(LoliPickaxeLevels.get(stack, UpgradeType.COAL));
-        if (LoliPickaxeLevels.get(stack, UpgradeType.COAL) > 0 && player.getRandom().nextDouble() < chance) {
+        if (LoliPickaxeLevels.get(stack, UpgradeType.COAL) > 0 && player.world.rand.nextDouble() < chance) {
             event.setCanceled(true);
         }
     }

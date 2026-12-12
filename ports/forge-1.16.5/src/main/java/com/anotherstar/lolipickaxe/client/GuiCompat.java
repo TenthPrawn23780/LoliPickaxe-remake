@@ -83,6 +83,15 @@ public final class GuiCompat extends AbstractGui {
         AbstractGui.blit(matrixStack, x, y, u, v, width, height);
     }
 
+    /** 直接画图集精灵（1.16.5 的 TextureAtlasSprite 版本）。 */
+    public static void blitSprite(MatrixStack matrixStack, net.minecraft.client.renderer.texture.TextureAtlasSprite sprite,
+                                  int x, int y, int width, int height) {
+        if (sprite == null) return;
+        Minecraft.getInstance().getTextureManager()
+                .bindTexture(net.minecraft.inventory.container.PlayerContainer.LOCATION_BLOCKS_TEXTURE);
+        AbstractGui.blit(matrixStack, x, y, 0, width, height, sprite);
+    }
+
     /** 画物品图标（等价 GuiGraphics#renderItem）。 */
     public static void renderItem(ItemStack stack, int x, int y) {
         if (stack == null || stack.isEmpty()) return;

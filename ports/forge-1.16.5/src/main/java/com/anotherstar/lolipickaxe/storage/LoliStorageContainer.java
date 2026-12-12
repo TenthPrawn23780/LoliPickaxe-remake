@@ -10,7 +10,7 @@ import java.math.BigInteger;
  * 萝莉储藏室的虚拟容器：真实数量用 BigInteger 保存（上限约 1e100），
  * 对外仍返回普通 ItemStack，单格显示/交互上限 127，避免原版 Count(byte) 回绕。
  */
-public class LoliStorageContainer implements Container {
+public class LoliStorageContainer implements net.minecraft.inventory.IInventory {
 
     public static final int DISPLAY_LIMIT = 127;
 
@@ -62,7 +62,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public int getContainerSize() {
+    public int getSizeInventory() {
         return PagedPickaxeStorage.SLOTS_PER_PAGE;
     }
 
@@ -73,7 +73,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public ItemStack getItem(int slot) {
+    public ItemStack getStackInSlot(int slot) {
         if (slot < 0 || slot >= counts.length) return ItemStack.EMPTY;
         if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return ItemStack.EMPTY;
         ItemStack out = prototypes[slot].copy();
@@ -82,7 +82,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public ItemStack removeItem(int slot, int amount) {
+    public ItemStack decrStackSize(int slot, int amount) {
         if (slot < 0 || slot >= counts.length || amount <= 0) return ItemStack.EMPTY;
         if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return ItemStack.EMPTY;
         BigInteger take = BigInteger.valueOf(amount).min(counts[slot]);
@@ -97,7 +97,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public ItemStack removeItemNoUpdate(int slot) {
+    public ItemStack removeStackFromSlot(int slot) {
         ItemStack out = getItem(slot);
         if (!out.isEmpty()) {
             prototypes[slot] = ItemStack.EMPTY;
@@ -107,7 +107,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public void setItem(int slot, ItemStack stack) {
+    public void setInventorySlotContents(int slot, ItemStack stack) {
         if (slot < 0 || slot >= counts.length) return;
         if (stack.isEmpty()) {
             prototypes[slot] = ItemStack.EMPTY;
@@ -143,7 +143,7 @@ public class LoliStorageContainer implements Container {
     }
 
     @Override
-    public void setChanged() {
+    public void markDirty() {
     }
 
     @Override

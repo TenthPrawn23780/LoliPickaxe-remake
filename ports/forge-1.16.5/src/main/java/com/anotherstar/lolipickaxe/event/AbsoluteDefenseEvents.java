@@ -19,7 +19,7 @@ public final class AbsoluteDefenseEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        DefenseCore.tick(event.getServer());
+        DefenseCore.tick(net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer());
     }
 
     /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */

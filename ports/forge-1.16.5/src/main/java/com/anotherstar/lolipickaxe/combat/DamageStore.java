@@ -64,7 +64,7 @@ public final class DamageStore {
     public static void submit(PlayerEntity attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
         if (attacker == null || target == null || target.world.isRemote || target.removed) return;
         PlayerEntity player = target instanceof PlayerEntity ? (PlayerEntity) target : null;
-        if (player != null &&  && Protection.isProtectedExact(player)) return;
+        if (player != null && Protection.isProtectedExact(player)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -138,7 +138,7 @@ public final class DamageStore {
         while (iterator.hasNext()) {
             Map.Entry<UUID, RegistryKey<World>> indexed = iterator.next();
             ServerWorld level = server.getLevel(indexed.getValue());
-            Entity entity = level == null ? null : level.getEntity(indexed.getKey());
+            Entity entity = level == null ? null : level.getEntityByID(indexed.getKey());
             if (!(entity instanceof LivingEntity)) {
             LivingEntity target = (LivingEntity) entity;
                 // 区块未加载：保留索引和 NBT，等实体重新加载。
@@ -157,7 +157,7 @@ public final class DamageStore {
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
             PlayerEntity protectedPlayer = target instanceof PlayerEntity ? (PlayerEntity) target : null;
-            if (protectedPlayer != null &&  && Protection.isProtectedExact(protectedPlayer)) {
+            if (protectedPlayer != null && Protection.isProtectedExact(protectedPlayer)) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
@@ -246,7 +246,7 @@ public final class DamageStore {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(level.dimension())) return false;
-            net.minecraft.entity.Entity entity = level.getEntity(entry.getKey());
+            net.minecraft.entity.Entity entity = level.getEntityByID(entry.getKey());
             if (entity != null) return false;
             ACTIVE_TRUE.remove(entry.getKey());
             return true;

@@ -198,7 +198,7 @@ public final class MiningEvents {
         }
         level.removeBlock(pos, false);
         // 创造模式默认不掉落；氪金萝莉开启强制掉落后仍按规则掉落。
-        if (player.isCreative() && !(ctx.loli && LoliConfig.loliPickaxeMandatoryDrop)) return java.util.Collections.<String>emptyList();
+        if (player.isCreative() && !(ctx.loli && LoliConfig.loliPickaxeMandatoryDrop)) return java.util.Collections.<ItemStack>emptyList();
 
         List<ItemStack> output = new ArrayList<>(drops.size());
         for (ItemStack drop : drops) {

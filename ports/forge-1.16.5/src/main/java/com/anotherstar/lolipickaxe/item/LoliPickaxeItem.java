@@ -33,7 +33,25 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
 
     public long bucket() { return bucket; }
     public ITextComponent component() { return component; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Cached)) return false;
+            Cached other = (Cached) o;
+            return java.util.Objects.equals(this.bucket, other.bucket) && java.util.Objects.equals(this.component, other.component);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.bucket) ^ java.util.Objects.hashCode(this.component);
+        }
+
+        @Override
+        public String toString() {
+            return "Cached(" + "bucket=" + this.bucket + ", " + "component=" + this.component + ")";
+        }
+    }
 
     private static final Map<String, Cached> CACHE = Collections.synchronizedMap(
             new LinkedHashMap<>(CACHE_LIMIT + 1, 0.75F, true) {

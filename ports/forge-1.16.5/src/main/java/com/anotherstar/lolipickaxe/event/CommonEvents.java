@@ -63,7 +63,7 @@ public final class CommonEvents {
     /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
-        for (ServerWorld level : event.getServer().getAllLevels()) {
+        for (ServerWorld level : net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer().getAllLevels()) {
             for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) entity;
                     com.anotherstar.lolipickaxe.combat.DamageStore.register(living);

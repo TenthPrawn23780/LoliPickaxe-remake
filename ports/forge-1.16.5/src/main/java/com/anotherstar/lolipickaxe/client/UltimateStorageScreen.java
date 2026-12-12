@@ -65,7 +65,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         if (search.isEmpty()) return true;
         ItemStack stack = slot.getItem();
         if (stack.isEmpty()) return false;
-        int index = slot.index;
+        int index = slot.getSlotIndex();
         if (index < 0 || index >= searchStacks.length) {
             return stack.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(search);
         }

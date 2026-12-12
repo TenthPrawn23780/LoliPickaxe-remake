@@ -96,7 +96,8 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
-        if (!level.isRemote && entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) !level.isRemote && entity;
+        if (!level.isRemote && entity instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) entity;
             com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
         }
     }

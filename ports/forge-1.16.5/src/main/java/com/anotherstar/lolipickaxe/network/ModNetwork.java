@@ -235,7 +235,7 @@ public class ModNetwork {
         if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
         ItemStack off = player.getHeldItemOffhand();
         if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
-        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             ItemStack st = player.inventory.getItem(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return st;
         }
@@ -272,7 +272,7 @@ public class ModNetwork {
 
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
     public static boolean carriesFlightPickaxe(ServerPlayerEntity player) {
-        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             ItemStack st = player.inventory.getItem(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                     && LoliPickaxeLevels.get(st, UpgradeType.FLY) > 0) return true;

@@ -180,8 +180,9 @@ public final class LegacyLoliSettings {
         return String.valueOf(com.anotherstar.lolipickaxe.event.MiningEvents.rangeOf(stack));
     case "creatorOnly":
         return String.valueOf(com.anotherstar.lolipickaxe.core.Factorial.creatorOnly(stack));
-            default: "";
-}
+    default:
+        return "";
+    }
     }
 
     public static boolean isBoolean(String key) {

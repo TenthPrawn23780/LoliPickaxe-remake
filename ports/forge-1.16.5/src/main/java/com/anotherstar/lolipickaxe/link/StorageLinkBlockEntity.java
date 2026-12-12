@@ -118,7 +118,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
     public boolean isBound() { return owner != null && linkId != null; }
 
     public byte face(int index) {
-        return index >= 0 && index < 6 ? (byte) sides[index].activeMode() : FACE_NONE;
+        return (byte) (index >= 0 && index < 6 ? sides[index].activeMode() : FACE_NONE);
     }
 
     public void setFace(int index, int mode) {
@@ -129,7 +129,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
     }
 
     public byte type(int index) {
-        return index >= 0 && index < 6 ? (byte) sides[index].activeType() : TYPE_ITEM;
+        return (byte) (index >= 0 && index < 6 ? sides[index].activeType() : TYPE_ITEM);
     }
 
     public void setType(int index, int type) {

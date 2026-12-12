@@ -46,19 +46,19 @@ final class LegacyTextures {
 class LegacyLoliConfigScreen extends Screen {
 
     /** 储物室链接方块的传输参数只在配置文件里改，不再出现在游戏内配置页。 */
-    private static final Set<String> HIDDEN_OPTIONS = Set.of(
+    private static final Set<String> HIDDEN_OPTIONS = new java.util.HashSet<>(java.util.Arrays.asList(
             "linkItemPerTick", "linkFluidPerTick", "linkGasPerTick", "linkEnergyPerTick",
-            "linkHeatPerTick", "linkAttackSpeedExponent", "linkFactorialDivisor");
+            "linkHeatPerTick", "linkAttackSpeedExponent", "linkFactorialDivisor"));
 
     private final List<String> names = guiNames();
     private int page;
     private Button booleanButton;
     private TextFieldWidget valueField;
 
-    /** 当前页文案缓存：避免每帧拼 key、新建 Component。 */
-    private Component pageLabel = StringTextComponent.EMPTY;
-    private Component optionTitle = StringTextComponent.EMPTY;
-    private Component optionComment = StringTextComponent.EMPTY;
+    /** 当前页文案缓存：避免每帧拼 key、新建 ITextComponent。 */
+    private ITextComponent pageLabel = StringTextComponent.EMPTY;
+    private ITextComponent optionTitle = StringTextComponent.EMPTY;
+    private ITextComponent optionComment = StringTextComponent.EMPTY;
     private boolean showTitle;
 
     LegacyLoliConfigScreen() {
@@ -133,7 +133,7 @@ class LegacyLoliConfigScreen extends Screen {
         pageLabel = new TranslationTextComponent("gui.loliPage", page + 1, names.size());
         // 选项名走 opt 键；翻译缺失时不显示原始键名，等语言文件补齐后自动出现。
         String titleKey = "config.lolipickaxe.opt." + name;
-        Component title = new TranslationTextComponent(titleKey);
+        ITextComponent title = new TranslationTextComponent(titleKey);
         showTitle = !title.getString().equals(titleKey);
         optionTitle = showTitle ? title : StringTextComponent.EMPTY;
         optionComment = new TranslationTextComponent("config.lolipickaxe.desc." + name);
@@ -207,7 +207,7 @@ class LegacyLoliConfigScreen extends Screen {
 /** 普通萝莉专属配置：项目很少，只保留攻击范围、反击、自动收纳、自动熔炼。 */
 class LegacySmallLoliConfigScreen extends Screen {
 
-    private List<String> keys = List.of();
+    private List<String> keys = java.util.Collections.emptyList();
 
     private int page;
     private Button booleanButton;
@@ -215,13 +215,13 @@ class LegacySmallLoliConfigScreen extends Screen {
     private final Map<String, String> values = new LinkedHashMap<>();
     private boolean loaded;
 
-    private static final Component EMPTY_LABEL =
+    private static final ITextComponent EMPTY_LABEL =
             new TranslationTextComponent("screen.lolipickaxe.small_config_empty");
 
     /** 当前页文案与数值上限缓存，避免每帧重算升级等级。 */
-    private Component pageLabel = StringTextComponent.EMPTY;
-    private Component optionLabel = StringTextComponent.EMPTY;
-    private Component rangeHint = StringTextComponent.EMPTY;
+    private ITextComponent pageLabel = StringTextComponent.EMPTY;
+    private ITextComponent optionLabel = StringTextComponent.EMPTY;
+    private ITextComponent rangeHint = StringTextComponent.EMPTY;
     private int pageMax = -1;
 
     LegacySmallLoliConfigScreen() {
@@ -421,22 +421,22 @@ final class LegacyScrollList {
 
     private final int x, y, w, h;
     private final int rowHeight = 15;
-    private List<Component> labels;
+    private List<ITextComponent> labels;
     int selected;
     private int scroll;
     private boolean dragging;
 
     /** 裁切后的标签缓存：宽度只跟字体和列表宽度有关，不必每帧重算字符串。 */
-    private Component[] trimmed;
+    private ITextComponent[] trimmed;
     private Font trimmedFont;
     private int trimmedWidth = -1;
 
-    LegacyScrollList(int x, int y, int w, int h, List<Component> labels) {
+    LegacyScrollList(int x, int y, int w, int h, List<ITextComponent> labels) {
         this.x = x; this.y = y; this.w = w; this.h = h;
         this.labels = labels;
     }
 
-    void setLabels(List<Component> labels) {
+    void setLabels(List<ITextComponent> labels) {
         this.labels = labels;
         this.trimmed = null;
         this.selected = Math.max(0, Math.min(selected, labels.size() - 1));
@@ -448,11 +448,11 @@ final class LegacyScrollList {
     private int maxScroll() { return Math.max(0, labels.size() - rows()); }
 
     /** 懒构建裁切缓存；setLabels 或字体/宽度变化时重建。 */
-    private Component[] trimmedLabels(Font font) {
+    private ITextComponent[] trimmedLabels(Font font) {
         if (trimmed != null && trimmedFont == font && trimmedWidth == w && trimmed.length == labels.size()) {
             return trimmed;
         }
-        Component[] out = new Component[labels.size()];
+        ITextComponent[] out = new ITextComponent[labels.size()];
         for (int i = 0; i < out.length; i++) {
             out[i] = trim(font, labels.get(i), w - 10);
         }
@@ -465,7 +465,7 @@ final class LegacyScrollList {
     void render(MatrixStack matrixStack, Font font, int mouseX, int mouseY) {
         GuiCompat.fill(matrixStack, x, y, x + w, y + h, 0xA0000000);
         GuiCompat.fill(matrixStack, x, y, x + w, y + 2, 0xFF101010);
-        Component[] lines = trimmedLabels(font);
+        ITextComponent[] lines = trimmedLabels(font);
         int first = scroll;
         for (int i = 0; i < rows(); i++) {
             int index = first + i;
@@ -486,7 +486,7 @@ final class LegacyScrollList {
         }
     }
 
-    private static Component trim(Font font, Component label, int maxWidth) {
+    private static ITextComponent trim(Font font, ITextComponent label, int maxWidth) {
         if (font.width(label) <= maxWidth) return label;
         String text = label.getString();
         String cut = font.plainSubstrByWidth(text, Math.max(0, maxWidth - 8)) + "…";
@@ -550,7 +550,25 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     public V value() { return value; }
     public int level() { return level; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof Sel)) return false;
+            Sel other = (Sel) o;
+            return java.util.Objects.equals(this.value, other.value) && java.util.Objects.equals(this.level, other.level);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.value) ^ java.util.Objects.hashCode(this.level);
+        }
+
+        @Override
+        public String toString() {
+            return "Sel(" + "value=" + this.value + ", " + "level=" + this.level + ")";
+        }
+    }
 
     protected final List<Sel<T>> selected = new ArrayList<>();
     protected final List<T> all = new ArrayList<>();
@@ -567,10 +585,10 @@ abstract class LegacyDualListScreen<T> extends Screen {
     private final int levelMaxLength;
 
     /** 固定文案只在构造时建一次。 */
-    private static final Component LEVEL_LABEL = new TranslationTextComponent("gui.loliLevel");
-    private final Component headerLabel;
+    private static final ITextComponent LEVEL_LABEL = new TranslationTextComponent("gui.loliLevel");
+    private final ITextComponent headerLabel;
 
-    protected LegacyDualListScreen(Component title, String headerKey, String defaultLevel, int levelMaxLength) {
+    protected LegacyDualListScreen(ITextComponent title, String headerKey, String defaultLevel, int levelMaxLength) {
         super(title);
         this.defaultLevel = defaultLevel;
         this.levelMaxLength = levelMaxLength;
@@ -580,11 +598,11 @@ abstract class LegacyDualListScreen<T> extends Screen {
     /** 首次打开时填充 all（以及已选）。 */
     protected abstract void loadInitial();
 
-    protected abstract Component label(T value);
+    protected abstract ITextComponent label(T value);
 
     protected abstract String searchText(T value);
 
-    protected abstract List<Component> selectedLabels();
+    protected abstract List<ITextComponent> selectedLabels();
 
     protected abstract int parseLevel();
 
@@ -598,8 +616,8 @@ abstract class LegacyDualListScreen<T> extends Screen {
         }
     }
 
-    private List<Component> viewLabels() {
-        List<Component> out = new ArrayList<>(view.size());
+    private List<ITextComponent> viewLabels() {
+        List<ITextComponent> out = new ArrayList<>(view.size());
         for (T value : view) out.add(label(value));
         return out;
     }
@@ -727,7 +745,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getHeldItemMainhand();
     }
 
-    @Override protected Component label(Enchantment ench) { return new TranslationTextComponent(ench.getTranslationKey()); }
+    @Override protected ITextComponent label(Enchantment ench) { return new TranslationTextComponent(ench.getTranslationKey()); }
 
     @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
 
@@ -742,11 +760,11 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
     }
 
     @Override
-    protected List<Component> selectedLabels() {
-        List<Component> out = new ArrayList<>(selected.size());
+    protected List<ITextComponent> selectedLabels() {
+        List<ITextComponent> out = new ArrayList<>(selected.size());
         for (Sel<Enchantment> entry : selected) {
             Enchantment ench = entry.value();
-            Component name = new TranslationTextComponent(ench.getTranslationKey());
+            ITextComponent name = new TranslationTextComponent(ench.getTranslationKey());
             if (ench.isCurse()) name = name.copy().mergeStyle(TextFormatting.RED);
             int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
@@ -803,7 +821,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
         }
     }
 
-    @Override protected Component label(Effect effect) { return effect.getDisplayName(); }
+    @Override protected ITextComponent label(Effect effect) { return effect.getDisplayName(); }
 
     @Override protected String searchText(Effect effect) { return effect.getDisplayName().getString(); }
 
@@ -817,8 +835,8 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
     }
 
     @Override
-    protected List<Component> selectedLabels() {
-        List<Component> out = new ArrayList<>(selected.size());
+    protected List<ITextComponent> selectedLabels() {
+        List<ITextComponent> out = new ArrayList<>(selected.size());
         for (Sel<Effect> entry : selected) {
             out.add(StringTextComponent.EMPTY.append(entry.value().getDisplayName())
                     .append(new StringTextComponent(" " + RomanNumerals.toRoman(entry.level() + 1)).mergeStyle(TextFormatting.GREEN)));
@@ -872,7 +890,7 @@ class LegacySpaceFoldingScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.getConnection() != null) {
             dimensions.addAll(mc.getConnection().levels().stream()
-                    .map(k -> k.location()).sorted(Comparator.comparing(ResourceLocation::toString)).toList());
+                    .map(k -> k.location()).sorted(Comparator.comparing(ResourceLocation::toString)).collect(java.util.stream.Collectors.toList()));
         }
         ResourceLocation current = mc.level == null ? null : mc.level.dimension().location();
         if (selectedDim == null || !dimensions.contains(selectedDim)) selectedDim = current;
@@ -963,9 +981,9 @@ class LegacySpaceFoldingScreen extends Screen {
         }
     }
 
-    private static Component dimensionName(ResourceLocation id) {
+    private static ITextComponent dimensionName(ResourceLocation id) {
         String key = "dimension." + id.getNamespace() + "." + id.getPath();
-        Component translated = new TranslationTextComponent(key);
+        ITextComponent translated = new TranslationTextComponent(key);
         return translated.getString().equals(key)
                 ? new StringTextComponent(id.toString()) : translated;
     }
@@ -1099,7 +1117,7 @@ class LegacySpaceFoldingScreen extends Screen {
 class LegacyCardOnlineConfigScreen extends Screen {
 
     /** 固定标题只建一次。 */
-    private static final Component TITLE = new TranslationTextComponent("gui.loliCardOnline");
+    private static final ITextComponent TITLE = new TranslationTextComponent("gui.loliCardOnline");
 
     private final ItemStack stack;
     private TextFieldWidget urlField;

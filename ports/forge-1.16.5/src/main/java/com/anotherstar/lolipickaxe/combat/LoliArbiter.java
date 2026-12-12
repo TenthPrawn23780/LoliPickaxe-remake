@@ -102,7 +102,7 @@ public final class LoliArbiter {
     public static boolean contains(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
         if (player.inventory != null) {
-            for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
                 if (ItemStack.areItemsEqualIgnoreDurability(player.inventory.getItem(i), stack)) return true;
             }
         }

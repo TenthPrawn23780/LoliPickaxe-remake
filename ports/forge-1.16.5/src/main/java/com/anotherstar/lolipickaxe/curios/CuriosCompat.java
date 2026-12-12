@@ -26,7 +26,7 @@ public final class CuriosCompat {
     }
 
     public static List<ItemStack> stacks(PlayerEntity player) {
-        return player != null && loaded() ? CuriosDirect.stacks(player) : java.util.Collections.<String>emptyList();
+        return player != null && loaded() ? CuriosDirect.stacks(player) : java.util.Collections.<ItemStack>emptyList();
     }
 
     public static boolean replace(PlayerEntity player, ItemStack oldStack, ItemStack newStack) {

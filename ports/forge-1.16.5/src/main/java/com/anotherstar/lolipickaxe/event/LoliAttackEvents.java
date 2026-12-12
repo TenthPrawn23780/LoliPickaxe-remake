@@ -138,7 +138,7 @@ public final class LoliAttackEvents {
             if (LoliConfig.exitAttack) effects.add(EFFECT_EXIT);
             if (LoliConfig.failRespondAttack) effects.add(EFFECT_FAIL_RESPOND);
             if (!effects.isEmpty()) {
-                int effect = effects.get(player.getRandom().nextInt(effects.size()));
+                int effect = effects.get(player.world.rand.nextInt(effects.size()));
                 ModNetwork.sendClientEffect(player, effect, effect == EFFECT_BLUE_SCREEN ? 160 : 120);
             }
         }

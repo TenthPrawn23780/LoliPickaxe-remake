@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.combat;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
 import net.minecraft.util.registry.Registry;
-import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.play.server.SUpdateHealthPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.DamageSource;
@@ -101,7 +101,25 @@ public final class Execution {
     public DamageSource source() { return source; }
     public int ticks() { return ticks; }
     public boolean remove() { return remove; }
-}
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof KillTask)) return false;
+            KillTask other = (KillTask) o;
+            return java.util.Objects.equals(this.target, other.target) && java.util.Objects.equals(this.source, other.source) && java.util.Objects.equals(this.ticks, other.ticks) && java.util.Objects.equals(this.remove, other.remove);
+        }
+
+        @Override
+        public int hashCode() {
+            return java.util.Objects.hashCode(this.target) ^ java.util.Objects.hashCode(this.source) ^ java.util.Objects.hashCode(this.ticks) ^ java.util.Objects.hashCode(this.remove);
+        }
+
+        @Override
+        public String toString() {
+            return "KillTask(" + "target=" + this.target + ", " + "source=" + this.source + ", " + "ticks=" + this.ticks + ", " + "remove=" + this.remove + ")";
+        }
+    }
 
     /**
      * 通用判死：所有攻击路径（近战、左键范围、潜行右键范围、朝面向击杀、实体萝莉、反击）的唯一出口。
@@ -125,7 +143,7 @@ public final class Execution {
                 target.setLastHurtByPlayer(player);
             }
             // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
-            target.invulnerableTime = 0;
+            target.hurtResistantTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
 
@@ -227,8 +245,8 @@ public final class Execution {
             }
         }
         ServerPlayerEntity player = target instanceof ServerPlayerEntity ? (ServerPlayerEntity) target : null;
-        if (player != null &&  && player.connection != null) {
-            player.connection.send(new ClientboundSetHealthPacket(
+        if (player != null && player.connection != null) {
+            player.connection.send(new SUpdateHealthPacket(
                     Math.max(0.0F, health),
                     player.getFoodStats().getFoodLevel(),
                     player.getFoodStats().getSaturationLevel()));
@@ -398,12 +416,12 @@ public final class Execution {
         setField(target, new String[]{"dead", "f_20890_"}, Boolean.FALSE);
         setField(target, new String[]{"deathTime", "f_20919_"}, 0);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
-        setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
+        setField(target, new String[]{"hurtResistantTime", "invulnerableTime", "f_20920_"}, 0);
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
         if (target instanceof net.minecraft.entity.player.PlayerEntity) { net.minecraft.entity.player.PlayerEntity player = (net.minecraft.entity.player.PlayerEntity) target;
             player.reviveCaps();
-            player.setPose(net.minecraft.world.entity.Pose.STANDING);
+            player.setPose(net.minecraft.entity.Pose.STANDING);
         }
     }
 
@@ -413,7 +431,7 @@ public final class Execution {
         setField(target, new String[]{"dead", "f_20890_"}, Boolean.TRUE);
         setField(target, new String[]{"deathTime", "f_20919_"}, 20);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
-        setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
+        setField(target, new String[]{"hurtResistantTime", "invulnerableTime", "f_20920_"}, 0);
         setField(target, new String[]{"lastHurt", "f_20898_"}, 0.0F);
     }
 
@@ -431,9 +449,9 @@ public final class Execution {
                 try {
                     java.lang.reflect.Field field = type.getDeclaredField(name);
                     field.setAccessible(true);
-                    if (field.getType() == float.class && value instanceof Number) { Number number = (Number) field.getType() == float.class && value; field.setFloat(target, number.floatValue()); }
-                    else if (field.getType() == int.class && value instanceof Number) { Number number = (Number) field.getType() == int.class && value; field.setInt(target, number.intValue()); }
-                    else if (field.getType() == boolean.class && value instanceof Boolean) { Boolean bool = (Boolean) field.getType() == boolean.class && value; field.setBoolean(target, bool); }
+                    if (field.getType() == float.class && value instanceof Number) { Number number = (Number) value; field.setFloat(target, number.floatValue()); }
+                    else if (field.getType() == int.class && value instanceof Number) { Number number = (Number) value; field.setInt(target, number.intValue()); }
+                    else if (field.getType() == boolean.class && value instanceof Boolean) { Boolean bool = (Boolean) value; field.setBoolean(target, bool); }
                     else field.set(target, value);
                     return;
                 } catch (Throwable ignored) {
@@ -454,7 +472,7 @@ public final class Execution {
             int left = task.ticks() - 1;
             KILL_QUEUE.remove(entry.getKey());
             if (left <= 0 || target.removed || target.world.isRemote) continue;
-            target.invulnerableTime = 0;
+            target.hurtResistantTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
             boolean alive = target.isAlive();

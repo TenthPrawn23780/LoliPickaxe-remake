@@ -28,7 +28,7 @@ public class UltimateStorageMenu extends Container {
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             addSlot(new Slot(container, i, 8 + (i % 9) * 18, 8 + (i / 9) * 18) {
-                @Override public boolean mayPlace(ItemStack stack) {
+                @Override public boolean isItemValid(ItemStack stack) {
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
                     // 别人绑定的萝莉不能放进自己的专属储物室。
                     return !Factorial.belongsToOther(stack, player);
@@ -59,32 +59,32 @@ public class UltimateStorageMenu extends Container {
         java.util.List<ItemStack> list = new java.util.ArrayList<>();
         list.add(player.getHeldItemMainhand());
         list.add(player.getHeldItemOffhand());
-        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             list.add(player.inventory.getItem(i));
         }
         return list;
     }
 
     @Override
-    public void removed(PlayerEntity player) {
+    public void onContainerClosed(PlayerEntity player) {
         super.removed(player);
         if (!player.world.isRemote) UltimateStorage.save(player.getUUID(), container);
     }
 
     @Override
-    public boolean stillValid(PlayerEntity player) { return true; }
+    public boolean canInteractWith(PlayerEntity player) { return true; }
 
     @Override
-    public ItemStack quickMoveStack(PlayerEntity player, int index) {
-        if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
-        Slot slot = this.slots.get(index);
+    public ItemStack transferStackInSlot(PlayerEntity player, int index) {
+        if (index < 0 || index >= this.inventorySlots.size()) return ItemStack.EMPTY;
+        Slot slot = this.inventorySlots.get(index);
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
-        ItemStack stack = slot.getItem();
+        ItemStack stack = slot.getStack();
         ItemStack original = stack.copy();
 
         if (index < STORAGE_SLOTS) {
             // 储藏室 -> 玩家背包
-            if (!this.moveItemStackTo(stack, STORAGE_SLOTS, this.slots.size(), true)) return ItemStack.EMPTY;
+            if (!this.moveItemStackTo(stack, STORAGE_SLOTS, this.inventorySlots.size(), true)) return ItemStack.EMPTY;
         } else {
             // 玩家背包 -> 储藏室（只接受萝莉镐；别人绑定的、以及不可放置的槽一律跳过）
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return ItemStack.EMPTY;

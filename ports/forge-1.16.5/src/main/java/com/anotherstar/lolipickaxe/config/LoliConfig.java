@@ -159,7 +159,7 @@ public final class LoliConfig {
 
     /** 按名字取配置字段；名字为空、字段不存在或不是配置项时返回 null。 */
     private static Field optionField(String name) {
-        if (name == null || name.isBlank()) return null;
+        if (name == null || name.trim().isEmpty()) return null;
         try {
             Field f = LoliConfig.class.getDeclaredField(name);
             return f.isAnnotationPresent(Option.class) ? f : null;
@@ -255,7 +255,7 @@ public final class LoliConfig {
 
     /** 原版配置页只暴露原版 GUI 中存在的项，其余仅在配置文件里。 */
     public static java.util.List<String> guiOptionNames() {
-        return java.util.List.of(
+        return java.util.Arrays.asList(
                 "counterAttack",
                 "objectOutline",
                 "loliPickaxeMandatoryDrop",

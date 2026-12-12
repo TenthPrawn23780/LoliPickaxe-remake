@@ -68,7 +68,9 @@ public final class VirtualEngine {
     public static boolean clientProtected(Object entity) {
         if (!localProtected) return false;
         UUID id = localId;
-        return id != null && entity instanceof PlayerEntity player && id.equals(player.getUUID());
+        if (!(entity instanceof PlayerEntity)) return false;
+        PlayerEntity player = (PlayerEntity) entity;
+        return id != null && id.equals(player.getUUID());
     }
 
     /* ---------------- 统一读判定 ---------------- */

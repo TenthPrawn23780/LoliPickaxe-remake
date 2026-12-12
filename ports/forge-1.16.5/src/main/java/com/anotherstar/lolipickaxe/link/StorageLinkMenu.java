@@ -76,10 +76,10 @@ public class StorageLinkMenu extends Container {
     }
 
     @Override
-    public boolean stillValid(PlayerEntity player) {
+    public boolean canInteractWith(PlayerEntity player) {
         return player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) <= 64.0D;
     }
 
     @Override
-    public ItemStack quickMoveStack(PlayerEntity player, int index) { return ItemStack.EMPTY; }
+    public ItemStack transferStackInSlot(PlayerEntity player, int index) { return ItemStack.EMPTY; }
 }

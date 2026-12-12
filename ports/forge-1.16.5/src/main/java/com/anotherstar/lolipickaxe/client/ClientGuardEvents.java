@@ -23,7 +23,7 @@ public final class ClientGuardEvents {
         if (player == null) return false;
         if (player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getHeldItemOffhand().getItem() instanceof LoliPickaxeItem) return true;
-        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
             if (player.inventory.getItem(i).getItem() instanceof LoliPickaxeItem) return true;
         }
         for (ItemStack stack : CuriosCompat.stacks(player)) {
@@ -42,8 +42,9 @@ public final class ClientGuardEvents {
 
     @SubscribeEvent
     public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
-        if (!(event.getEntity() instanceof PlayerEntity) || !isHolder(player)) return;
+        if (!(event.getEntity() instanceof PlayerEntity)) return;
         PlayerEntity player = (PlayerEntity) event.getEntity();
+        if (!isHolder(player)) return;
         // 死亡动画由 deathTime 驱动；持有者在客户端也不进入倒地姿态。
         player.deathTime = 0;
     }

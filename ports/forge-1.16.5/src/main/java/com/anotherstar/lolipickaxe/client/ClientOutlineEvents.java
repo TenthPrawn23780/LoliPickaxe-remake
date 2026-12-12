@@ -61,7 +61,9 @@ public final class ClientOutlineEvents {
         RayTraceResult hit = mc.level.clip(new net.minecraft.util.math.RayTraceContext(
                 eye, end, net.minecraft.util.math.RayTraceContext.Block.OUTLINE,
                 net.minecraft.util.math.RayTraceContext.Fluid.SOURCE_ONLY, mc.player));
-        if (!(hit instanceof BlockRayTraceResult) || hit.getType() == RayTraceResult.Type.MISS) { BlockRayTraceResult blockHit = (BlockRayTraceResult) hit; return; }
+        if (!(hit instanceof BlockRayTraceResult)) return;
+        BlockRayTraceResult blockHit = (BlockRayTraceResult) hit;
+        if (hit.getType() == RayTraceResult.Type.MISS) return;
 
         BlockPos pos = blockHit.getBlockPos();
         BlockState state = mc.level.getBlockState(pos);
