@@ -32,11 +32,22 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
 
+    /** 是否加载了任意升级；氪金萝莉视为全满。 */
+    public static boolean hasAnyUpgrade(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        for (UpgradeType type : UpgradeType.values()) {
+            if (LoliPickaxeLevels.get(stack, type) > 0) return true;
+        }
+        return false;
+    }
+
     /** 潜行右键兜底：即使 RightClickItem 事件被其他模组拦截，也能触发范围攻击。 */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
+            if (!hasAnyUpgrade(stack)) return InteractionResultHolder.pass(stack);
             if (!level.isClientSide()) {
                 LoliGameplayEvents.areaAttack(player, stack);
             }
@@ -61,7 +72,8 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) return Float.MAX_VALUE;
         int lv = LoliPickaxeLevels.get(stack, UpgradeType.IRON);
         if (lv > 0) return Float.MAX_VALUE;
-        return 64.0F;
+        // 没有 IRON / 阶乘时不得因为其他升级而获得挖掘速度。
+        return 1.0F;
     }
 
     /** 第一次获得带阶乘集合的物品的玩家即成为制作者。 */
@@ -111,7 +123,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         int factorial = com.anotherstar.lolipickaxe.core.Factorial.level(stack);
         if (factorial > 0) {
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attack",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.attack(stack))).withStyle(ChatFormatting.GOLD));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.attackBig(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attackSpeed",
                     num(com.anotherstar.lolipickaxe.core.Factorial.attackSpeed(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.hitRange",
@@ -127,8 +139,20 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.stackLimit",
                     num(com.anotherstar.lolipickaxe.core.Factorial.stackLimit(stack))).withStyle(ChatFormatting.GOLD));
             tooltip.add(Component.translatable("smallLoliPickaxe.factorial.trueDamage",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.trueDamage(stack))).withStyle(ChatFormatting.RED));
+                    num(com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack))).withStyle(ChatFormatting.RED));
         }
+    }
+
+    /** BigDecimal 数值用科学记数法，最高可显示 1.00E1000。 */
+    private static String num(java.math.BigDecimal value) {
+        if (value == null || value.signum() <= 0) return "0";
+        java.math.BigDecimal abs = value.abs();
+        if (abs.compareTo(java.math.BigDecimal.valueOf(100000)) < 0) {
+            return String.format(java.util.Locale.ROOT, "%.2f", value.doubleValue());
+        }
+        int exponent = abs.precision() - abs.scale() - 1;
+        java.math.BigDecimal mantissa = value.movePointLeft(exponent);
+        return String.format(java.util.Locale.ROOT, "%.2fE%d", mantissa.doubleValue(), exponent);
     }
 
     /** 小数字保留两位，大数字改用科学记数法。 */

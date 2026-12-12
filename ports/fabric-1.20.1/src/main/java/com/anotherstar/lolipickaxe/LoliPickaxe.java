@@ -74,7 +74,7 @@ public class LoliPickaxe implements ModInitializer {
 
         LoliGameplayEvents.unlockAttributeCaps();
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
-        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，13 种升级类型", LoliConfig.optionCount());
+        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，15 种升级类型", LoliConfig.optionCount());
     }
 
     /** 登记所有静态事件监听类（等价于 Forge 的 @Mod.EventBusSubscriber 扫描）。 */

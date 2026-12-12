@@ -19,7 +19,7 @@ import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraft.core.registries.Registries;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.LinkedHashMap;
@@ -34,15 +34,15 @@ import java.util.Map;
 public class ModRecipes {
 
     public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
-            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, LoliPickaxe.MODID);
+            DeferredRegister.create(Registries.RECIPE_SERIALIZER, LoliPickaxe.MODID);
 
-    public static final RegistryObject<RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
             SERIALIZERS.register("small_loli_pickaxe_up", () -> new SimpleCraftingRecipeSerializer<>(SmallLoliUpgradeRecipe::new));
-    public static final RegistryObject<RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
             SERIALIZERS.register("loli_pickaxe", () -> new SimpleCraftingRecipeSerializer<>(LoliPickaxeUpgradeRecipe::new));
-    public static final RegistryObject<RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
             SERIALIZERS.register("loli_superposition", () -> new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
-    public static final RegistryObject<RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
             SERIALIZERS.register("storage_link", () -> new SimpleCraftingRecipeSerializer<>(StorageLinkRecipe::new));
 
     private ModRecipes() {}

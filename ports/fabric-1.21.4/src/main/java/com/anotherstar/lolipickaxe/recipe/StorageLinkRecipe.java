@@ -57,7 +57,13 @@ public class StorageLinkRecipe implements CraftingRecipe {
 
     @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 3; }
     @Override public ItemStack getResultItem(HolderLookup.Provider access) { return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()); }
-    @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
+    /** 1.21.2+ 新增抽象方法：本配方按 NBT 等级动态匹配，不进入配方书自动放置。 */
+    @Override
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         return NonNullList.withSize(inv.size(), ItemStack.EMPTY);
     }

@@ -15,8 +15,6 @@ import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.nbt.CompoundTag;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,12 +32,6 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isBarVisible(ItemStack stack) { return false; }
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
-
-    // Forge 1.21.1 移除了 Item.initCapabilities 钩子；保留方法仅供兼容调用，不再标注 @Override。
-    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundTag nbt) {
-        return (net.minecraftforge.common.capabilities.ICapabilityProvider)
-                com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
-    }
 
     /** 是否加载了任意升级；氪金萝莉视为全满。 */
     public static boolean hasAnyUpgrade(ItemStack stack) {

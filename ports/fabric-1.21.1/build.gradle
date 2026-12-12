@@ -22,6 +22,8 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // JEI 仅编译期使用（可选模组）；运行时由玩家安装的 JEI 提供，不打包进模组。
+    modCompileOnly "mezz.jei:jei-1.21.1-fabric:${project.jei_version}"
 }
 
 processResources {

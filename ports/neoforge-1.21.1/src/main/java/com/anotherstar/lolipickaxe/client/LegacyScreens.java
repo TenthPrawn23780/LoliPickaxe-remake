@@ -834,9 +834,9 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
         }
     }
 
-    @Override protected Component label(MobEffect effect) { return effect.getDisplayName(); }
+    @Override protected Component label(MobEffect effect) { return Component.translatable(effect.getDescriptionId()); }
 
-    @Override protected String searchText(MobEffect effect) { return effect.getDisplayName().getString(); }
+    @Override protected String searchText(MobEffect effect) { return label(effect).getString(); }
 
     @Override
     protected int parseLevel() {
@@ -851,7 +851,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
     protected List<Component> selectedLabels() {
         List<Component> out = new ArrayList<>(selected.size());
         for (Sel<MobEffect> entry : selected) {
-            out.add(Component.empty().append(entry.value().getDisplayName())
+            out.add(Component.empty().append(label(entry.value()))
                     .append(Component.literal(" " + RomanNumerals.toRoman(entry.level() + 1)).withStyle(ChatFormatting.GREEN)));
         }
         return out;

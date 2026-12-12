@@ -9,7 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -31,13 +31,13 @@ public final class LoliAttackEvents {
 
     /**
      * 掉线打击：手持氪金萝莉攻击玩家时，按配置踢出目标。
-     * 使用 LivingAttackEvent（伤害结算与无敌帧判定之前触发），即使目标处于无敌/创造模式，
-     * 或伤害被其他防护取消，也能保证踢出生效；不依赖 LivingHurtEvent 是否触发。
+     * 使用 LivingIncomingDamageEvent（NeoForge 1.21 取代 LivingAttackEvent，伤害结算与无敌帧判定之前触发），即使目标处于无敌/创造模式，
+     * 或伤害被其他防护取消，也能保证踢出生效；不依赖伤害是否真的结算。
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onKickAttack(net.neoforged.neoforge.event.entity.living.LivingAttackEvent event) {
+    public static void onKickAttack(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        // forceKill 内部对非玩家目标会调用 hurt()，从而重入 LivingAttackEvent；
+        // forceKill 内部对非玩家目标会调用 hurt()，从而重入 LivingIncomingDamageEvent；
         // 此处跳过，保证踢人只由真实近战左键触发，不被范围 / 朝面向 / 反击等 forceKill 路径带入。
         if (LoliCombat.isForceKilling(event.getEntity())) return;
         var src = event.getSource();
@@ -68,11 +68,11 @@ public final class LoliAttackEvents {
     }
 
     /**
-     * 无视无敌帧：LivingAttackEvent 在 LivingEntity.hurt 的 invulnerableTime 判定之前触发，
+     * 无视无敌帧：LivingIncomingDamageEvent 在 LivingEntity.hurt 的 invulnerableTime 判定之前触发，
      * 此时清零即可让每次挥击都按满额结算（仍受攻击速度限制，因为玩家攻击本身有冷却）。
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onLoliIgnoreIFrames(net.neoforged.neoforge.event.entity.living.LivingAttackEvent event) {
+    public static void onLoliIgnoreIFrames(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         var src = event.getSource();
         if (!(src.getEntity() instanceof Player attacker) || src.getDirectEntity() != attacker) return;
@@ -87,7 +87,7 @@ public final class LoliAttackEvents {
      * 这里在伤害结算前把非有限值钳成 Float.MAX_VALUE，保证必死且流程正常。
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onSmallLoliDamageGuard(LivingHurtEvent event) {
+    public static void onSmallLoliDamageGuard(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
         var src = event.getSource();
@@ -101,7 +101,7 @@ public final class LoliAttackEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (DamageStore.isSettling()) return;
         // forceKill / hitWithLoli 内部会主动 hurt，这里必须跳过，否则递归/取消会打断原版死亡流程。
@@ -137,7 +137,7 @@ public final class LoliAttackEvents {
      * 25% 的「上一档阶乘加成后的攻击力」，忽略护甲与附魔。
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public static void onFactorialTrueDamage(LivingHurtEvent event) {
+    public static void onFactorialTrueDamage(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (DamageStore.isSettling()) return;
         if (LoliCombat.isResolvingLoliHit()) return;

@@ -209,7 +209,9 @@ public final class LoliCardScreens {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics, mouseX, mouseY, partialTick);
+            // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
+            // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
+            graphics.fill(0, 0, width, height, 0xC0101010);
             graphics.fill(0, 0, width, height, 0xCC000000);
             drawFit(graphics, id, width, height, 1.0F, 0, 0);
             graphics.drawCenteredString(font, card.display(), width / 2, 12, 0xFFFFFFFF);
@@ -298,7 +300,9 @@ public final class LoliCardScreens {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics, mouseX, mouseY, partialTick);
+            // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
+            // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
+            graphics.fill(0, 0, width, height, 0xC0101010);
             graphics.fill(0, 0, width, height, 0xCC000000);
             if (cards.isEmpty()) return;
             LoliCards.Card card = cards.get(index);

@@ -8,8 +8,6 @@ import com.anotherstar.lolipickaxe.storage.LoliGasStorage;
 import com.anotherstar.lolipickaxe.storage.LoliHeatStorage;
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import com.anotherstar.lolipickaxe.storage.FluidSlotHandler;
-import net.neoforged.neoforge.fluids.FluidUtil;
-import net.neoforged.neoforge.fluids.FluidActionResult;
 import com.anotherstar.lolipickaxe.storage.LoliStorageContainer;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.server.level.ServerPlayer;
@@ -242,7 +240,7 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
             fluidEntries.add(new String[] {
                     net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).toString(),
-                    new net.neoforged.neoforge.fluids.FluidStack(fluid, 1).getDisplayName().getString(),
+                    fluid.getFluidType().getDescription().getString(),
                     fluids.amount(i).toString()});
         }
         // 气体只按「注册名 + 数量」显示：LoliGasStorage 是纯数据实现，
@@ -534,35 +532,54 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
             var handler = new FluidSlotHandler(pickaxe, fluid);
 
-            // 和 Sophisticated 一样：只通过物品的 IFluidHandlerItem 能力交互，不猜桶。
-            // 先判断能不能“完全装满/完全倒空”，避免只转移一部分。
-            boolean emptyContainer = true;
-            int needed = 0;
-            var itemCap = net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(carried.copyWithCount(1))
-                    .resolve();
-            if (itemCap.isPresent()) {
-                var itemHandler = itemCap.get();
-                var content = itemHandler.getFluidInTank(0);
-                if (!content.isEmpty()) {
-                    emptyContainer = false;
-                    needed = content.getAmount();
-                } else {
-                    needed = itemHandler.getTankCapacity(0);
-                }
-            }
-            if (!emptyContainer && needed > handler.storedAmount()) return;
-            if (emptyContainer && needed > handler.space()) return;
+            // 只通过物品的 IFluidHandlerItem 能力交互，不猜桶。
+            // NeoForge 1.21 的能力查询直接返回实例（可为 null），没有 LazyOptional。
+            net.neoforged.neoforge.fluids.capability.IFluidHandlerItem itemHandler =
+                    carried.copyWithCount(1).getCapability(
+                            net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.ITEM);
+            if (itemHandler != null) {
+                // 先判断能不能“完全装满/完全倒空”，避免只转移一部分。
+                net.neoforged.neoforge.fluids.FluidStack content = itemHandler.getFluidInTank(0);
+                boolean emptyContainer = content.isEmpty();
+                int needed = emptyContainer ? itemHandler.getTankCapacity(0) : content.getAmount();
+                if (!emptyContainer && needed > handler.storedAmount()) return;
+                if (emptyContainer && needed > handler.space()) return;
 
-            FluidActionResult result = FluidUtil.tryEmptyContainer(
-                    carried, handler, handler.getTankCapacity(0), player, true);
-            if (!result.isSuccess()) {
-                result = FluidUtil.tryFillContainer(
-                        carried, handler, handler.getTankCapacity(0), player, true);
-            }
-            if (result.isSuccess()) {
-                applyContainerResult(carried, result.getResult(), player);
-                syncAll(player);
-                return;
+                ItemStack produced = ItemStack.EMPTY;
+                if (!emptyContainer) {
+                    // 倒空容器：先模拟抽取，储物室确认接收后再真正从容器里扣掉，避免漏液。
+                    net.neoforged.neoforge.fluids.FluidStack simulated = itemHandler.drain(needed,
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
+                    if (!simulated.isEmpty()) {
+                        int accepted = handler.fill(simulated,
+                                net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                        if (accepted > 0) {
+                            itemHandler.drain(accepted,
+                                    net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                            produced = itemHandler.getContainer().copy();
+                        }
+                    }
+                } else {
+                    // 装满容器：从储物室抽同样的液体进去。
+                    net.neoforged.neoforge.fluids.FluidStack want =
+                            new net.neoforged.neoforge.fluids.FluidStack(fluid, needed);
+                    int accepted = itemHandler.fill(want,
+                            net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.SIMULATE);
+                    if (accepted > 0) {
+                        net.neoforged.neoforge.fluids.FluidStack taken = handler.drain(
+                                new net.neoforged.neoforge.fluids.FluidStack(fluid, accepted),
+                                net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE);
+                        if (!taken.isEmpty() && itemHandler.fill(taken,
+                                net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction.EXECUTE) > 0) {
+                            produced = itemHandler.getContainer().copy();
+                        }
+                    }
+                }
+                if (!produced.isEmpty()) {
+                    applyContainerResult(carried, produced, player);
+                    syncAll(player);
+                    return;
+                }
             }
         }
 

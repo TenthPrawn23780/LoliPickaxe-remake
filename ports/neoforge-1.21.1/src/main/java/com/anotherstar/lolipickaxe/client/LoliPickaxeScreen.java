@@ -156,7 +156,9 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         // 渲染期间把储藏格显示为 1 个，让原版不再画 127；真实数量由本类单独绘制一次。
         menu.setRenderCountOne(true);
         try {
-            this.renderBackground(graphics, mouseX, mouseY, partialTick);
+            // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
+        // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
             super.render(graphics, mouseX, mouseY, partialTick);
             renderFluidSlots(graphics);
             this.renderCounts(graphics);
@@ -199,7 +201,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
             var fluid = fluid(special.id());
             if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                 return java.util.List.of(
-                        new net.neoforged.neoforge.fluids.FluidStack(fluid, 1).getDisplayName(),
+                        fluid.getFluidType().getDescription(),
                         fluid.getFluidType().getDescription(),
                         Component.literal("储量：" + special.amount() + " / "
                                 + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),
@@ -315,7 +317,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                     var fluid = fluid(special.id());
                     if (fluid != net.minecraft.world.level.material.Fluids.EMPTY) {
                         return List.of(
-                                new net.neoforged.neoforge.fluids.FluidStack(fluid, 1).getDisplayName(),
+                                fluid.getFluidType().getDescription(),
                                 fluid.getFluidType().getDescription(),
                                 Component.literal("储量：" + amount + " / "
                                         + com.anotherstar.lolipickaxe.storage.LoliFluidContainer.capacity() + " mB"),

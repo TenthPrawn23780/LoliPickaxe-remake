@@ -25,6 +25,9 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            // 6 个 S->C 包的界面同步依赖这个注入点；只在物理客户端安装，服务端保持未注入。
+            com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                    com.anotherstar.lolipickaxe.api.neoforge.NeoForgeClientPacketHandlers.INSTANCE);
             MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
             MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
             MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);

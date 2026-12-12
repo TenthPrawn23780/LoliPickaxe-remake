@@ -5,7 +5,7 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
@@ -16,9 +16,8 @@ public final class InfiniteEnergyEvents {
     private InfiniteEnergyEvents() {}
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeInfiniteBattery) return;
         // 充满是幂等的，没必要每 tick 扫一遍背包；每 8 tick 一次足够。
@@ -54,8 +53,18 @@ public final class InfiniteEnergyEvents {
     }
 
     private static void charge(ItemStack stack) {
-        // Forge 1.21.1 移除了 ItemStack#getCapability（物品能量改为 DataComponents），
-        // 该可选功能在 1.21.1 下安全降级：不充电、不崩溃。
-        // 若后续接入基于组件的能力实现，可在此处恢复充能逻辑。
+        if (stack.isEmpty()) return;
+        if (stack.getItem() instanceof LoliPickaxeItem) return;
+        // NeoForge 1.21：getCapability 直接返回能力实例（可为 null），不再是 LazyOptional。
+        net.neoforged.neoforge.energy.IEnergyStorage energy =
+                stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);
+        if (energy == null || !energy.canReceive()) return;
+        // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。
+        for (int i = 0; i < 64; i++) {
+            int needed = energy.getMaxEnergyStored() - energy.getEnergyStored();
+            if (needed <= 0) break;
+            int accepted = energy.receiveEnergy(needed, false);
+            if (accepted <= 0) break;
+        }
     }
 }

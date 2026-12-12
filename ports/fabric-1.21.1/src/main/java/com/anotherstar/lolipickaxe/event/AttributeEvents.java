@@ -75,8 +75,10 @@ public final class AttributeEvents {
         ItemStack held = player.getMainHandItem();
         // 1.21.1：Enchantments.BLOCK_FORTUNE/MOB_LOOTING 是 ResourceKey<Enchantment>，
         // getItemEnchantmentLevel / ItemStack.enchant 需要 Holder<Enchantment>，用注册表转换。
-        var enchantments = com.anotherstar.lolipickaxe.api.Registries121.VANILLA
-                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        // 1.21 的附魔是数据驱动注册表：必须从当前世界的 RegistryAccess 读，
+        // 静态 BuiltInRegistries 里没有附魔，getHolder 会永远为空（等于功能失效）。
+        var enchantments = player.level().registryAccess()
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
                 enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =

@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="lolipickaxe"
+version="1.0.4"
+displayName="LoliPickaxe-remake"
+description='''氪金萝莉 重制版（NeoForge 1.21.1）'''
+authors="TenthPrawn23780"
+
+[[dependencies.lolipickaxe]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.lolipickaxe]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"

@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -76,8 +75,9 @@ public final class ClientOutlineEvents {
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
-        LevelRenderer.renderVoxelShape(pose, lines, shape, pos.getX(), pos.getY(), pos.getZ(),
-                1.0F, 1.0F, 1.0F, 1.0F, false);
+        // 1.21.4：LevelRenderer.renderVoxelShape 已迁到 ShapeRenderer.renderShape，颜色改为 int ARGB。
+        net.minecraft.client.renderer.ShapeRenderer.renderShape(pose, lines, shape,
+                pos.getX(), pos.getY(), pos.getZ(), 0xFFFFFFFF);
         pose.popPose();
         buffers.endBatch(RenderType.lines());
     }

@@ -15,6 +15,7 @@ import com.anotherstar.lolipickaxe.bridge.EventBus;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.recipe.ModRecipes;
+import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
 import com.anotherstar.lolipickaxe.registry.ModBlocks;
 import com.anotherstar.lolipickaxe.registry.ModCreativeTabs;
 import com.anotherstar.lolipickaxe.registry.ModEnchantments;
@@ -52,6 +53,7 @@ public class LoliPickaxe implements ModInitializer {
         ModSounds.bootstrap();
         ModItems.bootstrap();
         ModBlocks.bootstrap();
+        ModBlockEntities.bootstrap();
         ModMenus.bootstrap();
         ModRecipes.bootstrap();
         ModEnchantments.bootstrap();
@@ -71,8 +73,20 @@ public class LoliPickaxe implements ModInitializer {
         com.anotherstar.lolipickaxe.event.EventBootstrap.register();
 
         LoliGameplayEvents.unlockAttributeCaps();
+
+        // ProjectE（等价交换）联动：全部走反射，未安装时安全跳过。
+        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.register();
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
-        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，13 种升级类型", LoliConfig.optionCount());
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
+                server -> com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
+
+        // 饰品栏：Curios 是可选前置，只有装了就注册物品（Fabric 侧按用户要求不做槽位适配）。
+        if (com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("curios")) {
+            com.anotherstar.lolipickaxe.curios.CuriosDirect.registerItems();
+        }
+
+        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，{} 种升级类型",
+                LoliConfig.optionCount(), com.anotherstar.lolipickaxe.item.UpgradeType.values().length);
     }
 
     /** 登记所有静态事件监听类（等价于 Forge 的 @Mod.EventBusSubscriber 扫描）。 */

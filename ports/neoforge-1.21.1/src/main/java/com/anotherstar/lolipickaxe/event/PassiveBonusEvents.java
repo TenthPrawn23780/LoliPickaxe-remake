@@ -24,11 +24,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.minecraftforge.eventbus.api.Event;
 import java.util.HashSet;
 
 @EventBusSubscriber(modid = Constants.MODID)
@@ -59,9 +58,8 @@ public final class PassiveBonusEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         ItemStack held = player.getMainHandItem();
         boolean heldPick = held.getItem() instanceof SmallLoliPickaxeItem;
         ItemStack bag = HeldLoliEvents.findPickaxe(player);
@@ -297,7 +295,8 @@ public final class PassiveBonusEvents {
         if (instance == null || instance.getEffect().value().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {
-                event.setResult(net.minecraftforge.eventbus.api.Event.Result.DENY);
+                // NeoForge 1.21 移除了 Event.Result 三态，负面效果直接用取消事件拒绝。
+                event.setCanceled(true);
                 return;
             }
         }

@@ -2,12 +2,12 @@ package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.combat.DefenseCore;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
 /**
- * 绝对防御的 Forge 事件薄壳。
+ * 绝对防御的 NeoForge 事件薄壳。
  * 全部逻辑在平台无关的 {@link DefenseCore} 里；这里只做事件翻译，不复制任何防御逻辑，
  * 保证「防御强度在所有版本完全一致」。
  */
@@ -17,8 +17,7 @@ public final class AbsoluteDefenseEvents {
     private AbsoluteDefenseEvents() {}
 
     @SubscribeEvent
-    public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
+    public static void onServerTick(ServerTickEvent.Post event) {
         DefenseCore.tick(event.getServer());
     }
 

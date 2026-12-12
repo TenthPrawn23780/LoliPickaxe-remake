@@ -81,18 +81,22 @@ public class ModNetwork {
         serverReceiver(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket::handle);
         serverReceiver(FlightSyncPacket.TYPE, FlightSyncPacket::handle);
         serverReceiver(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket::handle);
+        // S→C 的 payload 类型也必须在双端注册：服务端发包时要用 S2C 注册表编码。
+        registerServerToClientTypes();
     }
 
-    /** 客户端注册（在 Fabric 客户端入口调用，S→C 方向）。 */
-    /** 客户端注册（S→C 方向）。 */
-    public static void registerClient() {
-        // S→C：6 个包（权威方向，见 PACKET-IDS.md）
+    /** S→C：6 个包（权威方向，见 PACKET-IDS.md），双端都要注册类型。 */
+    private static void registerServerToClientTypes() {
         PayloadTypeRegistry.playS2C().register(FluidCountsPacket.TYPE, FluidCountsPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SpecialEntriesPacket.TYPE, SpecialEntriesPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(StorageDeltaPacket.TYPE, StorageDeltaPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(SpecialDeltaPacket.TYPE, SpecialDeltaPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(ClientEffectPacket.TYPE, ClientEffectPacket.STREAM_CODEC);
         PayloadTypeRegistry.playS2C().register(StorageCountsPacket.TYPE, StorageCountsPacket.STREAM_CODEC);
+    }
+
+    /** 客户端注册（S→C 方向的接收器；类型已在公共 register() 注册）。 */
+    public static void registerClient() {
         clientReceiver(FluidCountsPacket.TYPE, FluidCountsPacket::handle);
         clientReceiver(SpecialEntriesPacket.TYPE, SpecialEntriesPacket::handle);
         clientReceiver(StorageDeltaPacket.TYPE, StorageDeltaPacket::handle);

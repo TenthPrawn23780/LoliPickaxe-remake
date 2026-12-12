@@ -525,16 +525,17 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (special.kind() == StorageSpecial.FLUID) {
             var fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
             if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
-            // Fabric 没有 Forge 的物品流体能力（IFluidHandlerItem）：
-            // 这里只处理原版桶与「液体对应的桶」，不猜测模组容器，避免依赖任何前置。
-            final BigInteger bucket = BigInteger.valueOf(1000);
-            BigInteger stored = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.amount(pickaxe, fluid);
+            // Fabric 没有 Forge 的 IFluidHandlerItem / FluidUtil，无法与任意模组容器交互；
+            // 这里用 FluidSlotHandler（与 1.20.1 完全相同的容量/存量语义）处理原版桶与
+            // 「该液体对应的桶」，不猜测模组容器，避免依赖任何前置。
+            var handler = new com.anotherstar.lolipickaxe.storage.FluidSlotHandler(pickaxe, fluid);
+            final int bucketAmount = 1000;
             if (carried.is(net.minecraft.world.item.Items.BUCKET)) {
                 // 空桶 → 从储物室注入 1000 mB，得到对应液体的桶。
-                if (stored.compareTo(bucket) < 0) return;
+                if (handler.storedAmount() < bucketAmount) return;
                 ItemStack filled = new ItemStack(fluid.getBucket());
                 if (filled.isEmpty()) return;
-                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.extract(pickaxe, fluid, bucket);
+                handler.drain(bucketAmount);
                 applyContainerResult(carried, filled, player);
                 syncAll(player);
                 return;
@@ -542,10 +543,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             ItemStack filledBucket = new ItemStack(fluid.getBucket());
             if (!filledBucket.isEmpty() && carried.is(filledBucket.getItem())) {
                 // 液体桶 → 倒空进储物室。
-                if (com.anotherstar.lolipickaxe.storage.LoliFluidStorage.amount(pickaxe, fluid)
-                        .add(bucket).compareTo(com.anotherstar.lolipickaxe.storage.LoliFluidStorage.MAX) > 0) return;
-                com.anotherstar.lolipickaxe.storage.LoliFluidStorage.insert(pickaxe,
-                        new net.minecraftforge.fluids.FluidStack(fluid, (int) bucket.longValue()), bucket);
+                if (handler.space() < bucketAmount) return;
+                handler.fill(new net.minecraftforge.fluids.FluidStack(fluid, bucketAmount));
                 applyContainerResult(carried, new ItemStack(net.minecraft.world.item.Items.BUCKET), player);
                 syncAll(player);
                 return;
