@@ -305,7 +305,7 @@ public final class PassiveBonusEvents {
     public static void onEffectApplicable(net.minecraftforge.event.entity.living.PotionEvent.PotionApplicableEvent event) {
         if (!(event.getEntityLiving() instanceof PlayerEntity)) return;
         PlayerEntity player = (PlayerEntity) event.getEntityLiving();
-        EffectInstance instance = event.getEffectInstance();
+        EffectInstance instance = event.getPotionEffect();
         if (instance == null || instance.getPotion().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {

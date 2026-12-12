@@ -84,7 +84,7 @@ public final class DamageStore {
         }
         if (execute && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
             if (attacker != null) AbsoluteAttack.start(target, attacker);
-            else LoliCombat.forceKill(target, targetnet.minecraft.util.DamageSource.GENERIC);
+            else LoliCombat.forceKill(target, net.minecraft.util.DamageSource.GENERIC);
             return;
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -204,7 +204,7 @@ public final class DamageStore {
                         && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     // 完全体：进入绝对攻击账本，重复结算直到目标真正死亡。
                     if (attacker != null) AbsoluteAttack.start(target, attacker);
-                    else LoliCombat.forceKill(target, targetnet.minecraft.util.DamageSource.GENERIC);
+                    else LoliCombat.forceKill(target, net.minecraft.util.DamageSource.GENERIC);
                     stores.remove(i);
                     changed = true;
                     continue;

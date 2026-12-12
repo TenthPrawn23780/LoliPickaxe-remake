@@ -36,7 +36,7 @@ public final class ClientDefenseEvents {
         }
         mc.player.deathTime = 0;
         mc.player.setHealth(Math.max(20.0F, mc.player.getMaxHealth()));
-        mc.player.noPhysics = false;
+        mc.player.noClip = false;
         if (mc.player.getPose() != net.minecraft.entity.Pose.STANDING) {
             mc.player.setPose(net.minecraft.entity.Pose.STANDING);
         }

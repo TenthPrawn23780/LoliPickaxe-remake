@@ -213,7 +213,7 @@ public final class Execution {
         for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{
                 net.minecraft.inventory.EquipmentSlotType.MAINHAND, net.minecraft.inventory.EquipmentSlotType.OFFHAND}) {
             ItemStack held = target.getItemStackFromSlot(slot);
-            if (!held.isEmpty() && held.is(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
+            if (!held.isEmpty() && held.getItem() == net.minecraft.item.Items.TOTEM_OF_UNDYING) {
                 target.setItemStackToSlot(slot, ItemStack.EMPTY);
             }
         }

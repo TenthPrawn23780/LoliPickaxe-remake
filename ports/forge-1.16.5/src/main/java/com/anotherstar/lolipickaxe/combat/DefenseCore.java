@@ -123,7 +123,7 @@ public final class DefenseCore {
 
             player.setInvisible(false);
             player.setInvulnerable(true);
-            player.noPhysics = false;
+            player.noClip = false;
             player.setNoGravity(false);
             LoliCombat.keepAlive(player);
 
