@@ -27,6 +27,7 @@
     "ServerPacketFilterMixin",
     "ServerPlayerDefenseMixin",
     "VirtualHealthMixin",
+    "EnchantmentHelperMixin",
     "EntityEventPacketAccessor"
   ],
   "client": [

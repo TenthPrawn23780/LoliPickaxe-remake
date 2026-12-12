@@ -30,7 +30,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import com.anotherstar.lolipickaxe.core.Factorial;
 
-/** 网络包注册与定义。 */
+/** 网络包注册与定义（NeoForge 1.21.1：CustomPacketPayload + RegisterPayloadHandlersEvent）。 */
 public class ModNetwork {
 
     private static final String VERSION = "1";
@@ -116,24 +116,21 @@ public class ModNetwork {
     public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
                                         com.anotherstar.lolipickaxe.storage.StorageSpecial[] changed) {
         if (player == null || player.hasDisconnected()) return;
-        PacketDistributor.sendToServer(new SpecialDeltaPacket(containerId, removed, changed),
-                net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player, new SpecialDeltaPacket(containerId, removed, changed));
     }
 
     public static void sendSpecials(ServerPlayer player, int containerId, com.anotherstar.lolipickaxe.storage.StorageSpecial[] entries) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(new SpecialEntriesPacket(containerId, entries),
-                net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player, new SpecialEntriesPacket(containerId, entries));
     }
 
     public static void sendFluidCounts(ServerPlayer player, int containerId, String[] ids, String[] amounts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(new FluidCountsPacket(containerId, ids, amounts),
-                net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player, new FluidCountsPacket(containerId, ids, amounts));
     }
 
     public static void sendUnbindLink(BlockPos pos) {
-        CHANNEL.send(new UnbindLinkPacket(pos));
+        PacketDistributor.sendToServer(new UnbindLinkPacket(pos));
     }
 
     public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
@@ -174,26 +171,23 @@ public class ModNetwork {
     /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */
     public static void sendClientEffect(ServerPlayer player, int type, int ticks) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(new ClientEffectPacket(type, ticks),
-                net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player, new ClientEffectPacket(type, ticks));
     }
 
     /** 同步储藏室每格的真实大数量（字符串形式，支持超过 long）。 */
     public static void sendStorageDelta(ServerPlayer player, int containerId, int[] slots, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(new StorageDeltaPacket(containerId, slots, counts),
-                net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player, new StorageDeltaPacket(containerId, slots, counts));
     }
 
     public static void sendStorageCounts(ServerPlayer player, int containerId, int page, String[] counts) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(new StorageCountsPacket(containerId, com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.clampPage(page), counts),
-                net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
+        PacketDistributor.sendToPlayer(player, new StorageCountsPacket(containerId, com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.clampPage(page), counts));
     }
 
     /**
      * 服务端包统一入口。包只依赖 {@link com.anotherstar.lolipickaxe.api.PacketContext}，
-     * 由 Forge 适配层把 CustomPayloadEvent.Context 包装进来。
+     * 由 NeoForge 适配层把 IPayloadContext 包装进来。
      */
     public static void work(com.anotherstar.lolipickaxe.api.PacketContext ctx,
                             java.util.function.Consumer<ServerPlayer> action) {

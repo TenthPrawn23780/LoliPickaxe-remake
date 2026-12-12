@@ -3,7 +3,7 @@
   "id": "lolipickaxe",
   "version": "${version}",
   "name": "氪金萝莉 重制版",
-  "description": "氪金萝莉 / 普通萝莉 / 实体萝莉 系统（Fabric 移植版）。",
+  "description": "氪金萝莉 / 普通萝莉 / 实体萝莉 系统（Fabric 1.21.1 移植版）。",
   "authors": [
     "anotherstar"
   ],
@@ -15,6 +15,9 @@
     ],
     "client": [
       "com.anotherstar.lolipickaxe.client.LoliPickaxeClient"
+    ],
+    "jei_mod_plugin": [
+      "com.anotherstar.lolipickaxe.compat.LoliJeiPlugin"
     ]
   },
   "mixins": [

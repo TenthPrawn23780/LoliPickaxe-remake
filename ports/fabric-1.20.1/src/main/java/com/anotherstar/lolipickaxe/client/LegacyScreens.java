@@ -12,7 +12,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
@@ -188,7 +190,9 @@ class LegacyLoliConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        // 1.20.1 的 renderBackground 会先画世界背景（菜单模糊开启时内容会发虚）；
+        // 配置/列表页统一用纯色半透明底板，内容绘制在其上，保证文字与贴图清晰。
+        graphics.fill(0, 0, width, height, 0xB0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
@@ -401,7 +405,9 @@ class LegacySmallLoliConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        // 1.20.1 的 renderBackground 会先画世界背景（菜单模糊开启时内容会发虚）；
+        // 配置/列表页统一用纯色半透明底板，内容绘制在其上，保证文字与贴图清晰。
+        graphics.fill(0, 0, width, height, 0xB0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
@@ -570,8 +576,13 @@ abstract class LegacyDualListScreen<T> extends Screen {
         this.headerLabel = Component.translatable(headerKey);
     }
 
-    /** 首次打开时填充 all（以及已选）。 */
-    protected abstract void loadInitial();
+    /**
+     * 首次打开时填充 all（以及已选）。
+     *
+     * @return false 表示当前还拿不到数据（例如客户端 level / 动态注册表尚未就绪），
+     *         保持未加载状态，下次 init 或 render 时重试。
+     */
+    protected abstract boolean loadInitial();
 
     protected abstract Component label(T value);
 
@@ -601,9 +612,9 @@ abstract class LegacyDualListScreen<T> extends Screen {
     public void init() {
         clearWidgets();
         if (!loaded) {
-            loaded = true;
             all.clear();
-            loadInitial();
+            if (!loadInitial()) return;
+            loaded = true;
             all.sort(Comparator.comparing((T v) -> label(v).getString()));
         }
         rebuildView();
@@ -683,7 +694,11 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        // 附魔/药水列表依赖动态注册表；level 还没就绪时延迟到这一帧再尝试加载。
+        if (!loaded) init();
+        // 1.20.1 的 renderBackground 会先画世界背景（菜单模糊开启时内容会发虚）；
+        // 配置/列表页统一用纯色半透明底板，内容绘制在其上，保证文字与贴图清晰。
+        graphics.fill(0, 0, width, height, 0xB0101010);
         if (allList != null) {
             allList.render(graphics, font, mouseX, mouseY);
             selectedList.render(graphics, font, mouseX, mouseY);
@@ -701,18 +716,42 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     private final Map<Enchantment, Integer> initial = new LinkedHashMap<>();
 
+    /** 附魔在 1.20.1 是动态注册表；必须从 level 的 RegistryAccess 取，不能读 BuiltInRegistries。 */
+    private Registry<Enchantment> enchantments;
+
     LegacyEnchantmentScreen() {
         super(Component.translatable("screen.lolipickaxe.enchantment"), "gui.loliEnch", "1", 4);
     }
 
     @Override
-    protected void loadInitial() {
-        for (Enchantment ench : BuiltInRegistries.ENCHANTMENT) all.add(ench);
+    protected boolean loadInitial() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return false; // 主菜单/世界未就绪：延迟加载
+        try {
+            enchantments = minecraft.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        } catch (Throwable missing) {
+            enchantments = null;
+            return false;
+        }
+        for (Enchantment ench : enchantments) all.add(ench);
+
+        // 直接从物品 NBT 读已附魔，避免 BuiltInRegistries 在客户端为空时丢掉初始选择。
         ItemStack stack = heldStack();
-        initial.putAll(EnchantmentHelper.getEnchantments(stack));
+        CompoundTag tag = stack.getTag();
+        if (tag != null) {
+            ListTag list = tag.getList("Enchantments", 10);
+            for (int i = 0; i < list.size(); i++) {
+                CompoundTag entry = list.getCompound(i);
+                ResourceLocation id = ResourceLocation.tryParse(entry.getString("id"));
+                if (id == null) continue;
+                Enchantment ench = enchantments.get(id);
+                if (ench != null) initial.put(ench, entry.getInt("lvl"));
+            }
+        }
         for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
             selected.add(new Sel<>(e.getKey(), e.getValue()));
         }
+        return true;
     }
 
     private static ItemStack heldStack() {
@@ -720,7 +759,16 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
     }
 
-    @Override protected Component label(Enchantment ench) { return Component.translatable(ench.getDescriptionId()); }
+    /** 从动态注册表拼出标准翻译键，避免 Enchantment#getDescriptionId 去查空的内置注册表。 */
+    private String descriptionId(Enchantment ench) {
+        if (enchantments != null) {
+            ResourceLocation id = enchantments.getKey(ench);
+            if (id != null) return "enchantment." + id.getNamespace() + "." + id.getPath();
+        }
+        return ench.getDescriptionId();
+    }
+
+    @Override protected Component label(Enchantment ench) { return Component.translatable(descriptionId(ench)); }
 
     @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
 
@@ -739,7 +787,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
         List<Component> out = new ArrayList<>(selected.size());
         for (Sel<Enchantment> entry : selected) {
             Enchantment ench = entry.value();
-            Component name = Component.translatable(ench.getDescriptionId());
+            Component name = Component.translatable(descriptionId(ench));
             if (ench.isCurse()) name = name.copy().withStyle(ChatFormatting.RED);
             int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
@@ -763,7 +811,9 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 if (entry.value() == ench) { now = entry.level(); break; }
             }
             if (before != now) {
-                ResourceLocation id = BuiltInRegistries.ENCHANTMENT.getKey(ench);
+                ResourceLocation id = enchantments != null
+                        ? enchantments.getKey(ench)
+                        : BuiltInRegistries.ENCHANTMENT.getKey(ench);
                 if (id != null) ModNetwork.sendEnchant(id.toString(), now);
             }
         }
@@ -778,9 +828,10 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
     }
 
     @Override
-    protected void loadInitial() {
+    protected boolean loadInitial() {
         for (MobEffect effect : BuiltInRegistries.MOB_EFFECT) all.add(effect);
         readStoredPotions();
+        return true;
     }
 
     private void readStoredPotions() {
@@ -1031,7 +1082,9 @@ class LegacySpaceFoldingScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        // 1.20.1 的 renderBackground 会先画世界背景（菜单模糊开启时内容会发虚）；
+        // 配置/列表页统一用纯色半透明底板，内容绘制在其上，保证文字与贴图清晰。
+        graphics.fill(0, 0, width, height, 0xB0101010);
         int cx = width / 2;
         int cy = height / 2;
         // 不透明底板，避免世界与下层文字透出来和输入框/列表文字互相覆盖。
@@ -1122,7 +1175,9 @@ class LegacyCardOnlineConfigScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        // 1.20.1 的 renderBackground 会先画世界背景（菜单模糊开启时内容会发虚）；
+        // 配置/列表页统一用纯色半透明底板，内容绘制在其上，保证文字与贴图清晰。
+        graphics.fill(0, 0, width, height, 0xB0101010);
         graphics.blit(LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);
