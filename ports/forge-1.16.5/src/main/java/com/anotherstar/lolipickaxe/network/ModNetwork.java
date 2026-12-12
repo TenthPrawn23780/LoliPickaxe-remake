@@ -243,7 +243,7 @@ public class ModNetwork {
         return net.minecraft.item.ItemStack.EMPTY;
     }
 
-    /** 只取主手/副手，用于“手持哪把就开哪把”的储物室路由。 */
+    /** 只取主手/副手，用于「手持哪把就开哪把」的储物室路由（与源本一致）。 */
     static net.minecraft.item.ItemStack handPickaxe(ServerPlayerEntity player) {
         ItemStack main = player.getHeldItemMainhand();
         if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
@@ -259,27 +259,12 @@ public class ModNetwork {
                 new TranslationTextComponent("container.lolipickaxe.ultimate_storage")));
     }
 
-    /**
-     * 打开某把萝莉自己的储物室。
-     *
-     * <p>规则（与源本一致）：氪金萝莉直接可以开；普通萝莉必须先装「下界之星」升级。
-     * 不满足条件时**给玩家一条提示**，而不是静默什么都不做——以前静默失败，
-     * 玩家看到的就是「按键没反应、打不开储物室」。</p>
-     */
     public static void openLoliStorage(ServerPlayerEntity player, ItemStack stack) {
-        if (player == null) return;
-        if (stack == null || stack.isEmpty()
-                || !(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) {
-            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.need_loli"), true);
-            return;
-        }
-        boolean ultimate = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-        if (!ultimate && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) {
-            // 普通萝莉没装「下界之星」升级：明确告诉玩家原因。
-            player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.need_backpack"), true);
-            return;
-        }
-        ITextComponent title = ultimate
+        if (stack == null || stack.isEmpty()) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
+                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
                 : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");
         player.openContainer(new SimpleNamedContainerProvider(
