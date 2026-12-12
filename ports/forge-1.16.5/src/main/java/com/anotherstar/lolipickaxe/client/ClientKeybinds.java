@@ -97,15 +97,17 @@ public final class ClientKeybinds {
             if (enchant) mc.displayGuiScreen(new LegacyEnchantmentScreen());
             if (potion) mc.displayGuiScreen(new LegacyPotionScreen());
         }
-        /** 身上（主手/副手/背包）只要有任意一把萝莉就开它自己的储物室。 */
+        /**
+         * 主手/副手有任意一把萝莉就发「开储物室」请求。
+         *
+         * <p>「普通萝莉要不要下界之星升级」由服务端判定并给出提示，
+         * 客户端不再自己拦——以前客户端拦掉之后会掉到专属储物室分支，
+         * 那条分支不满足条件就静默失败，玩家看到的就是「按键没反应」。</p>
+         */
         private static boolean canOpenStorage(Minecraft mc) {
             if (mc.player == null) return false;
-            if (mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) return true;
-            if (mc.player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem) return true;
-            for (int i = 0; i < mc.player.inventory.getSizeInventory(); i++) {
-                if (mc.player.inventory.getStackInSlot(i).getItem() instanceof SmallLoliPickaxeItem) return true;
-            }
-            return false;
+            return mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem
+                    || mc.player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem;
         }
         private static boolean holdsAnyLoli(Minecraft mc) {
             return mc.player != null && mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem;
