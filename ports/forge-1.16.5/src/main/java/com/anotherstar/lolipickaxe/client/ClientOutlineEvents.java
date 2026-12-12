@@ -78,9 +78,8 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) return;
 
         MatrixStack matrixStack = event.getMatrixStack();
-        // 1.16.5 的 ActiveRenderInfo 直接暴露相机坐标字段；语义与源本 getCamera().getPosition() 一致。
-        net.minecraft.client.renderer.ActiveRenderInfo info = mc.gameRenderer.getActiveRenderInfo();
-        Vector3d camera = new Vector3d(info.posX, info.posY, info.posZ);
+        // 源本用 getCamera().getPosition()；1.16.5 的 ActiveRenderInfo 提供等价的投影视角。
+        Vector3d camera = mc.gameRenderer.getActiveRenderInfo().getProjectedView();
         IRenderTypeBuffer.Impl buffers = mc.getRenderTypeBuffers().getBufferSource();
         IVertexBuilder lines = buffers.getBuffer(RenderType.getLines());
         matrixStack.push();
