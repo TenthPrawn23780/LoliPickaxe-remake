@@ -46,9 +46,6 @@ public class LoliPickaxeMenu extends Container {
 
     public LoliPickaxeMenu(int id, PlayerInventory inventory, ItemStack pickaxe) {
         super(ModMenus.LOLI_PICKAXE.get(), id);
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
-                "[LoliPickaxe] 打开储物室: windowId={} 客户端={} 物品={}",
-                id, inventory.player.world.isRemote, pickaxe.getItem().getRegistryName());
         this.pickaxe = pickaxe;
         this.player = inventory.player;
         this.page = PagedPickaxeStorage.curPage(pickaxe);
@@ -708,8 +705,6 @@ public class LoliPickaxeMenu extends Container {
     @Override
     public void onContainerClosed(PlayerEntity player) {
         super.onContainerClosed(player);
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
-                "[LoliPickaxe] 关闭储物室: windowId={} 客户端={}", windowId, player.world.isRemote);
         if (!player.world.isRemote && !pickaxe.isEmpty() && !isFiltered()) {
             PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
         }
