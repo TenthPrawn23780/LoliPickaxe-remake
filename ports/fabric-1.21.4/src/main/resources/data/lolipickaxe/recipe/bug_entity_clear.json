@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "lolipickaxe:bug_entity_clear",
+  "result": {
+    "count": 1,
+    "id": "lolipickaxe:bug_entity_clear"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "minecraft:nether_star"
+    }
+  ]
+}

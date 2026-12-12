@@ -1,0 +1,16 @@
+{
+  "lolisuccess": {
+    "category": "player",
+    "subtitle": "subtitle.lolipickaxe.lolisuccess",
+    "sounds": [ { "name": "lolipickaxe:lolisuccess", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "lolicraft": {
+    "category": "player",
+    "sounds": [ { "name": "minecraft:block.anvil.use", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_record": {
+    "category": "record",
+    "subtitle": "subtitle.lolipickaxe.loliRecord",
+    "sounds": [ { "name": "lolipickaxe:loli_record", "volume": 1.0, "pitch": 1.0, "stream": true } ]
+  }
+}

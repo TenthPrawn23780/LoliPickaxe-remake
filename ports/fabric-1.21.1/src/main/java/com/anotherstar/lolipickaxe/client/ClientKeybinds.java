@@ -1,0 +1,110 @@
+package com.anotherstar.lolipickaxe.client;
+
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.network.ModNetwork;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+
+/** 按键与原版一致：N 配置、M 附魔、P 药水、K 空间折叠、B 储藏室、U 黑名单。 */
+public final class ClientKeybinds {
+
+    public static final String CATEGORY = "key.categories.lolipickaxe";
+
+    public static final KeyMapping OPEN_CONFIG = new KeyMapping("key.lolipickaxe.loli_config",
+            InputConstants.Type.KEYSYM, InputConstants.KEY_N, CATEGORY);
+    public static final KeyMapping OPEN_ENCHANT = new KeyMapping("key.lolipickaxe.loli_enchantment",
+            InputConstants.Type.KEYSYM, InputConstants.KEY_M, CATEGORY);
+    public static final KeyMapping OPEN_POTION = new KeyMapping("key.lolipickaxe.loli_potion",
+            InputConstants.Type.KEYSYM, InputConstants.KEY_P, CATEGORY);
+    public static final KeyMapping SPACE_FOLD = new KeyMapping("key.lolipickaxe.loli_space_folding",
+            InputConstants.Type.KEYSYM, InputConstants.KEY_K, CATEGORY);
+    public static final KeyMapping OPEN_MENU = new KeyMapping("key.lolipickaxe.loli_container",
+            InputConstants.Type.KEYSYM, InputConstants.KEY_B, CATEGORY);
+    public static final KeyMapping OPEN_BLACKLIST = new KeyMapping("key.lolipickaxe.loli_container_blacklist",
+            InputConstants.Type.KEYSYM, InputConstants.KEY_U, CATEGORY);
+
+    private ClientKeybinds() {}
+
+    public static void register() {
+        KeyBindingHelper.registerKeyBinding(OPEN_CONFIG);
+        KeyBindingHelper.registerKeyBinding(OPEN_ENCHANT);
+        KeyBindingHelper.registerKeyBinding(OPEN_POTION);
+        KeyBindingHelper.registerKeyBinding(SPACE_FOLD);
+        KeyBindingHelper.registerKeyBinding(OPEN_MENU);
+        KeyBindingHelper.registerKeyBinding(OPEN_BLACKLIST);
+    }
+
+    /** 在线卡配置页（由 OnlineCardItem 在客户端调用）。 */
+    public static void openOnlineCardConfig(ItemStack stack) {
+        Minecraft.getInstance().setScreen(new LegacyCardOnlineConfigScreen(stack));
+    }
+
+    public static void onClientTick() {
+        Minecraft mc = Minecraft.getInstance();
+        // 无论当前是否能打开界面，都先消费按键，避免点击被缓存到之后手持萝莉时才触发。
+        boolean menu = OPEN_MENU.consumeClick();
+        boolean blacklist = OPEN_BLACKLIST.consumeClick();
+        boolean config = OPEN_CONFIG.consumeClick();
+        boolean enchant = OPEN_ENCHANT.consumeClick();
+        boolean potion = OPEN_POTION.consumeClick();
+        boolean fold = SPACE_FOLD.consumeClick();
+
+        if (mc.player == null || mc.screen != null) return;
+        boolean anyLoli = holdsAnyLoli(mc);
+        boolean realLoli = holdsRealLoli(mc);
+        boolean realLoliOwned = hasRealLoli(mc);
+        if (menu) {
+            // 手持带储存升级的萝莉 → 打开它自己的储藏室；否则（含空手）请求专属储物室。
+            if (canOpenStorage(mc)) ModNetwork.sendOpenMenu();
+            else ModNetwork.sendOpenUltimateStorage();
+        }
+        if (blacklist && realLoli) ModNetwork.sendOpenBlacklist();
+        // 跨世界传送：只要身上（背包/副手）带氪金萝莉就能打开，不要求手持。
+        if (fold && realLoliOwned) mc.setScreen(new LegacySpaceFoldingScreen());
+        if (!anyLoli) return;
+        if (config) {
+            if (realLoli) {
+                mc.setScreen(new LegacyLoliConfigScreen());
+            } else {
+                mc.setScreen(new LegacySmallLoliConfigScreen());
+            }
+        }
+        // 附魔 / 药水只属于手持的氪金萝莉，普通萝莉不能使用。
+        if (!realLoli) return;
+        if (enchant) mc.setScreen(new LegacyEnchantmentScreen());
+        if (potion) mc.setScreen(new LegacyPotionScreen());
+    }
+
+    /** 普通萝莉需加载储存室升级（下界之星）才能打开；氪金萝莉始终可以。 */
+    private static boolean canOpenStorage(Minecraft mc) {
+        if (mc.player == null) return false;
+        ItemStack held = mc.player.getMainHandItem();
+        if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
+        if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
+        return com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
+                held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
+    }
+
+    private static boolean holdsAnyLoli(Minecraft mc) {
+        return mc.player != null && mc.player.getMainHandItem().getItem() instanceof SmallLoliPickaxeItem;
+    }
+
+    private static boolean holdsRealLoli(Minecraft mc) {
+        return mc.player != null
+                && mc.player.getMainHandItem().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+    }
+
+    private static boolean hasRealLoli(Minecraft mc) {
+        if (mc.player == null) return false;
+        if (mc.player.getOffhandItem().getItem()
+                instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
+        for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
+            if (mc.player.getInventory().getItem(i).getItem()
+                    instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
+        }
+        return false;
+    }
+}

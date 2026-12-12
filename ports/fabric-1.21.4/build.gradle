@@ -1,0 +1,77 @@
+plugins {
+    id 'fabric-loom' version '1.10.5'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.blamejared.com/' }
+    maven { url = 'https://maven.shedaniel.me/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    // JEI 1.21.4：Fabric 侧官方未发布 fabric-api artifact，仅 common-api 可作编译期可选引用。
+    // 若该坐标解析失败，直接删除下面这行即可（运行时插件按 FabricLoader.isModLoaded 自保护）。
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+// Fabric Loom 自动生成 refmap；显式指定名字与 mixins.json 的 refmap 字段一致。
+loom {
+    mixin {
+        defaultRefmapName = "lolipickaxe-1214.refmap.json"
+    }
+}
+
+
+// 大卡图不进入 jar，客户端从 GitHub 仓库按需下载（与 Forge 版一致）。
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_1.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_2.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_3.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_4.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_5.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_6.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_7.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_8.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
+}
