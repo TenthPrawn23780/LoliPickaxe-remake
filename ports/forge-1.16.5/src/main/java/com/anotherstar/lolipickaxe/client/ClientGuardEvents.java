@@ -40,7 +40,6 @@ public final class ClientGuardEvents {
             net.minecraft.client.Minecraft.getInstance().displayGuiScreen(null);
         }
     }
-    }
 
     @SubscribeEvent
     public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
