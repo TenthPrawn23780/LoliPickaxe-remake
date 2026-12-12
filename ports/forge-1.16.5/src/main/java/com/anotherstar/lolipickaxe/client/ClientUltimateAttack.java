@@ -33,7 +33,7 @@ public final class ClientUltimateAttack {
     public static void onMouse(InputEvent.ClickInputEvent event) {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.world == null || mc.screen != null) return;
+        if (mc.player == null || mc.world == null || mc.currentScreen != null) return;
         // 只认主手氪金萝莉；背包/饰品/光标里的不触发。
         if (!(mc.player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem)) return;
         Entity target = aimTarget(mc);
@@ -43,7 +43,7 @@ public final class ClientUltimateAttack {
 
     private static Entity aimTarget(Minecraft mc) {
         // 正常准星命中优先。
-        if (mc.hitResult instanceof EntityRayTraceResult) { EntityRayTraceResult hit = (EntityRayTraceResult) mc.hitResult;
+        if (mc.objectMouseOver instanceof EntityRayTraceResult) { EntityRayTraceResult hit = (EntityRayTraceResult) mc.objectMouseOver;
             Entity entity = hit.getEntity();
             if (entity != null && entity != mc.player && entity.isAlive()) return entity;
         }

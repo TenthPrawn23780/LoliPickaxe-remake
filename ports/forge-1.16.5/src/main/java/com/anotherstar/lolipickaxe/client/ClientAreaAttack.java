@@ -31,7 +31,7 @@ public final class ClientAreaAttack {
         // 瞄准方块 = 挖掘；瞄准生物 = 普通近战，两者都交给原版逻辑。
         // 注意：没瞄到任何东西时 hitResult 仍可能是 BlockRayTraceResult(Type.MISS)，
         // 因此必须按 Type 判断，不能只判断 instanceof。
-        RayTraceResult hit = mc.hitResult;
+        RayTraceResult hit = mc.objectMouseOver;
         if (hit != null && hit.getType() != RayTraceResult.Type.MISS) return;
 
         long now = System.currentTimeMillis();

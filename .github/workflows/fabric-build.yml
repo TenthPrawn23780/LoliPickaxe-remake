@@ -29,7 +29,7 @@ jobs:
           gradle-version: '8.8'
       - name: 构建 Fabric 1.20.1 jar
         working-directory: ports/fabric-1.20.1
-        run: gradle build --no-daemon
+        run: gradle clean build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: fabric-1.20.1-jars

@@ -65,7 +65,7 @@ public final class ClientKeybinds {
             boolean potion = OPEN_POTION.isPressed();
             boolean fold = SPACE_FOLD.isPressed();
 
-            if (mc.player == null || mc.screen != null) return;
+            if (mc.player == null || mc.currentScreen != null) return;
             // 只按需判定，避免每 tick 无条件扫背包。
             if (menu) {
                 // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。
