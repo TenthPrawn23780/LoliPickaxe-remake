@@ -17,12 +17,16 @@ public abstract class PlayerDropMixin {
     @Inject(method = "drop", at = @At("HEAD"), cancellable = true)
     private void loli$blockDrop(ItemStack stack, boolean throwRandomly, CallbackInfoReturnable<ItemEntity> cir) {
         Player self = (Player) (Object) this;
-        if (!LoliArbiter.allowDrop(self)) {
-            // 拦下掉落时物品往往已经被调用方从背包里扣掉了（ServerPlayer#drop 先扣再 spawn），
-            // 只返回 null 会让物品凭空消失。这里按「背包里没有就补回」兜底，
-            // 背包满了则进专属储物室，保证任何物品都不会因为被拦截而丢失。
-            LoliArbiter.restoreIfMissing(self, stack);
-            cir.setReturnValue(null);
+        if (LoliArbiter.allowDrop(self)) return;
+        // 只拦「萝莉镐」这一件关键物品；其它物品（升级材料等）允许正常掉落。
+        // 关键点：调用方通常已经先把物品从背包扣掉了（ServerPlayer#drop 先 decrStackSize
+        // 再 dropItem），只返回 null 会让物品凭空消失。这里直接把物品放回背包，
+        // 放不下就进专属储物室，保证任何情况下都不会丢。
+        if (!LoliArbiter.isLoliItem(stack)) return;
+        ItemStack back = stack.copy();
+        if (!self.inventory.addItemStackToInventory(back)) {
+            com.anotherstar.lolipickaxe.storage.UltimateStorage.store(self.getUniqueID(), back);
         }
+        cir.setReturnValue(null);
     }
 }
