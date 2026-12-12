@@ -6,6 +6,8 @@ import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.text.TranslationTextComponent;
 
 public final class ClearAllLolisPacket {
     public ClearAllLolisPacket() {}

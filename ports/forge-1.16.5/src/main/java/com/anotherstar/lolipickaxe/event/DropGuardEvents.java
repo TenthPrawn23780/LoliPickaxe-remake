@@ -115,12 +115,12 @@ public final class DropGuardEvents {
     /** 重生时把死亡暂存的萝莉归还（Clone 与 Respawn 只会生效一次）。 */
     @SubscribeEvent
     public static void onRespawn(net.minecraftforge.event.entity.player.PlayerEvent.PlayerRespawnEvent event) {
-        restoreDeathKeep(event.getEntityLiving());
+        restoreDeathKeep((PlayerEntity) event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void onClone(net.minecraftforge.event.entity.player.PlayerEvent.Clone event) {
-        if (event.isWasDeath()) restoreDeathKeep(event.getEntityLiving());
+        if (event.isWasDeath()) restoreDeathKeep((PlayerEntity) event.getEntityLiving());
     }
 
     /**
@@ -180,7 +180,7 @@ public final class DropGuardEvents {
     @SubscribeEvent
     public static void onToss(ItemTossEvent event) {
         if (event.getPlayer().world.isRemote) return;
-        ItemEntity entity = event.getEntity();
+        ItemEntity entity = (ItemEntity) event.getEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
 
@@ -320,7 +320,7 @@ public final class DropGuardEvents {
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         CompoundNBT tag = stack.getTag();
-        PlayerEntity picker = event.getEntity();
+        PlayerEntity picker = (PlayerEntity) event.getEntity();
         int level = Factorial.level(stack);
 
         // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。

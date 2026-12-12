@@ -57,19 +57,19 @@ public final class AbsoluteAttack {
         while (it.hasNext()) {
             Task task = it.next().getValue();
             ServerWorld level = server.getWorld(task.dimension);
-            Entity entity = level == null ? null : level.getEntityByID(task.target);
+            Entity entity = level == null ? null : level.getEntityByUuid(task.target);
             if (entity == null) {
                 for (ServerWorld candidate : server.getWorlds()) {
-                    Entity found = candidate.getEntity(task.target);
+                    Entity found = candidate.getEntityByUuid(task.target);
                     if (found != null) { entity = found; level = candidate; break; }
                 }
             }
             if (!(entity instanceof LivingEntity)) {
-            LivingEntity target = (LivingEntity) entity;
                 // 目标暂时被移除也不立刻放弃账本：外部模组可能在同 tick 复活/重建。
                 if (--task.ticks <= 0) it.remove();
                 continue;
             }
+            LivingEntity target = (LivingEntity) entity;
             // 不改创造模式：直接走原版 die/血量写入，创造模式也不能免疫。
             target.setInvulnerable(false);
             target.setInvisible(false);

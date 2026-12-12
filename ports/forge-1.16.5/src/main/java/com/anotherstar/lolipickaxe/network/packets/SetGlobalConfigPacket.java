@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import net.minecraft.network.PacketBuffer;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /** 客户端修改全局配置后同步到服务端，避免单人正常、联机/专用服务器仍读旧值。 */
 public final class SetGlobalConfigPacket {

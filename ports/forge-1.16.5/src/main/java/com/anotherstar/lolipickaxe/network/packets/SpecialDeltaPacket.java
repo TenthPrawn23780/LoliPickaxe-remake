@@ -4,6 +4,7 @@ import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import net.minecraft.network.PacketBuffer;
 
 import java.util.function.Supplier;
+import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 
 /** 特殊条目增量：只发新增/变化条目和要移除的 serial。 */
 public final class SpecialDeltaPacket {

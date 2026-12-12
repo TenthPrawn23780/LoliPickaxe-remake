@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraft.entity.monster.MonsterEntity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.util.text.TranslationTextComponent;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class AreaAttackEvents {
@@ -87,7 +88,7 @@ public final class AreaAttackEvents {
     private static int hitArea(PlayerEntity player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
         if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return 0;
         boolean allowed = com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player);
-        int cooldown = player.ticksSinceLastSwing;
+        int cooldown = swingCooldown(player);
         int count = 0;
         double damage = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
         boolean trueDmg = !loli && com.anotherstar.lolipickaxe.core.Factorial.bonusesActive(stack, player);
@@ -120,12 +121,45 @@ public final class AreaAttackEvents {
                             java.math.BigDecimal.ZERO, extraBig);
                 }
             }
-            player.ticksSinceLastSwing = cooldown;
+            setSwingCooldown(player, cooldown);
             count++;
         }
         player.resetCooldown();
-        player.ticksSinceLastSwing = cooldown;
+        setSwingCooldown(player, cooldown);
         return count;
+    }
+
+    /**
+     * 1.16.5 的 {@code LivingEntity#ticksSinceLastSwing} 是 protected 字段，没有公开读写方法，
+     * 只能反射；运行时字段名是 SRG（field_184617_aD），开发环境是 MCP 名。
+     */
+    private static int swingCooldown(PlayerEntity player) {
+        Integer value = readSwingCooldown(player);
+        return value == null ? 0 : value.intValue();
+    }
+
+    private static void setSwingCooldown(PlayerEntity player, int ticks) {
+        for (String name : new String[]{"ticksSinceLastSwing", "field_184617_aD"}) {
+            try {
+                java.lang.reflect.Field field = net.minecraft.entity.LivingEntity.class.getDeclaredField(name);
+                field.setAccessible(true);
+                field.setInt(player, ticks);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static Integer readSwingCooldown(PlayerEntity player) {
+        for (String name : new String[]{"ticksSinceLastSwing", "field_184617_aD"}) {
+            try {
+                java.lang.reflect.Field field = net.minecraft.entity.LivingEntity.class.getDeclaredField(name);
+                field.setAccessible(true);
+                return Integer.valueOf(field.getInt(player));
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
     }
 
     /** double 伤害转 float 时钳制：NaN / 溢出统一按 Float.MAX_VALUE 处理，避免假死。 */

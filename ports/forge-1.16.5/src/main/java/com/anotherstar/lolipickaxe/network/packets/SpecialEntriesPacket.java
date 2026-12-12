@@ -4,6 +4,7 @@ import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import net.minecraft.network.PacketBuffer;
 
 import java.util.function.Supplier;
+import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 
 /** 服务端 -> 客户端：储物室特殊条目（液体/气体/热量/能量）及其占用格。 */
 public final class SpecialEntriesPacket {

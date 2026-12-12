@@ -16,6 +16,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /** 氪金萝莉：普通萝莉的完全升级版（神器）。名称与描述使用实时流动的彩虹渐变。 */
 public class LoliPickaxeItem extends SmallLoliPickaxeItem {
@@ -54,7 +56,7 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
     }
 
     private static final Map<String, Cached> CACHE = Collections.synchronizedMap(
-            new LinkedHashMap<>(CACHE_LIMIT + 1, 0.75F, true) {
+            new LinkedHashMap<String, Cached>(CACHE_LIMIT + 1, 0.75F, true) {
                 @Override
                 protected boolean removeEldestEntry(Map.Entry<String, Cached> eldest) {
                     return size() > CACHE_LIMIT;
@@ -77,7 +79,7 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
         float offset = (time % 4000L) / 4000.0F;
         for (int i = 0; i < text.length(); i++) {
             float hue = (offset + (float) i / len) % 1.0F;
-            int rgb = MathHelper.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
+            int rgb = MathHelper.hsvToRGB(hue, 0.85F, 1.0F) & 0xFFFFFF;
             out.appendSibling(new StringTextComponent(String.valueOf(text.charAt(i)))
                     .mergeStyle(style -> style.setColor(net.minecraft.util.text.Color.fromInt(rgb))));
         }
@@ -90,7 +92,7 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
     }
 
     @Override
-    public ITextComponent getName(ItemStack stack) {
+    public ITextComponent getDisplayName(ItemStack stack) {
         String text = TextFormatting.getTextWithoutFormattingCodes(
                 new TranslationTextComponent("item.lolipickaxe.loli_pickaxe").getString());
         return rainbow(text, System.currentTimeMillis());

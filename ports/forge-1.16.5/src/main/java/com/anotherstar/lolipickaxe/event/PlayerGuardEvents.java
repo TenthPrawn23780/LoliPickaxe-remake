@@ -30,6 +30,7 @@ import net.minecraft.entity.item.ItemFrameEntity;
 import net.minecraft.entity.item.ArmorStandEntity;
 import net.minecraft.inventory.IInventory;
 import com.anotherstar.lolipickaxe.combat.DamageStore;
+import net.minecraft.item.Item;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class PlayerGuardEvents {

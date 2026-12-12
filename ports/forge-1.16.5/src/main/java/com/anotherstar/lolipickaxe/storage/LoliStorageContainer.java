@@ -151,6 +151,11 @@ public class LoliStorageContainer implements net.minecraft.inventory.IInventory 
         return true;
     }
 
+    @Override
+    public void clear() {
+        clearAll();
+    }
+
     public void clearAll() {
         java.util.Arrays.fill(prototypes, ItemStack.EMPTY);
         java.util.Arrays.fill(counts, BigInteger.ZERO);

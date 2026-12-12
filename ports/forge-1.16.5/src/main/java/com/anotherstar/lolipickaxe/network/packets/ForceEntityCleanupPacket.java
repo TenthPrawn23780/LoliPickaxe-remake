@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.text.TranslationTextComponent;
 
 public final class ForceEntityCleanupPacket {
 

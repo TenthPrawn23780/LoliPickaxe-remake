@@ -7,6 +7,7 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.world.World;
 
 import java.util.List;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /**
  * 升级材料共用类；档位存 damage，档位 = damage + 1。
@@ -42,7 +43,7 @@ public class AddonItem extends Item {
     }
 
     @Override
-    public ITextComponent getName(ItemStack stack) {
+    public ITextComponent getDisplayName(ItemStack stack) {
         ITextComponent base = new TranslationTextComponent("item.lolipickaxe." + type.itemName);
         if (type.maxLevel <= 1) return base; // 原版 getHasSubtypes()==false
         int tier = Math.max(1, Math.min(tier(stack), type.maxLevel));

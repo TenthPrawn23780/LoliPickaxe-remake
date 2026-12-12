@@ -29,6 +29,7 @@ import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 import java.util.function.Supplier;
 import com.anotherstar.lolipickaxe.core.Factorial;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /** 网络包注册与定义。 */
 public class ModNetwork {

@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.entity.ai.attributes.ModifiableAttributeInstance;
+import net.minecraft.entity.ai.attributes.AttributeModifier;
 
 /**
  * 绝对防御核心：每 tick 对账虚拟引擎快照、恢复受保护玩家状态。
@@ -129,7 +131,7 @@ public final class DefenseCore {
 
             if (wasRemoved && player.connection != null && level.getEntityByID(player.getEntityId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                player.connection.send(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
+                player.connection.sendPacket(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
             }
             if ((player.ticksExisted % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));

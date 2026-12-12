@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.entity.player.PlayerAbilities;
 
 public final class FlightSyncPacket {
     private boolean flying;

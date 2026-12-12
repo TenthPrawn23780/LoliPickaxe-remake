@@ -6,6 +6,7 @@ import net.minecraft.util.text.ITextComponent;
 import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TranslationTextComponent;
 
 public final class SetPotionsPacket {
     private java.util.List<String> effects = new java.util.ArrayList<>();
@@ -39,7 +40,7 @@ public final class SetPotionsPacket {
                 net.minecraft.util.ResourceLocation effectId =
                         com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(effects.get(i));
                 net.minecraft.potion.Effect effect = effectId == null ? null
-                        : net.minecraft.util.registry.Registry.EFFECTS.getValueForKey(effectId);
+                        : net.minecraftforge.registries.ForgeRegistries.POTIONS.getValue(effectId);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(levels.get(i), 10));
                 net.minecraft.nbt.CompoundNBT tag = new net.minecraft.nbt.CompoundNBT();

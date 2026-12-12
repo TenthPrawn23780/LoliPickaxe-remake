@@ -4,6 +4,7 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.INBT;
 import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
+import net.minecraftforge.common.util.Constants;
 
 /**
  * 单把「普通萝莉」的独立配置，存在物品 NBT 的 LoliSettings 下。
@@ -36,7 +37,7 @@ public final class LegacyLoliSettings {
             s.autoStore = hasStorage;
             CompoundNBT tag = stack.getTag();
             // 必须是复合标签；被写坏成字符串 / 列表时直接按默认值处理。
-            if (tag == null || !tag.contains(TAG, Tag.TAG_COMPOUND)) return s;
+            if (tag == null || !tag.contains(TAG, Constants.NBT.TAG_COMPOUND)) return s;
             CompoundNBT t = tag.getCompound(TAG);
             s.attackRange = readInt(t, "attackRange", 6);
             s.leftAttackRange = readInt(t, "leftAttackRange", 6);
@@ -56,13 +57,13 @@ public final class LegacyLoliSettings {
 
     /** 读非负整数；键不存在或类型不是数字时用默认值。 */
     private static int readInt(CompoundNBT tag, String key, int def) {
-        if (!tag.contains(key, Tag.TAG_ANY_NUMERIC)) return def;
+        if (!tag.contains(key, Constants.NBT.TAG_ANY_NUMERIC)) return def;
         return Math.max(0, tag.getInt(key));
     }
 
     /** 读布尔；键不存在或类型不是 byte 时用默认值。 */
     private static boolean readBoolean(CompoundNBT tag, String key, boolean def) {
-        if (!tag.contains(key, Tag.TAG_BYTE)) return def;
+        if (!tag.contains(key, Constants.NBT.TAG_BYTE)) return def;
         return tag.getBoolean(key);
     }
 

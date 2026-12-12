@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import java.util.function.Supplier;
+import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 
 public final class StorageCountsPacket {
 

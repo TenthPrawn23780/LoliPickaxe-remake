@@ -35,6 +35,9 @@ import net.minecraftforge.eventbus.api.Event;
 import java.lang.reflect.Field;
 import net.minecraft.enchantment.EnchantmentHelper;
 import java.util.HashSet;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.entity.player.PlayerAbilities;
+import net.minecraft.nbt.CompoundNBT;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class PassiveBonusEvents {
@@ -158,17 +161,17 @@ public final class PassiveBonusEvents {
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        refreshFlight(event.getEntityLiving());
+        refreshFlight((PlayerEntity) event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        refreshFlight(event.getEntityLiving());
+        refreshFlight((PlayerEntity) event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        refreshFlight(event.getEntityLiving());
+        refreshFlight((PlayerEntity) event.getEntityLiving());
     }
 
     @SubscribeEvent
@@ -225,7 +228,7 @@ public final class PassiveBonusEvents {
                 case 2: {
                     refreshEffect(player, Effects.SATURATION, ticks, 0);
                     applied.add(Effects.SATURATION);
-                    player.getFoodStats().eat(20, 1.0F);
+                    player.getFoodStats().addStats(20, 1.0F);
                 }
                 default: { }
             }
@@ -258,7 +261,7 @@ public final class PassiveBonusEvents {
                 net.minecraft.util.ResourceLocation effectId =
                         com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(entry.getString("id"));
                 Effect effect = effectId == null ? null
-                        : net.minecraft.util.registry.Registry.EFFECTS.getValueForKey(effectId);
+                        : net.minecraftforge.registries.ForgeRegistries.POTIONS.getValue(effectId);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));
                 refreshEffect(player, effect, Math.max(1, LoliConfig.potionDuration), amp);

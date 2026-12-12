@@ -41,10 +41,10 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
     /** 1.16.5：{@code MobEntity.func_233666_p_()}（即 1.17+ 的 createMobAttributes）返回 {@code AttributeModifierMap.MutableAttribute}。 */
     public static AttributeModifierMap.MutableAttribute createAttributes() {
         return MobEntity.func_233666_p_()
-                .add(Attributes.MAX_HEALTH, 200.0D)
-                .add(Attributes.ATTACK_DAMAGE, 10.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.3D)
-                .add(Attributes.FOLLOW_RANGE, 64.0D);
+                .createMutableAttribute(Attributes.MAX_HEALTH, 200.0D)
+                .createMutableAttribute(Attributes.ATTACK_DAMAGE, 10.0D)
+                .createMutableAttribute(Attributes.MOVEMENT_SPEED, 0.3D)
+                .createMutableAttribute(Attributes.FOLLOW_RANGE, 64.0D);
     }
 
     @Override
