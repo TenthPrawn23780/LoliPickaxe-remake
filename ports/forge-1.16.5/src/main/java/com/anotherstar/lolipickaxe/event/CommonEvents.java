@@ -53,8 +53,8 @@ public final class CommonEvents {
 
     /** 实体重新加载时恢复 NBT 伤害储存索引。 */
     @SubscribeEvent
-    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
-        if (event.getLevel().isRemote) return;
+    public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
+        if (event.getWorld().isRemote) return;
         if (event.getEntity() instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) event.getEntity();
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
@@ -82,7 +82,7 @@ public final class CommonEvents {
         if (p <= 0.0D) return;
         if (event.getEntity().getRandom().nextDouble() >= p) return;
         event.getDrops().add(new net.minecraft.entity.item.ItemEntity(
-                event.getEntity().world, event.getEntity().getX(), event.getEntity().getY(), event.getEntity().getZ(),
+                event.getEntity().world, event.getEntity().getPosX(), event.getEntity().getPosY(), event.getEntity().getPosZ(),
                 new ItemStack(com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get())));
     }
 }

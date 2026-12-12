@@ -68,12 +68,12 @@ public final class PlayerGuardEvents {
             if (!player.inventory.add(back) && !UltimateStorage.store(player.getUUID(), back)) {
                 // 背包和专属储物室都满时放在脚下，掉落物仍会被本类的生成保护接管。
                 ItemEntity dropped = new ItemEntity(player.world,
-                        player.getX(), player.getY() + 0.5D, player.getZ(), back);
+                        player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), back);
                 dropped.setInvulnerable(true);
                 dropped.setExtendedLifetime();
                 player.world.addEntity(dropped);
             }
-            slot.setChanged();
+            slot.onSlotChanged();
             changed = true;
         }
         if (changed) menu.broadcastChanges();
@@ -148,16 +148,16 @@ public final class PlayerGuardEvents {
      */
     @SubscribeEvent
     public static void onHeal(LivingHealEvent event) {
-        if (event.getEntity().world.isRemote) return;
-        if (LoliCombat.isHealthLocked(event.getEntity()) || DamageStore.hasActiveTrue(event.getEntity())) {
+        if (event.getEntityLiving().world.isRemote) return;
+        if (LoliCombat.isHealthLocked(event.getEntityLiving()) || DamageStore.hasActiveTrue(event.getEntityLiving())) {
             event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingUpdateEvent event) {
-        if (event.getEntity().world.isRemote) return;
+        if (event.getEntityLiving().world.isRemote) return;
         // 血量锁只在有锁时才有实际动作，内部已做空集合快速返回。
-        LoliCombat.enforceHealthLock(event.getEntity());
+        LoliCombat.enforceHealthLock(event.getEntityLiving());
 }
 }

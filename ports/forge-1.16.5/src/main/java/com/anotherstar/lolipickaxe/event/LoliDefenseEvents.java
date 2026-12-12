@@ -27,21 +27,21 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
-        if (event.getEntity().world.isRemote) return;
-        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
-        if (event.getEntity() instanceof ServerPlayerEntity) {
-            ServerPlayerEntity sp = (ServerPlayerEntity) event.getEntity();
+        if (event.getEntityLiving().world.isRemote) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntityLiving())) return;
+        if (event.getEntityLiving() instanceof ServerPlayerEntity) {
+            ServerPlayerEntity sp = (ServerPlayerEntity) event.getEntityLiving();
             AbsoluteDefenseEvents.markRestore(sp);
         }
         event.setCanceled(true);
-        LoliCombat.keepAlive(event.getEntity());
-        resync(event.getEntity());
+        LoliCombat.keepAlive(event.getEntityLiving());
+        resync(event.getEntityLiving());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
-        if (event.getEntity().world.isRemote) return;
-        LivingEntity entity = event.getEntity();
+        if (event.getEntityLiving().world.isRemote) return;
+        LivingEntity entity = event.getEntityLiving();
         if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) {
             if (entity instanceof ServerPlayerEntity) {
                 ServerPlayerEntity sp = (ServerPlayerEntity) entity;
@@ -61,15 +61,15 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onDamage(LivingDamageEvent event) {
-        if (event.getEntity().world.isRemote) return;
-        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
-        if (event.getEntity() instanceof ServerPlayerEntity) {
-            ServerPlayerEntity sp = (ServerPlayerEntity) event.getEntity();
+        if (event.getEntityLiving().world.isRemote) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntityLiving())) return;
+        if (event.getEntityLiving() instanceof ServerPlayerEntity) {
+            ServerPlayerEntity sp = (ServerPlayerEntity) event.getEntityLiving();
             AbsoluteDefenseEvents.markRestore(sp);
         }
         event.setCanceled(true);
-        LoliCombat.keepAlive(event.getEntity());
-        resync(event.getEntity());
+        LoliCombat.keepAlive(event.getEntityLiving());
+        resync(event.getEntityLiving());
     }
 
     /** 被攻击后客户端实体可能已被外部移除，补发一次实体生成包恢复渲染/碰撞。 */
@@ -85,8 +85,8 @@ public final class LoliDefenseEvents {
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity().world.isRemote) return;
-        LivingEntity entity = event.getEntity();
+        if (event.getEntityLiving().world.isRemote) return;
+        LivingEntity entity = event.getEntityLiving();
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) return;
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
@@ -99,9 +99,9 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.getEntity().world.isRemote) return;
-        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
-        PlayerEntity player = event.getEntity();
+        if (event.getEntityLiving().world.isRemote) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntityLiving())) return;
+        PlayerEntity player = event.getEntityLiving();
         player.setHealth(player.getMaxHealth());
     }
 }

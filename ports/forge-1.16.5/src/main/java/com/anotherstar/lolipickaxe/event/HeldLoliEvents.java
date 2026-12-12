@@ -157,8 +157,8 @@ public final class HeldLoliEvents {
 
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity player = (PlayerEntity) event.getEntity();
+        if (!(event.getEntityLiving() instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) event.getEntityLiving();
         if (player.world.isRemote) return;
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
@@ -175,8 +175,8 @@ public final class HeldLoliEvents {
 
     @SubscribeEvent(receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
-        if (!(event.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity player = (PlayerEntity) event.getEntity();
+        if (!(event.getEntityLiving() instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) event.getEntityLiving();
         if (player.world.isRemote) return;
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;

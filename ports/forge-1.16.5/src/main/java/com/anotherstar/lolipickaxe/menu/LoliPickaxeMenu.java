@@ -713,8 +713,8 @@ public class LoliPickaxeMenu extends Container {
 
         ItemStack moved = index < STORAGE_SLOTS ? moveOutOfStorage(index) : moveIntoStorage(slot);
         if (!moved.isEmpty()) {
-            slot.setChanged();
-            container.setChanged();
+            slot.onSlotChanged();
+            container.markDirty();
             broadcastChanges();
             if (player instanceof ServerPlayerEntity) { ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
                 // 立刻下发全量数量，避免客户端要等最多 10 tick 才刷新数字。
@@ -758,7 +758,7 @@ public class LoliPickaxeMenu extends Container {
         if (moved <= 0) return ItemStack.EMPTY;
         // 先确定能搬多少再扣储藏室，扣掉的量与放进背包的量完全一致，不会复制也不会丢。
         container.removeItem(slotIndex, moved);
-        inventory.setChanged();
+        inventory.markDirty();
         return com.anotherstar.lolipickaxe.core.StackCounts.withCount(one, moved);
     }
 
@@ -792,7 +792,7 @@ public class LoliPickaxeMenu extends Container {
         int moved = stack.getCount() - remaining.intValue();
         if (moved <= 0) return ItemStack.EMPTY;
         stack.shrink(moved);
-        slot.setChanged();
+        slot.onSlotChanged();
         if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
         return com.anotherstar.lolipickaxe.core.StackCounts.withCount(prototype, moved);
     }

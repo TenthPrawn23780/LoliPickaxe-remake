@@ -107,7 +107,7 @@ public final class PagedPickaxeStorage {
     public static ItemStack readPrototype(CompoundNBT entry) {
         CompoundNBT copy = entry.copy();
         copy.putByte("Count", (byte) 1);
-        ItemStack stack = ItemStack.of(copy);
+        ItemStack stack = ItemStack.read(copy);
         if (!stack.isEmpty()) stack.setCount(1);
         return stack;
     }

@@ -91,7 +91,7 @@ public class UltimateStorageMenu extends Container {
             if (Factorial.belongsToOther(stack, player)) return ItemStack.EMPTY;
             if (!this.moveItemStackTo(stack, 0, STORAGE_SLOTS, false)) return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.onSlotChanged();
         return original;
     }
 }

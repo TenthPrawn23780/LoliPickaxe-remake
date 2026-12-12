@@ -22,7 +22,7 @@ public final class UpdateEnchantmentsPacket {
             if (level <= 0) map.remove(ench);
             else map.put(ench, Math.min(level, LoliConfig.enchantmentCap));
             net.minecraft.enchantment.EnchantmentHelper.setEnchantments(map, stack);
-            player.inventory.setChanged();
+            player.inventory.markDirty();
         });
     }
 }

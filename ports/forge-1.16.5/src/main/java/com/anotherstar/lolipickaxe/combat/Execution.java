@@ -179,9 +179,7 @@ public final class Execution {
             }
             // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
             if (root) {
-                if (!target.removed) target.remove(Entity.RemovalReason.KILLED);
                 if (!target.removed) target.remove();
-                if (!target.removed) target.setRemoved(Entity.RemovalReason.KILLED);
                 if (!target.removed) forceRemovedFields(target);
             }
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
@@ -393,7 +391,7 @@ public final class Execution {
             }
         }
         if (!target.removed && !target.isAlive()) {
-            target.remove(Entity.RemovalReason.KILLED);
+            target.remove();
         }
     }
 
@@ -438,7 +436,6 @@ public final class Execution {
     /** 最后手段：直接写实体移除字段，防止目标拒绝 remove/discard。 */
     public static void forceRemovedFields(Entity target) {
         if (target == null) return;
-        setField(target, new String[]{"removalReason", "f_146795_"}, Entity.RemovalReason.KILLED);
         setField(target, new String[]{"removed", "f_146801_"}, Boolean.TRUE);
     }
 
@@ -482,7 +479,6 @@ public final class Execution {
                 forceDeathFields(target);
             }
             if (task.remove()) {
-                if (!target.removed) target.remove(Entity.RemovalReason.KILLED);
                 if (!target.removed) target.remove();
             }
             if (!target.removed) KILL_QUEUE.put(entry.getKey(), new KillTask(target, task.source(), left, task.remove()));
@@ -496,8 +492,7 @@ public final class Execution {
             forceKill(living, source);
             return;
         }
-        target.kill();
-        if (!target.removed) target.remove(Entity.RemovalReason.KILLED);
+        target.remove();
         if (!target.removed) target.remove();
     }
 }

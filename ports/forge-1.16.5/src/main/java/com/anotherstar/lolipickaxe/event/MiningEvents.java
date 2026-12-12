@@ -19,7 +19,7 @@ import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import net.minecraft.fluid.FluidState;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -53,8 +53,8 @@ public final class MiningEvents {
     public static void onBreak(BlockEvent.BreakEvent event) {
         if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
-        if (!(event.getLevel() instanceof ServerWorld)) return;
-        ServerWorld level = (ServerWorld) event.getLevel();
+        if (!(event.getWorld() instanceof ServerWorld)) return;
+        ServerWorld level = (ServerWorld) event.getWorld();
         ItemStack stack = player.getHeldItemMainhand();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
@@ -72,12 +72,12 @@ public final class MiningEvents {
      */
     @SubscribeEvent(receiveCanceled = true)
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (event.getLevel().isRemote) return;
+        if (event.getWorld().isRemote) return;
         if (event.getHand() != Hand.MAIN_HAND) return;
-        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
-        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
-        if (!(event.getLevel() instanceof ServerWorld)) return;
-        ServerWorld level = (ServerWorld) event.getLevel();
+        if (!(event.getEntityLiving() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntityLiving();
+        if (!(event.getWorld() instanceof ServerWorld)) return;
+        ServerWorld level = (ServerWorld) event.getWorld();
         ItemStack stack = player.getHeldItemMainhand();
         // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
@@ -235,7 +235,7 @@ public final class MiningEvents {
         }
 
         List<ItemStack> left = PagedPickaxeStorage.insert(stack, drops);
-        player.inventory.setChanged();
+        player.inventory.markDirty();
         if (left.isEmpty()) return;
 
         if (!multi) {
@@ -258,7 +258,7 @@ public final class MiningEvents {
             for (ItemStack item : rest) {
                 net.minecraft.block.Block.popResource(level, pos, item);
             }
-            player.inventory.setChanged();
+            player.inventory.markDirty();
             start = end;
         }
     }

@@ -18,7 +18,7 @@ public final class UpdateCardUrlPacket {
             } else {
                 stack.getOrCreateTag().putString("ImageUrl", url);
             }
-            player.inventory.setChanged();
+            player.inventory.markDirty();
         });
     }
 }
