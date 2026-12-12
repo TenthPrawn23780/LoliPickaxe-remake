@@ -98,11 +98,35 @@ public final class GuiCompat extends AbstractGui {
         com.mojang.blaze3d.systems.RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
-    /** 把整张图缩放到 w×h（等价 GuiGraphics 的 11 参 blit）。 */
+    /**
+     * 把整张图缩放到 w×h。
+     *
+     * <p>不能复用下面那个 8 参 {@code blit}：那里的 {@code width/height} 同时被当成
+     * 「绘制尺寸」和「UV 范围」，而这里两者不同（画到屏幕 w×h，取样却是整张
+     * textureWidth×textureHeight）。直接传 width 会让 u2 = width/textureWidth &lt; 1，
+     * 只画出左上角一小块并拉伸 —— 表现就是卡册大图「显示异常 / 被裁切放大」。</p>
+     */
     public static void blitFull(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
                                 int width, int height, int textureWidth, int textureHeight) {
         Minecraft.getInstance().getTextureManager().bindTexture(texture);
-        blit(matrixStack, x, y, 0, 0, width, height, textureWidth, textureHeight);
+        com.mojang.blaze3d.systems.RenderSystem.enableTexture();
+        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
+        com.mojang.blaze3d.systems.RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+
+        net.minecraft.util.math.vector.Matrix4f m = matrixStack.getLast().getMatrix();
+        // 整张图：UV 恒为 0..1，与 textureWidth/textureHeight 无关。
+        net.minecraft.client.renderer.BufferBuilder buffer =
+                net.minecraft.client.renderer.Tessellator.getInstance().getBuffer();
+        buffer.begin(7, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_TEX);
+        buffer.pos(m, x, y + height, 0.0F).tex(0.0F, 1.0F).endVertex();
+        buffer.pos(m, x + width, y + height, 0.0F).tex(1.0F, 1.0F).endVertex();
+        buffer.pos(m, x + width, y, 0.0F).tex(1.0F, 0.0F).endVertex();
+        buffer.pos(m, x, y, 0.0F).tex(0.0F, 0.0F).endVertex();
+        net.minecraft.client.renderer.Tessellator.getInstance().draw();
+
+        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
+        com.mojang.blaze3d.systems.RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     /** 方块图集里的精灵（等价 GuiGraphics#blit 的 atlas 版本）。 */
