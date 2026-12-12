@@ -14,9 +14,9 @@ public final class FlightSyncPacket {
         PacketHelper.work(ctx, player -> {
             if (!LoliConfig.flyEnabled || !ModNetwork.carriesFlightPickaxe(player)) return;
             PlayerAbilities abilities = player.abilities;
-            boolean changed = !abilities.mayfly || abilities.flying != flying;
-            abilities.mayfly = true;
-            abilities.flying = flying;
+            boolean changed = !abilities.allowFlying || abilities.isFlying != flying;
+            abilities.allowFlying = true;
+            abilities.isFlying = flying;
             if (changed) player.sendPlayerAbilities();
         });
     }

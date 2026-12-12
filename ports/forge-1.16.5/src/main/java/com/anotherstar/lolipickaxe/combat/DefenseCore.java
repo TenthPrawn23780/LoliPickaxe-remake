@@ -111,13 +111,13 @@ public final class DefenseCore {
             }
 
             if (wasDead) {
-                if (player.abilities.flying) WAS_FLYING.put(id, true);
+                if (player.abilities.isFlying) WAS_FLYING.put(id, true);
                 revive(player);
                 Execution.reviveFields(player);
                 player.deathTime = 0;
                 player.setPose(net.minecraft.entity.Pose.STANDING);
-                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.abilities.mayfly) {
-                    player.abilities.flying = true;
+                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.abilities.allowFlying) {
+                    player.abilities.isFlying = true;
                 }
             }
 

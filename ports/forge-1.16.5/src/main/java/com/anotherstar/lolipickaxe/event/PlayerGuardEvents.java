@@ -58,7 +58,7 @@ public final class PlayerGuardEvents {
         for (int i = 0; i < menu.inventorySlots.size(); i++) {
             Slot slot = menu.inventorySlots.get(i);
             // 只检查容器侧槽位，玩家背包槽位不处理。
-            if (slot.container instanceof PlayerInventory) continue;
+            if (slot.inventory instanceof PlayerInventory) continue;
             ItemStack stack = slot.getStack();
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (Factorial.level(stack) < UpgradeType.FACTORIAL.maxLevel) continue;
