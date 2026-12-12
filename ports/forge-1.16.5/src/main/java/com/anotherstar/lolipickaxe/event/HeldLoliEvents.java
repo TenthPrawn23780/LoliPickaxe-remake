@@ -20,7 +20,6 @@ import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import com.anotherstar.lolipickaxe.core.Factorial;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 
 /** 免伤、反打、常驻效果。 */
@@ -43,9 +42,6 @@ public final class HeldLoliEvents {
     public static ItemStack findPickaxe(PlayerEntity player) {
         if (player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) return player.getHeldItemMainhand();
         if (player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem) return player.getHeldItemOffhand();
-        // 空手时优先饰品栏中的萝莉，保证打开储物室时客户端/服务端目标一致。
-        ItemStack curio = com.anotherstar.lolipickaxe.curios.CuriosCompat.firstLoli(player);
-        if (!curio.isEmpty()) return curio;
         for (int i = 0; i < 36; i++) {
             ItemStack s = player.inventory.getStackInSlot(i);
             if (s.getItem() instanceof SmallLoliPickaxeItem) return s;
@@ -113,9 +109,6 @@ public final class HeldLoliEvents {
             if (s.getItem() instanceof SmallLoliPickaxeItem) result.add(s);
         }
         for (ItemStack s : menuPickaxes(player)) result.add(s);
-        result.addAll(com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player).stream()
-                .filter(s -> s.getItem() instanceof SmallLoliPickaxeItem)
-                .collect(java.util.stream.Collectors.<ItemStack>toList()));
         ItemStack carried = carriedPickaxe(player);
         if (!carried.isEmpty()) result.add(carried);
         return result;

@@ -7,7 +7,6 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
@@ -97,24 +96,13 @@ public final class Protection {
 
     /**
      * 持有氪金萝莉（LoliPickaxeItem）的玩家：免疫被踢出与被指令影响。
-     * 只检查主手 / 副手 / 背包 / 光标 / 合成栏 / 饰品栏；收纳进专属储物室不算持有。
+     * 只检查主手 / 副手 / 背包 / 光标 / 合成栏；收纳进专属储物室不算持有。
      */
     public static boolean isUltimateHolder(PlayerEntity player) {
         if (player == null) return false;
         // PlayerEntity 构造期 getInventory() 仍为 null，此时不能读手持/背包。
         if (player.inventory == null) return false;
-        if (player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem) return true;
-        if (player.getHeldItemOffhand().getItem() instanceof LoliPickaxeItem) return true;
-        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            if (player.inventory.getStackInSlot(i).getItem() instanceof LoliPickaxeItem) return true;
-        }
-        // 整理背包时萝莉被举在光标上，或放在合成栏里，同样视为「持有」。
-        if (player.openContainer != null
-                && player.inventory.getItemStack().getItem() instanceof LoliPickaxeItem) return true;
-        for (ItemStack stack : HeldLoliEvents.menuPickaxes(player)) {
-            if (stack.getItem() instanceof LoliPickaxeItem) return true;
-        }
-        for (ItemStack stack : com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player)) {
+        for (ItemStack stack : HeldLoliEvents.findPickaxes(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
         return false;

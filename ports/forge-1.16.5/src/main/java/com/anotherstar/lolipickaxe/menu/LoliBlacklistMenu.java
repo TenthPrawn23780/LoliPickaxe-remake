@@ -48,7 +48,7 @@ public class LoliBlacklistMenu extends Container {
     }
 
     private static ItemStack findPickaxe(PlayerEntity player) {
-        // 与加成检测一致：主手、副手、背包、光标、Curios；非制作者不计入。
+        // 与加成检测一致：主手、副手、背包、光标；非制作者不计入。
         for (ItemStack stack : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findUsablePickaxes(player)) {
             return stack;
         }

@@ -16,9 +16,7 @@ import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.event.lifecycle.InterModEnqueueEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import net.minecraftforge.fml.server.ServerLifecycleHooks;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -92,15 +90,6 @@ public class LoliPickaxe {
         bus.addListener(this::commonSetup);
         bus.addListener(this::clientSetup);
         bus.addListener(ModEntities::registerAttributes);
-        // 在 IMC 队列阶段注册 EMC，确保 ProjectE 在 InterModProcessEvent 处理前收到。
-        bus.addListener((InterModEnqueueEvent event) ->
-                com.anotherstar.lolipickaxe.compat.ProjectEIntegration.register());
-        // EMC 重算后统一清掉所有萝莉条目（含升级 NBT 变体），保证任意升级的普通萝莉 EMC 都是 0。
-        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
-        // 1.16.5 没有 event.server.ServerStartedEvent，服务端就绪用 FMLServerStartedEvent。
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.fml.event.server.FMLServerStartedEvent event) ->
-                        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {
@@ -108,9 +97,6 @@ public class LoliPickaxe {
             @Override
             public void run() {
                 ModNetwork.register();
-                if (com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("curios")) {
-                    com.anotherstar.lolipickaxe.curios.CuriosDirect.registerItems();
-                }
                 com.anotherstar.lolipickaxe.event.AttributeEvents.unlockAttributeCaps();
             }
         });

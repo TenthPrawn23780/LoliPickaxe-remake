@@ -4,8 +4,6 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.storage.LoliFluidContainer;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
-import com.anotherstar.lolipickaxe.storage.LoliGasStorage;
-import com.anotherstar.lolipickaxe.storage.LoliHeatStorage;
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import com.anotherstar.lolipickaxe.storage.FluidSlotHandler;
 import net.minecraftforge.fluids.FluidUtil;
@@ -166,7 +164,7 @@ public class LoliPickaxeMenu extends Container {
 
     public java.util.List<StorageSpecial> specials() { return specials; }
 
-    /** 服务端把特殊条目置顶，链接方块输出时优先取它。 */
+    /** 服务端把特殊条目置顶。 */
     public void prioritizeSpecial(int kind, String id) {
         if (pickaxe.isEmpty() || id == null || isFiltered()) return;
         // 只允许操作当前页真实存在的条目，避免客户端用伪造 kind/id 反复触发全量重建与发包。
@@ -183,8 +181,6 @@ public class LoliPickaxeMenu extends Container {
             if (fluid == net.minecraft.fluid.Fluids.EMPTY) return;
             com.anotherstar.lolipickaxe.storage.LoliFluidStorage.prioritize(pickaxe, fluid);
             fluids.reload();
-        } else if (kind == StorageSpecial.GAS) {
-            com.anotherstar.lolipickaxe.storage.LoliGasStorage.prioritize(pickaxe, id);
         } else {
             return;
         }
@@ -231,13 +227,13 @@ public class LoliPickaxeMenu extends Container {
     }
 
     /**
-     * 服务端生成条目并分配到空格；液体优先，其次气体、热量、能量。
+     * 服务端生成条目并分配到空格；液体优先，其次能量。
      * 特殊条目在 NBT 中固定页/格：首次出现时分配，之后换页不再重复出现。
      * 服务端与客户端（经同步包）用的是同一份布局，避免出现「服务端有物品、客户端显示特殊格」的幽灵格。
      */
     public StorageSpecial[] buildSpecials() {
         net.minecraft.nbt.ListNBT layout = layout();
-        // 1) 先算出当前真实存在的条目（顺序与原实现一致：液体 -> 气体 -> 热量 -> 能量）。
+        // 1) 先算出当前真实存在的条目（本版本只有液体；气体/热量联动已移除）。
         java.util.List<String[]> fluidEntries = new java.util.ArrayList<>();
         for (int i = 0; i < fluids.size(); i++) {
             net.minecraft.fluid.Fluid fluid = fluids.fluid(i);
@@ -247,21 +243,10 @@ public class LoliPickaxeMenu extends Container {
                     new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName().getString(),
                     fluids.amount(i).toString()});
         }
-        // 气体只按「注册名 + 数量」显示：LoliGasStorage 是纯数据实现，
-        // 这里不引用任何 Mekanism 类型，未安装通用机械时打开储物室也不会触发 NoClassDefFoundError。
-        java.util.List<String[]> gasEntries = new java.util.ArrayList<>();
-        for (LoliGasStorage.Entry gas : LoliGasStorage.listEntries(pickaxe)) {
-            gasEntries.add(new String[] {gas.gasId(), gas.gasId(), gas.amount().toString()});
-        }
-        java.math.BigDecimal heat = LoliHeatStorage.amount(pickaxe);
-        boolean hasHeat = heat.signum() > 0;
-
-        // 2) 清掉已经消失的占位（液体被抽空 / 气体用尽 / 热量归零）。
+        // 2) 清掉已经消失的占位（液体被抽空）。
         //    不清理的话这些格子在 PagedPickaxeStorage.insert 里会永久被当作特殊格跳过，变成死格。
         java.util.Set<String> alive = new java.util.HashSet<>();
         for (String[] e : fluidEntries) alive.add(StorageSpecial.FLUID + ":" + e[0]);
-        for (String[] e : gasEntries) alive.add(StorageSpecial.GAS + ":" + e[0]);
-        if (hasHeat) alive.add(StorageSpecial.HEAT + ":heat");
         alive.add(StorageSpecial.ENERGY + ":energy");
         for (int i = layout.size() - 1; i >= 0; i--) {
             net.minecraft.nbt.CompoundNBT e = layout.getCompound(i);
@@ -276,20 +261,6 @@ public class LoliPickaxeMenu extends Container {
             if (entry != null && entry.getInt("Page") == page) {
                 out.add(new StorageSpecial(StorageSpecial.FLUID, entry.getInt("Slot"), page, f,
                         e[0], e[1], e[2]));
-            }
-        }
-        for (String[] e : gasEntries) {
-            net.minecraft.nbt.CompoundNBT entry = assign(layout, StorageSpecial.GAS, e[0]);
-            if (entry != null && entry.getInt("Page") == page) {
-                out.add(new StorageSpecial(StorageSpecial.GAS, entry.getInt("Slot"), page, -1,
-                        e[0], e[1], e[2]));
-            }
-        }
-        if (hasHeat) {
-            net.minecraft.nbt.CompoundNBT entry = assign(layout, StorageSpecial.HEAT, "heat");
-            if (entry != null && entry.getInt("Page") == page) {
-                out.add(new StorageSpecial(StorageSpecial.HEAT, entry.getInt("Slot"), page, -1,
-                        "", "热量", heat.toString()));
             }
         }
         net.minecraft.nbt.CompoundNBT energy = assign(layout, StorageSpecial.ENERGY, "energy");
@@ -638,7 +609,7 @@ public class LoliPickaxeMenu extends Container {
         ServerPlayerEntity serverPlayer =
                 !pickaxe.isEmpty() && player instanceof ServerPlayerEntity ? (ServerPlayerEntity) player : null;
         if (serverPlayer != null && serverPlayer.ticksExisted % 10 == 0) {
-            // 液体是直接写 NBT 的（链接方块、桶交互），每 10 tick 重读一次，界面上的储量才不会停在旧值。
+            // 液体是直接写 NBT 的（过去由链接方块、现在由桶交互），每 10 tick 重读一次，界面上的储量才不会停在旧值。
             fluids.reload();
             // 只有数量真的变化时才同步，避免每 10 tick 都发 81 个字符串造成卡顿。
             String[] counts = container.countStrings();

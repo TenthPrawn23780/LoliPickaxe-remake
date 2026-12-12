@@ -66,8 +66,8 @@ public final class LoliConfig {
     /** 是否允许通过祭坛召唤实体萝莉：默认关闭，仅可在配置文件里修改（不出现在配置界面）。 */
     @Option(name = "altarSummonEnabled", type = Type.BOOLEAN, category = "feature") public static boolean altarSummonEnabled = false;
 
-    /* ---- ProjectE 等价交换 ----
-     * 默认故意设为 0：萝莉不可被卖进转化桌，防止误操作丢失武器。 */
+    /* ---- 等价交换数值（本版本无外部联动，仅为原版 54 项配置保留） ----
+     * 默认故意设为 0：防止误操作丢失武器。 */
     @Option(name = "smallLoliEmc", category = "feature") public static int smallLoliEmc = 0;
     @Option(name = "loliPickaxeEmc", category = "feature") public static int loliPickaxeEmc = 0;
 

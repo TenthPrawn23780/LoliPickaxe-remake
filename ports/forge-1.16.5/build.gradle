@@ -53,9 +53,7 @@ repositories {
 
 dependencies {
     minecraft "net.minecraftforge:forge:${project.forge_version}"
-    // Curios / Mekanism / ProjectE 全部软兼容（反射调用），不需要编译期依赖。
-    // JEI 只有插件类需要 API：编译期依赖，运行期缺失也不影响（@JeiPlugin 不会被加载）。
-    compileOnly "mezz.jei:jei-1.16.5:7.7.1.152"
+    // 本版本完全独立、无任何外部模组前置：编译期与运行期都不依赖 JEI / Curios / Mekanism / ProjectE。
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 

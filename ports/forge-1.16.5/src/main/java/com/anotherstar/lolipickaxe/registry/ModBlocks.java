@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.item.LegacyBlockItem;
 import com.anotherstar.lolipickaxe.block.LoliAltarBlock;
 import com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock;
 import com.anotherstar.lolipickaxe.block.SafeEffectTntBlock;
-import com.anotherstar.lolipickaxe.link.StorageLinkBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.Blocks;
@@ -59,10 +58,6 @@ public class ModBlocks {
                     AbstractBlock.Properties.from(Blocks.TNT).sound(SoundType.GROUND)),
             "tooltip.lolipickaxe.fail_respond_tnt");
 
-    public static final RegistryObject<Block> STORAGE_LINK = register("storage_link_block",
-            () -> new StorageLinkBlock(AbstractBlock.Properties.create(Material.IRON, MaterialColor.IRON)
-                    .hardnessAndResistance(3.0F, 1200.0F).notSolid()),
-            "tooltip.lolipickaxe.storage_link");
 
     private static <T extends Block> RegistryObject<T> register(String name, Supplier<T> block, String tooltipKey) {
         RegistryObject<T> reg = BLOCKS.register(name, block);

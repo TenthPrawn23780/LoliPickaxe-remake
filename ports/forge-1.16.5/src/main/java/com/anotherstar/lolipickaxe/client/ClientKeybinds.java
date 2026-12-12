@@ -63,13 +63,16 @@ public final class ClientKeybinds {
         public static void onClientTick(TickEvent.ClientTickEvent event) {
             if (event.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
-            // 无论当前是否能打开界面，都先消费按键，避免点击被缓存到之后手持萝莉时才触发。
-            boolean menu = OPEN_MENU.isPressed();
-            boolean blacklist = OPEN_BLACKLIST.isPressed();
-            boolean config = OPEN_CONFIG.isPressed();
-            boolean enchant = OPEN_ENCHANT.isPressed();
-            boolean potion = OPEN_POTION.isPressed();
-            boolean fold = SPACE_FOLD.isPressed();
+            // 必须用「消费式」读取（1.16.5 MCP 名 func_151468_f = 1.20 的 consumeClick）：
+            // 一次点击只返回一次 true。之前用 isPressed()，按住键的每一 tick 都会返回 true，
+            // 于是一次按键连发几十个开储物室包，服务端反复 openContainer（先关再开），
+            // 表现为「界面开了又关」+ 鼠标抓取状态疯狂切换（cursor visibility 刷屏）。
+            boolean menu = OPEN_MENU.func_151468_f();
+            boolean blacklist = OPEN_BLACKLIST.func_151468_f();
+            boolean config = OPEN_CONFIG.func_151468_f();
+            boolean enchant = OPEN_ENCHANT.func_151468_f();
+            boolean potion = OPEN_POTION.func_151468_f();
+            boolean fold = SPACE_FOLD.func_151468_f();
 
             if (mc.player == null || mc.currentScreen != null) return;
             // 只按需判定，避免每 tick 无条件扫背包。

@@ -107,6 +107,29 @@ def main(port):
     # JEI 从未发布 1.21.4 Fabric 版（Maven 404 / Modrinth 无），因此该平台无法有 JEI 插件。
     VERSION_EXEMPT = {
         'fabric-1.21.4': {'com/anotherstar/lolipickaxe/compat/LoliJeiPlugin.java'},
+        # 1.16.5 按用户要求：不要储物室链接方块、不要任何外部模组联动。
+        # 这些源本文件在该平台被有意移除，不算缺失。
+        'forge-1.16.5': {
+            'com/anotherstar/lolipickaxe/link/LinkSideConfig.java',
+            'com/anotherstar/lolipickaxe/link/StorageLinkBlock.java',
+            'com/anotherstar/lolipickaxe/link/StorageLinkBlockEntity.java',
+            'com/anotherstar/lolipickaxe/link/StorageLinkMenu.java',
+            'com/anotherstar/lolipickaxe/link/StorageLinkScreen.java',
+            'com/anotherstar/lolipickaxe/recipe/StorageLinkRecipe.java',
+            'com/anotherstar/lolipickaxe/network/packets/SetLinkFacePacket.java',
+            'com/anotherstar/lolipickaxe/network/packets/UnbindLinkPacket.java',
+            'com/anotherstar/lolipickaxe/compat/LoliJeiPlugin.java',
+            'com/anotherstar/lolipickaxe/compat/MekanismGas.java',
+            'com/anotherstar/lolipickaxe/compat/MekanismHeat.java',
+            'com/anotherstar/lolipickaxe/compat/ProjectEIntegration.java',
+            'com/anotherstar/lolipickaxe/compat/InfiniteEnergy.java',
+            'com/anotherstar/lolipickaxe/curios/CuriosCompat.java',
+            'com/anotherstar/lolipickaxe/curios/CuriosDirect.java',
+            'com/anotherstar/lolipickaxe/event/CuriosSlotsEvents.java',
+            'com/anotherstar/lolipickaxe/event/InfiniteEnergyEvents.java',
+            'com/anotherstar/lolipickaxe/storage/LoliGasStorage.java',
+            'com/anotherstar/lolipickaxe/storage/LoliHeatStorage.java',
+        },
     }
     for key, files in VERSION_EXEMPT.items():
         if key in port:

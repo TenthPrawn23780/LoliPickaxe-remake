@@ -1,7 +1,6 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.link.StorageLinkScreen;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import net.minecraft.client.gui.ScreenManager;
@@ -42,8 +41,6 @@ public final class ClientEvents {
                 ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new));
         registerScreen("ultimate_storage", () -> ScreenManager.registerFactory(
                 ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new));
-        registerScreen("storage_link", () -> ScreenManager.registerFactory(
-                ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new));
         registerScreen("loli_blacklist", () -> ScreenManager.registerFactory(
                 ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new));
         registerScreen("password_workbench", () -> ScreenManager.registerFactory(

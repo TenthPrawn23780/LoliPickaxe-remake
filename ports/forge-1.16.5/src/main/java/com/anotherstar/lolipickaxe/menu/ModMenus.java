@@ -1,7 +1,6 @@
 package com.anotherstar.lolipickaxe.menu;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.ContainerType;
 import net.minecraft.inventory.container.Slot;
@@ -37,10 +36,6 @@ public final class ModMenus {
             MENUS.register("password_workbench", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new PasswordWorkbenchMenu(id, inv)));
 
-    public static final RegistryObject<ContainerType<StorageLinkMenu>> STORAGE_LINK =
-            MENUS.register("storage_link", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
-                    (IContainerFactory<StorageLinkMenu>) (id, inv, buf) ->
-                            new StorageLinkMenu(id, inv, buf.readBlockPos())));
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =
             MENUS.register("ultimate_storage", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(

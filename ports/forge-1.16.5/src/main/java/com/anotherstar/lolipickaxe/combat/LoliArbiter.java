@@ -9,7 +9,6 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
 /**
  * 中枢仲裁层。
@@ -98,20 +97,11 @@ public final class LoliArbiter {
         return stack != null && !stack.isEmpty() && stack.getItem() instanceof SmallLoliPickaxeItem;
     }
 
-    /** 背包/副手/饰品/光标里是否仍有同一件物品。 */
+    /** 背包/副手/光标/合成栏里是否仍有同一件物品。 */
     public static boolean contains(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
-        if (player.inventory != null) {
-            for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-                if (ItemStack.areItemsEqualIgnoreDurability(player.inventory.getStackInSlot(i), stack)) return true;
-            }
-        }
-        if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemMainhand(), stack)) return true;
-        if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemOffhand(), stack)) return true;
-        if (player.openContainer != null
-                && ItemStack.areItemsEqualIgnoreDurability(player.inventory.getItemStack(), stack)) return true;
-        for (ItemStack curio : CuriosCompat.stacks(player)) {
-            if (ItemStack.areItemsEqualIgnoreDurability(curio, stack)) return true;
+        for (ItemStack owned : HeldLoliEvents.findPickaxes(player)) {
+            if (ItemStack.areItemsEqualIgnoreDurability(owned, stack)) return true;
         }
         return false;
     }
