@@ -203,7 +203,6 @@ jobs:
 
             - **软兼容**：JEI / Curios / Mekanism / ProjectE。未安装时自动降级，不影响本模组任何功能。
             - **语言**：简体中文、繁體中文、English。
-            - **不与 ArcaneVortex 做任何联动**。
 
             ---
 
