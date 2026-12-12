@@ -64,7 +64,7 @@ jobs:
             | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.2.jar` |
             | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.2.jar` |
             | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.4.jar` |
-            | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.10.jar` |
+            | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.11.jar` |
             | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.6.jar` |
 
             > 国内下载慢可在链接前加 `https://ghfast.top/`
@@ -210,5 +210,5 @@ jobs:
 
             把对应平台的 jar 放进 `mods/` 文件夹即可，无需任何前置模组。
           files: |
-            dist/LoliPickaxe-fabric-1.21.1-1.0.10.jar
+            dist/LoliPickaxe-fabric-1.21.1-1.0.11.jar
           fail_on_unmatched_files: false

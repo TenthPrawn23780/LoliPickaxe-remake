@@ -94,14 +94,14 @@ public final class DamageStore {
         CompoundNBT entry = null;
         for (int i = 0; i < stores.size(); i++) {
             CompoundNBT candidate = stores.getCompound(i);
-            if (candidate.hasUUID(TAG_UUID) && attacker.getUniqueID().equals(candidate.getUUID(TAG_UUID))) {
+            if (candidate.hasUniqueId(TAG_UUID) && attacker.getUniqueID().equals(candidate.getUniqueId(TAG_UUID))) {
                 entry = candidate;
                 break;
             }
         }
         if (entry == null) {
             entry = new CompoundNBT();
-            entry.putUUID(TAG_UUID, attacker.getUniqueID());
+            entry.putUniqueId(TAG_UUID, attacker.getUniqueID());
             entry.putString(TAG_NAME, attacker.getGameProfile().getName());
             stores.add(entry);
         }
@@ -174,7 +174,7 @@ public final class DamageStore {
             boolean changed = false;
             for (int i = stores.size() - 1; i >= 0; i--) {
                 CompoundNBT entry = stores.getCompound(i);
-                UUID attackerId = entry.hasUUID(TAG_UUID) ? entry.getUUID(TAG_UUID) : null;
+                UUID attackerId = entry.hasUniqueId(TAG_UUID) ? entry.getUniqueId(TAG_UUID) : null;
                 // 每条记录单独解析，避免沿用上一条的攻击者导致归因错误。
                 attacker = attackerId == null ? null : server.getPlayerList().getPlayer(attackerId);
 

@@ -7,7 +7,7 @@ plugins {
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-version = '1.0.2'
+version = '1.0.3'
 group = 'com.pore.lolipickaxe'
 archivesBaseName = 'LoliPickaxe-remake-1.21.1'
 

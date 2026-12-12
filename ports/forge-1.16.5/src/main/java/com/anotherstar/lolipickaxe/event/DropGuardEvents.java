@@ -207,7 +207,7 @@ public final class DropGuardEvents {
         // 只有制作者能捡回；没有制作者时退回归属丢弃者。
         UUID owner = Factorial.creator(stack);
         CompoundNBT tag = stack.getOrCreateTag();
-        if (owner != null) tag.putUUID(OWNER_TAG, owner);
+        if (owner != null) tag.putUniqueId(OWNER_TAG, owner);
 
         entity.setItem(stack);
         int level = Factorial.level(stack);
@@ -330,8 +330,8 @@ public final class DropGuardEvents {
             event.setCanceled(true);
             return;
         }
-        if (tag == null || !tag.hasUUID(OWNER_TAG)) return;
-        UUID owner = tag.getUUID(OWNER_TAG);
+        if (tag == null || !tag.hasUniqueId(OWNER_TAG)) return;
+        UUID owner = tag.getUniqueId(OWNER_TAG);
         if (owner.equals(picker.getUniqueID())) {
             // 回到制作者背包后清掉归属，避免下次转手时仍然锁死。
             tag.remove(OWNER_TAG);
