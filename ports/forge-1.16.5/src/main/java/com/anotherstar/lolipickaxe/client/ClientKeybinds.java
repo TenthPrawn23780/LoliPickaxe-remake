@@ -35,7 +35,7 @@ public final class ClientKeybinds {
 
     /** 在线卡配置页（由 OnlineCardItem 在客户端调用）。 */
     public static void openOnlineCardConfig(ItemStack stack) {
-        Minecraft.getInstance().displayGuiScreen(new LegacyCardOnlineConfigScreen(stack));
+        ClientScreens.open(new LegacyCardOnlineConfigScreen(stack));
     }
 
     /**
@@ -74,29 +74,29 @@ public final class ClientKeybinds {
 
             if (mc.player == null || mc.currentScreen != null) return;
             // 只按需判定，避免每 tick 无条件扫背包。
-            if (menu) {
+            if (menu && ClientScreens.allow()) {
                 // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。
                 if (mc.player.isSneaking()) ModNetwork.sendOpenUltimateStorage();
                 else if (canOpenStorage(mc)) ModNetwork.sendOpenMenu();
                 else ModNetwork.sendOpenUltimateStorage();
             }
             // 黑名单：氪金萝莉和普通萝莉的储物室都支持。
-            if (blacklist && holdsAnyLoli(mc)) ModNetwork.sendOpenBlacklist();
+            if (blacklist && ClientScreens.allow() && holdsAnyLoli(mc)) ModNetwork.sendOpenBlacklist();
             // 跨世界传送：只要身上（背包/副手）带氪金萝莉就能打开，不要求手持。
-            if (fold && hasRealLoli(mc)) mc.displayGuiScreen(new LegacySpaceFoldingScreen());
+            if (fold && hasRealLoli(mc)) ClientScreens.open(new LegacySpaceFoldingScreen());
             if (!holdsAnyLoli(mc)) return;
             boolean realLoli = holdsRealLoli(mc);
             if (config) {
                 if (realLoli) {
-                    mc.displayGuiScreen(new LegacyLoliConfigScreen());
+                    ClientScreens.open(new LegacyLoliConfigScreen());
                 } else {
-                    mc.displayGuiScreen(new LegacySmallLoliConfigScreen());
+                    ClientScreens.open(new LegacySmallLoliConfigScreen());
                 }
             }
             // 附魔 / 药水只属于手持的氪金萝莉，普通萝莉不能使用。
             if (!realLoli) return;
-            if (enchant) mc.displayGuiScreen(new LegacyEnchantmentScreen());
-            if (potion) mc.displayGuiScreen(new LegacyPotionScreen());
+            if (enchant) ClientScreens.open(new LegacyEnchantmentScreen());
+            if (potion) ClientScreens.open(new LegacyPotionScreen());
         }
         /** 身上（主手/副手/背包）只要有任意一把萝莉就开它自己的储物室。 */
         private static boolean canOpenStorage(Minecraft mc) {
