@@ -11,7 +11,6 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.function.Consumer;
-import net.minecraft.inventory.container.IContainerFactory;
 
 /**
  * 容器类型注册表（1.16.5）。
