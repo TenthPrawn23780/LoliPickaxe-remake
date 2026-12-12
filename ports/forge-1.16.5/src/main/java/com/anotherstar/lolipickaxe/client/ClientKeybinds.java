@@ -97,19 +97,15 @@ public final class ClientKeybinds {
             if (enchant) mc.displayGuiScreen(new LegacyEnchantmentScreen());
             if (potion) mc.displayGuiScreen(new LegacyPotionScreen());
         }
-        /** 普通萝莉需加载储存室升级（下界之星）才能打开；氪金萝莉始终可以。 */
+        /** 身上（主手/副手/背包）只要有任意一把萝莉就开它自己的储物室。 */
         private static boolean canOpenStorage(Minecraft mc) {
             if (mc.player == null) return false;
-            net.minecraft.item.ItemStack held = mc.player.getHeldItemMainhand();
-            if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
-            // 副手也算「手持」：服务端 handPickaxe 同样认主手/副手，两边保持一致。
-            net.minecraft.item.ItemStack off = mc.player.getHeldItemOffhand();
-            if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
-            if (!(held.getItem() instanceof SmallLoliPickaxeItem)
-                    && !(off.getItem() instanceof SmallLoliPickaxeItem)) return false;
-            if (!(held.getItem() instanceof SmallLoliPickaxeItem)) held = off;
-            return com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
-                    held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
+            if (mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) return true;
+            if (mc.player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem) return true;
+            for (int i = 0; i < mc.player.inventory.getSizeInventory(); i++) {
+                if (mc.player.inventory.getStackInSlot(i).getItem() instanceof SmallLoliPickaxeItem) return true;
+            }
+            return false;
         }
         private static boolean holdsAnyLoli(Minecraft mc) {
             return mc.player != null && mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem;
