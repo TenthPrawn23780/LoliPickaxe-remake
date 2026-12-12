@@ -64,7 +64,9 @@ public class LoliPickaxeMenu extends Container {
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
                     if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.areItemsEqualIgnoreDurability(stack, pickaxe)) return false;
+                    // 源本是 isSameItemSameTags：物品 + NBT 全等才算「同一把」。
+                    if (ItemStack.areItemsEqual(stack, pickaxe)
+                            && ItemStack.areItemStackTagsEqual(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
                     if (com.anotherstar.lolipickaxe.core.Factorial.belongsToOther(stack, player)) return false;
                     return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 6;
