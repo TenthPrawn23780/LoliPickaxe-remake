@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.menu;
 
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import net.minecraft.item.Item;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
