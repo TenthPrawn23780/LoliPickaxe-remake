@@ -21,7 +21,7 @@ public class ModEnchantments {
     /** 自动熔炼附魔。 */
     public static class AutoFurnaceEnchantment extends Enchantment {
         public AutoFurnaceEnchantment() {
-            super(Rarity.RARE, EnchantmentType.DIGGER, new EquipmentSlot[]{EquipmentSlot.MAINHAND});
+            super(Rarity.RARE, EnchantmentType.DIGGER, new EquipmentSlotType[]{EquipmentSlotType.MAINHAND});
         }
 
         @Override public int getMaxLevel() { return 1; }

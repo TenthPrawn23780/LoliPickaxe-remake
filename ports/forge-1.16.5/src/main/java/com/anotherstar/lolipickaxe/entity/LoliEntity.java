@@ -35,12 +35,12 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
 
     public LoliEntity(EntityType<? extends MonsterEntity> type, World level) {
         super(type, level);
-        this.xpReward = 100;
+        this.experienceValue = 100;
     }
 
-    /** 1.16.5：{@code createMobAttributes()} 返回 {@code AttributeModifierMap.MutableAttribute}。 */
+    /** 1.16.5：{@code MobEntity.func_233666_p_()}（即 1.17+ 的 createMobAttributes）返回 {@code AttributeModifierMap.MutableAttribute}。 */
     public static AttributeModifierMap.MutableAttribute createAttributes() {
-        return MobEntity.createMobAttributes()
+        return MobEntity.func_233666_p_()
                 .add(Attributes.MAX_HEALTH, 200.0D)
                 .add(Attributes.ATTACK_DAMAGE, 10.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.3D)
@@ -51,7 +51,7 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
     protected void registerGoals() {
         // 攻击方式：传送到最近的玩家/实体身边再出手，不再依赖近战寻路。
         this.goalSelector.addGoal(1, new LoliTeleportAttackGoal(this));
-        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(7, new LookRandomlyGoal(this));
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     }
 
@@ -62,13 +62,13 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
     }
 
     @Override
-    public boolean isPersistenceRequired() {
+    public boolean isNoDespawnRequired() {
         return true;
     }
 
     /** 与氪金萝莉同级的绝对防御：不接受任何伤害。 */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
+    public boolean attackEntityFrom(DamageSource source, float amount) {
         if (!this.world.isRemote) {
             LoliCombat.keepAlive(this);
         }
@@ -92,7 +92,7 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
 
     /** 实体萝莉不进入死亡流程：直接清死血/死亡动画，避免被看到“死亡”。 */
     @Override
-    public void die(DamageSource source) {
+    public void onDeath(DamageSource source) {
         if (this.world.isRemote) return;
         com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
     }
@@ -133,9 +133,9 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
                 if (rebornType == null) return;
                 LoliEntity reborn = (LoliEntity) rebornType.create(level);
                 if (reborn == null) return;
-                reborn.moveTo(x, y, z, yRot, xRot);
+                reborn.setLocationAndAngles(x, y, z, yRot, xRot);
                 reborn.setRotationYawHead(yRot);
-                reborn.setPersistenceRequired();
+                reborn.enablePersistence();
                 level.addEntity(reborn);
             }
         });
@@ -153,7 +153,7 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
     }
 
     public boolean isBugged() {
-        return this.getTags().contains("bugged") || this.tickCount > 20 * 60 * 10;
+        return this.getTags().contains("bugged") || this.ticksExisted > 20 * 60 * 10;
     }
 
     @Override
@@ -178,7 +178,7 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
         }
 
         @Override
-        public boolean canUse() {
+        public boolean shouldExecute() {
             if (this.cooldown > 0) {
                 this.cooldown--;
                 return false;
@@ -222,7 +222,7 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
             // 攻击所有生物，但跳过「萝莉实体本身、氪金萝莉持有者、满级普通萝莉持有者」
             // （含把萝莉收纳进专属储物室的持有者）。不再受 attackAllEntities 开关限制。
             for (LivingEntity entity : this.loli.world.getEntitiesWithinAABB(LivingEntity.class,
-                    this.loli.getBoundingBox().inflate(64.0D),
+                    this.loli.getBoundingBox().grow(64.0D),
                     e -> e != this.loli && e.isAlive()
                             && !LoliCombat.isLoliAttackExempt(e))) {
                 double distance = this.loli.getDistanceSq(entity);

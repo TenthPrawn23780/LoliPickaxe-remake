@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.item;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import net.minecraft.util.registry.Registry;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -45,7 +45,7 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            Item found = Registry.ITEM.get(new ResourceLocation(LoliPickaxe.MODID, itemName));
+            Item found = ForgeRegistries.ITEMS.getValue(new ResourceLocation(LoliPickaxe.MODID, itemName));
             // 注册前查询只会拿到空气；这种情况不缓存，避免把空气永久记下来。
             if (found == Items.AIR) return found;
             item = found;
