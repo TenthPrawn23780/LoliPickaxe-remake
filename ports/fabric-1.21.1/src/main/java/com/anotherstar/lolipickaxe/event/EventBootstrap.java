@@ -21,6 +21,8 @@ public final class EventBootstrap {
 
         // 每 tick 核心：虚拟引擎刷新 + 绝对防御兜底（防御强度核心，不可漏）。
         AbsoluteDefenseEvents.register();
+        // 绝对攻击账本每 tick 结算（与主工程 AbsoluteAttackTickEvent 对应）。
+        com.anotherstar.lolipickaxe.bridge.EventBus.register(AbsoluteAttackTickEvent.class);
 
         // 原有 @SubscribeEvent 处理器（新拆分出来的类）。
         EventBus.register(PassiveBonusEvents.class);

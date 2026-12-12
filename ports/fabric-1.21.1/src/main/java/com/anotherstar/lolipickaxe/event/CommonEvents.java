@@ -41,7 +41,6 @@ public final class CommonEvents {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
-            com.anotherstar.lolipickaxe.combat.AbsoluteAttack.tick(server);
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
             for (var level : server.getAllLevels()) {
                 com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);

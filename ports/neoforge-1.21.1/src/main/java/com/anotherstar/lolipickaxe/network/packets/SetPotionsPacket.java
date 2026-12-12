@@ -1,5 +1,10 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
@@ -7,7 +12,22 @@ import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.resources.ResourceLocation;
 
-public final class SetPotionsPacket {
+public final class SetPotionsPacket implements CustomPacketPayload {
+
+    /** 包 id：SetPotionsPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<SetPotionsPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "set_potions"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SetPotionsPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SetPotionsPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SetPotionsPacket decode(RegistryFriendlyByteBuf buf) { return new SetPotionsPacket(buf); }
     private java.util.List<String> effects = new java.util.ArrayList<>();
     private java.util.List<Integer> levels = new java.util.ArrayList<>();
     public SetPotionsPacket() {}

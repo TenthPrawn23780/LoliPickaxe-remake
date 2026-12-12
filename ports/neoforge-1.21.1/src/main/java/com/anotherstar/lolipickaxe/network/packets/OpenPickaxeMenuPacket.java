@@ -1,11 +1,31 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import com.anotherstar.lolipickaxe.menu.UltimateStorageMenu;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
-public final class OpenPickaxeMenuPacket {
+public final class OpenPickaxeMenuPacket implements CustomPacketPayload {
+
+    /** 包 id：OpenPickaxeMenuPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<OpenPickaxeMenuPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "open_pickaxe_menu"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, OpenPickaxeMenuPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), OpenPickaxeMenuPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static OpenPickaxeMenuPacket decode(RegistryFriendlyByteBuf buf) { return new OpenPickaxeMenuPacket(buf); }
     public OpenPickaxeMenuPacket() {}
     public OpenPickaxeMenuPacket(FriendlyByteBuf buf) {}
     public void encode(FriendlyByteBuf buf) {}

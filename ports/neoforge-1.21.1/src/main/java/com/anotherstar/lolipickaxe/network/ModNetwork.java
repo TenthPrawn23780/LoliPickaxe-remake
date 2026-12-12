@@ -23,8 +23,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.SimpleChannel;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.handling.IPayloadHandler;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import com.anotherstar.lolipickaxe.core.Factorial;
 
@@ -32,151 +34,89 @@ import com.anotherstar.lolipickaxe.core.Factorial;
 public class ModNetwork {
 
     private static final String VERSION = "1";
-    public static final SimpleChannel CHANNEL = net.minecraftforge.network.ChannelBuilder
-            .named(ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "main"))
-            .networkProtocolVersion(Integer.parseInt(VERSION))
-            .clientAcceptedVersions(net.minecraftforge.network.Channel.VersionTest.exact(Integer.parseInt(VERSION)))
-            .serverAcceptedVersions(net.minecraftforge.network.Channel.VersionTest.exact(Integer.parseInt(VERSION)))
-            .simpleChannel();
+    /**
+     * 由入口挂到 mod 事件总线（RegisterPayloadHandlersEvent）注册全部 33 个包。
+     * 注册顺序即协议顺序，必须与 ports/PACKET-IDS.md 的 0..32 完全一致；
+     * 方向按源本权威划分：27 个 C->S（playToServer）+ 6 个 S->C（playToClient）。
+     */
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar(VERSION).versioned(VERSION);
 
-    public static void register() {
-        int i = 0;
-        // 1.21.1 用 messageBuilder 链式注册；id 严格按 PACKET-IDS.md 的 0..32 顺序，不重排。
-        CHANNEL.messageBuilder(OpenPickaxeMenuPacket.class, i++)
-                .encoder(OpenPickaxeMenuPacket::encode).decoder(OpenPickaxeMenuPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(OpenPickaxeMenuPacket::handle)).add();
-        CHANNEL.messageBuilder(OpenBlacklistMenuPacket.class, i++)
-                .encoder(OpenBlacklistMenuPacket::encode).decoder(OpenBlacklistMenuPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(OpenBlacklistMenuPacket::handle)).add();
-        CHANNEL.messageBuilder(ChangePagePacket.class, i++)
-                .encoder(ChangePagePacket::encode).decoder(ChangePagePacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(ChangePagePacket::handle)).add();
-        CHANNEL.messageBuilder(SetPagePacket.class, i++)
-                .encoder(SetPagePacket::encode).decoder(SetPagePacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetPagePacket::handle)).add();
-        CHANNEL.messageBuilder(SetLinkFacePacket.class, i++)
-                .encoder(SetLinkFacePacket::encode).decoder(SetLinkFacePacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetLinkFacePacket::handle)).add();
-        CHANNEL.messageBuilder(SetSearchPacket.class, i++)
-                .encoder(SetSearchPacket::encode).decoder(SetSearchPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetSearchPacket::handle)).add();
-        CHANNEL.messageBuilder(MineFluidPacket.class, i++)
-                .encoder(MineFluidPacket::encode).decoder(MineFluidPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(MineFluidPacket::handle)).add();
-        CHANNEL.messageBuilder(FluidCountsPacket.class, i++)
-                .encoder(FluidCountsPacket::encode).decoder(FluidCountsPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(FluidCountsPacket::handle)).add();
-        CHANNEL.messageBuilder(UnbindLinkPacket.class, i++)
-                .encoder(UnbindLinkPacket::encode).decoder(UnbindLinkPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UnbindLinkPacket::handle)).add();
-        CHANNEL.messageBuilder(SpecialEntriesPacket.class, i++)
-                .encoder(SpecialEntriesPacket::encode).decoder(SpecialEntriesPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpecialEntriesPacket::handle)).add();
-        CHANNEL.messageBuilder(MoveSpecialPacket.class, i++)
-                .encoder(MoveSpecialPacket::encode).decoder(MoveSpecialPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(MoveSpecialPacket::handle)).add();
-        CHANNEL.messageBuilder(PrioritizeSpecialPacket.class, i++)
-                .encoder(PrioritizeSpecialPacket::encode).decoder(PrioritizeSpecialPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(PrioritizeSpecialPacket::handle)).add();
-        CHANNEL.messageBuilder(SpecialClickPacket.class, i++)
-                .encoder(SpecialClickPacket::encode).decoder(SpecialClickPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpecialClickPacket::handle)).add();
-        CHANNEL.messageBuilder(StorageDeltaPacket.class, i++)
-                .encoder(StorageDeltaPacket::encode).decoder(StorageDeltaPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(StorageDeltaPacket::handle)).add();
-        CHANNEL.messageBuilder(SpecialDeltaPacket.class, i++)
-                .encoder(SpecialDeltaPacket::encode).decoder(SpecialDeltaPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpecialDeltaPacket::handle)).add();
-        CHANNEL.messageBuilder(UltimateAttackPacket.class, i++)
-                .encoder(UltimateAttackPacket::encode).decoder(UltimateAttackPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UltimateAttackPacket::handle)).add();
-        CHANNEL.messageBuilder(SpaceFoldingPacket.class, i++)
-                .encoder(SpaceFoldingPacket::encode).decoder(SpaceFoldingPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpaceFoldingPacket::handle)).add();
-        CHANNEL.messageBuilder(UpdatePasswordPacket.class, i++)
-                .encoder(UpdatePasswordPacket::encode).decoder(UpdatePasswordPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdatePasswordPacket::handle)).add();
-        CHANNEL.messageBuilder(SetPotionsPacket.class, i++)
-                .encoder(SetPotionsPacket::encode).decoder(SetPotionsPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetPotionsPacket::handle)).add();
-        CHANNEL.messageBuilder(UpdateCardUrlPacket.class, i++)
-                .encoder(UpdateCardUrlPacket::encode).decoder(UpdateCardUrlPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdateCardUrlPacket::handle)).add();
-        CHANNEL.messageBuilder(UpdateLoliSettingsPacket.class, i++)
-                .encoder(UpdateLoliSettingsPacket::encode).decoder(UpdateLoliSettingsPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdateLoliSettingsPacket::handle)).add();
-        CHANNEL.messageBuilder(UpdateEnchantmentsPacket.class, i++)
-                .encoder(UpdateEnchantmentsPacket::encode).decoder(UpdateEnchantmentsPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdateEnchantmentsPacket::handle)).add();
-        CHANNEL.messageBuilder(KillFacingPacket.class, i++)
-                .encoder(KillFacingPacket::encode).decoder(KillFacingPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(KillFacingPacket::handle)).add();
-        CHANNEL.messageBuilder(ForceEntityCleanupPacket.class, i++)
-                .encoder(ForceEntityCleanupPacket::encode).decoder(ForceEntityCleanupPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(ForceEntityCleanupPacket::handle)).add();
-        CHANNEL.messageBuilder(RefreshHeldItemPacket.class, i++)
-                .encoder(RefreshHeldItemPacket::encode).decoder(RefreshHeldItemPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(RefreshHeldItemPacket::handle)).add();
-        CHANNEL.messageBuilder(SetSmallLoliConfigPacket.class, i++)
-                .encoder(SetSmallLoliConfigPacket::encode).decoder(SetSmallLoliConfigPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetSmallLoliConfigPacket::handle)).add();
-        CHANNEL.messageBuilder(SetGlobalConfigPacket.class, i++)
-                .encoder(SetGlobalConfigPacket::encode).decoder(SetGlobalConfigPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetGlobalConfigPacket::handle)).add();
-        CHANNEL.messageBuilder(ClientEffectPacket.class, i++)
-                .encoder(ClientEffectPacket::encode).decoder(ClientEffectPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(ClientEffectPacket::handle)).add();
-        CHANNEL.messageBuilder(StorageCountsPacket.class, i++)
-                .encoder(StorageCountsPacket::encode).decoder(StorageCountsPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(StorageCountsPacket::handle)).add();
-        CHANNEL.messageBuilder(FlightSyncPacket.class, i++)
-                .encoder(FlightSyncPacket::encode).decoder(FlightSyncPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(FlightSyncPacket::handle)).add();
-        CHANNEL.messageBuilder(LeftAreaAttackPacket.class, i++)
-                .encoder(LeftAreaAttackPacket::encode).decoder(LeftAreaAttackPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(LeftAreaAttackPacket::handle)).add();
-        CHANNEL.messageBuilder(ClearAllLolisPacket.class, i++)
-                .encoder(ClearAllLolisPacket::encode).decoder(ClearAllLolisPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(ClearAllLolisPacket::handle)).add();
-        CHANNEL.messageBuilder(OpenUltimateStoragePacket.class, i++)
-                .encoder(OpenUltimateStoragePacket::encode).decoder(OpenUltimateStoragePacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(OpenUltimateStoragePacket::handle)).add();
+        registrar.playToServer(OpenPickaxeMenuPacket.TYPE, OpenPickaxeMenuPacket.STREAM_CODEC, adapt(OpenPickaxeMenuPacket::handle));
+        registrar.playToServer(OpenBlacklistMenuPacket.TYPE, OpenBlacklistMenuPacket.STREAM_CODEC, adapt(OpenBlacklistMenuPacket::handle));
+        registrar.playToServer(ChangePagePacket.TYPE, ChangePagePacket.STREAM_CODEC, adapt(ChangePagePacket::handle));
+        registrar.playToServer(SetPagePacket.TYPE, SetPagePacket.STREAM_CODEC, adapt(SetPagePacket::handle));
+        registrar.playToServer(SetLinkFacePacket.TYPE, SetLinkFacePacket.STREAM_CODEC, adapt(SetLinkFacePacket::handle));
+        registrar.playToServer(SetSearchPacket.TYPE, SetSearchPacket.STREAM_CODEC, adapt(SetSearchPacket::handle));
+        registrar.playToServer(MineFluidPacket.TYPE, MineFluidPacket.STREAM_CODEC, adapt(MineFluidPacket::handle));
+        registrar.playToClient(FluidCountsPacket.TYPE, FluidCountsPacket.STREAM_CODEC, adapt(FluidCountsPacket::handle));
+        registrar.playToServer(UnbindLinkPacket.TYPE, UnbindLinkPacket.STREAM_CODEC, adapt(UnbindLinkPacket::handle));
+        registrar.playToClient(SpecialEntriesPacket.TYPE, SpecialEntriesPacket.STREAM_CODEC, adapt(SpecialEntriesPacket::handle));
+        registrar.playToServer(MoveSpecialPacket.TYPE, MoveSpecialPacket.STREAM_CODEC, adapt(MoveSpecialPacket::handle));
+        registrar.playToServer(PrioritizeSpecialPacket.TYPE, PrioritizeSpecialPacket.STREAM_CODEC, adapt(PrioritizeSpecialPacket::handle));
+        registrar.playToServer(SpecialClickPacket.TYPE, SpecialClickPacket.STREAM_CODEC, adapt(SpecialClickPacket::handle));
+        registrar.playToClient(StorageDeltaPacket.TYPE, StorageDeltaPacket.STREAM_CODEC, adapt(StorageDeltaPacket::handle));
+        registrar.playToClient(SpecialDeltaPacket.TYPE, SpecialDeltaPacket.STREAM_CODEC, adapt(SpecialDeltaPacket::handle));
+        registrar.playToServer(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC, adapt(UltimateAttackPacket::handle));
+        registrar.playToServer(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC, adapt(SpaceFoldingPacket::handle));
+        registrar.playToServer(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC, adapt(UpdatePasswordPacket::handle));
+        registrar.playToServer(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC, adapt(SetPotionsPacket::handle));
+        registrar.playToServer(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC, adapt(UpdateCardUrlPacket::handle));
+        registrar.playToServer(UpdateLoliSettingsPacket.TYPE, UpdateLoliSettingsPacket.STREAM_CODEC, adapt(UpdateLoliSettingsPacket::handle));
+        registrar.playToServer(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC, adapt(UpdateEnchantmentsPacket::handle));
+        registrar.playToServer(KillFacingPacket.TYPE, KillFacingPacket.STREAM_CODEC, adapt(KillFacingPacket::handle));
+        registrar.playToServer(ForceEntityCleanupPacket.TYPE, ForceEntityCleanupPacket.STREAM_CODEC, adapt(ForceEntityCleanupPacket::handle));
+        registrar.playToServer(RefreshHeldItemPacket.TYPE, RefreshHeldItemPacket.STREAM_CODEC, adapt(RefreshHeldItemPacket::handle));
+        registrar.playToServer(SetSmallLoliConfigPacket.TYPE, SetSmallLoliConfigPacket.STREAM_CODEC, adapt(SetSmallLoliConfigPacket::handle));
+        registrar.playToServer(SetGlobalConfigPacket.TYPE, SetGlobalConfigPacket.STREAM_CODEC, adapt(SetGlobalConfigPacket::handle));
+        registrar.playToClient(ClientEffectPacket.TYPE, ClientEffectPacket.STREAM_CODEC, adapt(ClientEffectPacket::handle));
+        registrar.playToClient(StorageCountsPacket.TYPE, StorageCountsPacket.STREAM_CODEC, adapt(StorageCountsPacket::handle));
+        registrar.playToServer(FlightSyncPacket.TYPE, FlightSyncPacket.STREAM_CODEC, adapt(FlightSyncPacket::handle));
+        registrar.playToServer(LeftAreaAttackPacket.TYPE, LeftAreaAttackPacket.STREAM_CODEC, adapt(LeftAreaAttackPacket::handle));
+        registrar.playToServer(ClearAllLolisPacket.TYPE, ClearAllLolisPacket.STREAM_CODEC, adapt(ClearAllLolisPacket::handle));
+        registrar.playToServer(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket.STREAM_CODEC, adapt(OpenUltimateStoragePacket::handle));
     }
 
-    public static void sendOpenMenu() { CHANNEL.send(new OpenPickaxeMenuPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    /** 把跨平台 handler 适配成 NeoForge 的 IPayloadHandler。 */
+    private static <T extends net.minecraft.network.protocol.common.custom.CustomPacketPayload>
+            IPayloadHandler<T> adapt(java.util.function.BiConsumer<T, com.anotherstar.lolipickaxe.api.PacketContext> handler) {
+        return com.anotherstar.lolipickaxe.api.neoforge.NeoForgePacketAdaptor.adapt(handler);
+    }
 
-    public static void sendOpenBlacklist() { CHANNEL.send(new OpenBlacklistMenuPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendOpenMenu() { PacketDistributor.sendToServer(new OpenPickaxeMenuPacket()); }
 
-    public static void sendChangePage(int delta) { CHANNEL.send(new ChangePagePacket(delta), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendOpenBlacklist() { PacketDistributor.sendToServer(new OpenBlacklistMenuPacket()); }
 
-    public static void sendSetPage(int page) { CHANNEL.send(new SetPagePacket(page), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendChangePage(int delta) { PacketDistributor.sendToServer(new ChangePagePacket(delta)); }
 
-    public static void sendSearch(String text) { CHANNEL.send(new SetSearchPacket(text), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendSetPage(int page) { PacketDistributor.sendToServer(new SetPagePacket(page)); }
+
+    public static void sendSearch(String text) { PacketDistributor.sendToServer(new SetSearchPacket(text)); }
 
     public static void sendMineFluid(net.minecraft.core.BlockPos pos) {
-        CHANNEL.send(new MineFluidPacket(pos), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new MineFluidPacket(pos));
     }
 
     public static void sendSpecialClick(int slot, int button) {
-        CHANNEL.send(new SpecialClickPacket(slot, button), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new SpecialClickPacket(slot, button));
     }
 
     public static void sendPrioritizeSpecial(int kind, String id) {
-        CHANNEL.send(new PrioritizeSpecialPacket(kind, id), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new PrioritizeSpecialPacket(kind, id));
     }
 
     public static void sendMoveSpecial(int kind, String id, int page, int slot) {
-        CHANNEL.send(new MoveSpecialPacket(kind, id, page, slot), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new MoveSpecialPacket(kind, id, page, slot));
     }
 
     public static void sendUltimateAttack(int entityId) {
-        CHANNEL.send(new UltimateAttackPacket(entityId), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new UltimateAttackPacket(entityId));
     }
 
     public static void sendSpecialDelta(ServerPlayer player, int containerId, int[] removed,
                                         com.anotherstar.lolipickaxe.storage.StorageSpecial[] changed) {
         if (player == null || player.hasDisconnected()) return;
-        CHANNEL.send(new SpecialDeltaPacket(containerId, removed, changed),
+        PacketDistributor.sendToServer(new SpecialDeltaPacket(containerId, removed, changed),
                 net.minecraftforge.network.PacketDistributor.PLAYER.with(player));
     }
 
@@ -193,42 +133,42 @@ public class ModNetwork {
     }
 
     public static void sendUnbindLink(BlockPos pos) {
-        CHANNEL.send(new UnbindLinkPacket(pos), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        CHANNEL.send(new UnbindLinkPacket(pos));
     }
 
     public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
-        CHANNEL.send(new SetLinkFacePacket(pos, face, mode, type), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new SetLinkFacePacket(pos, face, mode, type));
     }
 
-    public static void sendEnchant(String id, int level) { CHANNEL.send(new UpdateEnchantmentsPacket(id, level), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendEnchant(String id, int level) { PacketDistributor.sendToServer(new UpdateEnchantmentsPacket(id, level)); }
 
     public static void sendPotions(java.util.List<String> effects, java.util.List<Integer> levels) {
-        CHANNEL.send(new SetPotionsPacket(effects, levels), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new SetPotionsPacket(effects, levels));
     }
 
     public static void sendSpaceFolding(String dim, double x, double y, double z) {
-        CHANNEL.send(new SpaceFoldingPacket(dim, x, y, z), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new SpaceFoldingPacket(dim, x, y, z));
     }
 
     public static void sendCardUrl(String url) {
-        CHANNEL.send(new UpdateCardUrlPacket(url), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new UpdateCardUrlPacket(url));
     }
 
-    public static void sendLeftAreaAttack() { CHANNEL.send(new LeftAreaAttackPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendLeftAreaAttack() { PacketDistributor.sendToServer(new LeftAreaAttackPacket()); }
 
-    public static void sendClearAllLolis() { CHANNEL.send(new ClearAllLolisPacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendClearAllLolis() { PacketDistributor.sendToServer(new ClearAllLolisPacket()); }
 
-    public static void sendOpenUltimateStorage() { CHANNEL.send(new OpenUltimateStoragePacket(), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendOpenUltimateStorage() { PacketDistributor.sendToServer(new OpenUltimateStoragePacket()); }
 
     /** 客户端 -> 服务端：同步萝莉持有者的飞行状态，服务端以此为准。 */
-    public static void sendFlightSync(boolean flying) { CHANNEL.send(new FlightSyncPacket(flying), net.minecraftforge.network.PacketDistributor.SERVER.noArg()); }
+    public static void sendFlightSync(boolean flying) { PacketDistributor.sendToServer(new FlightSyncPacket(flying)); }
 
     public static void sendSmallLoliConfig(String key, String value) {
-        CHANNEL.send(new SetSmallLoliConfigPacket(key, value), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new SetSmallLoliConfigPacket(key, value));
     }
 
     public static void sendGlobalConfig(String key, String value) {
-        CHANNEL.send(new SetGlobalConfigPacket(key, value), net.minecraftforge.network.PacketDistributor.SERVER.noArg());
+        PacketDistributor.sendToServer(new SetGlobalConfigPacket(key, value));
     }
 
     /** 服务端向单个玩家下发「崩溃 / 蓝屏 / 无响应」打击（实装效果）。 */

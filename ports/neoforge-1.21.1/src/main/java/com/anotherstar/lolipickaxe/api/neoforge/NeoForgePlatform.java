@@ -1,18 +1,18 @@
-package com.anotherstar.lolipickaxe.api.forge;
+package com.anotherstar.lolipickaxe.api.neoforge;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.api.Platform;
-import net.minecraftforge.fml.ModList;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.nio.file.Path;
 
-/** 1.20.1 Forge 平台实现。 */
-public final class ForgePlatform implements Platform {
+/** NeoForge 1.21.1 平台实现：配置/游戏目录与模组探测。 */
+public final class NeoForgePlatform implements Platform {
 
-    public static final ForgePlatform INSTANCE = new ForgePlatform();
+    public static final NeoForgePlatform INSTANCE = new NeoForgePlatform();
 
-    private ForgePlatform() {}
+    private NeoForgePlatform() {}
 
     @Override
     public Path configDir() {
