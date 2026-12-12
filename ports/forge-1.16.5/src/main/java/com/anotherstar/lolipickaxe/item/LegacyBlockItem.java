@@ -11,9 +11,15 @@ import net.minecraft.block.Block;
 import java.util.List;
 
 /** 方块物品，携带可配置悬浮提示。 */
-public class LegacyBlockItem extends BlockItem {
+public class LegacyBlockItem extends BlockItem {public static final class Tooltip {
+    private final String key;
 
-    public record Tooltip(String key) {}
+    public Tooltip(String key) {
+        this.key = key;
+    }
+
+    public String key() { return key; }
+}
 
     private final Tooltip tooltip;
 
@@ -23,7 +29,7 @@ public class LegacyBlockItem extends BlockItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> lines, ITooltipFlag flag) {
+    public void addInformation(ItemStack stack, World level, List<ITextComponent> lines, ITooltipFlag flag) {
         if (tooltip != null) lines.add(new TranslationTextComponent(tooltip.key()).mergeStyle(TextFormatting.GRAY));
     }
 }

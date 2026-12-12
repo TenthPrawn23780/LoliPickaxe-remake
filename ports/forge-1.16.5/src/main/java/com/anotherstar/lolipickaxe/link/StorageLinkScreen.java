@@ -1,17 +1,17 @@
 package com.anotherstar.lolipickaxe.link;
 
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.util.text.TextFormatting;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.Minecraft;
-import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.widget.button.Button;
 import net.minecraft.client.gui.screen.inventory.ContainerScreen;
-import net.minecraft.util.Direction;
-import net.minecraft.util.text.ITextComponent;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
-
-import java.util.List;
+import net.minecraft.util.Direction;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TextFormatting;
+import com.mojang.blaze3d.matrix.MatrixStack;
 
 /**
  * 仿 Mekanism 量子传送装置的“传输配置”面板：
@@ -60,13 +60,13 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
     /** 绑定信息缓存，绑定玩家/萝莉名字变化时才重建。 */
     private String bindText = "";
     private boolean bindBound;
-    private String bindOwner;
-    private String bindLoli;
+    private String bindOwner = "";
+    private String bindLoli = "";
 
     public StorageLinkScreen(StorageLinkMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 150;
+        this.xSize = 176;
+        this.ySize = 150;
         for (int i = 0; i < 6; i++) {
             neighborNames[i] = "";
             neighborIcons[i] = ItemStack.EMPTY;
@@ -77,15 +77,16 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
     @Override
     protected void init() {
         super.init();
-        clearWidgets();
-        sideButton = addRenderableWidget(Button.builder(new StringTextComponent("侧配置"), b -> {
-            sideView = true;
-            updateButtons();
-        }).bounds(leftPos + 58, topPos + 92, 60, 18).build());
-        backButton = addRenderableWidget(Button.builder(new StringTextComponent("返回"), b -> {
-            sideView = false;
-            updateButtons();
-        }).bounds(leftPos + 58, topPos + 126, 60, 18).build());
+        sideButton = addButton(new Button(guiLeft + 58, guiTop + 92, 60, 18,
+                new StringTextComponent("侧配置"), b -> {
+                    sideView = true;
+                    updateButtons();
+                }));
+        backButton = addButton(new Button(guiLeft + 58, guiTop + 126, 60, 18,
+                new StringTextComponent("返回"), b -> {
+                    sideView = false;
+                    updateButtons();
+                }));
         updateButtons();
         refreshNeighbors(true);
     }
@@ -96,82 +97,84 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        int x = leftPos;
-        int y = topPos;
-        graphics.fill(x, y, x + imageWidth, y + imageHeight, 0xFFC6C6C6);
-        graphics.fill(x, y, x + imageWidth, y + 1, 0xFFFFFFFF);
-        graphics.fill(x, y, x + 1, y + imageHeight, 0xFFFFFFFF);
-        graphics.fill(x + imageWidth - 1, y, x + imageWidth, y + imageHeight, 0xFF555555);
-        graphics.fill(x, y + imageHeight - 1, x + imageWidth, y + imageHeight, 0xFF555555);
+    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+        int x = guiLeft;
+        int y = guiTop;
+        this.fill(matrixStack, x, y, x + xSize, y + ySize, 0xFFC6C6C6);
+        this.fill(matrixStack, x, y, x + xSize, y + 1, 0xFFFFFFFF);
+        this.fill(matrixStack, x, y, x + 1, y + ySize, 0xFFFFFFFF);
+        this.fill(matrixStack, x + xSize - 1, y, x + xSize, y + ySize, 0xFF555555);
+        this.fill(matrixStack, x, y + ySize - 1, x + xSize, y + ySize, 0xFF555555);
 
         if (sideView) {
-            drawCards(graphics, x, y);
+            drawCards(matrixStack, x, y);
         } else {
-            drawMain(graphics, x, y);
+            drawMain(matrixStack, x, y);
         }
     }
 
-    private void drawMain(GuiGraphics graphics, int x, int y) {
-        graphics.fill(x + 4, y + 20, x + imageWidth - 4, y + 32, 0xFF3F3F3F);
-        graphics.drawCenteredString(this.font, menu.bound() ? "已绑定" : "未绑定",
-                x + imageWidth / 2, y + 24, menu.bound() ? 0xFF9CFF9C : 0xFFFF9C9C);
-        graphics.drawString(this.font, bindText, x + 8, y + 44, 0xFF404040, false);
-        graphics.drawString(this.font, "六面传输配置：物品 / 液体 / 气体 / 能量 / 热量",
-                x + 8, y + 62, 0xFF555555, false);
+    private void drawMain(MatrixStack matrixStack, int x, int y) {
+        this.fill(matrixStack, x + 4, y + 20, x + xSize - 4, y + 32, 0xFF3F3F3F);
+        this.font.drawString(matrixStack, menu.bound() ? "已绑定" : "未绑定",
+                x + xSize / 2 - this.font.getStringWidth(menu.bound() ? "已绑定" : "未绑定") / 2, y + 24,
+                menu.bound() ? 0xFF9CFF9C : 0xFFFF9C9C);
+        this.font.drawString(matrixStack, bindText, x + 8, y + 44, 0xFF404040);
+        this.font.drawString(matrixStack, "六面传输配置：物品 / 液体 / 气体 / 能量 / 热量",
+                x + 8, y + 62, 0xFF555555);
     }
 
-    private void drawCards(GuiGraphics graphics, int x, int y) {
+    private void drawCards(MatrixStack matrixStack, int x, int y) {
         for (int i = 0; i < 6; i++) {
             int bx = x + CARDS[i][0];
             int by = y + CARDS[i][1];
             int mode = menu.face(i);
             int type = menu.type(i);
-            graphics.fill(bx, by, bx + CARD_W, by + CARD_H, 0xFF6E6E6E);
-            graphics.fill(bx + 1, by + 1, bx + CARD_W - 1, by + CARD_H - 1, 0xFF3C3C3C);
-            graphics.fill(bx + 1, by + 1, bx + CARD_W - 1, by + 4, TYPE_COLORS[type]);
-            graphics.fill(bx + 1, by + 4, bx + 4, by + CARD_H - 1, MODE_COLORS[mode]);
+            this.fill(matrixStack, bx, by, bx + CARD_W, by + CARD_H, 0xFF6E6E6E);
+            this.fill(matrixStack, bx + 1, by + 1, bx + CARD_W - 1, by + CARD_H - 1, 0xFF3C3C3C);
+            this.fill(matrixStack, bx + 1, by + 1, bx + CARD_W - 1, by + 4, TYPE_COLORS[type]);
+            this.fill(matrixStack, bx + 1, by + 4, bx + 4, by + CARD_H - 1, MODE_COLORS[mode]);
             ItemStack icon = neighborIcons[i];
-            if (!icon.isEmpty()) graphics.renderItem(icon, bx + 4, by + 5);
-            graphics.drawString(this.font, cardTitles[i], bx + 22, by + 5, 0xFFE8E8E8, false);
-            graphics.drawString(this.font, TYPE_MODE_LABELS[type][mode],
-                    bx + 22, by + 17, mode == 0 ? 0xFF9A9A9A : (mode == 1 ? 0xFF7EE787 : 0xFF79C0FF), false);
+            if (!icon.isEmpty()) this.itemRenderer.renderItemAndEffectIntoGUI(icon, bx + 4, by + 5);
+            this.font.drawString(matrixStack, cardTitles[i], bx + 22, by + 5, 0xFFE8E8E8);
+            this.font.drawString(matrixStack, TYPE_MODE_LABELS[type][mode],
+                    bx + 22, by + 17, mode == 0 ? 0xFF9A9A9A : (mode == 1 ? 0xFF7EE787 : 0xFF79C0FF));
         }
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawCenteredString(this.font, this.title, this.imageWidth / 2, 6, 0xFF1A1A1A);
+    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY) {
+        this.font.drawString(matrixStack, this.title.getString(), 6, 6, 0xFF1A1A1A);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
         menu.refresh();
         refreshNeighbors(false);
         updateBindText();
-        this.renderBackground(graphics);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        if (sideView) renderCardTooltip(graphics, mouseX, mouseY);
+        // 1.16.5 的 ContainerScreen.render 内部已经调用了 renderBackground，这里不要再调一次。
+        super.render(matrixStack, mouseX, mouseY, partialTick);
+        if (sideView) renderCardTooltip(matrixStack, mouseX, mouseY);
     }
 
     /** 相邻方块信息缓存：最多每 10 tick 重读一次，避免每帧 new ItemStack / 取名字。 */
     private void refreshNeighbors(boolean force) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        long now = mc.level.getGameTime();
+        if (mc.world == null) return;
+        long now = mc.world.getGameTime();
         if (!force && lastNeighborTick != Long.MIN_VALUE && now - lastNeighborTick < NEIGHBOR_REFRESH_TICKS) {
             return;
         }
         lastNeighborTick = now;
         for (int i = 0; i < 6; i++) {
-            var state = mc.level.getBlockState(menu.pos().relative(DIRECTIONS[i]));
+            BlockState state = mc.world.getBlockState(menu.pos().relative(DIRECTIONS[i]));
             if (state.isAir()) {
                 neighborNames[i] = "空气";
                 neighborIcons[i] = ItemStack.EMPTY;
             } else {
-                String name = state.getBlock().getName().getString();
+                ItemStack icon = new ItemStack(state.getBlock().asItem());
+                neighborIcons[i] = icon;
+                String name = icon.getDisplayName().getString();
                 neighborNames[i] = name.length() > 4 ? name.substring(0, 4) : name;
-                neighborIcons[i] = new ItemStack(state.getBlock().asItem());
             }
             cardTitles[i] = FACE_NAMES[i] + " " + neighborNames[i];
         }
@@ -191,14 +194,14 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
                 : "手持带储物升级的萝莉右键绑定";
     }
 
-    private void renderCardTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
-        int rx = mouseX - leftPos;
-        int ry = mouseY - topPos;
+    private void renderCardTooltip(MatrixStack matrixStack, int mouseX, int mouseY) {
+        int rx = mouseX - guiLeft;
+        int ry = mouseY - guiTop;
         for (int i = 0; i < 6; i++) {
             int bx = CARDS[i][0];
             int by = CARDS[i][1];
             if (rx < bx || rx > bx + CARD_W || ry < by || ry > by + CARD_H) continue;
-            graphics.renderComponentTooltip(this.font, List.of(
+            this.renderTooltip(matrixStack, java.util.Arrays.asList(
                     new StringTextComponent(FACE_NAMES[i] + " 面").mergeStyle(TextFormatting.WHITE),
                     new StringTextComponent("模式：" + modeName(menu.face(i))).mergeStyle(TextFormatting.GRAY),
                     new StringTextComponent("类型：" + TYPES[menu.type(i)]).mergeStyle(TextFormatting.GRAY),
@@ -210,18 +213,16 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
     }
 
     private static String modeName(int mode) {
-        return switch (mode) {
-            case StorageLinkBlockEntity.FACE_INPUT -> "输入";
-            case StorageLinkBlockEntity.FACE_OUTPUT -> "输出";
-            default -> "无";
-        };
+        if (mode == StorageLinkBlockEntity.FACE_INPUT) return "输入";
+        if (mode == StorageLinkBlockEntity.FACE_OUTPUT) return "输出";
+        return "无";
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (!sideView) return super.mouseClicked(mouseX, mouseY, button);
-        int rx = (int) (mouseX - leftPos);
-        int ry = (int) (mouseY - topPos);
+        int rx = (int) (mouseX - guiLeft);
+        int ry = (int) (mouseY - guiTop);
         for (int i = 0; i < 6; i++) {
             int bx = CARDS[i][0];
             int by = CARDS[i][1];

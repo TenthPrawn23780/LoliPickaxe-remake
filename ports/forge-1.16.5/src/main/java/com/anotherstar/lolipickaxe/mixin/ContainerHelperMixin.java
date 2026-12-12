@@ -18,7 +18,7 @@ import java.util.function.Predicate;
 @Mixin(ContainerHelper.class)
 public class ContainerHelperMixin {
 
-    @Inject(method = "clearOrCountMatchingItems(Lnet/minecraft/world/item/ItemStack;Ljava/util/function/Predicate;IZ)I",
+    @Inject(method = "clearOrCountMatchingItems(Lnet/minecraft/item/ItemStack;Ljava/util/function/Predicate;IZ)I",
             at = @At("HEAD"), cancellable = true)
     private static void loli$protectTierSix(ItemStack stack, Predicate<ItemStack> predicate, int maxCount,
                                             boolean countOnly, CallbackInfoReturnable<Integer> cir) {

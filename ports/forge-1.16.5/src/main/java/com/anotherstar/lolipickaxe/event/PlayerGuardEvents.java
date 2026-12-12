@@ -43,7 +43,8 @@ public final class PlayerGuardEvents {
     @SubscribeEvent
     public static void onContainerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayerEntity player)) return;
+        if (!(event.player instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.player;
         if (player.world.isRemote) return;
         // 容器扫描开销与槽位数成正比，没必要每 tick 做。
         if ((player.tickCount % 5) != 0) return;
@@ -91,8 +92,8 @@ public final class PlayerGuardEvents {
             UltimateStorage.unlock(player.getUUID());
         }
         if (!hasFactorial3(player)) return;
-        var small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
-        var ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
+        Item small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
+        Item ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
         if (player.getCooldowns().isOnCooldown(small)) player.getCooldowns().removeCooldown(small);
         if (player.getCooldowns().isOnCooldown(ultimate)) player.getCooldowns().removeCooldown(ultimate);
     }

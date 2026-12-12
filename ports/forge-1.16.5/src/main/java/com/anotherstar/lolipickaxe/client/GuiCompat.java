@@ -1,0 +1,93 @@
+package com.anotherstar.lolipickaxe.client;
+
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.AbstractGui;
+import net.minecraft.client.gui.Font;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.ITextComponent;
+
+import java.util.List;
+
+/**
+ * 1.20.1 的 {@code GuiGraphics} → 1.16.5 的 {@code MatrixStack} 兼容层。
+ *
+ * <p>1.16.5 没有 {@code GuiGraphics}：所有绘制都直接把 {@link MatrixStack} 传下去，
+ * 文字走 {@link Font}，贴图走 {@link AbstractGui#blit}。这里把两边的调用形状对齐，
+ * 界面代码只改类型名，绘制逻辑与坐标完全不变。</p>
+ */
+public final class GuiCompat extends AbstractGui {
+
+    /** 画实心矩形（等价 GuiGraphics#fill）。 */
+    public static void fill(MatrixStack matrixStack, int x1, int y1, int x2, int y2, int color) {
+        AbstractGui.fill(matrixStack, x1, y1, x2, y2, color);
+    }
+
+    /** 画字符串（等价 GuiGraphics#drawString）。 */
+    public static void drawString(Font font, MatrixStack matrixStack, String text,
+                                  int x, int y, int color, boolean shadow) {
+        if (text == null) return;
+        if (shadow) {
+            font.drawStringWithShadow(matrixStack, text, (float) x, (float) y, color);
+        } else {
+            font.drawString(matrixStack, text, (float) x, (float) y, color);
+        }
+    }
+
+    /** 画文本组件（等价 GuiGraphics#drawString 的 Component 重载）。 */
+    public static void drawString(Font font, MatrixStack matrixStack, ITextComponent text,
+                                  int x, int y, int color, boolean shadow) {
+        if (text == null) return;
+        drawString(font, matrixStack, text.getString(), x, y, color, shadow);
+    }
+
+    /** 居中画字符串（等价 GuiGraphics#drawCenteredString）。 */
+    public static void drawCenteredString(Font font, MatrixStack matrixStack, String text,
+                                          int x, int y, int color) {
+        if (text == null) return;
+        font.drawStringWithShadow(matrixStack, text, x - font.getStringWidth(text) / 2.0F, (float) y, color);
+    }
+
+    /** 居中画文本组件。 */
+    public static void drawCenteredString(Font font, MatrixStack matrixStack, ITextComponent text,
+                                          int x, int y, int color) {
+        if (text == null) return;
+        drawCenteredString(font, matrixStack, text.getString(), x, y, color);
+    }
+
+    /** 画贴图（等价 GuiGraphics#blit(ResourceLocation, x, y, u, v, w, h)）。 */
+    public static void blit(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
+                            int u, int v, int width, int height) {
+        Minecraft.getInstance().getTextureManager().bindTexture(texture);
+        AbstractGui.blit(matrixStack, x, y, u, v, width, height);
+    }
+
+    /** 画贴图，带纹理总尺寸（等价 GuiGraphics 的 9 参 blit）。 */
+    public static void blit(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
+                            int u, int v, int width, int height, int textureWidth, int textureHeight) {
+        Minecraft.getInstance().getTextureManager().bindTexture(texture);
+        AbstractGui.blit(matrixStack, x, y, u, v, width, height, textureWidth, textureHeight);
+    }
+
+    /** 把整张图缩放到 w×h（等价 GuiGraphics 的 11 参 blit）。 */
+    public static void blitFull(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
+                                int width, int height, int textureWidth, int textureHeight) {
+        blit(matrixStack, texture, x, y, 0, 0, width, height, textureWidth, textureHeight);
+    }
+
+    /** 方块图集里的精灵（等价 GuiGraphics#blit 的 atlas 版本）。 */
+    public static void blitAtlas(MatrixStack matrixStack, int x, int y, int u, int v, int width, int height) {
+        Minecraft.getInstance().getTextureManager()
+                .bindTexture(net.minecraft.inventory.container.PlayerContainer.BLOCK_ATLAS);
+        AbstractGui.blit(matrixStack, x, y, u, v, width, height);
+    }
+
+    /** 画物品图标（等价 GuiGraphics#renderItem）。 */
+    public static void renderItem(ItemStack stack, int x, int y) {
+        if (stack == null || stack.isEmpty()) return;
+        Minecraft.getInstance().getItemRenderer().renderItemAndEffectIntoGUI(stack, x, y);
+    }
+
+    private GuiCompat() {}
+}

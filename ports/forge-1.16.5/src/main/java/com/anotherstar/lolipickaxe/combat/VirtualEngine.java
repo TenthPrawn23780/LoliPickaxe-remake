@@ -76,7 +76,7 @@ public final class VirtualEngine {
     /** 服务端读层：萝莉实体恒为真，玩家查快照。 */
     public static boolean readProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (entity instanceof PlayerEntity player) return serverProtected(player.getUUID());
+        if (entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) entity; return serverProtected(player.getUUID()); }
         return false;
     }
 

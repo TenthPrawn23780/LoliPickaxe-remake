@@ -1,7 +1,6 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.core.Factorial;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.DamageSource;
 import net.minecraft.entity.item.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,7 +20,7 @@ public abstract class ItemEntityHurtMixin {
             cir.setReturnValue(false);
             return;
         }
-        if (level >= 1 && source.is(DamageTypeTags.IS_FIRE)) {
+        if (level >= 1 && source.isFireDamage()) {
             self.extinguish();
             self.setFire(0);
             cir.setReturnValue(false);

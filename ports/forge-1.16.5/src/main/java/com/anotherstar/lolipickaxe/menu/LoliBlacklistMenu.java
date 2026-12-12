@@ -62,7 +62,7 @@ public class LoliBlacklistMenu extends Container {
         int count = Math.min(SLOTS, list.size());
         for (int i = 0; i < count; i++) {
             ItemStack stack = readEntry(list.getCompound(i));
-            if (!stack.isEmpty()) container.setItem(i, stack.copyWithCount(1));
+            if (!stack.isEmpty()) container.setItem(i, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1));
         }
     }
 
@@ -75,7 +75,7 @@ public class LoliBlacklistMenu extends Container {
         if (name.isEmpty()) return ItemStack.EMPTY;
         ResourceLocation rl = ResourceLocation.tryParse(name);
         if (rl == null) return ItemStack.EMPTY;
-        var item = BuiltInRegistry.ITEM.get(rl);
+        Item item = Registry.ITEM.get(rl);
         return item == net.minecraft.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
@@ -87,8 +87,8 @@ public class LoliBlacklistMenu extends Container {
             ItemStack stack = container.getItem(i);
             if (stack.isEmpty()) continue;
             CompoundNBT entry = new CompoundNBT();
-            entry.putString(TAG_NAME, BuiltInRegistry.ITEM.getKey(stack.getItem()).toString());
-            entry.put(TAG_ITEM, stack.copyWithCount(1).save(new CompoundNBT()));
+            entry.putString(TAG_NAME, Registry.ITEM.getKey(stack.getItem()).toString());
+            entry.put(TAG_ITEM, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1).save(new CompoundNBT()));
             list.add(entry);
         }
         pickaxe.getOrCreateTag().put(LoliPickaxeLevels.TAG_BLACKLIST, list);
@@ -96,11 +96,11 @@ public class LoliBlacklistMenu extends Container {
     }
 
     private boolean alreadyListed(ItemStack stack) {
-        String name = BuiltInRegistry.ITEM.getKey(stack.getItem()).toString();
+        String name = Registry.ITEM.getKey(stack.getItem()).toString();
         for (int i = 0; i < SLOTS; i++) {
             ItemStack current = container.getItem(i);
             if (current.isEmpty()) continue;
-            if (name.equals(BuiltInRegistry.ITEM.getKey(current.getItem()).toString())) return true;
+            if (name.equals(Registry.ITEM.getKey(current.getItem()).toString())) return true;
         }
         return false;
     }

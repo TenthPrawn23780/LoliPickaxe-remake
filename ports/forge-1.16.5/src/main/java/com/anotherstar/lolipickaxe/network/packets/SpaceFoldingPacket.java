@@ -29,7 +29,7 @@ public final class SpaceFoldingPacket {
             if (Math.abs(x) > 3.0E7D || Math.abs(y) > 3.0E7D || Math.abs(z) > 3.0E7D) return;
             ResourceLocation rl = ResourceLocation.tryParse(dim);
             if (rl == null) return;
-            var server = player.getServer();
+            MinecraftServer server = player.getServer();
             if (server == null) return;
             var level = server.getLevel(net.minecraft.util.RegistryKey.create(
                     net.minecraft.util.registry.Registry.DIMENSION, rl));

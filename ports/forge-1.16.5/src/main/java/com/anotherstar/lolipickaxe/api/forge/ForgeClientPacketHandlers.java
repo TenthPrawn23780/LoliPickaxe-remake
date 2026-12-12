@@ -5,7 +5,7 @@ import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.inventory.container.Container;
 
-/** 1.20.1 Forge 客户端包处理实现。只在客户端加载，专用服务器不会解析到本类。 */
+/** Forge 1.16.5 客户端包处理实现。只在客户端加载，专用服务器不会解析到本类。 */
 public final class ForgeClientPacketHandlers implements ClientPacketHandlers {
 
     public static final ForgeClientPacketHandlers INSTANCE = new ForgeClientPacketHandlers();
@@ -16,7 +16,8 @@ public final class ForgeClientPacketHandlers implements ClientPacketHandlers {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return null;
         Container open = mc.player.openContainer;
-        if (open instanceof LoliPickaxeMenu loli && loli.containerId == containerId) return loli;
+        LoliPickaxeMenu loli = open instanceof LoliPickaxeMenu ? (LoliPickaxeMenu) open : null;
+        if (loli != null && loli.containerId == containerId) return loli;
         return null;
     }
 

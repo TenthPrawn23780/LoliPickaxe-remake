@@ -53,16 +53,16 @@ class LegacyLoliConfigScreen extends Screen {
     private final List<String> names = guiNames();
     private int page;
     private Button booleanButton;
-    private EditBox valueField;
+    private TextFieldWidget valueField;
 
     /** 当前页文案缓存：避免每帧拼 key、新建 Component。 */
-    private Component pageLabel = Component.empty();
-    private Component optionTitle = Component.empty();
-    private Component optionComment = Component.empty();
+    private Component pageLabel = StringTextComponent.EMPTY;
+    private Component optionTitle = StringTextComponent.EMPTY;
+    private Component optionComment = StringTextComponent.EMPTY;
     private boolean showTitle;
 
     LegacyLoliConfigScreen() {
-        super(Component.translatable("screen.lolipickaxe.config"));
+        super(new TranslationTextComponent("screen.lolipickaxe.config"));
     }
 
     /** 过滤掉不允许在界面里显示的项，其它顺序完全沿用 LoliConfig 的定义。 */
@@ -85,34 +85,32 @@ class LegacyLoliConfigScreen extends Screen {
         int cx = width / 2;
         int cy = height / 2;
 
-        addRenderableWidget(Button.builder(Component.literal("<"), b -> turnPage(-1))
-                .bounds(cx - 100, cy - 40, 20, 20).build());
-        addRenderableWidget(Button.builder(Component.literal(">"), b -> turnPage(1))
-                .bounds(cx + 80, cy - 40, 20, 20).build());
+        addButton(new Button(cx - 100, cy - 40, 20, 20, new StringTextComponent("<"), b -> turnPage(-1)));
+        addButton(new Button(cx + 80, cy - 40, 20, 20, new StringTextComponent(">"), b -> turnPage(1)));
 
-        booleanButton = addRenderableWidget(Button.builder(Component.literal("false"), b -> {
+        booleanButton = addButton(new Button(cx - 40, cy - 10, 80, 20, new StringTextComponent("false"), b -> {
             String name = currentName();
             if ("clearAllLolis".equals(name)) {
                 // 一次性动作：触发清出后立即恢复 false，由服务端回报清出数量。
                 ModNetwork.sendClearAllLolis();
                 LoliConfig.set(name, "false");
-                b.setMessage(Component.literal("false"));
+                b.setMessage(new StringTextComponent("false"));
                 return;
             }
             boolean value = !Boolean.parseBoolean(LoliConfig.get(name));
             LoliConfig.set(name, String.valueOf(value));
             ModNetwork.sendGlobalConfig(name, String.valueOf(value));
-            b.setMessage(Component.literal(String.valueOf(value)));
-        }).bounds(cx - 40, cy - 10, 80, 20).build());
+            b.setMessage(new StringTextComponent(String.valueOf(value)));
+        }));
 
-        valueField = new EditBox(font, cx - 80, cy - 10, 160, 20, Component.empty());
+        valueField = new TextFieldWidget(font, cx - 80, cy - 10, 160, 20, StringTextComponent.EMPTY);
         valueField.setMaxLength(100);
-        addRenderableWidget(valueField);
+        addButton(valueField);
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
+        addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             applyValue();
             onClose();
-        }).bounds(cx - 100, cy + 20, 200, 20).build());
+        }));
 
         refreshControls();
         refreshTexts();
@@ -125,20 +123,20 @@ class LegacyLoliConfigScreen extends Screen {
     /** 只在初始化/翻页时重建当前页的文案组件。 */
     private void refreshTexts() {
         if (names.isEmpty()) {
-            pageLabel = Component.empty();
-            optionTitle = Component.empty();
-            optionComment = Component.empty();
+            pageLabel = StringTextComponent.EMPTY;
+            optionTitle = StringTextComponent.EMPTY;
+            optionComment = StringTextComponent.EMPTY;
             showTitle = false;
             return;
         }
         String name = currentName();
-        pageLabel = Component.translatable("gui.loliPage", page + 1, names.size());
+        pageLabel = new TranslationTextComponent("gui.loliPage", page + 1, names.size());
         // 选项名走 opt 键；翻译缺失时不显示原始键名，等语言文件补齐后自动出现。
         String titleKey = "config.lolipickaxe.opt." + name;
-        Component title = Component.translatable(titleKey);
+        Component title = new TranslationTextComponent(titleKey);
         showTitle = !title.getString().equals(titleKey);
-        optionTitle = showTitle ? title : Component.empty();
-        optionComment = Component.translatable("config.lolipickaxe.desc." + name);
+        optionTitle = showTitle ? title : StringTextComponent.EMPTY;
+        optionComment = new TranslationTextComponent("config.lolipickaxe.desc." + name);
     }
 
     private void refreshControls() {
@@ -150,9 +148,9 @@ class LegacyLoliConfigScreen extends Screen {
         valueField.visible = !bool;
         valueField.active = !bool;
         if (bool) {
-            booleanButton.setMessage(Component.literal(String.valueOf(Boolean.parseBoolean(LoliConfig.get(name)))));
+            booleanButton.setMessage(new StringTextComponent(String.valueOf(Boolean.parseBoolean(LoliConfig.get(name)))));
         } else {
-            valueField.setValue(LoliConfig.get(name));
+            valueField.setText(LoliConfig.get(name));
         }
     }
 
@@ -165,8 +163,8 @@ class LegacyLoliConfigScreen extends Screen {
 
     private void applyValue() {
         if (names.isEmpty() || valueField == null || !valueField.visible) return;
-        LoliConfig.set(currentName(), valueField.getValue());
-        ModNetwork.sendGlobalConfig(currentName(), valueField.getValue());
+        LoliConfig.set(currentName(), valueField.getText());
+        ModNetwork.sendGlobalConfig(currentName(), valueField.getText());
     }
 
     @Override
@@ -187,20 +185,20 @@ class LegacyLoliConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(matrixStack);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        GuiCompat.blit(matrixStack, LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
         if (!names.isEmpty()) {
             // 选项名（opt）在描述上方，和 1.12 原版配置页一致。
             if (showTitle) {
-                graphics.drawCenteredString(font, optionTitle, width / 2, height / 2 - 72, 0xFFFFFFFF);
+                GuiCompat.drawCenteredString(font, matrixStack, optionTitle, width / 2, height / 2 - 72, 0xFFFFFFFF);
             }
-            graphics.drawCenteredString(font, optionComment, width / 2, height / 2 - 60, 0xFFFFFFFF);
-            graphics.drawCenteredString(font, pageLabel, width / 2, height / 2 - 84, 0xFF8899AA);
+            GuiCompat.drawCenteredString(font, matrixStack, optionComment, width / 2, height / 2 - 60, 0xFFFFFFFF);
+            GuiCompat.drawCenteredString(font, matrixStack, pageLabel, width / 2, height / 2 - 84, 0xFF8899AA);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -213,21 +211,21 @@ class LegacySmallLoliConfigScreen extends Screen {
 
     private int page;
     private Button booleanButton;
-    private EditBox valueField;
+    private TextFieldWidget valueField;
     private final Map<String, String> values = new LinkedHashMap<>();
     private boolean loaded;
 
     private static final Component EMPTY_LABEL =
-            Component.translatable("screen.lolipickaxe.small_config_empty");
+            new TranslationTextComponent("screen.lolipickaxe.small_config_empty");
 
     /** 当前页文案与数值上限缓存，避免每帧重算升级等级。 */
-    private Component pageLabel = Component.empty();
-    private Component optionLabel = Component.empty();
-    private Component rangeHint = Component.empty();
+    private Component pageLabel = StringTextComponent.EMPTY;
+    private Component optionLabel = StringTextComponent.EMPTY;
+    private Component rangeHint = StringTextComponent.EMPTY;
     private int pageMax = -1;
 
     LegacySmallLoliConfigScreen() {
-        super(Component.translatable("screen.lolipickaxe.small_config"));
+        super(new TranslationTextComponent("screen.lolipickaxe.small_config"));
     }
 
     /** 只有手持的普通萝莉加载了对应升级时，才显示该配置项；无升级则空列表（空界面）。 */
@@ -261,7 +259,7 @@ class LegacySmallLoliConfigScreen extends Screen {
     private static net.minecraft.item.ItemStack held() {
         return Minecraft.getInstance().player == null
                 ? net.minecraft.item.ItemStack.EMPTY
-                : Minecraft.getInstance().player.getMainHandItem();
+                : Minecraft.getInstance().player.getHeldItemMainhand();
     }
 
     /** 数值项的可配置上限；-1 表示该项不是数值。 */
@@ -300,28 +298,26 @@ class LegacySmallLoliConfigScreen extends Screen {
         int cx = width / 2;
         int cy = height / 2;
 
-        addRenderableWidget(Button.builder(Component.literal("<"), b -> turnPage(-1))
-                .bounds(cx - 100, cy - 40, 20, 20).build());
-        addRenderableWidget(Button.builder(Component.literal(">"), b -> turnPage(1))
-                .bounds(cx + 80, cy - 40, 20, 20).build());
+        addButton(new Button(cx - 100, cy - 40, 20, 20, new StringTextComponent("<"), b -> turnPage(-1)));
+        addButton(new Button(cx + 80, cy - 40, 20, 20, new StringTextComponent(">"), b -> turnPage(1)));
 
-        booleanButton = addRenderableWidget(Button.builder(Component.literal("false"), b -> {
+        booleanButton = addButton(new Button(cx - 40, cy - 10, 80, 20, new StringTextComponent("false"), b -> {
             if (keys.isEmpty()) return;
             String key = keys.get(page);
             String value = String.valueOf(!Boolean.parseBoolean(values.get(key)));
             values.put(key, value);
             ModNetwork.sendSmallLoliConfig(key, value);
-            b.setMessage(Component.literal(value));
-        }).bounds(cx - 40, cy - 10, 80, 20).build());
+            b.setMessage(new StringTextComponent(value));
+        }));
 
-        valueField = new EditBox(font, cx - 80, cy - 10, 160, 20, Component.empty());
+        valueField = new TextFieldWidget(font, cx - 80, cy - 10, 160, 20, StringTextComponent.EMPTY);
         valueField.setMaxLength(16);
-        addRenderableWidget(valueField);
+        addButton(valueField);
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
+        addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             applyValue();
             onClose();
-        }).bounds(cx - 100, cy + 20, 200, 20).build());
+        }));
 
         refreshControls();
         refreshTexts();
@@ -330,20 +326,20 @@ class LegacySmallLoliConfigScreen extends Screen {
     /** 只在初始化/翻页时重建当前页的文案与上限。 */
     private void refreshTexts() {
         if (keys.isEmpty()) {
-            pageLabel = Component.empty();
-            optionLabel = Component.empty();
-            rangeHint = Component.empty();
+            pageLabel = StringTextComponent.EMPTY;
+            optionLabel = StringTextComponent.EMPTY;
+            rangeHint = StringTextComponent.EMPTY;
             pageMax = -1;
             return;
         }
         String key = keys.get(page);
-        pageLabel = Component.translatable("gui.loliPage", page + 1, keys.size());
-        optionLabel = Component.translatable("config.lolipickaxe.small." + key);
+        pageLabel = new TranslationTextComponent("gui.loliPage", page + 1, keys.size());
+        optionLabel = new TranslationTextComponent("config.lolipickaxe.small." + key);
         // 上限只取决于手持萝莉的升级，翻页时算一次即可。
         pageMax = allowedMax(key);
         rangeHint = pageMax >= 0
-                ? Component.translatable("config.lolipickaxe.small.rangeHint", pageMax)
-                : Component.empty();
+                ? new TranslationTextComponent("config.lolipickaxe.small.rangeHint", pageMax)
+                : StringTextComponent.EMPTY;
     }
 
     private void refreshControls() {
@@ -361,8 +357,8 @@ class LegacySmallLoliConfigScreen extends Screen {
         booleanButton.active = bool;
         valueField.visible = !bool;
         valueField.active = !bool;
-        if (bool) booleanButton.setMessage(Component.literal(values.getOrDefault(key, "true")));
-        else valueField.setValue(values.getOrDefault(key, "6"));
+        if (bool) booleanButton.setMessage(new StringTextComponent(values.getOrDefault(key, "true")));
+        else valueField.setText(values.getOrDefault(key, "6"));
     }
 
     private void turnPage(int delta) {
@@ -376,7 +372,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         if (keys.isEmpty()) return;
         String key = keys.get(page);
         if (com.anotherstar.lolipickaxe.config.LegacyLoliSettings.isBoolean(key)) return;
-        String value = valueField.getValue().trim();
+        String value = valueField.getText().trim();
         if (value.isEmpty()) return;
         // 数值项在客户端就钳制到该萝莉当前升级实际提供的上限，避免填写越界值。
         int max = allowedMax(key);
@@ -387,7 +383,7 @@ class LegacySmallLoliConfigScreen extends Screen {
             } catch (NumberFormatException e) {
                 return;
             }
-            valueField.setValue(value);
+            valueField.setText(value);
         }
         values.put(key, value);
         ModNetwork.sendSmallLoliConfig(key, value);
@@ -400,21 +396,21 @@ class LegacySmallLoliConfigScreen extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(matrixStack);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        GuiCompat.blit(matrixStack, LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
         if (keys.isEmpty()) {
-            graphics.drawCenteredString(font, EMPTY_LABEL, width / 2, height / 2 - 60, 0xFFCCCCCC);
+            GuiCompat.drawCenteredString(font, matrixStack, EMPTY_LABEL, width / 2, height / 2 - 60, 0xFFCCCCCC);
         } else {
-            graphics.drawCenteredString(font, optionLabel, width / 2, height / 2 - 60, 0xFFFFFFFF);
-            graphics.drawCenteredString(font, pageLabel, width / 2, height / 2 - 84, 0xFF8899AA);
+            GuiCompat.drawCenteredString(font, matrixStack, optionLabel, width / 2, height / 2 - 60, 0xFFFFFFFF);
+            GuiCompat.drawCenteredString(font, matrixStack, pageLabel, width / 2, height / 2 - 84, 0xFF8899AA);
             if (pageMax >= 0) {
-                graphics.drawCenteredString(font, rangeHint, width / 2, height / 2 + 12, 0xFFAAAAAA);
+                GuiCompat.drawCenteredString(font, matrixStack, rangeHint, width / 2, height / 2 + 12, 0xFFAAAAAA);
             }
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -466,9 +462,9 @@ final class LegacyScrollList {
         return out;
     }
 
-    void render(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        graphics.fill(x, y, x + w, y + h, 0xA0000000);
-        graphics.fill(x, y, x + w, y + 2, 0xFF101010);
+    void render(MatrixStack matrixStack, Font font, int mouseX, int mouseY) {
+        GuiCompat.fill(matrixStack, x, y, x + w, y + h, 0xA0000000);
+        GuiCompat.fill(matrixStack, x, y, x + w, y + 2, 0xFF101010);
         Component[] lines = trimmedLabels(font);
         int first = scroll;
         for (int i = 0; i < rows(); i++) {
@@ -476,17 +472,17 @@ final class LegacyScrollList {
             if (index >= labels.size()) break;
             int rowY = y + 2 + i * rowHeight;
             if (index == selected) {
-                graphics.fill(x + 1, rowY - 1, x + w - 1, rowY + rowHeight - 1, 0xFF3A3A8C);
+                GuiCompat.fill(matrixStack, x + 1, rowY - 1, x + w - 1, rowY + rowHeight - 1, 0xFF3A3A8C);
             }
-            graphics.drawString(font, lines[index], x + 3, rowY, 0xFFFFFFFF, false);
+            GuiCompat.drawString(font, matrixStack, lines[index], x + 3, rowY, 0xFFFFFFFF, false);
         }
         if (maxScroll() > 0) {
             int trackY = y + 4;
             int trackH = h - 8;
             int thumbH = Math.max(12, trackH * rows() / Math.max(1, labels.size()));
             int thumbY = trackY + (trackH - thumbH) * scroll / Math.max(1, maxScroll());
-            graphics.fill(x + w - 8, trackY, x + w - 2, trackY + trackH, 0xFF202020);
-            graphics.fill(x + w - 7, thumbY, x + w - 3, thumbY + thumbH, 0xFFB0B0B0);
+            GuiCompat.fill(matrixStack, x + w - 8, trackY, x + w - 2, trackY + trackH, 0xFF202020);
+            GuiCompat.fill(matrixStack, x + w - 7, thumbY, x + w - 3, thumbY + thumbH, 0xFFB0B0B0);
         }
     }
 
@@ -494,7 +490,7 @@ final class LegacyScrollList {
         if (font.width(label) <= maxWidth) return label;
         String text = label.getString();
         String cut = font.plainSubstrByWidth(text, Math.max(0, maxWidth - 8)) + "…";
-        return Component.literal(cut).withStyle(label.getStyle());
+        return new StringTextComponent(cut).mergeStyle(label.getStyle());
     }
 
     boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -543,15 +539,26 @@ final class LegacyScrollList {
 /** 附魔/药水共用的双列表界面：左侧搜索+全部，中间已选，右侧添加/移除/等级。 */
 abstract class LegacyDualListScreen<T> extends Screen {
 
-    protected record Sel<V>(V value, int level) {}
+    protected static final class Sel<V> {
+    private final V value;
+    private final int level;
+
+    public Sel(V value, int level) {
+        this.value = value;
+        this.level = level;
+    }
+
+    public V value() { return value; }
+    public int level() { return level; }
+}
 
     protected final List<Sel<T>> selected = new ArrayList<>();
     protected final List<T> all = new ArrayList<>();
     protected final List<T> view = new ArrayList<>();
     protected LegacyScrollList allList;
     protected LegacyScrollList selectedList;
-    protected EditBox levelField;
-    protected EditBox searchField;
+    protected TextFieldWidget levelField;
+    protected TextFieldWidget searchField;
     protected Button removeButton;
     protected String query = "";
     protected boolean loaded;
@@ -560,14 +567,14 @@ abstract class LegacyDualListScreen<T> extends Screen {
     private final int levelMaxLength;
 
     /** 固定文案只在构造时建一次。 */
-    private static final Component LEVEL_LABEL = Component.translatable("gui.loliLevel");
+    private static final Component LEVEL_LABEL = new TranslationTextComponent("gui.loliLevel");
     private final Component headerLabel;
 
     protected LegacyDualListScreen(Component title, String headerKey, String defaultLevel, int levelMaxLength) {
         super(title);
         this.defaultLevel = defaultLevel;
         this.levelMaxLength = levelMaxLength;
-        this.headerLabel = Component.translatable(headerKey);
+        this.headerLabel = new TranslationTextComponent(headerKey);
     }
 
     /** 首次打开时填充 all（以及已选）。 */
@@ -611,45 +618,45 @@ abstract class LegacyDualListScreen<T> extends Screen {
         int cx = width / 2;
         int cy = height / 2;
 
-        searchField = new EditBox(font, cx - 160, cy - 138, 100, 16, Component.empty());
+        searchField = new TextFieldWidget(font, cx - 160, cy - 138, 100, 16, StringTextComponent.EMPTY);
         searchField.setMaxLength(32);
-        searchField.setValue(query);
-        searchField.setHint(Component.literal("搜索…"));
+        searchField.setText(query);
+        searchField.setHint(new StringTextComponent("搜索…"));
         searchField.setResponder(s -> {
             query = s;
             rebuildView();
             if (allList != null) allList.setLabels(viewLabels());
         });
-        addRenderableWidget(searchField);
+        addButton(searchField);
 
         allList = new LegacyScrollList(cx - 160, cy - 115, 100, 200, viewLabels());
         selectedList = new LegacyScrollList(cx - 50, cy - 115, 100, 200, selectedLabels());
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.loliAdd"), b -> {
+        addButton(new Button(cx + 60, cy - 95, 100, 20, new TranslationTextComponent("gui.loliAdd"), b -> {
             if (allList.selected >= view.size()) return;
             selected.add(new Sel<>(view.get(allList.selected), parseLevel()));
             selectedList.setLabels(selectedLabels());
             selectedList.selected = selected.size() - 1;
             removeButton.active = true;
-        }).bounds(cx + 60, cy - 95, 100, 20).build());
+        }));
 
-        removeButton = addRenderableWidget(Button.builder(Component.translatable("gui.loliRemove"), b -> {
+        removeButton = addButton(new Button(cx + 60, cy - 65, 100, 20, new TranslationTextComponent("gui.loliRemove"), b -> {
             if (selected.isEmpty()) return;
             selected.remove(Math.max(0, Math.min(selectedList.selected, selected.size() - 1)));
             selectedList.setLabels(selectedLabels());
             removeButton.active = !selected.isEmpty();
-        }).bounds(cx + 60, cy - 65, 100, 20).build());
+        }));
         removeButton.active = !selected.isEmpty();
 
-        levelField = new EditBox(font, cx + 60, cy - 35, 100, 20, Component.empty());
+        levelField = new TextFieldWidget(font, cx + 60, cy - 35, 100, 20, StringTextComponent.EMPTY);
         levelField.setMaxLength(levelMaxLength);
-        levelField.setValue(defaultLevel);
-        addRenderableWidget(levelField);
+        levelField.setText(defaultLevel);
+        addButton(levelField);
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
+        addButton(new Button(cx - 160, cy + 95, 320, 20, new TranslationTextComponent("gui.done"), b -> {
             apply();
             onClose();
-        }).bounds(cx - 160, cy + 95, 320, 20).build());
+        }));
     }
 
     @Override
@@ -682,15 +689,15 @@ abstract class LegacyDualListScreen<T> extends Screen {
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(matrixStack);
         if (allList != null) {
-            allList.render(graphics, font, mouseX, mouseY);
-            selectedList.render(graphics, font, mouseX, mouseY);
+            allList.render(matrixStack, font, mouseX, mouseY);
+            selectedList.render(matrixStack, font, mouseX, mouseY);
         }
-        graphics.drawString(font, headerLabel, width / 2 + 60, height / 2 - 110, 0xFFFFFFFF, false);
-        graphics.drawString(font, LEVEL_LABEL, width / 2 + 60, height / 2 - 47, 0xFFA0A0A0, false);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        GuiCompat.drawString(font, matrixStack, headerLabel, width / 2 + 60, height / 2 - 110, 0xFFFFFFFF, false);
+        GuiCompat.drawString(font, matrixStack, LEVEL_LABEL, width / 2 + 60, height / 2 - 47, 0xFFA0A0A0, false);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -702,7 +709,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
     private final Map<Enchantment, Integer> initial = new LinkedHashMap<>();
 
     LegacyEnchantmentScreen() {
-        super(Component.translatable("screen.lolipickaxe.enchantment"), "gui.loliEnch", "1", 4);
+        super(new TranslationTextComponent("screen.lolipickaxe.enchantment"), "gui.loliEnch", "1", 4);
     }
 
     @Override
@@ -711,23 +718,23 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
         ItemStack stack = heldStack();
         initial.putAll(EnchantmentHelper.getEnchantments(stack));
         for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
-            selected.add(new Sel<>(e.getKey(), e.getValue()));
+            selected.add(new Sel<>(e.getKey(), e.getText()));
         }
     }
 
     private static ItemStack heldStack() {
         return Minecraft.getInstance().player == null
-                ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
+                ? ItemStack.EMPTY : Minecraft.getInstance().player.getHeldItemMainhand();
     }
 
-    @Override protected Component label(Enchantment ench) { return Component.translatable(ench.getDescriptionId()); }
+    @Override protected Component label(Enchantment ench) { return new TranslationTextComponent(ench.getTranslationKey()); }
 
     @Override protected String searchText(Enchantment ench) { return label(ench).getString(); }
 
     @Override
     protected int parseLevel() {
         try {
-            int v = Integer.parseInt(levelField.getValue().trim());
+            int v = Integer.parseInt(levelField.getText().trim());
             return Math.max(1, Math.min(v, LoliConfig.enchantmentCap));
         } catch (Exception e) {
             return 1;
@@ -739,12 +746,12 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
         List<Component> out = new ArrayList<>(selected.size());
         for (Sel<Enchantment> entry : selected) {
             Enchantment ench = entry.value();
-            Component name = Component.translatable(ench.getDescriptionId());
-            if (ench.isCurse()) name = name.copy().withStyle(ChatFormatting.RED);
+            Component name = new TranslationTextComponent(ench.getTranslationKey());
+            if (ench.isCurse()) name = name.copy().mergeStyle(TextFormatting.RED);
             int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
-                out.add(Component.empty().append(name)
-                        .append(Component.literal(" " + RomanNumerals.toRoman(shown)).withStyle(ChatFormatting.GOLD)));
+                out.add(StringTextComponent.EMPTY.append(name)
+                        .append(new StringTextComponent(" " + RomanNumerals.toRoman(shown)).mergeStyle(TextFormatting.GOLD)));
             } else {
                 out.add(name);
             }
@@ -771,39 +778,39 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 }
 
 /** 原版 GUILoliPotion：结构与附魔页一致，等级 0 起。 */
-class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
+class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
 
     LegacyPotionScreen() {
-        super(Component.translatable("screen.lolipickaxe.potion"), "gui.loliPotion", "0", 3);
+        super(new TranslationTextComponent("screen.lolipickaxe.potion"), "gui.loliPotion", "0", 3);
     }
 
     @Override
     protected void loadInitial() {
-        for (MobEffect effect : BuiltInRegistries.MOB_EFFECT) all.add(effect);
+        for (Effect effect : BuiltInRegistries.MOB_EFFECT) all.add(effect);
         readStoredPotions();
     }
 
     private void readStoredPotions() {
         ItemStack stack = Minecraft.getInstance().player == null
-                ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
-        CompoundTag tag = stack.getTag();
+                ? ItemStack.EMPTY : Minecraft.getInstance().player.getHeldItemMainhand();
+        CompoundNBT tag = stack.getTag();
         if (tag == null || !tag.contains("LoliPotion", 9)) return;
-        ListTag list = tag.getList("LoliPotion", 10);
+        ListNBT list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
-            MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
+            CompoundNBT entry = list.getCompound(i);
+            Effect effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }
 
-    @Override protected Component label(MobEffect effect) { return effect.getDisplayName(); }
+    @Override protected Component label(Effect effect) { return effect.getDisplayName(); }
 
-    @Override protected String searchText(MobEffect effect) { return effect.getDisplayName().getString(); }
+    @Override protected String searchText(Effect effect) { return effect.getDisplayName().getString(); }
 
     @Override
     protected int parseLevel() {
         try {
-            return Math.max(0, Math.min(Integer.parseInt(levelField.getValue().trim()), 10));
+            return Math.max(0, Math.min(Integer.parseInt(levelField.getText().trim()), 10));
         } catch (Exception e) {
             return 0;
         }
@@ -812,9 +819,9 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
     @Override
     protected List<Component> selectedLabels() {
         List<Component> out = new ArrayList<>(selected.size());
-        for (Sel<MobEffect> entry : selected) {
-            out.add(Component.empty().append(entry.value().getDisplayName())
-                    .append(Component.literal(" " + RomanNumerals.toRoman(entry.level() + 1)).withStyle(ChatFormatting.GREEN)));
+        for (Sel<Effect> entry : selected) {
+            out.add(StringTextComponent.EMPTY.append(entry.value().getDisplayName())
+                    .append(new StringTextComponent(" " + RomanNumerals.toRoman(entry.level() + 1)).mergeStyle(TextFormatting.GREEN)));
         }
         return out;
     }
@@ -823,7 +830,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
     protected void apply() {
         List<String> ids = new ArrayList<>(selected.size());
         List<Integer> levels = new ArrayList<>(selected.size());
-        for (Sel<MobEffect> entry : selected) {
+        for (Sel<Effect> entry : selected) {
             ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(entry.value());
             if (id == null) continue;
             ids.add(id.toString());
@@ -841,9 +848,9 @@ class LegacySpaceFoldingScreen extends Screen {
     private final List<String> dimensionLabels = new ArrayList<>();
     private String selectedLabel = "";
     private ResourceLocation selectedDim;
-    private EditBox dimField, xField, yField, zField;
+    private TextFieldWidget dimField, xField, yField, zField;
     /** X/Y/Z 三个输入框的数组视图，避免每帧 List.of(...)。 */
-    private EditBox[] coordinates = new EditBox[0];
+    private TextFieldWidget[] coordinates = new TextFieldWidget[0];
     private boolean relative;
     private Button absoluteButton, relativeButton;
 
@@ -855,7 +862,7 @@ class LegacySpaceFoldingScreen extends Screen {
     private int barX, barY, barW, barH;
 
     LegacySpaceFoldingScreen() {
-        super(Component.translatable("screen.lolipickaxe.space_folding"));
+        super(new TranslationTextComponent("screen.lolipickaxe.space_folding"));
     }
 
     @Override
@@ -880,50 +887,49 @@ class LegacySpaceFoldingScreen extends Screen {
         rebuildDimensionLabels();
         dropdownScroll = Math.max(0, Math.min(dropdownScroll, Math.max(0, dimensions.size() - VISIBLE_ROWS)));
 
-        dimField = new EditBox(font, barX, barY + barH + 4, barW, 18, Component.empty());
+        dimField = new TextFieldWidget(font, barX, barY + barH + 4, barW, 18, StringTextComponent.EMPTY);
         dimField.setMaxLength(256);
-        dimField.setHint(Component.literal("世界ID，如 minecraft:overworld"));
-        addRenderableWidget(dimField);
+        dimField.setHint(new StringTextComponent("世界ID，如 minecraft:overworld"));
+        addButton(dimField);
 
         int fieldY = barY + barH + 34;
-        xField = new EditBox(font, barX, fieldY, 92, 18, Component.empty());
-        yField = new EditBox(font, barX + 104, fieldY, 92, 18, Component.empty());
-        zField = new EditBox(font, barX + 208, fieldY, 92, 18, Component.empty());
-        coordinates = new EditBox[]{xField, yField, zField};
-        for (EditBox field : coordinates) {
+        xField = new TextFieldWidget(font, barX, fieldY, 92, 18, StringTextComponent.EMPTY);
+        yField = new TextFieldWidget(font, barX + 104, fieldY, 92, 18, StringTextComponent.EMPTY);
+        zField = new TextFieldWidget(font, barX + 208, fieldY, 92, 18, StringTextComponent.EMPTY);
+        coordinates = new TextFieldWidget[]{xField, yField, zField};
+        for (TextFieldWidget field : coordinates) {
             field.setMaxLength(512); // 允许非常长的小数
-            addRenderableWidget(field);
+            addButton(field);
         }
         // 绝对坐标显示当前位置；相对坐标显示 0。
         updateCoordinateFields();
-        for (EditBox field : coordinates) {
+        for (TextFieldWidget field : coordinates) {
             field.setCursorPosition(0);
             field.setHighlightPos(0);
         }
 
         int buttonY = fieldY + 26;
-        absoluteButton = addRenderableWidget(Button.builder(Component.translatable("gui.loliAbsolute"), b -> {
+        absoluteButton = addButton(new Button(barX, buttonY, 92, 20, new TranslationTextComponent("gui.loliAbsolute"), b -> {
             relative = false;
             b.active = false;
             relativeButton.active = true;
             updateCoordinateFields();
-        }).bounds(barX, buttonY, 92, 20).build());
-        relativeButton = addRenderableWidget(Button.builder(Component.translatable("gui.loliRelative"), b -> {
+        }));
+        relativeButton = addButton(new Button(barX + 104, buttonY, 92, 20, new TranslationTextComponent("gui.loliRelative"), b -> {
             relative = true;
             b.active = false;
             absoluteButton.active = true;
             updateCoordinateFields();
-        }).bounds(barX + 104, buttonY, 92, 20).build());
+        }));
         // 当前模式对应的按钮置灰；窗口尺寸变化后重新 init 也要保持一致。
         absoluteButton.active = relative;
         relativeButton.active = !relative;
 
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
+        addButton(new Button(barX + 208, buttonY, 92, 20, new TranslationTextComponent("gui.done"), b -> {
             teleport();
             onClose();
-        }).bounds(barX + 208, buttonY, 92, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
-                .bounds(barX, buttonY + 26, barW, 20).build());
+        }));
+        addButton(new Button(barX, buttonY + 26, barW, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
     }
 
     private static String coordinate(double value) {
@@ -938,7 +944,7 @@ class LegacySpaceFoldingScreen extends Screen {
             dimensionLabels.add(trim(name + "  (" + id + ")", barW - 8));
         }
         selectedLabel = selectedDim == null
-                ? Component.translatable("screen.lolipickaxe.select_dimension").getString()
+                ? new TranslationTextComponent("screen.lolipickaxe.select_dimension").getString()
                 : selectedDim.toString();
     }
 
@@ -948,10 +954,10 @@ class LegacySpaceFoldingScreen extends Screen {
         double x = relative || mc.player == null ? 0.0D : mc.player.getX();
         double y = relative || mc.player == null ? 0.0D : mc.player.getY();
         double z = relative || mc.player == null ? 0.0D : mc.player.getZ();
-        coordinates[0].setValue(coordinate(x));
-        coordinates[1].setValue(coordinate(y));
-        coordinates[2].setValue(coordinate(z));
-        for (EditBox field : coordinates) {
+        coordinates[0].setText(coordinate(x));
+        coordinates[1].setText(coordinate(y));
+        coordinates[2].setText(coordinate(z));
+        for (TextFieldWidget field : coordinates) {
             field.setCursorPosition(0);
             field.setHighlightPos(0);
         }
@@ -959,21 +965,21 @@ class LegacySpaceFoldingScreen extends Screen {
 
     private static Component dimensionName(ResourceLocation id) {
         String key = "dimension." + id.getNamespace() + "." + id.getPath();
-        Component translated = Component.translatable(key);
+        Component translated = new TranslationTextComponent(key);
         return translated.getString().equals(key)
-                ? Component.literal(id.toString()) : translated;
+                ? new StringTextComponent(id.toString()) : translated;
     }
 
     private void teleport() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
-        String dim = dimField.getValue().trim();
+        String dim = dimField.getText().trim();
         if (dim.isEmpty()) dim = selectedDim == null ? "" : selectedDim.toString();
         if (dim.isEmpty()) return;
         try {
-            double x = Double.parseDouble(xField.getValue().trim());
-            double y = Double.parseDouble(yField.getValue().trim());
-            double z = Double.parseDouble(zField.getValue().trim());
+            double x = Double.parseDouble(xField.getText().trim());
+            double y = Double.parseDouble(yField.getText().trim());
+            double z = Double.parseDouble(zField.getText().trim());
             if (relative) {
                 x += mc.player.getX();
                 y += mc.player.getY();
@@ -998,7 +1004,7 @@ class LegacySpaceFoldingScreen extends Screen {
                 if (index >= 0 && index < dimensions.size() && (mouseY - listY) < VISIBLE_ROWS * ROW) {
                     selectedDim = dimensions.get(index);
                     selectedLabel = selectedDim.toString();
-                    dimField.setValue("");
+                    dimField.setText("");
                     dropdownOpen = false;
                     return true;
                 }
@@ -1023,19 +1029,19 @@ class LegacySpaceFoldingScreen extends Screen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (dimField.isFocused() && dimField.keyPressed(keyCode, scanCode, modifiers)) return true;
-        for (EditBox field : coordinates) {
+        for (TextFieldWidget field : coordinates) {
             if (field.isFocused() && field.keyPressed(keyCode, scanCode, modifiers)) return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(matrixStack);
         int cx = width / 2;
         int cy = height / 2;
         // 不透明底板，避免世界与下层文字透出来和输入框/列表文字互相覆盖。
-        graphics.fill(cx - 170, cy - 130, cx + 170, cy + 58, 0xFF202020);
+        GuiCompat.fill(matrixStack, cx - 170, cy - 130, cx + 170, cy + 58, 0xFF202020);
 
         // 下拉展开时隐藏输入框，列表不再和输入框文字叠在一起。
         boolean fieldsVisible = !dropdownOpen;
@@ -1045,39 +1051,39 @@ class LegacySpaceFoldingScreen extends Screen {
         zField.visible = fieldsVisible;
 
         // 输入框自身再垫一层不透明背景。
-        graphics.fill(barX - 1, dimField.getY() - 1, barX + barW + 1, dimField.getY() + 19, 0xFF000000);
-        for (EditBox field : coordinates) {
-            graphics.fill(field.getX() - 1, field.getY() - 1, field.getX() + field.getWidth() + 1, field.getY() + 19, 0xFF000000);
+        GuiCompat.fill(matrixStack, barX - 1, dimField.getY() - 1, barX + barW + 1, dimField.getY() + 19, 0xFF000000);
+        for (TextFieldWidget field : coordinates) {
+            GuiCompat.fill(matrixStack, field.getX() - 1, field.getY() - 1, field.getX() + field.getWidth() + 1, field.getY() + 19, 0xFF000000);
         }
 
         // 半透明暗灰长条：点击展开已注册维度。
-        graphics.fill(barX, barY, barX + barW, barY + barH, 0xFF303030);
-        graphics.fill(barX, barY, barX + barW, barY + 1, 0xFF606060);
-        graphics.drawString(font, selectedLabel, barX + 4, barY + 5, 0xFFE0E0E0, false);
-        graphics.drawString(font, dropdownOpen ? "▲" : "▼", barX + barW - 12, barY + 5, 0xFFE0E0E0, false);
+        GuiCompat.fill(matrixStack, barX, barY, barX + barW, barY + barH, 0xFF303030);
+        GuiCompat.fill(matrixStack, barX, barY, barX + barW, barY + 1, 0xFF606060);
+        GuiCompat.drawString(font, matrixStack, selectedLabel, barX + 4, barY + 5, 0xFFE0E0E0, false);
+        GuiCompat.drawString(font, matrixStack, dropdownOpen ? "▲" : "▼", barX + barW - 12, barY + 5, 0xFFE0E0E0, false);
 
         if (!dropdownOpen) {
-            graphics.drawString(font, "X", barX, xField.getY() - 9, 0xFFAAAAAA, false);
-            graphics.drawString(font, "Y", barX + 104, yField.getY() - 9, 0xFFAAAAAA, false);
-            graphics.drawString(font, "Z", barX + 208, zField.getY() - 9, 0xFFAAAAAA, false);
+            GuiCompat.drawString(font, matrixStack, "X", barX, xField.getY() - 9, 0xFFAAAAAA, false);
+            GuiCompat.drawString(font, matrixStack, "Y", barX + 104, yField.getY() - 9, 0xFFAAAAAA, false);
+            GuiCompat.drawString(font, matrixStack, "Z", barX + 208, zField.getY() - 9, 0xFFAAAAAA, false);
         }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
 
         // 下拉列表必须在所有输入框/按钮之后绘制，否则会被它们覆盖。
         if (dropdownOpen) {
             int listY = barY + barH;
             int rows = Math.min(VISIBLE_ROWS, Math.max(0, dimensions.size() - dropdownScroll));
-            graphics.fill(barX - 1, listY - 1, barX + barW + 1, listY + rows * ROW + 1, 0xFF101010);
-            graphics.fill(barX, listY, barX + barW, listY + rows * ROW, 0xFF202020);
+            GuiCompat.fill(matrixStack, barX - 1, listY - 1, barX + barW + 1, listY + rows * ROW + 1, 0xFF101010);
+            GuiCompat.fill(matrixStack, barX, listY, barX + barW, listY + rows * ROW, 0xFF202020);
             for (int i = 0; i < rows; i++) {
                 int index = dropdownScroll + i;
                 int rowY = listY + i * ROW;
                 boolean hover = mouseX >= barX && mouseX < barX + barW && mouseY >= rowY && mouseY < rowY + ROW;
-                if (hover) graphics.fill(barX, rowY, barX + barW, rowY + ROW, 0xFF3A3A8C);
-                graphics.drawString(font, dimensionLabels.get(index), barX + 4, rowY + 4, 0xFFFFFFFF, false);
+                if (hover) GuiCompat.fill(matrixStack, barX, rowY, barX + barW, rowY + ROW, 0xFF3A3A8C);
+                GuiCompat.drawString(font, matrixStack, dimensionLabels.get(index), barX + 4, rowY + 4, 0xFFFFFFFF, false);
             }
-            graphics.drawString(font, "▲", barX + barW - 12, barY + 5, 0xFFE0E0E0, false);
+            GuiCompat.drawString(font, matrixStack, "▲", barX + barW - 12, barY + 5, 0xFFE0E0E0, false);
         }
     }
 
@@ -1093,13 +1099,13 @@ class LegacySpaceFoldingScreen extends Screen {
 class LegacyCardOnlineConfigScreen extends Screen {
 
     /** 固定标题只建一次。 */
-    private static final Component TITLE = Component.translatable("gui.loliCardOnline");
+    private static final Component TITLE = new TranslationTextComponent("gui.loliCardOnline");
 
     private final ItemStack stack;
-    private EditBox urlField;
+    private TextFieldWidget urlField;
 
     LegacyCardOnlineConfigScreen(ItemStack stack) {
-        super(Component.translatable("gui.loliCardOnline"));
+        super(new TranslationTextComponent("gui.loliCardOnline"));
         this.stack = stack;
     }
 
@@ -1108,24 +1114,24 @@ class LegacyCardOnlineConfigScreen extends Screen {
         clearWidgets();
         int cx = width / 2;
         int cy = height / 2;
-        urlField = new EditBox(font, cx - 80, cy - 20, 160, 20, Component.empty());
+        urlField = new TextFieldWidget(font, cx - 80, cy - 20, 160, 20, StringTextComponent.EMPTY);
         urlField.setMaxLength(500);
-        CompoundTag tag = stack.getTag();
-        if (tag != null && tag.contains("ImageUrl")) urlField.setValue(tag.getString("ImageUrl"));
+        CompoundNBT tag = stack.getTag();
+        if (tag != null && tag.contains("ImageUrl")) urlField.setText(tag.getString("ImageUrl"));
         urlField.setFocused(true);
-        addRenderableWidget(urlField);
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
-            ModNetwork.sendCardUrl(urlField.getValue());
+        addButton(urlField);
+        addButton(new Button(cx - 100, cy + 10, 200, 20, new TranslationTextComponent("gui.done"), b -> {
+            ModNetwork.sendCardUrl(urlField.getText());
             onClose();
-        }).bounds(cx - 100, cy + 10, 200, 20).build());
+        }));
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        graphics.blit(LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        renderBackground(matrixStack);
+        GuiCompat.blit(matrixStack, LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
+        GuiCompat.drawCenteredString(font, matrixStack, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);
     }
 
     @Override public boolean isPauseScreen() { return false; }

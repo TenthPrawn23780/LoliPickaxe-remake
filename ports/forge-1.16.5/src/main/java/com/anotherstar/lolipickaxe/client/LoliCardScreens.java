@@ -152,7 +152,7 @@ public final class LoliCardScreens {
         return SIZE_CACHE.computeIfAbsent(id, key -> {
             ResourceLocation rl = texture(key);
             try {
-                var resource = Minecraft.getInstance().getResourceManager().getResource(rl);
+                net.minecraft.resources.IResource resource = Minecraft.getInstance().getResourceManager().getResource(rl);
                 if (resource.isEmpty()) return new int[]{256, 256};
                 try (InputStream in = resource.get().open(); NativeImage image = NativeImage.read(in)) {
                     return new int[]{image.getWidth(), image.getHeight()};
@@ -163,11 +163,11 @@ public final class LoliCardScreens {
         });
     }
 
-    static void drawFit(GuiGraphics graphics, String id, int screenW, int screenH,
+    static void drawFit(MatrixStack matrixStack, String id, int screenW, int screenH,
                         float zoom, int panX, int panY) {
         if (LoliCards.isRemote(id) && !REMOTE_READY.contains(id)) {
             ensureTexture(id);
-            graphics.drawCenteredString(Minecraft.getInstance().font, LOADING_LABEL,
+            matrixStack.drawCenteredString(Minecraft.getInstance().font, LOADING_LABEL,
                     screenW / 2, screenH / 2, 0xFFFFFFFF);
             return;
         }
@@ -180,7 +180,7 @@ public final class LoliCardScreens {
         int y = (int) (screenH * 0.46F) - h / 2 + panY;
         ensureTexture(id);
         // 目标尺寸 w×h，UV 从 0,0 取完整原图 size[0]×size[1]，再按纹理尺寸缩放。
-        graphics.blit(texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
+        GuiCompat.blit(matrixStack, texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
     }
 
     static final class CardScreen extends Screen {
@@ -203,17 +203,16 @@ public final class LoliCardScreens {
                 stack.getOrCreateTag().putString("picture", id);
             }
             card = LoliCards.byId(id);
-            addRenderableWidget(Button.builder(new TranslationTextComponent("gui.back"), b -> onClose())
-                    .bounds(width / 2 - 50, height - 32, 100, 20).build());
+            addButton(new Button(width / 2 - 50, height - 32, 100, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics);
-            graphics.fill(0, 0, width, height, 0xCC000000);
-            drawFit(graphics, id, width, height, 1.0F, 0, 0);
-            graphics.drawCenteredString(font, card.display(), width / 2, 12, 0xFFFFFFFF);
-            super.render(graphics, mouseX, mouseY, partialTick);
+        public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+            renderBackground(matrixStack);
+            GuiCompat.fill(matrixStack, 0, 0, width, height, 0xCC000000);
+            drawFit(matrixStack, id, width, height, 1.0F, 0, 0);
+            GuiCompat.drawCenteredString(font, matrixStack, card.display(), width / 2, 12, 0xFFFFFFFF);
+            super.render(matrixStack, mouseX, mouseY, partialTick);
         }
 
         @Override public boolean isPauseScreen() { return false; }
@@ -248,12 +247,11 @@ public final class LoliCardScreens {
                 onClose();
                 return;
             }
-            addRenderableWidget(Button.builder(new StringTextComponent("<"), b -> turn(-1))
+            addButton(Button.builder(new StringTextComponent("<"), b -> turn(-1))
                     .bounds(width / 2 - 90, height - 32, 30, 20).build());
-            addRenderableWidget(Button.builder(new StringTextComponent(">"), b -> turn(1))
+            addButton(Button.builder(new StringTextComponent(">"), b -> turn(1))
                     .bounds(width / 2 + 60, height - 32, 30, 20).build());
-            addRenderableWidget(Button.builder(new TranslationTextComponent("gui.back"), b -> onClose())
-                    .bounds(width / 2 - 24, height - 32, 48, 20).build());
+            addButton(new Button(width / 2 - 24, height - 32, 48, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
         }
 
         private void turn(int delta) {
@@ -297,19 +295,19 @@ public final class LoliCardScreens {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-            renderBackground(graphics);
-            graphics.fill(0, 0, width, height, 0xCC000000);
+        public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+            renderBackground(matrixStack);
+            GuiCompat.fill(matrixStack, 0, 0, width, height, 0xCC000000);
             if (cards.isEmpty()) return;
             LoliCards.Card card = cards.get(index);
-            drawFit(graphics, card.id(), width, height, zoom, panX, panY);
+            drawFit(matrixStack, card.id(), width, height, zoom, panX, panY);
             if (headerIndex != index || !group.equals(headerGroup)) {
                 headerIndex = index;
                 headerGroup = group;
                 headerText = group + "  " + (index + 1) + "/" + cards.size();
             }
-            graphics.drawCenteredString(font, headerText, width / 2, 12, 0xFFFFFFFF);
-            super.render(graphics, mouseX, mouseY, partialTick);
+            GuiCompat.drawCenteredString(font, matrixStack, headerText, width / 2, 12, 0xFFFFFFFF);
+            super.render(matrixStack, mouseX, mouseY, partialTick);
         }
 
         @Override public boolean isPauseScreen() { return false; }

@@ -11,6 +11,6 @@ public final class LoliSnapshotHolder {
 
     public static java.util.List<net.minecraft.item.ItemStack> findPickaxes(net.minecraft.entity.player.ServerPlayerEntity player) {
         LoliSnapshotProvider p = instance;
-        return p == null ? java.util.List.of() : p.findPickaxes(player);
+        return p == null ? java.util.Collections.<String>emptyList() : p.findPickaxes(player);
     }
 }

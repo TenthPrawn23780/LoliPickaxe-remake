@@ -54,7 +54,7 @@ public class AddonItem extends Item {
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
 
     @Override
-    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    public void addInformation(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
         int tier = Math.max(1, Math.min(tier(stack), type.maxLevel));
         if (tier >= type.maxLevel) return; // 原版满档不显示配方提示
         ITextComponent current = tierName(tier);

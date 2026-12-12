@@ -43,7 +43,7 @@ public final class ClientFlightSync {
             return;
         }
 
-        var abilities = mc.player.abilities;
+        PlayerAbilities abilities = mc.player.abilities;
         if (!wasHolding) {
             wasHolding = true;
             desiredFlying = abilities.flying;

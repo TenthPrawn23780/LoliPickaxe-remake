@@ -17,9 +17,9 @@ public final class ClearAllLolisPacket {
             if (!(ModNetwork.heldPickaxe(player).getItem()
                     instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
             // 清场会删除全服实体萝莉，必须管理员权限。
-            if (!player.hasPermissions(2)) return;
+            if (!player.hasPermissionLevel(2)) return;
             int removed = 0;
-            var server = player.getServer();
+            MinecraftServer server = player.getServer();
             if (server == null) return;
             for (net.minecraft.world.server.ServerWorld level : server.getAllLevels()) {
                 for (com.anotherstar.lolipickaxe.entity.LoliEntity entity :

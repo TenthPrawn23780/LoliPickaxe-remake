@@ -137,22 +137,37 @@ public final class ProjectEIntegration {
      * 5 个基础材料 + 4 个对应块，块按 9 个基础材料计算。
      */
     private static long baseEmc(UpgradeType type) {
-        return switch (type) {
-            case COAL -> 5248L;          // 5 煤 + 4 煤块
-            case IRON -> 10496L;         // 5 铁锭 + 4 铁块
-            case GOLD -> 83968L;         // 5 金锭 + 4 金块
-            case REDSTONE -> 2624L;      // 5 红石 + 4 红石块
-            case LAPIS -> 35424L;        // 5 青金石 + 4 青金石块
-            case DIAMOND -> 8192L;       // 1 钻石
-            case EMERALD -> 163840L;     // 1 绿宝石 + 1 绿宝石块
-            case OBSIDIAN -> 261L;       // 5 玻璃 + 4 黑曜石
-            case GLOW -> 8064L;          // 5 荧石粉 + 4 荧石
-            case QUARTZ -> 21L;          // 5 石英 + 4 石英块
-            case NETHER_STAR -> 139264L; // 1 下界之星
-            case AUTO_FURNACE -> 7936L;  // 5 烈焰棒 + 4 岩浆桶
-            case FLY -> 561152L;         // 4 下界之星 + 4 生物灵魂（鞘翅无 EMC）
-            case ENTITY_SOUL -> 1024L;   // 生物掉落物，按固定基准价
-            case FACTORIAL -> 262144L;   // 5 下界合金锭 + 4 下界合金块
-        };
+        switch (type) {
+    case COAL:
+        return 5248L;          // 5 煤 + 4 煤块;
+    case IRON:
+        return 10496L;         // 5 铁锭 + 4 铁块;
+    case GOLD:
+        return 83968L;         // 5 金锭 + 4 金块;
+    case REDSTONE:
+        return 2624L;      // 5 红石 + 4 红石块;
+    case LAPIS:
+        return 35424L;        // 5 青金石 + 4 青金石块;
+    case DIAMOND:
+        return 8192L;       // 1 钻石;
+    case EMERALD:
+        return 163840L;     // 1 绿宝石 + 1 绿宝石块;
+    case OBSIDIAN:
+        return 261L;       // 5 玻璃 + 4 黑曜石;
+    case GLOW:
+        return 8064L;          // 5 荧石粉 + 4 荧石;
+    case QUARTZ:
+        return 21L;          // 5 石英 + 4 石英块;
+    case NETHER_STAR:
+        return 139264L; // 1 下界之星;
+    case AUTO_FURNACE:
+        return 7936L;  // 5 烈焰棒 + 4 岩浆桶;
+    case FLY:
+        return 561152L;         // 4 下界之星 + 4 生物灵魂（鞘翅无 EMC）;
+    case ENTITY_SOUL:
+        return 1024L;   // 生物掉落物，按固定基准价;
+    case FACTORIAL:
+        return 262144L;   // 5 下界合金锭 + 4 下界合金块;
+}
     }
 }

@@ -47,7 +47,7 @@ public final class FluidCountsPacket {
         try {
             if (!ctx.serverSide()) {
                 ctx.enqueueWork(() -> {
-                    var h = com.anotherstar.lolipickaxe.api.ClientHandlersHolder.get();
+                    ClientPacketHandlers h = com.anotherstar.lolipickaxe.api.ClientHandlersHolder.get();
                     h.setFluidCounts(containerId, ids, amounts);
                 });
             }

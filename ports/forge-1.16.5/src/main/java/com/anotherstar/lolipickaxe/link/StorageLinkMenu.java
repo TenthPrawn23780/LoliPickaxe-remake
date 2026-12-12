@@ -23,7 +23,7 @@ public class StorageLinkMenu extends Container {
         super(ModMenus.STORAGE_LINK.get(), id);
         this.pos = pos;
         this.player = inventory.player;
-        if (inventory.player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity link) {
+        if (inventory.player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity) { StorageLinkBlockEntity link = (StorageLinkBlockEntity) inventory.player.world.getTileEntity(pos);
             for (int i = 0; i < 6; i++) {
                 faces[i] = link.face(i);
                 types[i] = link.type(i);
@@ -31,7 +31,7 @@ public class StorageLinkMenu extends Container {
             bound = link.isBound();
             ownerName = link.ownerName();
             loliName = link.loliName();
-            if (inventory.player.world instanceof net.minecraft.world.server.ServerWorld server) {
+            if (inventory.player.world instanceof net.minecraft.world.server.ServerWorld) { net.minecraft.world.server.ServerWorld server = (net.minecraft.world.server.ServerWorld) inventory.player.world;
                 if (ownerName.isEmpty()) ownerName = link.boundPlayerName(server);
                 if (loliName.isEmpty()) loliName = link.boundLoliName(server);
             }
@@ -40,7 +40,7 @@ public class StorageLinkMenu extends Container {
 
     /** 客户端每帧刷新绑定信息，避免方块实体同步晚于界面打开时一直显示“未绑定”。 */
     public void refresh() {
-        if (player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity link) {
+        if (player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity) { StorageLinkBlockEntity link = (StorageLinkBlockEntity) player.world.getTileEntity(pos);
             for (int i = 0; i < 6; i++) {
                 faces[i] = link.face(i);
                 types[i] = link.type(i);

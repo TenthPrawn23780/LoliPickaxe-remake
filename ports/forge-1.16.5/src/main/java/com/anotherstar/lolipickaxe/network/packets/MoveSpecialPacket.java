@@ -43,7 +43,7 @@ public final class MoveSpecialPacket {
             if (id == null || id.isEmpty() || id.length() > 256) return;
             if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;
             if (page < 0 || page > com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.MAX_PAGE) return;
-            if (player.openContainer instanceof LoliPickaxeMenu menu) {
+            if (player.openContainer instanceof LoliPickaxeMenu) { LoliPickaxeMenu menu = (LoliPickaxeMenu) player.openContainer;
                 menu.moveSpecial(kind, id, page, slot);
             }
         });

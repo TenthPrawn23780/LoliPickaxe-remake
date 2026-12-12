@@ -26,11 +26,12 @@ public final class UltimateAttackPacket {
             if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(player.getHeldItemMainhand(), player)) return;
             net.minecraft.entity.Entity found = player.world.getEntity(entityId);
             if (!(found instanceof LivingEntity) && player.getServer() != null) {
-                for (var candidate : player.getServer().getPlayerList().getPlayers()) {
+                for (ServerPlayerEntity candidate : player.getServer().getPlayerList().getPlayers()) {
                     if (candidate.getId() == entityId) { found = candidate; break; }
                 }
             }
-            if (!(found instanceof LivingEntity target)) return;
+            if (!(found instanceof LivingEntity)) return;
+            LivingEntity target = (LivingEntity) found;
             if (target == player || target.removed || !target.isAlive()) return;
             if (player.getDistanceSq(target) > 64.0D * 64.0D) return;
             LoliCombat.hitWithLoli(target, player, true);

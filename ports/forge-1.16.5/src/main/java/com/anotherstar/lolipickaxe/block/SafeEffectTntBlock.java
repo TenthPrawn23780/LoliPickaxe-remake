@@ -16,9 +16,21 @@ import java.util.concurrent.ConcurrentHashMap;
 /** 三种恶搞 TNT：蓝屏 / 退出 / 失败响应。爆炸后给附近玩家施加对应效果。 */
 public class SafeEffectTntBlock extends Block {
 
-    public enum EffectType { BLUE_SCREEN, EXIT, FAIL_RESPOND }
+    public enum EffectType { BLUE_SCREEN, EXIT, FAIL_RESPOND }public static final class PendingEffect {
+    private final BlockPos pos;
+    private final EffectType type;
+    private final int fuse;
 
-    public record PendingEffect(BlockPos pos, EffectType type, int fuse) {}
+    public PendingEffect(BlockPos pos, EffectType type, int fuse) {
+        this.pos = pos;
+        this.type = type;
+        this.fuse = fuse;
+    }
+
+    public BlockPos pos() { return pos; }
+    public EffectType type() { return type; }
+    public int fuse() { return fuse; }
+}
 
     private final EffectType type;
 
@@ -38,8 +50,18 @@ public class SafeEffectTntBlock extends Block {
     /** 引信与爆炸结算。 */
     public static final class FuseEvents {
 
-        /** 引信必须按「维度 + 坐标」区分，否则主世界与下界同坐标的 TNT 会互相串爆。 */
-        private record FuseKey(net.minecraft.util.RegistryKey<World> dimension, BlockPos pos) {}
+        /** 引信必须按「维度 + 坐标」区分，否则主世界与下界同坐标的 TNT 会互相串爆。 */private static final class FuseKey {
+    private final net.minecraft.util.RegistryKey<World> dimension;
+    private final BlockPos pos;
+
+    public FuseKey(net.minecraft.util.RegistryKey<World> dimension, BlockPos pos) {
+        this.dimension = dimension;
+        this.pos = pos;
+    }
+
+    public net.minecraft.util.RegistryKey<World> dimension() { return dimension; }
+    public BlockPos pos() { return pos; }
+}
 
         private static final Map<FuseKey, Integer> PENDING = new ConcurrentHashMap<>();
         private static final int DEFAULT_FUSE = 40;
@@ -50,8 +72,8 @@ public class SafeEffectTntBlock extends Block {
 
         public static void tick(ServerWorld level) {
             if (PENDING.isEmpty()) return;
-            var dimension = level.dimension();
-            var iterator = PENDING.entrySet().iterator();
+            RegistryKey<World> dimension = level.dimension();
+            java.util.Iterator<java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>>> iterator = PENDING.entrySet().iterator();
             while (iterator.hasNext()) {
                 var entry = iterator.next();
                 if (!entry.getKey().dimension().equals(dimension)) continue;

@@ -24,7 +24,8 @@ public abstract class VirtualHealthMixin {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.world == null || self.world.isRemote) return;
         if (HealthGuard.isRawRead()) return;
-        if (!(self instanceof PlayerEntity player)) return;
+        if (!(self instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) self;
         if (HealthGuard.isForceKilling(self)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(0.0F);
@@ -40,7 +41,8 @@ public abstract class VirtualHealthMixin {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.world == null || self.world.isRemote) return;
         if (HealthGuard.isRawRead()) return;
-        if (!(self instanceof PlayerEntity player)) return;
+        if (!(self instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) self;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(true);
             return;

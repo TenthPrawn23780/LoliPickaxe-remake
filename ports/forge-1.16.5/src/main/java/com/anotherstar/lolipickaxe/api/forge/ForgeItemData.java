@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.api.ItemData;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.item.ItemStack;
 
-/** 1.20.1 Forge 实现：就是默认 NBT 实现，显式提供以便入口统一注入。 */
+/** Forge 1.16.5 实现：就是默认 NBT 实现，显式提供以便入口统一注入。 */
 public final class ForgeItemData implements ItemData {
 
     public static final ForgeItemData INSTANCE = new ForgeItemData();

@@ -18,7 +18,7 @@ import net.minecraftforge.fml.RegistryObject;
 public class ModItems {
 
     public static final DeferredRegister<Item> ITEMS =
-            DeferredRegister.create(ForgeRegistry.ITEMS, LoliPickaxe.MODID);
+            DeferredRegister.create(ForgeRegistries.ITEMS, LoliPickaxe.MODID);
 
     public static final RegistryObject<Item> LOLI_PICKAXE = ITEMS.register("loli_pickaxe",
             () -> new LoliPickaxeItem(new Item.Properties().maxStackSize(1).rarity(Rarity.EPIC).isImmuneToFire()));

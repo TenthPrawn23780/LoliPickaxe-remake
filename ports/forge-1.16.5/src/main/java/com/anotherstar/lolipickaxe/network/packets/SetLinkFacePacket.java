@@ -21,10 +21,12 @@ public final class SetLinkFacePacket {
             if (mode < StorageLinkBlockEntity.FACE_NONE || mode > StorageLinkBlockEntity.FACE_OUTPUT) return;
             if (type < StorageLinkBlockEntity.TYPE_ITEM || type > StorageLinkBlockEntity.TYPE_HEAT) return;
             if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
-            if (!(player.openContainer instanceof StorageLinkMenu menu)) return;
+            if (!(player.openContainer instanceof StorageLinkMenu)) return;
+            StorageLinkMenu menu = (StorageLinkMenu) player.openContainer;
             // 必须是为这个方块打开的界面，避免「在 A 的界面里改 B」。
             if (!menu.pos().equals(pos)) return;
-            if (!(player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity link)) return;
+            if (!(player.world.getTileEntity(pos) instanceof StorageLinkBlockEntity)) return;
+            StorageLinkBlockEntity link = (StorageLinkBlockEntity) player.world.getTileEntity(pos);
             // 只允许所有者（或 OP）改配置，否则附近任何人都能篡改别人的物流方向。
             if (!link.canConfigure(player)) return;
             link.setFace(face, mode);

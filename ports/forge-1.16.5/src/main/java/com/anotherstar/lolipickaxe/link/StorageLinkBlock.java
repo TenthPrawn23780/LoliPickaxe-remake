@@ -5,65 +5,54 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.inventory.container.SimpleNamedContainerProvider;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.world.World;
-import net.minecraft.block.ContainerBlock;
-import net.minecraft.tileentity.TileEntityTicker;
-import net.minecraft.tileentity.TileEntityType;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.BlockRenderType;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ContainerBlock;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.inventory.container.SimpleNamedContainerProvider;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.world.IBlockReader;
+import net.minecraft.world.World;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
 /** 储物室链接方块：绑定一把萝莉的储物室，并提供六面物品/液体/能量端口。 */
-public class StorageLinkBlock extends BaseEntityBlock {
+public class StorageLinkBlock extends ContainerBlock {
 
     public static final String TAG_LINK_ID = "LoliLinkId";
 
-    public StorageLinkBlock(Properties properties) {
+    public StorageLinkBlock(AbstractBlock.Properties properties) {
         super(properties);
     }
 
     @Override
-    public RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;
+    public BlockRenderType getRenderType(BlockState state) {
+        return BlockRenderType.MODEL;
     }
 
     @Nullable
     @Override
-    public TileEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new StorageLinkBlockEntity(pos, state);
-    }
-
-    @Nullable
-    @Override
-    public <T extends TileEntity> BlockEntityTicker<T> getTicker(World level, BlockState state, TileEntityType<T> type) {
-        if (level.isRemote) return null;
-        return (lvl, pos, st, be) -> {
-            if (be instanceof StorageLinkBlockEntity link && lvl instanceof net.minecraft.world.server.ServerWorld server) {
-                StorageLinkBlockEntity.tick(server, pos, st, link);
-            }
-        };
+    public TileEntity createTileEntity(BlockState state, IBlockReader world) {
+        return new StorageLinkBlockEntity();
     }
 
     @Override
-    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player,
-                                 Hand hand, BlockRayTraceResult hit) {
+    public ActionResultType onBlockActivated(BlockState state, World level, BlockPos pos, PlayerEntity player,
+                                             Hand hand, BlockRayTraceResult hit) {
         if (level.isRemote) return ActionResultType.SUCCESS;
-        if (!(level.getTileEntity(pos) instanceof StorageLinkBlockEntity link)) return ActionResultType.PASS;
+        if (!(level.getTileEntity(pos) instanceof StorageLinkBlockEntity)) return ActionResultType.PASS;
+        StorageLinkBlockEntity link = (StorageLinkBlockEntity) level.getTileEntity(pos);
         ItemStack held = player.getItemInHand(hand);
 
         // 手持带储物升级的萝莉右键：直接绑定，并提示（不需要潜行）。
@@ -84,8 +73,9 @@ public class StorageLinkBlock extends BaseEntityBlock {
 
         // 空手右键或潜行右键都打开六面配置界面。
         if (held.isEmpty() || player.isShiftKeyDown()) {
-            if (player instanceof ServerPlayerEntity serverPlayer) {
-                net.minecraftforge.fml.network.NetworkHooks.openScreen(serverPlayer,
+            if (player instanceof ServerPlayerEntity) {
+                ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
+                net.minecraftforge.fml.network.NetworkHooks.openGui(serverPlayer,
                         new SimpleNamedContainerProvider(
                                 (id, inv, p) -> new StorageLinkMenu(id, inv, pos),
                                 new TranslationTextComponent("container.lolipickaxe.storage_link")), pos);

@@ -16,7 +16,7 @@ public final class OpenBlacklistMenuPacket {
             // 黑名单：氪金萝莉与普通萝莉都可以打开，使用各自物品的 Blacklist NBT。
             if (!(ModNetwork.heldPickaxe(player).getItem()
                     instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
-            player.openMenu(new SimpleNamedContainerProvider(
+            player.openContainer(new SimpleNamedContainerProvider(
                     (id, inv, p) -> new LoliBlacklistMenu(id, inv), new TranslationTextComponent("container.lolipickaxe.blacklist")));
         });
     }

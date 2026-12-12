@@ -9,7 +9,8 @@ public final class UpdateLoliSettingsPacket {
     public void encode(PacketBuffer buf) {}
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.openContainer instanceof LoliPickaxeMenu menu)) return;
+            if (!(player.openContainer instanceof LoliPickaxeMenu)) return;
+            LoliPickaxeMenu menu = (LoliPickaxeMenu) player.openContainer;
             menu.savePage();
         });
     }

@@ -31,7 +31,7 @@ public class LoliDispersalItem extends Item implements DispersibleLoli {
         if (!level.isRemote) {
             level.playSound(null, player.getPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.6F, 1.4F);
         }
-        return ActionResult.sidedSuccess(stack, level.isRemote);
+        return ActionResult.success(stack);
     }
 
     @Override

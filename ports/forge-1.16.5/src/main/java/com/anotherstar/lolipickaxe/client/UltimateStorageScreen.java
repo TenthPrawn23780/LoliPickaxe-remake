@@ -51,12 +51,12 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         searchField.setMaxLength(48);
         searchField.setHint(new TranslationTextComponent("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder。
-        searchField.setValue(searchInput);
+        searchField.setText(searchInput);
         searchField.setResponder(text -> {
             searchInput = text == null ? "" : text;
             search = searchInput.toLowerCase(Locale.ROOT);
         });
-        addRenderableWidget(searchField);
+        addButton(searchField);
         rebuildTitle(this.title.getString());
     }
 
@@ -80,35 +80,35 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
 
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
+    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
         // 标题栏画在 GUI 上边界之外，槽位坐标保持不变。
         // 必须显式传入真实纹理尺寸（176x270），否则默认按 256x256 取 UV 会把贴图拉长/截断。
-        graphics.blit(TEXTURE, leftPos, topPos - HEADER, 0, 0, 176, 256 + HEADER, 176, 256 + HEADER);
+        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos - HEADER, 0, 0, 176, 256 + HEADER, 176, 256 + HEADER);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        renderSearchMask(graphics);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(matrixStack);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
+        renderSearchMask(matrixStack);
         // 1.20.1 的 ContainerScreen 不会自动绘制物品提示，必须显式调用。
-        this.renderTooltip(graphics, mouseX, mouseY);
+        this.renderTooltip(matrixStack, mouseX, mouseY);
     }
 
-    private void renderSearchMask(GuiGraphics graphics) {
+    private void renderSearchMask(MatrixStack matrixStack) {
         if (search.isEmpty()) return;
         for (int i = 0; i < 81 && i < menu.slots.size(); i++) {
             Slot slot = menu.slots.get(i);
             if (!slot.getItem().isEmpty() && !matches(slot)) {
-                graphics.fill(leftPos + slot.x, topPos + slot.y,
+                GuiCompat.fill(matrixStack, leftPos + slot.x, topPos + slot.y,
                         leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
             }
         }
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        drawRainbowTitle(graphics, 8, -10);
+    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY) {
+        drawRainbowTitle(matrixStack, 8, -10);
     }
 
     /** 标题变化时重建逐字符缓存，渲染阶段只做取色与绘制。 */
@@ -123,7 +123,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
     }
 
     /** 与氪金萝莉名称一致的流动彩虹字。 */
-    private void drawRainbowTitle(GuiGraphics graphics, int x, int y) {
+    private void drawRainbowTitle(MatrixStack matrixStack, int x, int y) {
         int len = titleChars.length;
         if (len == 0) return;
         long time = System.currentTimeMillis();
@@ -132,7 +132,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         for (int i = 0; i < len; i++) {
             float hue = (offset + (float) i / len) % 1.0F;
             int rgb = MathHelper.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
-            graphics.drawString(this.font, titleChars[i], drawX, y, rgb, true);
+            GuiCompat.drawString(this.font, matrixStack, titleChars[i], drawX, y, rgb, true);
             drawX += titleWidths[i];
         }
     }

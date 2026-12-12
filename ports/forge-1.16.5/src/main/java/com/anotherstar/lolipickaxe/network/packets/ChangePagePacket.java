@@ -22,7 +22,8 @@ public final class ChangePagePacket {
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.openContainer instanceof LoliPickaxeMenu menu)) return;
+            if (!(player.openContainer instanceof LoliPickaxeMenu)) return;
+            LoliPickaxeMenu menu = (LoliPickaxeMenu) player.openContainer;
             if (menu.pickaxe().isEmpty()) return;
             if (!ModNetwork.allowMenuAction(player, ModNetwork.ACTION_PAGE)) return;
             int step = Math.max(-MAX_DELTA, Math.min(MAX_DELTA, delta));

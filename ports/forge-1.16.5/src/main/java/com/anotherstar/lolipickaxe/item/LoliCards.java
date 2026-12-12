@@ -7,11 +7,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** 萝莉卡册内容（对应 1.12.2 原版 assets/lolipickaxe/lolicards）。 */
-public final class LoliCards {
+public final class LoliCards {public static final class Card {
+    private final String id;
+    private final String display;
+    private final String group;
 
-    public record Card(String id, String display, String group) {}
+    public Card(String id, String display, String group) {
+        this.id = id;
+        this.display = display;
+        this.group = group;
+    }
 
-    public static final List<Card> ALL = List.of(
+    public String id() { return id; }
+    public String display() { return display; }
+    public String group() { return group; }
+}
+
+    public static final List<Card> ALL = java.util.Arrays.asList(
             new Card("altar_layout", "召唤祭坛摆放方式", null),
             new Card("mo_daughter_1", "小莫女儿 1", "小莫女儿"),
             new Card("mo_daughter_2", "小莫女儿 2", "小莫女儿"),
@@ -25,7 +37,7 @@ public final class LoliCards {
     );
 
     /** 体积较大的卡图不打包，运行时从 GitHub 仓库下载。 */
-    public static final java.util.Set<String> REMOTE = java.util.Set.of(
+    public static final java.util.Set<String> REMOTE = java.util.new java.util.HashSet<>(java.util.Arrays.asList(
             "mo_daughter_1", "mo_daughter_2", "mo_daughter_3", "mo_daughter_4",
             "mo_daughter_5", "mo_daughter_6", "mo_daughter_7", "mo_daughter_8",
             "gk_head_portrait"

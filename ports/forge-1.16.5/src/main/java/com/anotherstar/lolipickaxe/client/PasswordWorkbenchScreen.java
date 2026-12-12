@@ -20,14 +20,14 @@ public class PasswordWorkbenchScreen extends ContainerScreen<PasswordWorkbenchMe
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 176, 166);
+    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos, 0, 0, 176, 166);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics);
-        super.render(graphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(graphics, mouseX, mouseY);
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
+        this.renderBackground(matrixStack);
+        super.render(matrixStack, mouseX, mouseY, partialTick);
+        this.renderTooltip(matrixStack, mouseX, mouseY);
     }
 }

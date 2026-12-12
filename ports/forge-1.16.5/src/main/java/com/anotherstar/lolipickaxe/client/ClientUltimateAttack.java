@@ -43,7 +43,7 @@ public final class ClientUltimateAttack {
 
     private static Entity aimTarget(Minecraft mc) {
         // 正常准星命中优先。
-        if (mc.hitResult instanceof EntityRayTraceResult hit) {
+        if (mc.hitResult instanceof EntityRayTraceResult) { EntityRayTraceResult hit = (EntityRayTraceResult) mc.hitResult;
             Entity entity = hit.getEntity();
             if (entity != null && entity != mc.player && entity.isAlive()) return entity;
         }
@@ -53,7 +53,7 @@ public final class ClientUltimateAttack {
         double bestCos = -1.0D;
         double bestDist = Double.MAX_VALUE;
         for (Entity entity : mc.level.entitiesForRendering()) {
-            if (!(entity instanceof LivingEntity living) || entity == mc.player) continue;
+            if (!(entity instanceof LivingEntity) || entity == mc.player) { LivingEntity living = (LivingEntity) entity; continue; }
             if (!living.isAlive()) continue;
             Vector3d center = living.getBoundingBox().getCenter();
             double distSqr = eye.getDistanceSq(center);

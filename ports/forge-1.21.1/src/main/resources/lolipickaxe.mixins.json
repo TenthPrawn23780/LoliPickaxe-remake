@@ -1,0 +1,32 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.anotherstar.lolipickaxe.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "lolipickaxe.refmap.json",
+  "mixins": [
+    "ArmorSlotMixin",
+    "ClientVirtualHealthMixin",
+    "ClientVirtualStateMixin",
+    "ContainerHelperMixin",
+    "EntityEventPacketAccessor",
+    "EntityLavaMixin",
+    "EntityLookupMixin",
+    "EntityRemoveMixin",
+    "EntitySpawnDropMixin",
+    "HopperBlockEntityMixin",
+    "InventoryGuardMixin",
+    "ItemEntityHurtMixin",
+    "LivingEntityHealthMixin",
+    "PlayerCurseMixin",
+    "PlayerDropMixin",
+    "ServerMovementMixin",
+    "ServerPacketFilterMixin",
+    "ServerPlayerDefenseMixin",
+    "VirtualHealthMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "priority": 1000000
+}

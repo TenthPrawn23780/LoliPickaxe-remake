@@ -32,7 +32,7 @@ public final class SpecialClickPacket {
             // 槽位/按键来自客户端，先做范围校验，越界直接忽略（不抛异常）。
             if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;
             if (button < 0 || button > 2) return;
-            if (player.openContainer instanceof LoliPickaxeMenu menu) {
+            if (player.openContainer instanceof LoliPickaxeMenu) { LoliPickaxeMenu menu = (LoliPickaxeMenu) player.openContainer;
                 menu.handleSpecialClick(slot, button, player);
             }
         });

@@ -2,27 +2,34 @@ package com.anotherstar.lolipickaxe.entity;
 
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.item.DispersibleLoli;
-import com.anotherstar.lolipickaxe.registry.ModEntities;
-import net.minecraft.world.server.ServerWorld;
-import net.minecraft.util.DamageSource;
+import net.minecraft.entity.CreatureAttribute;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MobEntityType;
+import net.minecraft.entity.MobEntity;
 import net.minecraft.entity.ai.attributes.AttributeModifierMap;
+import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.ai.goal.Goal;
 import net.minecraft.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.entity.monster.MonsterEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
 import net.minecraft.world.World;
+import net.minecraft.world.server.ServerWorld;
 
-/** 萝莉实体与近战 AI。 */
+/**
+ * 萝莉实体与近战 AI（1.16.5）。
+ *
+ * <p>与 1.20.1 版本的差别只在 API：属性用 {@code AttributeModifierMap.MutableAttribute}，
+ * 生物类型用 {@code CreatureAttribute}，攻击方法是 {@code attackEntityAsMob}，
+ * 实体移除没有 {@code RemovalReason}（1.17+ 才有），所以直接重写无参 {@code remove()}。</p>
+ */
 public class LoliEntity extends MonsterEntity implements DispersibleLoli {
 
     /** 防止外部模组连续移除导致同一位置瞬间刷出大量萝莉。 */
-    private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<>();
+    private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<Long, Long>();
 
     private boolean respawned;
 
@@ -31,12 +38,13 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
         this.xpReward = 100;
     }
 
-    public static AttributeModifierMap.Builder createAttributes() {
-        return MonsterEntity.createMonsterAttributes()
-                .add(net.minecraft.entity.ai.attributes.Attributes.MAX_HEALTH, 200.0D)
-                .add(net.minecraft.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 10.0D)
-                .add(net.minecraft.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.3D)
-                .add(net.minecraft.entity.ai.attributes.Attributes.FOLLOW_RANGE, 64.0D);
+    /** 1.16.5：{@code createMobAttributes()} 返回 {@code AttributeModifierMap.MutableAttribute}。 */
+    public static AttributeModifierMap.MutableAttribute createAttributes() {
+        return MobEntity.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 200.0D)
+                .add(Attributes.ATTACK_DAMAGE, 10.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.3D)
+                .add(Attributes.FOLLOW_RANGE, 64.0D);
     }
 
     @Override
@@ -47,8 +55,16 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
         this.targetSelector.addGoal(1, new HurtByTargetGoal(this));
     }
 
-    @Override public MobType getMobType() { return MobType.UNDEAD; }
-    @Override public boolean isPersistenceRequired() { return true; }
+    /** 1.16.5 叫 {@code CreatureAttribute}，不是 1.20 的 {@code MobType}。 */
+    @Override
+    public CreatureAttribute getCreatureAttribute() {
+        return CreatureAttribute.UNDEAD;
+    }
+
+    @Override
+    public boolean isPersistenceRequired() {
+        return true;
+    }
 
     /** 与氪金萝莉同级的绝对防御：不接受任何伤害。 */
     @Override
@@ -81,49 +97,56 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
         com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
     }
 
-    /** /kill 等直接 KILLED 移除也视为死亡，同样补生成。 */
+    /**
+     * /kill 等直接移除也视为死亡，同样补生成。
+     * 1.16.5 没有 {@code RemovalReason}，任何 remove() 都按“被清除”处理，
+     * 由 {@link #respawned} 保证只补一次。
+     */
     @Override
-    public void remove(Entity.RemovalReason reason) {
-        boolean respawn = reason == Entity.RemovalReason.KILLED
-                && !this.world.isRemote && !this.respawned;
-        super.remove(reason);
+    public void remove() {
+        boolean respawn = !this.world.isRemote && !this.respawned;
+        super.remove();
         if (respawn) this.spawnReplacement();
     }
 
     private void spawnReplacement() {
         if (this.respawned) return;
         this.respawned = true;
-        if (!(this.world instanceof ServerWorld level)) return;
-        long key = this.getPosition().asLong();
+        if (!(this.world instanceof ServerWorld)) return;
+        ServerWorld level = (ServerWorld) this.world;
+        long key = this.getPosition().toLong();
         long now = level.getGameTime();
         Long last = LAST_REPLACEMENT.get(key);
         if (last != null && now - last < 20L) return;
         LAST_REPLACEMENT.put(key, now);
-        double x = this.getX();
-        double y = this.getY();
-        double z = this.getZ();
+        double x = this.getPosX();
+        double y = this.getPosY();
+        double z = this.getPosZ();
         float yRot = this.rotationYaw;
         float xRot = this.rotationPitch;
         // 延后一 tick 生成，避免在实体遍历/移除过程中直接改动实体列表。
-        level.getServer().execute(() -> {
-            if (level.isRemote) return;
-            var rebornType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
-            if (rebornType == null) return;
-            @SuppressWarnings("unchecked")
-            LoliEntity reborn = ((net.minecraft.entity.EntityType<LoliEntity>) rebornType).create(level);
-            if (reborn == null) return;
-            reborn.moveTo(x, y, z, yRot, xRot);
-            reborn.setYHeadRot(yRot);
-            reborn.setPersistenceRequired();
-            level.addEntity(reborn);
+        level.getServer().execute(new Runnable() {
+            @Override
+            public void run() {
+                if (level.isRemote) return;
+                EntityType<?> rebornType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
+                if (rebornType == null) return;
+                LoliEntity reborn = (LoliEntity) rebornType.create(level);
+                if (reborn == null) return;
+                reborn.moveTo(x, y, z, yRot, xRot);
+                reborn.setRotationYawHead(yRot);
+                reborn.setPersistenceRequired();
+                level.addEntity(reborn);
+            }
         });
     }
 
     /** 近战等同氪金萝莉：命中直接由服务端判定死亡。 */
     @Override
-    public boolean doHurtTarget(Entity target) {
-        if (target instanceof LivingEntity living) {
-            LoliCombat.forceKill(living, this.damageSources().mobAttack(this));
+    public boolean attackEntityAsMob(Entity target) {
+        if (target instanceof LivingEntity) {
+            LivingEntity living = (LivingEntity) target;
+            LoliCombat.forceKill(living, DamageSource.causeMobDamage(this));
             return true;
         }
         return false;
@@ -146,7 +169,7 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
     public static class LoliTeleportAttackGoal extends Goal {
         private final LoliEntity loli;
         private int cooldown;
-        /** 目标扫描缓存：大范围 getEntitiesOfClass 很贵，不能每 2 tick 扫一次。 */
+        /** 目标扫描缓存：大范围实体查询很贵，不能每 2 tick 扫一次。 */
         private LivingEntity cachedTarget;
         private int scanCooldown;
 
@@ -165,16 +188,16 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
                 this.cooldown = 10;
                 return false;
             }
-            this.loli.getLookControl().setLookAt(target, 30.0F, 30.0F);
-            this.loli.teleportTo(target.getX(), target.getY(), target.getZ());
-            this.loli.doHurtTarget(target);
+            this.loli.getLookController().setLookPositionWithEntity(target, 30.0F, 30.0F);
+            this.loli.setPosition(target.getPosX(), target.getPosY(), target.getPosZ());
+            this.loli.attackEntityAsMob(target);
             // 攻击间隔 2 tick = 0.1 秒。
             this.cooldown = 2;
             return false;
         }
 
         @Override
-        public boolean canContinueToUse() {
+        public boolean shouldContinueExecuting() {
             return false;
         }
 

@@ -1,65 +1,76 @@
 package com.anotherstar.lolipickaxe.registry;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.item.LoliCards;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.util.registry.Registry;
-import net.minecraft.util.text.ITextComponent;
 import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.fml.RegistryObject;
+import net.minecraft.util.NonNullList;
 
-public class ModCreativeTabs {
+/**
+ * 创造模式物品栏（1.16.5）。
+ *
+ * <p>1.16.5 没有创造模式标签注册表（{@code CREATIVE_MODE_TAB} 是 1.19.3+），
+ * 物品栏就是 {@link ItemGroup} 的静态实例：重写 {@code createIcon()} 决定图标、
+ * {@code fill(...)} 决定条目。索引取 {@code ItemGroup.GROUPS.length} 追加到原版末尾。</p>
+ */
+public final class ModCreativeTabs {
 
-    public static final DeferredRegister<ItemGroup> TABS =
-            DeferredRegister.create(Registries.CREATIVE_MODE_TAB.location(), LoliPickaxe.MODID);
+    public static final ItemGroup LOLI = new ItemGroup(ItemGroup.GROUPS.length, "itemGroup.loli") {
+        @Override
+        public ItemStack createIcon() {
+            return new ItemStack(ModItems.LOLI_PICKAXE.get());
+        }
 
-    public static final RegistryObject<ItemGroup> LOLI = TABS.register("loli", () ->
-            ItemGroup.builder(ItemGroup.Row.TOP, 0)
-                    .title(new TranslationTextComponent("itemGroup.loli"))
-                    .icon(() -> new ItemStack(ModItems.LOLI_PICKAXE.get()))
-                    .displayItems((params, out) -> {
-                        // 无升级的普通萝莉放最前，确保 JEI 一定把它作为独立条目展示。
-                        out.accept(new ItemStack(ModItems.SMALL_LOLI_PICKAXE.get()));
-                        out.accept(SmallLoliPickaxeItem.maxedStack(ModItems.SMALL_LOLI_PICKAXE.get()));
-                        out.accept(SmallLoliPickaxeItem.maxedStack(ModItems.LOLI_PICKAXE.get()));
-                        for (com.anotherstar.lolipickaxe.item.LoliCards.Card card
-                                : com.anotherstar.lolipickaxe.item.LoliCards.cards()) {
-                            ItemStack cardStack = new ItemStack(ModItems.LOLI_CARD.get());
-                            cardStack.getOrCreateTag().putString("picture", card.id());
-                            out.accept(cardStack);
-                        }
-                        for (String group : com.anotherstar.lolipickaxe.item.LoliCards.groups()) {
-                            ItemStack album = new ItemStack(ModItems.LOLI_CARD_ALBUM.get());
-                            album.getOrCreateTag().putString("PictureGroup", group);
-                            out.accept(album);
-                        }
-                        out.accept(new ItemStack(ModItems.LOLI_CARD_ONLINE.get()));
-                        out.accept(new ItemStack(ModItems.LOLI_RECORD.get()));
-                        out.accept(new ItemStack(ModItems.LOLI_DISPERSAL.get()));
-                        out.accept(new ItemStack(ModItems.BUG_ENTITY_CLEAR.get()));
-                        out.accept(new ItemStack(ModItems.MAGIC_KEY.get()));
-                        out.accept(new ItemStack(ModItems.LOLI_SPAWN_EGG.get()));
-                        out.accept(new ItemStack(ModBlocks.LOLI_ALTAR.get()));
-                        out.accept(new ItemStack(ModBlocks.PASSWORD_WORKBENCH.get()));
-                        out.accept(new ItemStack(ModBlocks.LOLI_BLUE_SCREEN_TNT.get()));
-                        out.accept(new ItemStack(ModBlocks.LOLI_EXIT_TNT.get()));
-                        out.accept(new ItemStack(ModBlocks.LOLI_FAIL_RESPOND_TNT.get()));
-                        out.accept(new ItemStack(ModBlocks.STORAGE_LINK.get()));
-                    })
-                    .build());
+        @Override
+        public void fill(NonNullList<ItemStack> items) {
+            // 无升级的普通萝莉放最前，确保 JEI 一定把它作为独立条目展示。
+            items.add(new ItemStack(ModItems.SMALL_LOLI_PICKAXE.get()));
+            items.add(SmallLoliPickaxeItem.maxedStack(ModItems.SMALL_LOLI_PICKAXE.get()));
+            items.add(SmallLoliPickaxeItem.maxedStack(ModItems.LOLI_PICKAXE.get()));
+            for (LoliCards.Card card : LoliCards.cards()) {
+                ItemStack cardStack = new ItemStack(ModItems.LOLI_CARD.get());
+                cardStack.getOrCreateTag().putString("picture", card.id());
+                items.add(cardStack);
+            }
+            for (String group : LoliCards.groups()) {
+                ItemStack album = new ItemStack(ModItems.LOLI_CARD_ALBUM.get());
+                album.getOrCreateTag().putString("PictureGroup", group);
+                items.add(album);
+            }
+            items.add(new ItemStack(ModItems.LOLI_CARD_ONLINE.get()));
+            items.add(new ItemStack(ModItems.LOLI_RECORD.get()));
+            items.add(new ItemStack(ModItems.LOLI_DISPERSAL.get()));
+            items.add(new ItemStack(ModItems.BUG_ENTITY_CLEAR.get()));
+            items.add(new ItemStack(ModItems.MAGIC_KEY.get()));
+            items.add(new ItemStack(ModItems.LOLI_SPAWN_EGG.get()));
+            items.add(new ItemStack(ModBlocks.LOLI_ALTAR.get()));
+            items.add(new ItemStack(ModBlocks.PASSWORD_WORKBENCH.get()));
+            items.add(new ItemStack(ModBlocks.LOLI_BLUE_SCREEN_TNT.get()));
+            items.add(new ItemStack(ModBlocks.LOLI_EXIT_TNT.get()));
+            items.add(new ItemStack(ModBlocks.LOLI_FAIL_RESPOND_TNT.get()));
+            items.add(new ItemStack(ModBlocks.STORAGE_LINK.get()));
+        }
+    };
 
-    public static final RegistryObject<ItemGroup> LOLI_RECIPE = TABS.register("loli_recipe", () ->
-            ItemGroup.builder(ItemGroup.Row.TOP, 0)
-                    .title(new TranslationTextComponent("itemGroup.loliRecipe"))
-                    .icon(() -> UpgradeType.NETHER_STAR.stack(UpgradeType.NETHER_STAR.maxLevel))
-                    .displayItems((params, out) -> {
-                        for (UpgradeType t : UpgradeType.values()) {
-                            for (int tier = 1; tier <= t.maxLevel; tier++) out.accept(t.stack(tier));
-                        }
-                    })
-                    .build());
+    public static final ItemGroup LOLI_RECIPE = new ItemGroup(ItemGroup.GROUPS.length, "itemGroup.loliRecipe") {
+        @Override
+        public ItemStack createIcon() {
+            return UpgradeType.NETHER_STAR.stack(UpgradeType.NETHER_STAR.maxLevel);
+        }
+
+        @Override
+        public void fill(NonNullList<ItemStack> items) {
+            for (UpgradeType t : UpgradeType.values()) {
+                for (int tier = 1; tier <= t.maxLevel; tier++) items.add(t.stack(tier));
+            }
+        }
+    };
+
+    /** 触发类加载：静态初始化时两个物品栏就被创建（1.16.5 无需注册）。 */
+    public static void init() {
+        // 无副作用：调用即触发 <clinit>。
+    }
 
     private ModCreativeTabs() {}
 }

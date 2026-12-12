@@ -33,7 +33,7 @@ public final class PrioritizeSpecialPacket {
             if (kind < com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID
                     || kind > com.anotherstar.lolipickaxe.storage.StorageSpecial.ENERGY) return;
             if (id == null || id.isEmpty() || id.length() > 256) return;
-            if (player.openContainer instanceof LoliPickaxeMenu menu) {
+            if (player.openContainer instanceof LoliPickaxeMenu) { LoliPickaxeMenu menu = (LoliPickaxeMenu) player.openContainer;
                 menu.prioritizeSpecial(kind, id);
             }
         });

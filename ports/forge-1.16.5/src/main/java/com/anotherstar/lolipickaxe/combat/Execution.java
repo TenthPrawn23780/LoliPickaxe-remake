@@ -75,19 +75,33 @@ public final class Execution {
 
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
     public static DamageSource killSource(DamageSource fallback) {
-        if (fallback != null && fallback.getEntity() instanceof PlayerEntity player) {
-            var holder = player.world.registryAccess()
-                    .registryOrThrow(Registries.DAMAGE_TYPE)
-                    .getHolderOrThrow(ModDamageTypes.LOLI_KILL);
-            return new DamageSource(holder, player, player);
+        if (fallback != null && fallback.getEntity() instanceof PlayerEntity) {
+            PlayerEntity player = (PlayerEntity) fallback.getEntity();
+            // 1.16.5 没有伤害类型注册表：直接用带 bypass 标记的 DamageSource。
+            return ModDamageTypes.loliKill(player);
         }
         return fallback;
     }
 
     /** 仍未被彻底清除的目标，最多继续追 60 tick。 */
-    private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<java.util.UUID, KillTask> KILL_QUEUE = new java.util.concurrent.ConcurrentHashMap<>();private static final class KillTask {
+    private final LivingEntity target;
+    private final DamageSource source;
+    private final int ticks;
+    private final boolean remove;
 
-    private record KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {}
+    public KillTask(LivingEntity target, DamageSource source, int ticks, boolean remove) {
+        this.target = target;
+        this.source = source;
+        this.ticks = ticks;
+        this.remove = remove;
+    }
+
+    public LivingEntity target() { return target; }
+    public DamageSource source() { return source; }
+    public int ticks() { return ticks; }
+    public boolean remove() { return remove; }
+}
 
     /**
      * 通用判死：所有攻击路径（近战、左键范围、潜行右键范围、朝面向击杀、实体萝莉、反击）的唯一出口。
@@ -107,7 +121,7 @@ public final class Execution {
         if (!HealthGuard.beginKilling(target.getUUID())) return;
         try {
             // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
-            if (source.getEntity() instanceof PlayerEntity player) {
+            if (source.getEntity() instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) source.getEntity();
                 target.setLastHurtByPlayer(player);
             }
             // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
@@ -115,7 +129,7 @@ public final class Execution {
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
 
-            if (target instanceof ServerPlayerEntity player) {
+            if (target instanceof ServerPlayerEntity) { ServerPlayerEntity player = (ServerPlayerEntity) target;
                 if (player.isAlive()) {
                     player.setHealth(0.0F);
                     player.die(source);
@@ -171,7 +185,7 @@ public final class Execution {
      * - 状态：清掉 FIRE/WITHER 等持续伤害来源，避免后续 tick 产生干扰
      */
     private static void neutralizeDefenses(LivingEntity target) {
-        if (target instanceof net.minecraft.entity.MobEntity mob) {
+        if (target instanceof net.minecraft.entity.MobEntity) { net.minecraft.entity.MobEntity mob = (net.minecraft.entity.MobEntity) target;
             try {
                 mob.getNavigation().stop();
                 mob.setTarget(null);
@@ -197,14 +211,14 @@ public final class Execution {
     /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
     private static void setHealthData(LivingEntity target, float health) {
         try {
-            var field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
+            java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
             EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
             target.getEntityData().set(accessor, health);
         } catch (Throwable ignored) {
             try {
-                var field = LivingEntity.class.getDeclaredField("f_20961_");
+                java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
                 EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
@@ -212,7 +226,8 @@ public final class Execution {
             } catch (Throwable ignored2) {
             }
         }
-        if (target instanceof ServerPlayerEntity player && player.connection != null) {
+        ServerPlayerEntity player = target instanceof ServerPlayerEntity ? (ServerPlayerEntity) target : null;
+        if (player != null &&  && player.connection != null) {
             player.connection.send(new ClientboundSetHealthPacket(
                     Math.max(0.0F, health),
                     player.getFoodStats().getFoodLevel(),
@@ -386,7 +401,7 @@ public final class Execution {
         setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
-        if (target instanceof net.minecraft.entity.player.PlayerEntity player) {
+        if (target instanceof net.minecraft.entity.player.PlayerEntity) { net.minecraft.entity.player.PlayerEntity player = (net.minecraft.entity.player.PlayerEntity) target;
             player.reviveCaps();
             player.setPose(net.minecraft.world.entity.Pose.STANDING);
         }
@@ -414,11 +429,11 @@ public final class Execution {
         while (type != null && type != Object.class) {
             for (String name : names) {
                 try {
-                    var field = type.getDeclaredField(name);
+                    java.lang.reflect.Field field = type.getDeclaredField(name);
                     field.setAccessible(true);
-                    if (field.getType() == float.class && value instanceof Number number) field.setFloat(target, number.floatValue());
-                    else if (field.getType() == int.class && value instanceof Number number) field.setInt(target, number.intValue());
-                    else if (field.getType() == boolean.class && value instanceof Boolean bool) field.setBoolean(target, bool);
+                    if (field.getType() == float.class && value instanceof Number) { Number number = (Number) field.getType() == float.class && value; field.setFloat(target, number.floatValue()); }
+                    else if (field.getType() == int.class && value instanceof Number) { Number number = (Number) field.getType() == int.class && value; field.setInt(target, number.intValue()); }
+                    else if (field.getType() == boolean.class && value instanceof Boolean) { Boolean bool = (Boolean) field.getType() == boolean.class && value; field.setBoolean(target, bool); }
                     else field.set(target, value);
                     return;
                 } catch (Throwable ignored) {
@@ -459,7 +474,7 @@ public final class Execution {
     /** 非生物实体也可被攻击路径直接清除。 */
     public static void forceKill(Entity target, DamageSource source) {
         if (target == null || target.world.isRemote || target.removed) return;
-        if (target instanceof LivingEntity living) {
+        if (target instanceof LivingEntity) { LivingEntity living = (LivingEntity) target;
             forceKill(living, source);
             return;
         }

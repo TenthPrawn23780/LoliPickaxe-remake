@@ -64,7 +64,8 @@ public final class AbsoluteAttack {
                     if (found != null) { entity = found; level = candidate; break; }
                 }
             }
-            if (!(entity instanceof LivingEntity target)) {
+            if (!(entity instanceof LivingEntity)) {
+            LivingEntity target = (LivingEntity) entity;
                 // 目标暂时被移除也不立刻放弃账本：外部模组可能在同 tick 复活/重建。
                 if (--task.ticks <= 0) it.remove();
                 continue;

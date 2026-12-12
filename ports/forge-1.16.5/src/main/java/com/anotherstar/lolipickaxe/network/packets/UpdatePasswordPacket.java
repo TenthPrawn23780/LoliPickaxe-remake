@@ -11,7 +11,7 @@ public final class UpdatePasswordPacket {
     public void encode(PacketBuffer buf) { buf.writeUtf(password, 64); }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!player.hasPermissions(2)) return;
+            if (!player.hasPermissionLevel(2)) return;
             LoliConfig.passwordValue = password.length() > 64 ? password.substring(0, 64) : password;
         });
     }
