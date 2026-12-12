@@ -157,6 +157,7 @@ public final class PagedPickaxeStorage {
         if (items.isEmpty() && page >= list.size()) {
             pages.putInt(TAG_CUR_PAGE, page);
             tag.put(TAG_PAGES, pages);
+            com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return;
         }
         while (list.size() <= page) list.add(new CompoundTag());
@@ -166,6 +167,8 @@ public final class PagedPickaxeStorage {
         pages.put(TAG_PAGE_LIST, list);
         pages.putInt(TAG_CUR_PAGE, page);
         tag.put(TAG_PAGES, pages);
+        // editableTag 是副本，必须写回，否则整页储物数据不会落盘。
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     /** 氪金萝莉：无限开新页，因此永远比已存在的页多一页。 */
@@ -199,9 +202,12 @@ public final class PagedPickaxeStorage {
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
-        CompoundTag pages = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).getCompound(TAG_PAGES);
+        // 读-改-写必须用同一份 tag：分两次取 editableTag 会写到不同副本上，等于没写。
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
+        CompoundTag pages = tag.getCompound(TAG_PAGES);
         pages.putInt(TAG_CUR_PAGE, clampPage(page));
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).put(TAG_PAGES, pages);
+        tag.put(TAG_PAGES, pages);
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
 
     /**
@@ -210,7 +216,7 @@ public final class PagedPickaxeStorage {
      */
     public static ItemStack extractAny(ItemStack pickaxe, int max) {
         if (max <= 0 || pickaxe == null || pickaxe.isEmpty()) return ItemStack.EMPTY;
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(pickaxe);
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
         if (tag == null || !tag.contains(TAG_PAGES)) return ItemStack.EMPTY;
         CompoundTag pages = tag.getCompound(TAG_PAGES);
         ListTag list = pages.getList(TAG_PAGE_LIST, 10);
@@ -237,6 +243,8 @@ public final class PagedPickaxeStorage {
                 list.set(p, pageTag);
                 pages.put(TAG_PAGE_LIST, list);
                 tag.put(TAG_PAGES, pages);
+                // editableTag 是副本：取出后必须写回，否则数量不会减少（等于无限复制）。
+                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
                 ItemStack out = proto.copy();
                 out.setCount(take);
                 return out;
@@ -372,6 +380,8 @@ public final class PagedPickaxeStorage {
         }
         pages.put(TAG_PAGE_LIST, list);
         tag.put(TAG_PAGES, pages);
+        // editableTag 是副本，必须写回，否则自动收纳的物品不会真正存进萝莉。
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return remaining;
     }
 }
