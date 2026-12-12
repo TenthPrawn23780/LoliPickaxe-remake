@@ -57,7 +57,8 @@ public final class ProjectEIntegration {
             java.lang.reflect.Field field = handler.getDeclaredField("emc");
             field.setAccessible(true);
             Object value = field.get(null);
-            if (!(value instanceof java.util.Map<?, ?> emc)) return;
+            if (!(value instanceof java.util.Map)) return;
+            java.util.Map<?, ?> emc = (java.util.Map<?, ?>) value;
 
             Class<?> itemInfoClass = Class.forName("moze_intel.projecte.api.ItemInfo");
             Method getItem = itemInfoClass.getMethod("getItem");

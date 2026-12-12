@@ -8,7 +8,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.world.inventory.InventoryMenu;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -261,7 +260,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                         "block/" + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).getPath() + "_still");
                 if (still != null) {
                     TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
-                            .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
+                            .getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).apply(still);
                     // 原版没有 IClientFluidTypeExtensions；水和岩浆直接用原版染色常量。
                     if (fluid == net.minecraft.world.level.material.Fluids.WATER) {
                         RenderSystem.setShaderColor(0.247F, 0.463F, 0.894F, 1.0F);
