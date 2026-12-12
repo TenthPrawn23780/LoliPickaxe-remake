@@ -26,6 +26,23 @@ public final class LoliCards {
 
     /** 体积较大的卡图不打包，运行时从 GitHub 仓库下载。 */
     public static final java.util.Set<String> REMOTE = java.util.Collections.emptySet();
+
+    public static boolean isRemote(String id) {
+        return REMOTE.contains(id);
+    }
+
+    private LoliCards() {}
+
+    /** 单张卡（原版：名字不含两个单引号的图片）。 */
+    public static List<Card> cards() {
+        List<Card> out = new ArrayList<>();
+        for (Card card : ALL) if (card.group() == null) out.add(card);
+        return out;
+    }
+
+    public static List<String> groups() {
+        List<String> out = new ArrayList<>();
+        for (Card card : ALL) if (card.group() != null && !out.contains(card.group())) out.add(card.group());
         return out;
     }
 
