@@ -63,17 +63,24 @@ public final class GuiCompat extends AbstractGui {
         blit(matrixStack, x, y, u, v, width, height, 256, 256);
     }
 
+    /** 画贴图（带纹理总尺寸，等价 GuiGraphics 的 9 参 blit）。 */
+    public static void blit(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
+                            int u, int v, int width, int height, int textureWidth, int textureHeight) {
+        Minecraft.getInstance().getTextureManager().bindTexture(texture);
+        blit(matrixStack, x, y, u, v, width, height, textureWidth, textureHeight);
+    }
+
     /** 画贴图，带纹理总尺寸。1.16.5 原生用 Tessellator 绘制。 */
     public static void blit(MatrixStack matrixStack, int x, int y, int u, int v,
                             int width, int height, int textureWidth, int textureHeight) {
-        org.lwjgl.util.vector.Matrix4f m = matrixStack.getLast().getMatrix();
+        net.minecraft.util.math.vector.Matrix4f m = matrixStack.getLast().getMatrix();
         float u1 = u / (float) textureWidth;
         float u2 = (u + width) / (float) textureWidth;
         float v1 = v / (float) textureHeight;
         float v2 = (v + height) / (float) textureHeight;
-        com.mojang.blaze3d.vertex.BufferBuilder buffer =
+        net.minecraft.client.renderer.BufferBuilder buffer =
                 net.minecraft.client.renderer.Tessellator.getInstance().getBuffer();
-        buffer.begin(7, com.mojang.blaze3d.vertex.DefaultVertexFormats.POSITION_TEX);
+        buffer.begin(7, net.minecraft.client.renderer.vertex.DefaultVertexFormats.POSITION_TEX);
         buffer.pos(m, x, y + height, 0.0F).tex(u1, v2).endVertex();
         buffer.pos(m, x + width, y + height, 0.0F).tex(u2, v2).endVertex();
         buffer.pos(m, x + width, y, 0.0F).tex(u2, v1).endVertex();
@@ -84,14 +91,15 @@ public final class GuiCompat extends AbstractGui {
     /** 把整张图缩放到 w×h（等价 GuiGraphics 的 11 参 blit）。 */
     public static void blitFull(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
                                 int width, int height, int textureWidth, int textureHeight) {
-        blit(matrixStack, texture, x, y, 0, 0, width, height, textureWidth, textureHeight);
+        Minecraft.getInstance().getTextureManager().bindTexture(texture);
+        blit(matrixStack, x, y, 0, 0, width, height, textureWidth, textureHeight);
     }
 
     /** 方块图集里的精灵（等价 GuiGraphics#blit 的 atlas 版本）。 */
     public static void blitAtlas(MatrixStack matrixStack, int x, int y, int u, int v, int width, int height) {
         Minecraft.getInstance().getTextureManager()
                 .bindTexture(net.minecraft.inventory.container.PlayerContainer.LOCATION_BLOCKS_TEXTURE);
-        GUI_INSTANCE.blit(matrixStack, x, y, u, v, width, height);
+        blit(matrixStack, x, y, u, v, width, height, 256, 256);
     }
 
     /** 直接画图集精灵（1.16.5 的 TextureAtlasSprite 版本）。 */
