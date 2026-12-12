@@ -51,7 +51,13 @@ public final class ClientKeybinds {
         net.minecraftforge.fml.client.registry.ClientRegistry.registerKeyBinding(OPEN_BLACKLIST);
     }
 
-    @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT)
+    /**
+     * 客户端每 tick 处理按键。
+     *
+     * <p>这里**不用** {@code @Mod.EventBusSubscriber}：嵌套类依赖注解扫描，
+     * 一旦没被扫到，所有快捷键会全部静默失效（表现为「打不开任何界面」）。
+     * 由 {@code ClientEvents} 显式注册到 {@code MinecraftForge.EVENT_BUS}。</p>
+     */
     public static final class Handler {
         @SubscribeEvent
         public static void onClientTick(TickEvent.ClientTickEvent event) {
@@ -66,6 +72,11 @@ public final class ClientKeybinds {
             boolean fold = SPACE_FOLD.isPressed();
 
             if (mc.player == null || mc.currentScreen != null) return;
+            if (menu || blacklist || config || enchant || potion || fold) {
+                // 诊断用：按键确实被处理了（配合日志可判断是「处理器没跑」还是「后续逻辑被拦」）。
+                LoliPickaxe.LOGGER.info("[LoliPickaxe] 按键: menu={} blacklist={} config={} enchant={} potion={} fold={}",
+                        menu, blacklist, config, enchant, potion, fold);
+            }
             // 只按需判定，避免每 tick 无条件扫背包。
             if (menu) {
                 // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。

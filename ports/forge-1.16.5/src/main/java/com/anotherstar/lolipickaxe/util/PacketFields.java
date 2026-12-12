@@ -1,9 +1,13 @@
-package com.anotherstar.lolipickaxe.mixin;
+package com.anotherstar.lolipickaxe.util;
 
 import java.lang.reflect.Field;
 
 /**
  * 读取实体事件包的目标实体 id。
+ *
+ * <p>注意：这个类**不能**放在 {@code mixin} 包下——Mixin 会把该包内所有类当成
+ * mixin，禁止其它类直接引用（会抛
+ * {@code IllegalClassLoadError: ... is in a defined mixin package ... cannot be referenced directly}）。</p>
  *
  * <p>1.16.5 的 {@code SEntityStatusPacket} 里这个字段在 MCP 映射中没有稳定名字，
  * 用 {@code @Accessor} 会被注解处理器拒绝（它按映射表校验目标字段）。
