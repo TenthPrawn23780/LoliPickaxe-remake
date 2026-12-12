@@ -5,6 +5,7 @@ import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.ContainerType;
 import net.minecraft.inventory.container.Slot;
+import net.minecraftforge.common.extensions.IForgeContainerType;
 import net.minecraftforge.fml.RegistryObject;
 import net.minecraftforge.fml.network.IContainerFactory;
 import net.minecraftforge.registries.DeferredRegister;
@@ -25,24 +26,24 @@ public final class ModMenus {
             DeferredRegister.create(ForgeRegistries.CONTAINERS, LoliPickaxe.MODID);
 
     public static final RegistryObject<ContainerType<LoliPickaxeMenu>> LOLI_PICKAXE =
-            MENUS.register("loli_pickaxe", () -> ContainerType.create(
+            MENUS.register("loli_pickaxe", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new LoliPickaxeMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<LoliBlacklistMenu>> LOLI_BLACKLIST =
-            MENUS.register("loli_blacklist", () -> ContainerType.create(
+            MENUS.register("loli_blacklist", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new LoliBlacklistMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
-            MENUS.register("password_workbench", () -> ContainerType.create(
+            MENUS.register("password_workbench", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new PasswordWorkbenchMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<StorageLinkMenu>> STORAGE_LINK =
-            MENUS.register("storage_link", () -> ContainerType.create(
+            MENUS.register("storage_link", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (IContainerFactory<StorageLinkMenu>) (id, inv, buf) ->
                             new StorageLinkMenu(id, inv, buf.readBlockPos())));
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =
-            MENUS.register("ultimate_storage", () -> ContainerType.create(
+            MENUS.register("ultimate_storage", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new UltimateStorageMenu(id, inv)));
 
     private ModMenus() {}

@@ -20,6 +20,7 @@ import net.minecraft.util.math.BlockRayTraceResult;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.entity.EntityType;
 
 /** 萝莉祭坛：33×33 ASCII 图腾匹配后召唤萝莉。 */
 public class LoliAltarBlock extends Block {
