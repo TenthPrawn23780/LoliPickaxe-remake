@@ -169,6 +169,8 @@ public final class ProjectEIntegration {
         return 1024L;   // 生物掉落物，按固定基准价;
     case FACTORIAL:
         return 262144L;   // 5 下界合金锭 + 4 下界合金块;
-}
+    default:
+        return 0L;
+    }
     }
 }
