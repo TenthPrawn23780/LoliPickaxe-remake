@@ -46,23 +46,12 @@ public class LoliPickaxeMenu extends Container {
 
     public LoliPickaxeMenu(int id, PlayerInventory inventory, ItemStack pickaxe) {
         super(ModMenus.LOLI_PICKAXE.get(), id);
-        this.pickaxe = pickaxe == null ? ItemStack.EMPTY : pickaxe;
+        this.pickaxe = pickaxe;
         this.player = inventory.player;
-        // 读取存档数据全部兜底：任何 NBT 异常都不能让菜单构造失败，
-        // 否则服务端 openContainer 会直接放弃，客户端连界面都拿不到。
-        this.page = 0;
+        this.page = PagedPickaxeStorage.curPage(pickaxe);
         this.container = new LoliStorageContainer();
-        try {
-            this.page = PagedPickaxeStorage.curPage(this.pickaxe);
-            PagedPickaxeStorage.loadVirtual(this.pickaxe, this.page, this.container);
-        } catch (Throwable t) {
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.error("[LoliPickaxe] 读取储物室数据失败", t);
-        }
-        try {
-            this.fluids.bind(this.pickaxe);
-        } catch (Throwable t) {
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.error("[LoliPickaxe] 读取储物室液体失败", t);
-        }
+        PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        this.fluids.bind(pickaxe);
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             final int slotIndex = i;
@@ -75,7 +64,9 @@ public class LoliPickaxeMenu extends Container {
                     // 直接覆盖会把整格 BigInteger 真实数量销毁，这里直接拒绝。
                     if (!LoliPickaxeMenu.this.container.mayReplace(slotIndex, stack)) return false;
                     if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return true;
-                    if (ItemStack.areItemsEqualIgnoreDurability(stack, pickaxe)) return false;
+                    // 源本是 isSameItemSameTags：物品 + NBT 全等才算「同一把」。
+                    if (ItemStack.areItemsEqual(stack, pickaxe)
+                            && ItemStack.areItemStackTagsEqual(stack, pickaxe)) return false;
                     // 别人绑定的萝莉不能放进自己的储物室。
                     if (com.anotherstar.lolipickaxe.core.Factorial.belongsToOther(stack, player)) return false;
                     return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 6;
