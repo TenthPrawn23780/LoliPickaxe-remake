@@ -2,6 +2,9 @@ package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
+import com.anotherstar.lolipickaxe.storage.StorageSpecial;
 import net.minecraft.util.text.TextFormatting;
 import com.mojang.blaze3d.matrix.MatrixStack;
 import net.minecraft.client.gui.widget.button.Button;
@@ -27,6 +30,9 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     private static final ResourceLocation TEXTURE =
             new ResourceLocation("lolipickaxe", "textures/gui/container/loli_pickaxe_container.png");
+
+    /** 1.16.5 的 ContainerScreen 字段名是 container；保留 menu 别名让其余代码不变。 */
+    private final LoliPickaxeMenu menu;
 
     private TextFieldWidget searchField;
     private TextFieldWidget pageField;
@@ -56,6 +62,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     public LoliPickaxeScreen(LoliPickaxeMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
+        this.menu = this.container;
         this.xSize = 240;
         this.ySize = 256;
     }
@@ -106,7 +113,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     }
 
     @Override
-    protected void tick() {
+    public void tick() {
         super.tick();
         syncPageField();
     }
@@ -164,7 +171,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             if (hovered != null) {
                 this.renderTooltip(matrixStack, specialTooltip(hovered), mouseX, mouseY);
             } else {
-                this.renderTooltip(matrixStack, mouseX, mouseY);
+                this.renderHoveredTooltip(matrixStack, mouseX, mouseY);
             }
         } finally {
             menu.setRenderCountOne(false);

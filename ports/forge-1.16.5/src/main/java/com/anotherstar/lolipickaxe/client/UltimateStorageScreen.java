@@ -12,12 +12,16 @@ import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
 
 import java.util.Locale;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /**
  * 终极专属储藏室界面：9x9 一页 81 格，无翻页按钮。
  * 贴图顶部额外留出 14px 标题栏，标题使用流动彩虹色。
  */
 public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> {
+
+    /** 1.16.5 的 ContainerScreen 字段名是 container；保留 menu 别名让其余代码不变。 */
+    private final UltimateStorageMenu menu;
 
     private static final ResourceLocation TEXTURE =
             new ResourceLocation("lolipickaxe", "textures/gui/container/ultimate_storage.png");
@@ -39,6 +43,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
 
     public UltimateStorageScreen(UltimateStorageMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
+        this.menu = this.container;
         this.xSize = 176;
         this.ySize = 256;
     }
@@ -92,7 +97,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         super.render(matrixStack, mouseX, mouseY, partialTick);
         renderSearchMask(matrixStack);
         // 1.20.1 的 ContainerScreen 不会自动绘制物品提示，必须显式调用。
-        this.renderTooltip(matrixStack, mouseX, mouseY);
+        this.renderHoveredTooltip(matrixStack, mouseX, mouseY);
     }
 
     private void renderSearchMask(MatrixStack matrixStack) {

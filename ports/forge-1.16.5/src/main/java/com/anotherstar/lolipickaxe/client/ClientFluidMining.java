@@ -50,7 +50,7 @@ public final class ClientFluidMining {
         if (!canMine) return false;
 
         double reach = Math.max(1.0D, mc.playerController.getBlockReachDistance());
-        Vector3d eye = mc.player.getEyePosition();
+        Vector3d eye = mc.player.getEyePosition(1.0F);
         Vector3d look = mc.player.getLook(1.0F);
         // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。
         for (double d = 0.0D; d <= reach; d += 0.2D) {
