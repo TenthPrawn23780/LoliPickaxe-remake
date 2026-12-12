@@ -19,6 +19,6 @@ public final class ForgeRegistry implements LoliRegistry {
     @Override public Item smallLoliPickaxe() { return ModItems.SMALL_LOLI_PICKAXE.get(); }
     @Override public Item loliPickaxe() { return ModItems.LOLI_PICKAXE.get(); }
     @Override public Item entitySoulAddon() { return ModItems.ENTITY_SOUL_ADDON.get(); }
-    @Override public Block storageLink() { return ModBlocks.STORAGE_LINK.get(); }
+    @Override public Block storageLink() { return null; } // 1.16.5 不启用链接方块
     @Override public EntityType<LoliEntity> loliEntity() { return ModEntities.LOLI.get(); }
 }

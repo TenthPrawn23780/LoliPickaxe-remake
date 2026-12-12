@@ -24,7 +24,7 @@ public final class ModCreativeTabs {
 
         @Override
         public void fill(NonNullList<ItemStack> items) {
-            // 无升级的普通萝莉放最前，确保 JEI 一定把它作为独立条目展示。
+            // 无升级的普通萝莉放最前，确保它是物品栏里的独立条目。
             items.add(new ItemStack(ModItems.SMALL_LOLI_PICKAXE.get()));
             items.add(SmallLoliPickaxeItem.maxedStack(ModItems.SMALL_LOLI_PICKAXE.get()));
             items.add(SmallLoliPickaxeItem.maxedStack(ModItems.LOLI_PICKAXE.get()));
@@ -49,7 +49,6 @@ public final class ModCreativeTabs {
             items.add(new ItemStack(ModBlocks.LOLI_BLUE_SCREEN_TNT.get()));
             items.add(new ItemStack(ModBlocks.LOLI_EXIT_TNT.get()));
             items.add(new ItemStack(ModBlocks.LOLI_FAIL_RESPOND_TNT.get()));
-            items.add(new ItemStack(ModBlocks.STORAGE_LINK.get()));
         }
     };
 

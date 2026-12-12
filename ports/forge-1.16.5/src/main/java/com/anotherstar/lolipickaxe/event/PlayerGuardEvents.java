@@ -25,7 +25,6 @@ import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import com.anotherstar.lolipickaxe.registry.ModItems;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import net.minecraft.entity.item.ItemFrameEntity;
 import net.minecraft.entity.item.ArmorStandEntity;
 import net.minecraft.inventory.IInventory;

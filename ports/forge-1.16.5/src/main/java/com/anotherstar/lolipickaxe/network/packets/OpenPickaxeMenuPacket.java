@@ -3,7 +3,6 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.menu.UltimateStorageMenu;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
 public final class OpenPickaxeMenuPacket {
     public OpenPickaxeMenuPacket() {}
@@ -17,9 +16,9 @@ public final class OpenPickaxeMenuPacket {
                 PacketHelper.openUltimateStorage(player);
                 return;
             }
-            // 手上有就用手上的；空手则用饰品栏里的萝莉。
+            // 手上有就用手上的；空手则用背包/合成栏里的萝莉。
             ItemStack held = PacketHelper.handPickaxe(player);
-            if (held.isEmpty()) held = com.anotherstar.lolipickaxe.curios.CuriosCompat.firstLoli(player);
+            if (held.isEmpty()) held = com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxe(player);
             if (!held.isEmpty()) {
                 PacketHelper.openLoliStorage(player, held);
                 return;

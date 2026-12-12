@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.curios.CuriosCompat;
+import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screen.DeathScreen;
@@ -23,10 +23,7 @@ public final class ClientGuardEvents {
         if (player == null) return false;
         if (player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getHeldItemOffhand().getItem() instanceof LoliPickaxeItem) return true;
-        for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            if (player.inventory.getStackInSlot(i).getItem() instanceof LoliPickaxeItem) return true;
-        }
-        for (ItemStack stack : CuriosCompat.stacks(player)) {
+        for (ItemStack stack : HeldLoliEvents.findPickaxes(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
         return false;

@@ -34,10 +34,12 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean canHarvestBlock(BlockState state) { return true; }
 
+    /** 本版本无外部能量前置：不注册任何物品能力。 */
     @Override
     public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, CompoundNBT nbt) {
-        return (net.minecraftforge.common.capabilities.ICapabilityProvider)
-                com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
+        Object provider = com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
+        return provider instanceof net.minecraftforge.common.capabilities.ICapabilityProvider
+                ? (net.minecraftforge.common.capabilities.ICapabilityProvider) provider : null;
     }
 
     /** 是否加载了任意升级；氪金萝莉视为全满。 */

@@ -9,8 +9,6 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
-import com.anotherstar.lolipickaxe.link.StorageLinkMenu;
-import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.util.math.BlockPos;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import net.minecraft.network.PacketBuffer;
@@ -45,11 +43,9 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, OpenBlacklistMenuPacket.class, OpenBlacklistMenuPacket::encode, OpenBlacklistMenuPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(OpenBlacklistMenuPacket::handle));
         CHANNEL.registerMessage(i++, ChangePagePacket.class, ChangePagePacket::encode, ChangePagePacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(ChangePagePacket::handle));
         CHANNEL.registerMessage(i++, SetPagePacket.class, SetPagePacket::encode, SetPagePacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetPagePacket::handle));
-        CHANNEL.registerMessage(i++, SetLinkFacePacket.class, SetLinkFacePacket::encode, SetLinkFacePacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetLinkFacePacket::handle));
         CHANNEL.registerMessage(i++, SetSearchPacket.class, SetSearchPacket::encode, SetSearchPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetSearchPacket::handle));
         CHANNEL.registerMessage(i++, MineFluidPacket.class, MineFluidPacket::encode, MineFluidPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(MineFluidPacket::handle));
         CHANNEL.registerMessage(i++, FluidCountsPacket.class, FluidCountsPacket::encode, FluidCountsPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(FluidCountsPacket::handle));
-        CHANNEL.registerMessage(i++, UnbindLinkPacket.class, UnbindLinkPacket::encode, UnbindLinkPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UnbindLinkPacket::handle));
         CHANNEL.registerMessage(i++, SpecialEntriesPacket.class, SpecialEntriesPacket::encode, SpecialEntriesPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpecialEntriesPacket::handle));
         CHANNEL.registerMessage(i++, MoveSpecialPacket.class, MoveSpecialPacket::encode, MoveSpecialPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(MoveSpecialPacket::handle));
         CHANNEL.registerMessage(i++, PrioritizeSpecialPacket.class, PrioritizeSpecialPacket::encode, PrioritizeSpecialPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(PrioritizeSpecialPacket::handle));
@@ -125,13 +121,7 @@ public class ModNetwork {
                 new FluidCountsPacket(containerId, ids, amounts));
     }
 
-    public static void sendUnbindLink(BlockPos pos) {
-        CHANNEL.sendToServer(new UnbindLinkPacket(pos));
-    }
 
-    public static void sendLinkFace(BlockPos pos, int face, int mode, int type) {
-        CHANNEL.sendToServer(new SetLinkFacePacket(pos, face, mode, type));
-    }
 
     public static void sendEnchant(String id, int level) { CHANNEL.sendToServer(new UpdateEnchantmentsPacket(id, level)); }
 
@@ -254,7 +244,6 @@ public class ModNetwork {
 
     public static void openUltimateStorage(ServerPlayerEntity player) {
         if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
-        if (player.openContainer instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) return;
         player.openContainer(new SimpleNamedContainerProvider(
                 (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
                 new TranslationTextComponent("container.lolipickaxe.ultimate_storage")));
@@ -265,9 +254,6 @@ public class ModNetwork {
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
-        // 已经在同一个容器里就不要再 openContainer：服务端在「已有容器」时会先
-        // closeContainer() 再开新的，客户端会看到「开一次又关一次」。
-        if (player.openContainer instanceof LoliPickaxeMenu) return;
         ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
                 : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");

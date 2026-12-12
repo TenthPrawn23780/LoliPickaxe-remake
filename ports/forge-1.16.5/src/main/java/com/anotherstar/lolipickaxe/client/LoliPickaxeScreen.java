@@ -19,7 +19,6 @@ import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
 
-import java.lang.reflect.Method;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
@@ -51,11 +50,6 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     private final BigInteger[] countValues = new BigInteger[LoliPickaxeMenu.STORAGE_SLOTS];
     private final String[] countTexts = new String[LoliPickaxeMenu.STORAGE_SLOTS];
     private final int[] countWidths = new int[LoliPickaxeMenu.STORAGE_SLOTS];
-
-    /** EMC 总计文本缓存：真实数量与单价不变时不再每帧格式化大整数。 */
-    private final BigInteger[] emcValues = new BigInteger[LoliPickaxeMenu.STORAGE_SLOTS];
-    private final long[] emcUnits = new long[LoliPickaxeMenu.STORAGE_SLOTS];
-    private final String[] emcTexts = new String[LoliPickaxeMenu.STORAGE_SLOTS];
 
     /** 液体 id → Fluid 缓存，避免每帧新建 ResourceLocation。 */
     private final java.util.Map<String, net.minecraft.fluid.Fluid> fluidCache = new java.util.HashMap<>();
@@ -310,10 +304,6 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         return text;
     }
 
-    /**
-     * 原版 ItemStack 的 Count 是 byte，储藏格最多只能同步 127，
-     * ProjectE 会按 127 计算“整组 EMC”。这里改为按真实 BigInteger 数量显示总价。
-     */
     @Override
     public List<ITextComponent> getTooltipFromItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
@@ -332,15 +322,10 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                                 new TranslationTextComponent("tooltip.lolipickaxe.fluid_bucket"));
                     }
                 }
-                String unit = "";
-        if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS) {
-            unit = " mB";
-        } else if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT) {
-            unit = " J";
-        }
+                // 本版本没有气体/热量联动；其它特殊条目（能量）只显示名字与数量。
                 return java.util.Arrays.asList(
                         new StringTextComponent(special.name()),
-                        new StringTextComponent("含量：" + amount + unit));
+                        new StringTextComponent("含量：" + amount));
             }
         }
         if (slot == null || slot.slotNumber >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
@@ -355,54 +340,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         List<ITextComponent> lines = super.getTooltipFromItem(one);
         lines.add(new TranslationTextComponent("tooltip.lolipickaxe.real_count", countText(slot.slotNumber, real))
                 .mergeStyle(TextFormatting.AQUA));
-        long unit = projecteValue(one);
-        if (unit > 0L) {
-            lines.add(new TranslationTextComponent("tooltip.lolipickaxe.emc_total", emcTotalText(slot.slotNumber, real, unit))
-                    .mergeStyle(TextFormatting.YELLOW));
-        }
         return lines;
-    }
-
-    /** 同一格的真实数量/单价不变时复用 EMC 总计字符串。 */
-    private String emcTotalText(int slot, BigInteger real, long unit) {
-        if (real == emcValues[slot] && unit == emcUnits[slot] && emcTexts[slot] != null) {
-            return emcTexts[slot];
-        }
-        String text = formatExact(BigInteger.valueOf(unit).multiply(real));
-        emcValues[slot] = real;
-        emcUnits[slot] = unit;
-        emcTexts[slot] = text;
-        return text;
-    }
-
-    /** ProjectE 反射句柄只解析一次，避免悬停时每帧 Class.forName。 */
-    private static boolean projecteResolved;
-    private static Object projecteProxy;
-    private static Method projecteGetValue;
-
-    /** 通过反射读取 ProjectE 的单价，未安装时返回 -1。 */
-    private static long projecteValue(ItemStack stack) {
-        if (!projecteResolved) {
-            projecteResolved = true;
-            try {
-                Class<?> proxyClass = Class.forName("moze_intel.projecte.api.proxy.IEMCProxy");
-                projecteProxy = proxyClass.getField("INSTANCE").get(null);
-                projecteGetValue = proxyClass.getMethod("getValue", ItemStack.class);
-            } catch (Throwable ignored) {
-                projecteProxy = null;
-                projecteGetValue = null;
-            }
-        }
-        if (projecteProxy == null || projecteGetValue == null) return -1L;
-        try {
-            return (Long) projecteGetValue.invoke(projecteProxy, stack);
-        } catch (Throwable ignored) {
-            return -1L;
-        }
-    }
-
-    private static String formatExact(BigInteger value) {
-        return String.format(Locale.ROOT, "%,d", value);
     }
 
     /** 小数字正常显示，大数字用科学记数法，例如 9.22E18 / 1.00E100。 */
