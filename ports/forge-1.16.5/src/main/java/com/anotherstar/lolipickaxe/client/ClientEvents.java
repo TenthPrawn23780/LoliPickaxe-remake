@@ -32,14 +32,13 @@ public final class ClientEvents {
      * 按键注册一起跳过，表现就是「所有快捷键都没反应、打不开任何界面」。</p>
      */
     public static void registerScreens() {
-        // 按源本：直接注册，不用 try/catch 兜底。
-        // 之前把每个注册都用 try/catch 包起来，任何一次注册失败（如 Duplicate registration）
-        // 只会打一条 error 然后继续，界面工厂实际没注册上 —— 服务端开容器后客户端
-        // 找不到 Screen 工厂，GUI 就「打开瞬间立刻关闭」。
-        ScreenManager.registerFactory(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
-        ScreenManager.registerFactory(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
-        ScreenManager.registerFactory(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-        ScreenManager.registerFactory(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+        // 1.16.5 MCP snapshot 里 ScreenManager 的注册方法没有 MCP 名，
+        // 真实 SRG 名是 func_216911_a（MCP patch 确认：func_216911_a(ContainerType, IScreenFactory)）。
+        // func_216909_a 是 openScreen，不能用于注册。
+        ScreenManager.func_216911_a(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
+        ScreenManager.func_216911_a(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+        ScreenManager.func_216911_a(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
+        ScreenManager.func_216911_a(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.LOLI.get(), LoliRenderer::new);
         // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
         // 1.16.5 没有 ItemProperties：_end 模型变体不注册（仅外观差异）。
