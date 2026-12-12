@@ -16,8 +16,6 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.world.World;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.CompoundNBT;
-import Nullable;
-
 import java.util.ArrayList;
 import java.util.List;
 import com.anotherstar.lolipickaxe.core.Factorial;

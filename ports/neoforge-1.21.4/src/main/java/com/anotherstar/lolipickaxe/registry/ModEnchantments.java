@@ -1,49 +1,28 @@
 package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.api.Constants;
-import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
 
-public class ModEnchantments {
+/**
+ * 自动熔炼附魔。
+ *
+ * <p>1.21 起附魔是「数据驱动注册表」（datapack registry），条目由
+ * {@code data/lolipickaxe/enchantment/auto_furnace.json} 定义，不再在代码里注册。
+ * 这里只提供按 id 查询的入口，语义与原版 AutoFurnaceEnchantment 一致：
+ * 仅镐类、1 级、主手、费用 25/50、铁砧消耗 8。</p>
+ */
+public final class ModEnchantments {
 
-    // 1.21.1：Registries.ENCHANTMENT（单数）
-    public static final DeferredRegister<Enchantment> ENCHANTMENTS =
-            DeferredRegister.create(Registries.ENCHANTMENT, Constants.MODID);
+    private static final ResourceLocation AUTO_FURNACE_ID =
+            ResourceLocation.fromNamespaceAndPath(Constants.MODID, "auto_furnace");
 
-    /**
-     * 1.21.1：Enchantment 改为 record，旧的 `extends Enchantment` + (Rarity, Category, Slot[]) 构造器已不存在。
-     * 用 Enchantment.definition(supportedItems, minLevel, maxLevel, minCost, maxCost, anvilCost, slots)
-     * + Enchantment.enchantment(...).build(id) 重建。
-     * 语义对齐原 AutoFurnaceEnchantment：仅镐类（DIGGER/MAINHAND）、1 级、稀有（25/50 费用接近 RARE 档）。
-     */
-    public static final DeferredHolder<Enchantment, Enchantment> AUTO_FURNACE = ENCHANTMENTS.register("auto_furnace",
-            () -> makeEnchantment("auto_furnace"));
-
-    private static Enchantment makeEnchantment(String name) {
-        // supportedItems 必须是 HolderSet：用原版镐类标签的具名 HolderSet，
-        // 保持与 1.20.1 的 EnchantmentCategory.DIGGER 一致的适用范围。
-        HolderSet<net.minecraft.world.item.Item> pickaxes =
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow(ItemTags.PICKAXES);
-        Enchantment.EnchantmentDefinition definition = Enchantment.definition(
-                pickaxes,
-                1, 1,
-                Enchantment.constantCost(25),
-                Enchantment.constantCost(50),
-                8,
-                EquipmentSlotGroup.MAINHAND);
-        return Enchantment.enchantment(definition)
-                .build(ResourceLocation.fromNamespaceAndPath(Constants.MODID, name));
+    /** 附魔由数据包提供，可能为 null（数据包缺失时）。调用方需判空。 */
+    public static Enchantment autoFurnace() {
+        return com.anotherstar.lolipickaxe.api.Registries121.VANILLA
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                .getOptional(AUTO_FURNACE_ID).orElse(null);
     }
-
-    // 保留一个静态引用，确保 ItemTags.PICKAXES 在启动期被解析（诊断用，不影响行为）。
-    @SuppressWarnings("unused")
-    private static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> PICKAXES_TAG = ItemTags.PICKAXES;
 
     private ModEnchantments() {}
 }

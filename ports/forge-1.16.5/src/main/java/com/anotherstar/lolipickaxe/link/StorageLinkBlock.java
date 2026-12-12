@@ -23,8 +23,6 @@ import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.IBlockReader;
 import net.minecraft.world.World;
-import Nullable;
-
 import java.util.UUID;
 
 /** 储物室链接方块：绑定一把萝莉的储物室，并提供六面物品/液体/能量端口。 */

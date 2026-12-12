@@ -55,6 +55,7 @@ dependencies {
     // compileOnly files('libs/jei-1.21.1-forge-xxx.jar')
     // compileOnly files('libs/curios-forge-8.x+1.21.1.jar')
     // compileOnly files('libs/mekanism-forge-1.21.1-xxx.jar')
+    // Forge 1.20.6+ 运行时使用官方名，不需要 refmap（与 NeoForge 21.x 一致）。
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
