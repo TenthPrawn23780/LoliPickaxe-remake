@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "group": "lolipickaxe:loli_card",
+  "result": {
+    "count": 1,
+    "id": "lolipickaxe:loli_card"
+  },
+  "ingredients": [
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:paper"
+    },
+    {
+      "item": "minecraft:ink_sac"
+    },
+    {
+      "item": "minecraft:lapis_lazuli"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "lolipickaxe",
+  "version": "${version}",
+  "name": "氪金萝莉 重制版",
+  "description": "氪金萝莉 / 普通萝莉 / 实体萝莉 系统（Fabric 1.21.4 移植版）。",
+  "authors": [
+    "anotherstar"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.anotherstar.lolipickaxe.LoliPickaxe"
+    ],
+    "client": [
+      "com.anotherstar.lolipickaxe.client.LoliPickaxeClient"
+    ]
+  },
+  "mixins": [
+    "lolipickaxe.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.4",
+    "java": ">=21"
+  }
+}

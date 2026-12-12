@@ -1,0 +1,98 @@
+package com.anotherstar.lolipickaxe.platform;
+
+import com.anotherstar.lolipickaxe.bridge.EntityItemPickupEvent;
+import com.anotherstar.lolipickaxe.bridge.EntityJoinLevelEvent;
+import com.anotherstar.lolipickaxe.bridge.EventBus;
+import com.anotherstar.lolipickaxe.bridge.PlayerEvent;
+import com.anotherstar.lolipickaxe.bridge.PlayerInteractEvent;
+import com.anotherstar.lolipickaxe.bridge.TickEvent;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+
+/** 把 Fabric 回调转换为与 Forge 版同名同语义的 bridge 事件。 */
+public final class FabricEvents {
+
+    private FabricEvents() {}
+
+    public static void init() {
+        // 世界 tick / 玩家 tick
+        ServerTickEvents.END_WORLD_TICK.register(world ->
+                EventBus.post(new TickEvent.LevelTickEvent(TickEvent.Phase.END, world)));
+        ServerTickEvents.END_SERVER_TICK.register(server -> {
+            for (var level : server.getAllLevels()) {
+                for (ServerPlayer player : level.players()) {
+                    EventBus.post(new TickEvent.PlayerTickEvent(TickEvent.Phase.END, player));
+                }
+            }
+        });
+
+        // 实体进入世界
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
+                EventBus.post(new EntityJoinLevelEvent(entity, world)));
+
+        // 玩家生命周期
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
+                EventBus.post(new PlayerEvent.PlayerLoggedInEvent(handler.player)));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+                EventBus.post(new PlayerEvent.PlayerLoggedOutEvent(handler.player)));
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+                EventBus.post(new PlayerEvent.PlayerRespawnEvent(newPlayer)));
+        ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
+                EventBus.post(new PlayerEvent.Clone(newPlayer, !alive)));
+        ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) ->
+                EventBus.post(new PlayerEvent.PlayerChangedDimensionEvent(player)));
+
+        // 右键物品 / 实体
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            PlayerInteractEvent.RightClickItem event = new PlayerInteractEvent.RightClickItem(player, hand, stack);
+            EventBus.post(event);
+            if (event.isCanceled()) return InteractionResult.SUCCESS;
+            return InteractionResult.PASS;
+        });
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            ItemStack stack = player.getItemInHand(hand);
+            PlayerInteractEvent.EntityInteract event =
+                    new PlayerInteractEvent.EntityInteract(player, hand, entity, stack);
+            EventBus.post(event);
+            PlayerInteractEvent.EntityInteractSpecific specific =
+                    new PlayerInteractEvent.EntityInteractSpecific(player, hand, entity, stack);
+            EventBus.post(specific);
+            if (event.isCanceled()) return event.getCancellationResult();
+            if (specific.isCanceled()) return specific.getCancellationResult();
+            return InteractionResult.PASS;
+        });
+
+        // 拾取（客户端也注册一份，保证本地判定一致）
+        // 拾取与丢弃由 Mixin 触发，不需要额外回调。
+    }
+
+    /** 供客户端侧复用的拾取事件构造。 */
+    public static boolean firePickup(Player player, ItemEntity item) {
+        EntityItemPickupEvent event = new EntityItemPickupEvent(player, item);
+        EventBus.post(event);
+        return event.isCanceled();
+    }
+
+    /** 供客户端侧复用的右键事件构造。 */
+    public static boolean fireRightClick(Player player, InteractionHand hand, ItemStack stack) {
+        PlayerInteractEvent.RightClickItem event = new PlayerInteractEvent.RightClickItem(player, hand, stack);
+        EventBus.post(event);
+        return event.isCanceled();
+    }
+
+    private static Level levelOf(Entity entity) { return entity.level(); }
+}

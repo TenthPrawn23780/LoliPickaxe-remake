@@ -1,0 +1,109 @@
+package com.anotherstar.lolipickaxe.compat;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.item.UpgradeType;
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.helpers.IGuiHelper;
+import mezz.jei.api.recipe.IFocusGroup;
+import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.category.AbstractRecipeCategory;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * JEI 支持：
+ * - 每种升级材料的「九合一个更高档」都会出现在 JEI 中；
+ * - 每种材料的所有等级都作为催化剂，点击任意等级都能看到对应升级路线；
+ * - 一级材料的原版合成配方由 data/lolipickaxe/recipes 下的普通有序配方提供，JEI 会自动显示。
+ */
+@JeiPlugin
+public class LoliJeiPlugin implements IModPlugin {
+
+    public static final RecipeType<AddonSuperposition> ADDON_SUPERPOSITION =
+            RecipeType.create(LoliPickaxe.MODID, "addon_superposition", AddonSuperposition.class);
+
+    @Override
+    public ResourceLocation getPluginUid() {
+        return new ResourceLocation(LoliPickaxe.MODID, "jei_plugin");
+    }
+
+    @Override
+    public void registerItemSubtypes(ISubtypeRegistration registration) {
+        // 先把两把萝莉的 NBT 差异全部视为子类型：无升级与任意升级组合在 JEI 中分别展示。
+        // JEI 15 的 useNbtForSubtypes 内部会注册 NbtSubtypeInterpreter，
+        // 不能再对这些物品调用 registerSubtypeInterpreter，否则会抛
+        // "An interpreter is already registered for this item" 导致 JEI 启动失败。
+        registration.useNbtForSubtypes(
+                com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
+                com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get());
+        // 每种材料的每个等级在 JEI 中视为独立子类型（这些物品未被 useNbtForSubtypes 覆盖，可安全注册）。
+        for (UpgradeType type : UpgradeType.values()) {
+            registration.registerSubtypeInterpreter(type.item(),
+                    (stack, context) -> String.valueOf(stack.getDamageValue()));
+        }
+        // 两把萝莉的 NBT 差异已由 useNbtForSubtypes 处理。loliKey 用到的升级等级
+        // 实际写在物品 NBT 中（见 LoliPickaxeLevels），因此 useNbtForSubtypes 已足够，
+        // 不需要、也不能再注册解释器。
+    }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new AddonSuperpositionCategory(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration) {
+        List<AddonSuperposition> recipes = new ArrayList<>();
+        for (UpgradeType type : UpgradeType.values()) {
+            for (int tier = 2; tier <= type.maxLevel; tier++) {
+                recipes.add(new AddonSuperposition(type, tier));
+            }
+        }
+        registration.addRecipes(ADDON_SUPERPOSITION, recipes);
+    }
+
+    @Override
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        for (UpgradeType type : UpgradeType.values()) {
+            for (int tier = 1; tier <= type.maxLevel; tier++) {
+                registration.addRecipeCatalysts(ADDON_SUPERPOSITION, type.stack(tier));
+            }
+        }
+    }
+
+    /** 一条九合一配方：九个上一档材料 → 一个目标档材料。 */
+    public record AddonSuperposition(UpgradeType type, int targetTier) {}
+
+    static final class AddonSuperpositionCategory extends AbstractRecipeCategory<AddonSuperposition> {
+
+        AddonSuperpositionCategory(IGuiHelper helper) {
+            super(ADDON_SUPERPOSITION,
+                    Component.translatable("jei.lolipickaxe.addon_superposition"),
+                    helper.createDrawableItemStack(UpgradeType.NETHER_STAR.stack(UpgradeType.NETHER_STAR.maxLevel)),
+                    116, 54);
+        }
+
+        @Override
+        public void setRecipe(IRecipeLayoutBuilder builder, AddonSuperposition recipe, IFocusGroup focuses) {
+            ItemStack input = recipe.type().stack(recipe.targetTier() - 1);
+            for (int i = 0; i < 9; i++) {
+                builder.addInputSlot(1 + (i % 3) * 18, 1 + (i / 3) * 18)
+                        .setStandardSlotBackground()
+                        .addItemStack(input);
+            }
+            builder.addOutputSlot(86, 19)
+                    .setOutputSlotBackground()
+                    .addItemStack(recipe.type().stack(recipe.targetTier()));
+        }
+    }
+}

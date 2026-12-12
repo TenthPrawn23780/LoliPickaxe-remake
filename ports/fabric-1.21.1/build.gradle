@@ -1,0 +1,123 @@
+plugins {
+    id 'fabric-loom' version '1.9.2'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories {
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    maven { url = 'https://maven.fabricmc.net/' }
+    maven { url = 'https://maven.blamejared.com/' }
+    maven { url = 'https://maven.shedaniel.me/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+// Fabric Loom 自动生成 refmap；显式指定名字与 mixins.json 的 refmap 字段一致。
+loom {
+    mixin {
+        defaultRefmapName = "lolipickaxe-1211.refmap.json"
+    }
+}
+
+
+// 大卡图不进入 jar，客户端从 GitHub 仓库按需下载（与 Forge 版一致）。
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_1.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_2.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_3.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_4.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_5.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_6.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_7.png'
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_8.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
+}
+
+// ---------------------------------------------------------------------------
+// 修正 Loom 生成的 refmap 中 ServerPacketFilterMixin.send 的错误 obf 名。
+// 实机 client-intermediary.jar 里 ServerGamePacketListenerImpl.send(Packet)
+// 的真实名字是 method_52413，但 Loom 错写成 method_14364（那是别的重载名）。
+// 不修正会导致运行时 Mixin 注入找不到目标而崩溃。
+// ---------------------------------------------------------------------------
+tasks.register('fixRefmap1211') {
+    doLast {
+        def candidates = [
+            file('build/resources/main/lolipickaxe-1211.refmap.json'),
+            file('build/classes/java/main/lolipickaxe-1211.refmap.json')
+        ]
+        candidates.each { f ->
+            if (f.exists()) {
+                String txt = f.getText('UTF-8')
+                // 用正则统一修正：无论 Loom 生成 send / method_14364 / 其它名，V 还是 Z，
+                // 一律替换为实机确认的 method_52413(... )Z（返回 boolean）。
+                String fixed = txt.replaceAll(
+                    /Lnet\/minecraft\/class_3244;[A-Za-z0-9_]+\(Lnet\/minecraft\/class_2596;\)[VZ]/,
+                    'Lnet/minecraft/class_3244;method_52413(Lnet/minecraft/class_2596;)Z')
+                if (fixed != txt) {
+                    f.setText(fixed, 'UTF-8')
+                    println "[LoliPickaxe] 已修正 refmap: ${f.name} method_14364 -> method_52413"
+                }
+            }
+        }
+    }
+}
+// 挂到所有 jar/classes 任务之前：refmap 由 mixin AP 在 compileJava 阶段生成。
+tasks.matching { it.name in ['jar', 'processResources'] }.configureEach {
+    dependsOn 'fixRefmap1211'
+}
+tasks.named('compileJava') {
+    finalizedBy 'fixRefmap1211'
+}
+// 双保险：jar 打包前再修一次（此时 refmap 一定已最终生成）
+tasks.named('jar') {
+    doFirst {
+        def f = file('build/resources/main/lolipickaxe-1211.refmap.json')
+        if (f.exists()) {
+            String txt = f.getText('UTF-8')
+            String fixed = txt.replaceAll(
+                /Lnet\/minecraft\/class_3244;[A-Za-z0-9_]+\(Lnet\/minecraft\/class_2596;\)[VZ]/,
+                'Lnet/minecraft/class_3244;method_52413(Lnet/minecraft/class_2596;)Z')
+            if (fixed != txt) { f.setText(fixed, 'UTF-8'); println "[LoliPickaxe] jar前修正refmap完成" }
+        }
+    }
+}

@@ -1,0 +1,42 @@
+package com.anotherstar.lolipickaxe.client;
+
+import com.anotherstar.lolipickaxe.LoliPickaxe;
+import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
+import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+
+/** 氪金萝莉左键范围攻击：对空气/生物左键触发，挖掘方块时不触发。 */
+@EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT)
+public final class ClientAreaAttack {
+
+    private static long lastAttack;
+
+    private ClientAreaAttack() {}
+
+    @SubscribeEvent
+    public static void onAttack(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        ItemStack stack = mc.player.getMainHandItem();
+        // 普通萝莉与氪金萝莉都在对空/生物左键时触发范围攻击（挖掘方块时不触发）。
+        if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
+        // 左键范围攻击只在「没有瞄准方块、也没有瞄准生物」时触发：
+        // 瞄准方块 = 挖掘；瞄准生物 = 普通近战，两者都交给原版逻辑。
+        // 注意：没瞄到任何东西时 hitResult 仍可能是 BlockHitResult(Type.MISS)，
+        // 因此必须按 Type 判断，不能只判断 instanceof。
+        HitResult hit = mc.hitResult;
+        if (hit != null && hit.getType() != HitResult.Type.MISS) return;
+
+        long now = System.currentTimeMillis();
+        if (now - lastAttack < 150L) return;
+        lastAttack = now;
+        ModNetwork.sendLeftAreaAttack();
+    }
+}
