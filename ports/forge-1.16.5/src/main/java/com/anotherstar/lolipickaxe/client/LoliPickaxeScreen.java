@@ -221,7 +221,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         if (search.isEmpty()) return;
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
-            ItemStack stack = slot.getItem();
+            ItemStack stack = slot.getStack();
             if (!stack.isEmpty() && !matches(i, stack)) {
                 GuiCompat.fill(matrixStack, guiLeft + slot.x, guiTop + slot.y,
                         guiLeft + slot.x + 16, guiTop + slot.y + 16, 0xE6000000);
@@ -273,7 +273,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     private void renderCounts(MatrixStack matrixStack) {
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
-            ItemStack stack = slot.getItem();
+            ItemStack stack = slot.getStack();
             if (stack.isEmpty() || !matches(i, stack)) continue;
             BigInteger count = menu.virtualCount(i);
             if (count.compareTo(BigInteger.ONE) <= 0) continue;
@@ -310,8 +310,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     @Override
     protected List<ITextComponent> getTooltipFromItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
-        if (slot != null && slot.getSlotIndex() < LoliPickaxeMenu.STORAGE_SLOTS) {
-            StorageSpecial special = specialAt(slot.getSlotIndex());
+        if (slot != null && slot.slotNumber < LoliPickaxeMenu.STORAGE_SLOTS) {
+            StorageSpecial special = specialAt(slot.slotNumber);
             if (special != null) {
                 String amount = special.amount();
                 if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
@@ -336,21 +336,21 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                         new StringTextComponent("含量：" + amount + unit));
             }
         }
-        if (slot == null || slot.getSlotIndex() >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
+        if (slot == null || slot.slotNumber >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromItem(stack);
         }
-        if (!matches(slot.getSlotIndex(), stack)) return java.util.Collections.<ItemStack>emptyList();
-        BigInteger real = menu.virtualCount(slot.getSlotIndex());
+        if (!matches(slot.slotNumber, stack)) return java.util.Collections.<ItemStack>emptyList();
+        BigInteger real = menu.virtualCount(slot.slotNumber);
         if (real.compareTo(BigInteger.valueOf(stack.getCount())) <= 0) {
             return super.getTooltipFromItem(stack);
         }
         ItemStack one = com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1);
         List<ITextComponent> lines = super.getTooltipFromItem(one);
-        lines.add(new TranslationTextComponent("tooltip.lolipickaxe.real_count", countText(slot.getSlotIndex(), real))
+        lines.add(new TranslationTextComponent("tooltip.lolipickaxe.real_count", countText(slot.slotNumber, real))
                 .mergeStyle(TextFormatting.AQUA));
         long unit = projecteValue(one);
         if (unit > 0L) {
-            lines.add(new TranslationTextComponent("tooltip.lolipickaxe.emc_total", emcTotalText(slot.getSlotIndex(), real, unit))
+            lines.add(new TranslationTextComponent("tooltip.lolipickaxe.emc_total", emcTotalText(slot.slotNumber, real, unit))
                     .mergeStyle(TextFormatting.YELLOW));
         }
         return lines;

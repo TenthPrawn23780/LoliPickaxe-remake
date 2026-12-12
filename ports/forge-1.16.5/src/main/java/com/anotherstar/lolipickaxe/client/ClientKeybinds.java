@@ -35,7 +35,7 @@ public final class ClientKeybinds {
 
     /** 在线卡配置页（由 OnlineCardItem 在客户端调用）。 */
     public static void openOnlineCardConfig(ItemStack stack) {
-        Minecraft.getInstance().setScreen(new LegacyCardOnlineConfigScreen(stack));
+        Minecraft.getInstance().displayGuiScreen(new LegacyCardOnlineConfigScreen(stack));
     }
 
     /**

@@ -21,7 +21,8 @@ public final class CommonEvents {
     /** 按熔炉配方熔炼一次；失败返回 EMPTY。 */
     public static ItemStack smelt(World level, ItemStack input) {
         if (level.isRemote || input.isEmpty()) return ItemStack.EMPTY;
-        net.minecraft.inventory.Inventory container = new net.minecraft.inventory.Inventory(input);
+        net.minecraft.inventory.Inventory container = new net.minecraft.inventory.Inventory(1);
+        container.setInventorySlotContents(0, input);
         net.minecraft.item.crafting.FurnaceRecipe recipe = level.getRecipeManager()
                 .getRecipe(IRecipeType.SMELTING, container, level).orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
@@ -64,7 +65,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
         for (ServerWorld level : net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer().getWorlds()) {
-            for (Entity entity : level.getAllEntities()) {
+            for (Entity entity : level.getEntitiesIteratable()) {
                 if (entity instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) entity;
                     com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
                 }

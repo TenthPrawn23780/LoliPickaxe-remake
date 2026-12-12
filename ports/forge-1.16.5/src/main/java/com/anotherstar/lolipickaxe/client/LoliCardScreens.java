@@ -36,11 +36,11 @@ public final class LoliCardScreens {
     private LoliCardScreens() {}
 
     public static void openCard(ItemStack stack) {
-        Minecraft.getInstance().setScreen(new CardScreen(stack));
+        Minecraft.getInstance().displayGuiScreen(new CardScreen(stack));
     }
 
     public static void openAlbum(ItemStack stack) {
-        Minecraft.getInstance().setScreen(new AlbumScreen(stack));
+        Minecraft.getInstance().displayGuiScreen(new AlbumScreen(stack));
     }
 
     private static final Map<String, int[]> SIZE_CACHE = new HashMap<>();

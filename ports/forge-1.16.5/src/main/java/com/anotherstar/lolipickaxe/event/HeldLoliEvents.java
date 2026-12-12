@@ -149,7 +149,7 @@ public final class HeldLoliEvents {
         if (player.openContainer instanceof WorkbenchContainer) return result;
         for (Slot slot : player.openContainer.inventorySlots) {
             if (!(slot.container instanceof CraftingInventory)) continue;
-            ItemStack stack = slot.getItem();
+            ItemStack stack = slot.getStack();
             if (stack.getItem() instanceof SmallLoliPickaxeItem) result.add(stack);
         }
         return result;

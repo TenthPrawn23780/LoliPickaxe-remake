@@ -121,8 +121,8 @@ public class SafeEffectTntBlock extends Block {
                 }
                 iterator.remove();
                 BlockPos pos = entry.getKey().pos();
-                level.explode(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
-                        2.0F, World.ExplosionInteraction.NONE);
+                level.createExplosion(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
+                        2.0F, net.minecraft.world.Explosion.Mode.NONE);
                 // 崩溃 / 蓝屏 / 无响应只允许由氪金萝莉近战触发，TNT 仅造成爆炸，不下发效果。
             }
         }
