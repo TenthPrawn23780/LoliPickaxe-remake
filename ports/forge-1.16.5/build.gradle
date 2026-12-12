@@ -73,7 +73,7 @@ tasks.withType(JavaCompile).configureEach {
     sourceCompatibility = '1.8'
     targetCompatibility = '1.8'
     options.encoding = 'UTF-8'
-    options.compilerArgs += ['-Xlint:none']
+    options.compilerArgs += ['-Xlint:none', '-Xmaxerrs', '3000', '-Xmaxwarns', '10']
 }
 
 tasks.withType(ProcessResources).configureEach {
