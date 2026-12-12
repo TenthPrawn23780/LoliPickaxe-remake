@@ -22,6 +22,12 @@ public abstract class PlayerDropMixin {
     private void loli$blockDrop(ItemStack stack, boolean throwRandomly, boolean traceItem,
                                 CallbackInfoReturnable<ItemEntity> cir) {
         Player self = (Player) (Object) this;
-        if (!LoliArbiter.allowDrop(self)) cir.setReturnValue(null);
+        if (!LoliArbiter.allowDrop(self)) {
+            // 拦下掉落时物品往往已经被调用方从背包里扣掉了（ServerPlayer#drop 先扣再 spawn），
+            // 只返回 null 会让物品凭空消失。这里按「背包里没有就补回」兜底，
+            // 背包满了则进专属储物室，保证任何物品都不会因为被拦截而丢失。
+            LoliArbiter.restoreIfMissing(self, stack);
+            cir.setReturnValue(null);
+        }
     }
 }
