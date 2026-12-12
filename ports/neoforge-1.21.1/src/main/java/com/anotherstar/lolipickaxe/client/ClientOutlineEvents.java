@@ -71,9 +71,8 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) shape = state.getFluidState().getShape(mc.level, pos);
         if (shape.isEmpty()) return;
 
-        // 1.21.1：RenderLevelStageEvent.getPoseStack() 返回 Matrix4f，需自己构造 PoseStack。
-        PoseStack pose = new PoseStack();
-        pose.last().pose().set(event.getPoseStack());
+        // NeoForge 21.1：RenderLevelStageEvent.getPoseStack() 返回 PoseStack，直接沿用。
+        PoseStack pose = event.getPoseStack();
         Vec3 camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
