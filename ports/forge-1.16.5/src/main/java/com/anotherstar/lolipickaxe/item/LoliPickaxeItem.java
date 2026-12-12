@@ -99,13 +99,16 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
     }
 
     /**
-     * ItemStack#getHoverName 会缓存名称；每 tick 更新缓存，名称才会真正流动。
+     * 1.16.5 的 {@code ItemStack#getDisplayName()} 每次都会重新调用
+     * {@code Item#getDisplayName(stack)}，**没有名称缓存**，所以不需要（也不能）
+     * 每 tick 往物品 NBT 里写 {@code display.Name}。
+     *
+     * <p>之前那样写会让手里的萝莉 NBT 每 tick 都变化：客户端表现为物品不断
+     * 「重新加载」，并且会打断容器同步——打开储物室/黑名单后界面立刻被关掉。</p>
      */
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
-        if (level.isRemote) {
-            stack.setDisplayName(getDisplayName(stack));
-        }
+        // 名称由下面重写的 getDisplayName 提供，这里不再写 NBT。
     }
 
     @Override
