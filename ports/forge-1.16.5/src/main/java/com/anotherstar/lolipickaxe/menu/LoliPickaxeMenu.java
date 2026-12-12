@@ -46,23 +46,12 @@ public class LoliPickaxeMenu extends Container {
 
     public LoliPickaxeMenu(int id, PlayerInventory inventory, ItemStack pickaxe) {
         super(ModMenus.LOLI_PICKAXE.get(), id);
-        this.pickaxe = pickaxe == null ? ItemStack.EMPTY : pickaxe;
+        this.pickaxe = pickaxe;
         this.player = inventory.player;
-        // 读取存档数据全部兜底：任何 NBT 异常都不能让菜单构造失败，
-        // 否则服务端 openContainer 会直接放弃，客户端连界面都拿不到。
-        this.page = 0;
+        this.page = PagedPickaxeStorage.curPage(pickaxe);
         this.container = new LoliStorageContainer();
-        try {
-            this.page = PagedPickaxeStorage.curPage(this.pickaxe);
-            PagedPickaxeStorage.loadVirtual(this.pickaxe, this.page, this.container);
-        } catch (Throwable t) {
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.error("[LoliPickaxe] 读取储物室数据失败", t);
-        }
-        try {
-            this.fluids.bind(this.pickaxe);
-        } catch (Throwable t) {
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.error("[LoliPickaxe] 读取储物室液体失败", t);
-        }
+        PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        this.fluids.bind(pickaxe);
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             final int slotIndex = i;
