@@ -94,7 +94,7 @@ public final class DefenseCore {
             protectedPlayers.add(id);
             ServerWorld level = player.serverLevel();
             WATCHED.put(id, new Watch(level.dimension(),
-                    player.getX(), player.getY(), player.getZ(), player.rotationYaw, player.rotationPitch, true));
+                    player.getPosX(), player.getPosY(), player.getPosZ(), player.rotationYaw, player.rotationPitch, true));
 
             boolean wasRemoved = player.removed;
             // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。

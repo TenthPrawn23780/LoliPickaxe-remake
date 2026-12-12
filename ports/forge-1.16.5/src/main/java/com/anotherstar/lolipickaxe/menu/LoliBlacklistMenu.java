@@ -68,7 +68,7 @@ public class LoliBlacklistMenu extends Container {
 
     private static ItemStack readEntry(CompoundNBT entry) {
         if (entry.contains(TAG_ITEM, 10)) {
-            ItemStack stack = ItemStack.of(entry.getCompound(TAG_ITEM));
+            ItemStack stack = ItemStack.read(entry.getCompound(TAG_ITEM));
             if (!stack.isEmpty()) return stack;
         }
         String name = entry.getString(TAG_NAME);
@@ -92,7 +92,7 @@ public class LoliBlacklistMenu extends Container {
             list.add(entry);
         }
         pickaxe.getOrCreateTag().put(LoliPickaxeLevels.TAG_BLACKLIST, list);
-        player.inventory.setChanged();
+        player.inventory.markDirty();
     }
 
     private boolean alreadyListed(ItemStack stack) {
@@ -116,7 +116,7 @@ public class LoliBlacklistMenu extends Container {
                     ItemStack one = cursor.copy();
                     one.setCount(1);
                     container.setItem(slotId, one);
-                    slots.get(slotId).setChanged();
+                    slots.get(slotId).onSlotChanged();
                     save();
                     broadcastChanges();
                 }
@@ -133,7 +133,7 @@ public class LoliBlacklistMenu extends Container {
         }
         super.clicked(slotId, button, clickType, player);
         if (ownSlot) {
-            slots.get(slotId).setChanged();
+            slots.get(slotId).onSlotChanged();
             save();
             broadcastChanges();
         }

@@ -46,7 +46,7 @@ public final class SetPotionsPacket {
                 list.add(tag);
             }
             stack.getOrCreateTag().put("LoliPotion", list);
-            player.inventory.setChanged();
+            player.inventory.markDirty();
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.potions_updated"), true);
         });
     }

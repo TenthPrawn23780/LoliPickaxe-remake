@@ -153,7 +153,7 @@ public final class UltimateStorage {
                 CompoundNBT entry = list.getCompound(i);
                 int slot = entry.getByte("Slot") & 255;
                 if (slot >= SLOTS) continue;
-                ItemStack stack = ItemStack.of(entry);
+                ItemStack stack = ItemStack.read(entry);
                 if (!stack.isEmpty()) container.setItem(slot, stack);
             }
         } catch (Exception e) {

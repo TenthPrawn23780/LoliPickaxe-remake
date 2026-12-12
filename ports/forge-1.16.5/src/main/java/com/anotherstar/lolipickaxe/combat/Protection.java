@@ -141,8 +141,8 @@ public final class Protection {
             player.getFoodStats().setSaturation(20.0F);
         }
         // 掉入虚空时拉回安全高度，配合伤害取消实现「虚空免疫」。
-        if (entity.getY() < -60.0D) {
-            entity.setPosition(entity.getX(), -60.0D, entity.getZ());
+        if (entity.getPosY() < -60.0D) {
+            entity.setPosition(entity.getPosX(), -60.0D, entity.getPosZ());
             entity.setMotion(0.0D, 0.0D, 0.0D);
         }
     }

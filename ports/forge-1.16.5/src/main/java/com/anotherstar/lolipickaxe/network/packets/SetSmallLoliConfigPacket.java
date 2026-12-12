@@ -26,7 +26,7 @@ public final class SetSmallLoliConfigPacket {
                 }
             }
             if (com.anotherstar.lolipickaxe.config.LegacyLoliSettings.set(stack, key, value)) {
-                player.inventory.setChanged();
+                player.inventory.markDirty();
             }
         });
     }

@@ -26,8 +26,8 @@ public final class RangeConfigEvents {
 
     @SubscribeEvent(receiveCanceled = true)
     public static void onRightClick(PlayerInteractEvent.RightClickItem event) {
-        World level = event.getLevel();
-        PlayerEntity player = event.getEntity();
+        World level = event.getWorld();
+        PlayerEntity player = event.getEntityLiving();
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (level.isRemote) return;

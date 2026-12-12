@@ -51,7 +51,7 @@ public class PasswordWorkbenchMenu extends Container {
             if (stack.isEmpty()) continue;
             if (!player.inventory.add(stack)) player.drop(stack, false);
         }
-        input.setChanged();
+        input.markDirty();
     }
 
     /** 输入格 <-> 背包；输出格（第 9 格）永远不参与快速移动。 */
@@ -69,7 +69,7 @@ public class PasswordWorkbenchMenu extends Container {
             moved = this.moveItemStackTo(slot.getStack(), 0, INPUT_SLOTS, false);
         }
         if (!moved) return ItemStack.EMPTY;
-        if (slot.getStack().isEmpty()) slot.set(ItemStack.EMPTY); else slot.setChanged();
+        if (slot.getStack().isEmpty()) slot.set(ItemStack.EMPTY); else slot.onSlotChanged();
         return original;
     }
 }

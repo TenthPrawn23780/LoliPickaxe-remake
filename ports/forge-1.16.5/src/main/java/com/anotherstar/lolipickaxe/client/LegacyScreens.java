@@ -969,9 +969,9 @@ class LegacySpaceFoldingScreen extends Screen {
     private void updateCoordinateFields() {
         if (coordinates.length < 3) return;
         Minecraft mc = Minecraft.getInstance();
-        double x = relative || mc.player == null ? 0.0D : mc.player.getX();
-        double y = relative || mc.player == null ? 0.0D : mc.player.getY();
-        double z = relative || mc.player == null ? 0.0D : mc.player.getZ();
+        double x = relative || mc.player == null ? 0.0D : mc.player.getPosX();
+        double y = relative || mc.player == null ? 0.0D : mc.player.getPosY();
+        double z = relative || mc.player == null ? 0.0D : mc.player.getPosZ();
         coordinates[0].setText(coordinate(x));
         coordinates[1].setText(coordinate(y));
         coordinates[2].setText(coordinate(z));
@@ -999,9 +999,9 @@ class LegacySpaceFoldingScreen extends Screen {
             double y = Double.parseDouble(yField.getText().trim());
             double z = Double.parseDouble(zField.getText().trim());
             if (relative) {
-                x += mc.player.getX();
-                y += mc.player.getY();
-                z += mc.player.getZ();
+                x += mc.player.getPosX();
+                y += mc.player.getPosY();
+                z += mc.player.getPosZ();
             }
             ModNetwork.sendSpaceFolding(dim, x, y, z);
         } catch (NumberFormatException ignored) {

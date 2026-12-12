@@ -40,20 +40,20 @@ public final class LoliAttackEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onKickAttack(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
-        if (event.getEntity().world.isRemote) return;
+        if (event.getEntityLiving().world.isRemote) return;
         // forceKill 内部对非玩家目标会调用 hurt()，从而重入 LivingAttackEvent；
         // 此处跳过，保证踢人只由真实近战左键触发，不被范围 / 朝面向 / 反击等 forceKill 路径带入。
-        if (LoliCombat.isForceKilling(event.getEntity())) return;
+        if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         DamageSource src = event.getSource();
         if (!(src.getEntity() instanceof PlayerEntity)) return;
         PlayerEntity attacker = (PlayerEntity) src.getEntity();
         if (src.getDirectEntity() != attacker) return;
-        if (attacker == event.getEntity()) return;
+        if (attacker == event.getEntityLiving()) return;
         if (!(attacker.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem)) return;
         // 持有氪金萝莉的目标不会被踢出。
-        PlayerEntity target = event.getEntity() instanceof PlayerEntity ? (PlayerEntity) event.getEntity() : null;
+        PlayerEntity target = event.getEntityLiving() instanceof PlayerEntity ? (PlayerEntity) event.getEntityLiving() : null;
         if (target != null && LoliCombat.isUltimateHolder(target)) return;
-        tryKick(event.getEntity());
+        tryKick(event.getEntityLiving());
     }
 
     /** 掉线打击的实际执行：延迟到当前 tick 结束再断开连接，避免在伤害事件中直接操作连接。 */
@@ -81,14 +81,14 @@ public final class LoliAttackEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onLoliIgnoreIFrames(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
-        if (event.getEntity().world.isRemote) return;
+        if (event.getEntityLiving().world.isRemote) return;
         DamageSource src = event.getSource();
         if (!(src.getEntity() instanceof PlayerEntity)) return;
         PlayerEntity attacker = (PlayerEntity) src.getEntity();
         if (src.getDirectEntity() != attacker) return;
         if (!(attacker.getHeldItemMainhand().getItem()
                 instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
-        event.getEntity().hurtResistantTime = 0;
+        event.getEntityLiving().hurtResistantTime = 0;
     }
 
     /**
@@ -98,8 +98,8 @@ public final class LoliAttackEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onSmallLoliDamageGuard(LivingHurtEvent event) {
-        if (event.getEntity().world.isRemote) return;
-        if (LoliCombat.isForceKilling(event.getEntity())) return;
+        if (event.getEntityLiving().world.isRemote) return;
+        if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         DamageSource src = event.getSource();
         if (!(src.getEntity() instanceof PlayerEntity)) return;
         PlayerEntity attacker = (PlayerEntity) src.getEntity();
@@ -114,11 +114,11 @@ public final class LoliAttackEvents {
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
-        if (event.getEntity().world.isRemote) return;
+        if (event.getEntityLiving().world.isRemote) return;
         if (DamageStore.isSettling()) return;
         // forceKill / hitWithLoli 内部会主动 hurt，这里必须跳过，否则递归/取消会打断原版死亡流程。
         if (LoliCombat.isResolvingLoliHit()) return;
-        if (LoliCombat.isForceKilling(event.getEntity())) return;
+        if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         if (!(event.getSource().getEntity() instanceof PlayerEntity)) return;
         PlayerEntity attacker = (PlayerEntity) event.getSource().getEntity();
         if (event.getSource().getDirectEntity() != attacker) return;
@@ -126,7 +126,7 @@ public final class LoliAttackEvents {
         if (!(weapon.getItem() instanceof LoliPickaxeItem)) return;
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
 
-        LivingEntity target = event.getEntity();
+        LivingEntity target = event.getEntityLiving();
         if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
 
         event.setCanceled(true);
@@ -152,10 +152,10 @@ public final class LoliAttackEvents {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onFactorialTrueDamage(LivingHurtEvent event) {
-        if (event.getEntity().world.isRemote) return;
+        if (event.getEntityLiving().world.isRemote) return;
         if (DamageStore.isSettling()) return;
         if (LoliCombat.isResolvingLoliHit()) return;
-        if (LoliCombat.isForceKilling(event.getEntity())) return;
+        if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         DamageSource src = event.getSource();
         // 真实伤害自身触发的 hurt 不再叠加，避免无限递归。
         if (com.anotherstar.lolipickaxe.registry.ModDamageTypes.isLoliArea(src)) return;
@@ -169,7 +169,7 @@ public final class LoliAttackEvents {
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
         java.math.BigDecimal extra = com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(weapon);
         if (extra.signum() <= 0) return;
-        LivingEntity target = event.getEntity();
+        LivingEntity target = event.getEntityLiving();
         if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
         DamageStore.submit(attacker, target, java.math.BigDecimal.ZERO, extra);
     }

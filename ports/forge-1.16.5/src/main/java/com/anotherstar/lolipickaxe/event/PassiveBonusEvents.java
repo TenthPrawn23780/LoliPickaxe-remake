@@ -158,22 +158,22 @@ public final class PassiveBonusEvents {
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        refreshFlight(event.getEntity());
+        refreshFlight(event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        refreshFlight(event.getEntity());
+        refreshFlight(event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void onChangeDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        refreshFlight(event.getEntity());
+        refreshFlight(event.getEntityLiving());
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID id = event.getEntity().getUUID();
+        UUID id = event.getEntityLiving().getUUID();
         APPLIED_BUFFS.remove(id);
         APPLIED_POTIONS.remove(id);
         WAS_FLYING.remove(id);
@@ -301,8 +301,8 @@ public final class PassiveBonusEvents {
     /** 负面效果在即将被添加时就拒绝，而不是等下一 tick 再移除。 */
     @SubscribeEvent
     public static void onEffectApplicable(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable event) {
-        if (!(event.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity player = (PlayerEntity) event.getEntity();
+        if (!(event.getEntityLiving() instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) event.getEntityLiving();
         EffectInstance instance = event.getEffectInstance();
         if (instance == null || instance.getActivePotionEffect().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
