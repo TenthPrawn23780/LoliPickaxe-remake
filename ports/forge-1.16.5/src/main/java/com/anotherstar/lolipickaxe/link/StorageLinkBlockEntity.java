@@ -18,8 +18,6 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import Nullable;
-
 import java.util.UUID;
 
 /** 链接方块数据：所有者 + 萝莉链接 ID + 六面端口模式。 */

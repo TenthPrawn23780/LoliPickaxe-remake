@@ -26,7 +26,7 @@ public final class CommonEvents {
         var recipe = recipeManager
                 .getRecipeFor(RecipeType.SMELTING,
                         new net.minecraft.world.item.crafting.SingleRecipeInput(input), level)
-                .map(net.minecraft.world.item.crafting.RecipeHolder::value)
+                .map(h -> h.value())
                 .orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
         ItemStack out = recipe.assemble(

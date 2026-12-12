@@ -8,7 +8,6 @@ import com.anotherstar.lolipickaxe.recipe.ModRecipes;
 import com.anotherstar.lolipickaxe.registry.ModBlocks;
 import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
 import com.anotherstar.lolipickaxe.registry.ModCreativeTabs;
-import com.anotherstar.lolipickaxe.registry.ModEnchantments;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
@@ -50,7 +49,6 @@ public class LoliPickaxe {
 
         ModSounds.SOUNDS.register(modEventBus);
         ModRecipes.SERIALIZERS.register(modEventBus);
-        ModEnchantments.ENCHANTMENTS.register(modEventBus);
         ModCreativeTabs.TABS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
         ModBlocks.BLOCKS.register(modEventBus);
