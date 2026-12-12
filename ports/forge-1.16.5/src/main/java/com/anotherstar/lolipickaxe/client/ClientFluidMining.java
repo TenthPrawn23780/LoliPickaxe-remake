@@ -39,7 +39,7 @@ public final class ClientFluidMining {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.world == null || mc.screen != null || mc.gameMode == null) return;
         if (!mc.options.keyAttack.isKeyDown()) return;
-        if ((mc.player.tickCount & 3) != 0) return;
+        if ((mc.player.ticksExisted & 3) != 0) return;
         tryMineFluid(mc);
     }
 
@@ -54,7 +54,7 @@ public final class ClientFluidMining {
         Vector3d look = mc.player.getLook(1.0F);
         // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。
         for (double d = 0.0D; d <= reach; d += 0.2D) {
-            BlockPos pos = BlockPos.containing(eye.add(look.scale(d)));
+            BlockPos pos = new BlockPos(eye.add(look.scale(d)));
             if (mc.world.getFluidState(pos).isEmpty()) continue;
             ModNetwork.sendMineFluid(pos);
             return true;

@@ -247,10 +247,8 @@ public final class LoliCardScreens {
                 onClose();
                 return;
             }
-            addButton(Button.builder(new StringTextComponent("<"), b -> turn(-1))
-                    .bounds(width / 2 - 90, height - 32, 30, 20).build());
-            addButton(Button.builder(new StringTextComponent(">"), b -> turn(1))
-                    .bounds(width / 2 + 60, height - 32, 30, 20).build());
+            addButton(new Button(width / 2 - 90, height - 32, 30, 20, new StringTextComponent("<"), b -> turn(-1)));
+            addButton(new Button(width / 2 + 60, height - 32, 30, 20, new StringTextComponent(">"), b -> turn(1)));
             addButton(new Button(width / 2 - 24, height - 32, 48, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
         }
 

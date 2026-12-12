@@ -7,7 +7,10 @@ plugins {
     id 'org.spongepowered.mixin' version '0.7.+'
 }
 
-version = '1.0.3'
+version = project.mod_version
+// jar 名必须与 CI 期望一致：默认用 rootProject.name（LoliPickaxe-forge-1.21.1），
+// 会让发布步骤因文件名不匹配而静默跳过（fail_on_unmatched_files: false）。
+base { archivesName = 'LoliPickaxe-remake-1.21.1' }
 group = 'com.pore.lolipickaxe'
 archivesBaseName = 'LoliPickaxe-remake-1.21.1'
 

@@ -15,13 +15,13 @@ public class PasswordWorkbenchScreen extends ContainerScreen<PasswordWorkbenchMe
 
     public PasswordWorkbenchScreen(PasswordWorkbenchMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 166;
+        this.xSize = 176;
+        this.ySize = 166;
     }
 
     @Override
-    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
-        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos, 0, 0, 176, 166);
+    protected void drawGuiContainerBackgroundLayer(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+        GuiCompat.blit(matrixStack, TEXTURE, guiLeft, guiTop, 0, 0, 176, 166);
     }
 
     @Override

@@ -8,10 +8,11 @@ import org.spongepowered.asm.mixin.gen.Accessor;
  * 只读取实体事件包的目标 id，用于 O(1) 过滤。
  *
  * <p>1.16.5 的实体事件包是 {@code SEntityStatusPacket}（1.20 叫
- * {@code ClientboundEntityEventPacket}），内部字段同样叫 {@code entityId}。</p>
+ * {@code ClientboundEntityEventPacket}）；目标 id 字段在 1.16.5 的 MCP 映射里没有名字，
+ * 只能用 SRG 名 {@code field_149164_a} 访问。</p>
  */
 @Mixin(SEntityStatusPacket.class)
 public interface EntityEventPacketAccessor {
-    @Accessor("entityId")
+    @Accessor("field_149164_a")
     int loli$entityId();
 }

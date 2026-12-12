@@ -38,7 +38,7 @@ public class LoliAltarBlock extends Block {
             }
             rows.add(sb.toString());
         }
-        return List.copyOf(rows);
+        return new java.util.ArrayList<>(rows);
     }
 
     public static boolean matches(World level, BlockPos center) {
@@ -50,7 +50,7 @@ public class LoliAltarBlock extends Block {
                 if (c == ' ') continue;
                 BlockPos p = origin.offset(x, 0, z);
                 BlockState s = level.getBlockState(p);
-                if (c == '#' && !s.is(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS) && !s.is(net.minecraft.block.Blocks.OBSIDIAN)) {
+                if (c == '#' && !s.isIn(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS) && !s.isIn(net.minecraft.block.Blocks.OBSIDIAN)) {
                     return false;
                 }
             }
@@ -59,9 +59,9 @@ public class LoliAltarBlock extends Block {
     }
 
     @Override
-    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+    public ActionResultType onBlockActivated(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
         if (level.isRemote) return ActionResultType.SUCCESS;
-        ItemStack held = player.getItemInHand(hand);
+        ItemStack held = player.getHeldItem(hand);
         if (!(held.getItem() instanceof SmallLoliPickaxeItem)) {
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.altar.need_loli"), true);
             return ActionResultType.CONSUME;
@@ -83,7 +83,7 @@ public class LoliAltarBlock extends Block {
                     (net.minecraft.entity.EntityType<LoliEntity>) loliType;
             LoliEntity loli = type.create(server);
             if (loli != null) {
-                loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
+                loli.setLocationAndAngles(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
                 loli.onInitialSpawn(server, server.getDifficultyForLocation(pos), SpawnReason.EVENT, null, null);
                 server.addEntity(loli);
             }

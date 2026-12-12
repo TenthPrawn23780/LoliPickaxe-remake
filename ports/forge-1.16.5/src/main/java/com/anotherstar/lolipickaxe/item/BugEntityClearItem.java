@@ -17,8 +17,8 @@ public class BugEntityClearItem extends Item {
     public BugEntityClearItem(Properties props) { super(props); }
 
     @Override
-    public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
-        ItemStack stack = player.getItemInHand(hand);
+    public ActionResult<ItemStack> onItemRightClick(World level, PlayerEntity player, Hand hand) {
+        ItemStack stack = player.getHeldItem(hand);
         if (!level.isRemote) {
             int removed = 0;
             for (LoliEntity e : level.getEntitiesWithinAABB(LoliEntity.class, new AxisAlignedBB(player.getPosition()).grow(64))) {
@@ -27,6 +27,6 @@ public class BugEntityClearItem extends Item {
             level.playSound(null, player.getPosition(), SoundEvents.ITEM_PICKUP, SoundCategory.PLAYERS, 1.0F, 1.0F);
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.bug_clear", removed), true);
         }
-        return ActionResult.success(stack);
+        return ActionResult.resultSuccess(stack);
     }
 }

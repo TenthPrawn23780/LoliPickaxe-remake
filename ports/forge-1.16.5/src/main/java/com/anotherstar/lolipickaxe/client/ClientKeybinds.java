@@ -76,20 +76,20 @@ public final class ClientKeybinds {
             // 黑名单：氪金萝莉和普通萝莉的储物室都支持。
             if (blacklist && holdsAnyLoli(mc)) ModNetwork.sendOpenBlacklist();
             // 跨世界传送：只要身上（背包/副手）带氪金萝莉就能打开，不要求手持。
-            if (fold && hasRealLoli(mc)) mc.setScreen(new LegacySpaceFoldingScreen());
+            if (fold && hasRealLoli(mc)) mc.displayGuiScreen(new LegacySpaceFoldingScreen());
             if (!holdsAnyLoli(mc)) return;
             boolean realLoli = holdsRealLoli(mc);
             if (config) {
                 if (realLoli) {
-                    mc.setScreen(new LegacyLoliConfigScreen());
+                    mc.displayGuiScreen(new LegacyLoliConfigScreen());
                 } else {
-                    mc.setScreen(new LegacySmallLoliConfigScreen());
+                    mc.displayGuiScreen(new LegacySmallLoliConfigScreen());
                 }
             }
             // 附魔 / 药水只属于手持的氪金萝莉，普通萝莉不能使用。
             if (!realLoli) return;
-            if (enchant) mc.setScreen(new LegacyEnchantmentScreen());
-            if (potion) mc.setScreen(new LegacyPotionScreen());
+            if (enchant) mc.displayGuiScreen(new LegacyEnchantmentScreen());
+            if (potion) mc.displayGuiScreen(new LegacyPotionScreen());
         }
         /** 普通萝莉需加载储存室升级（下界之星）才能打开；氪金萝莉始终可以。 */
         private static boolean canOpenStorage(Minecraft mc) {
@@ -112,7 +112,7 @@ public final class ClientKeybinds {
             if (mc.player.getHeldItemOffhand().getItem()
                     instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
             for (int i = 0; i < mc.player.inventory.getSizeInventory(); i++) {
-                if (mc.player.inventory.getItem(i).getItem()
+                if (mc.player.inventory.getStackInSlot(i).getItem()
                         instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
             }
             return false;

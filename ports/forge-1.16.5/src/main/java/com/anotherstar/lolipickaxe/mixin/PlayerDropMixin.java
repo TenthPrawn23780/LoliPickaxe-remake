@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerEntity.class)
 public abstract class PlayerDropMixin {
 
-    @Inject(method = "drop", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
     private void loli$blockDrop(ItemStack stack, boolean throwRandomly, CallbackInfoReturnable<ItemEntity> cir) {
         PlayerEntity self = (PlayerEntity) (Object) this;
         if (!LoliArbiter.allowDrop(self)) cir.setReturnValue(null);

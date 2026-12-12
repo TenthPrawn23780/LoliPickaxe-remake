@@ -150,7 +150,7 @@ public final class Execution {
             if (target instanceof ServerPlayerEntity) { ServerPlayerEntity player = (ServerPlayerEntity) target;
                 if (player.isAlive()) {
                     player.setHealth(0.0F);
-                    player.die(source);
+                    player.onDeath(source);
                 }
                 HealthGuard.lockHealth(player, 0.0F, HealthGuard.KILL_LOCK_TICKS, source);
                 return;
@@ -168,14 +168,14 @@ public final class Execution {
                 target.attackEntityFrom(trueSource, amount);
                 if (!target.removed && target.isAlive()) {
                     setHealthRaw(target, 0.0F);
-                    target.die(trueSource);
+                    target.onDeath(trueSource);
                     forceDeathFields(target);
                 }
             }
             // 通用生物：血量可能被存进自定义 double 字段，再按 BigDecimal 压 0 一次。
             if (!target.removed && target.isAlive()) {
                 forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
-                target.die(trueSource);
+                target.onDeath(trueSource);
             }
             // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
             if (root) {
@@ -385,7 +385,7 @@ public final class Execution {
             neutralizeDefenses(target);
             try {
                 setHealthRaw(target, 0.0F);
-                target.die(source);
+                target.onDeath(source);
                 forceDeathFields(target);
             } catch (Throwable ignored) {
             }
@@ -418,7 +418,7 @@ public final class Execution {
         float max = Math.max(1.0F, target.getMaxHealth());
         setHealthRaw(target, max);
         if (target instanceof net.minecraft.entity.player.PlayerEntity) { net.minecraft.entity.player.PlayerEntity player = (net.minecraft.entity.player.PlayerEntity) target;
-            player.reviveCaps();
+            ((net.minecraftforge.common.extensions.IForgeEntity) player).revive();
             player.setPose(net.minecraft.entity.Pose.STANDING);
         }
     }
@@ -475,7 +475,7 @@ public final class Execution {
             boolean alive = target.isAlive();
             setHealthRaw(target, 0.0F);
             if (alive) {
-                target.die(task.source());
+                target.onDeath(task.source());
                 forceDeathFields(target);
             }
             if (task.remove()) {

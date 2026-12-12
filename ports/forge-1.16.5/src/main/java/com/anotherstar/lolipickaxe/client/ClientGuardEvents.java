@@ -24,7 +24,7 @@ public final class ClientGuardEvents {
         if (player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getHeldItemOffhand().getItem() instanceof LoliPickaxeItem) return true;
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            if (player.inventory.getItem(i).getItem() instanceof LoliPickaxeItem) return true;
+            if (player.inventory.getStackInSlot(i).getItem() instanceof LoliPickaxeItem) return true;
         }
         for (ItemStack stack : CuriosCompat.stacks(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;

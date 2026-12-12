@@ -119,7 +119,7 @@ public final class MiningEvents {
                     BlockPos pos = center.offset(dx, dy, dz);
                     BlockState state = level.getBlockState(pos);
                     if (state.isAir()) continue;
-                    if (state.liquid()) {
+                    if (state.getMaterial().isLiquid()) {
                         if (!ctx.canMineLiquid) continue;
                         if (++broken > limit) {
                             truncated = true;
@@ -130,7 +130,7 @@ public final class MiningEvents {
                         fluidStates.add(state.getFluidState());
                         continue;
                     }
-                    if (state.getDestroySpeed(level, pos) < 0 && !ctx.loli) continue;
+                    if (state.getBlockHardness(level, pos) < 0 && !ctx.loli) continue;
                     // 只统计真正要破坏的方块；空气不计入上限，避免大范围时提前退出。
                     if (++broken > limit) {
                         truncated = true;
@@ -149,7 +149,7 @@ public final class MiningEvents {
             boolean source = fluidState.isSource();
             level.setBlock(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
             if (source) {
-                LoliFluidStorage.insert(stack, new FluidStack(fluidState.getType(), 1000),
+                LoliFluidStorage.insert(stack, new FluidStack(fluidState.getFluid(), 1000),
                         java.math.BigInteger.valueOf(1000));
             }
         }
@@ -161,7 +161,7 @@ public final class MiningEvents {
      */
     public static void breakBlock(ServerWorld level, ServerPlayerEntity player, ItemStack stack, BlockPos pos, BlockState state) {
         if (state.isAir()) return;
-        if (state.liquid()) {
+        if (state.getMaterial().isLiquid()) {
             if (canMineLiquid(stack)) breakFluid(level, pos, state, stack);
             return;
         }
@@ -174,7 +174,7 @@ public final class MiningEvents {
     private static void breakBlock(ServerWorld level, ServerPlayerEntity player, ItemStack stack, BlockPos pos,
                                    BlockState state, BreakContext ctx) {
         if (state.isAir()) return;
-        if (state.liquid()) {
+        if (state.getMaterial().isLiquid()) {
             if (ctx.canMineLiquid) breakFluid(level, pos, state, stack);
             return;
         }
@@ -344,7 +344,7 @@ public final class MiningEvents {
     private static void breakFluid(ServerWorld level, BlockPos pos, BlockState state, ItemStack stack) {
         FluidState fluidState = state.getFluidState();
         if (fluidState.isEmpty()) return;
-        net.minecraft.fluid.Fluid fluid = fluidState.getType();
+        net.minecraft.fluid.Fluid fluid = fluidState.getFluid();
         boolean source = fluidState.isSource();
         // 正常邻居更新：挖掉液体后周围水会按原版流动，不会留下悬空液体。
         level.setBlock(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
@@ -360,7 +360,7 @@ public final class MiningEvents {
         if (!canMineLiquid(stack)) return;
         if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
         BlockState state = player.getServerWorld().getBlockState(pos);
-        if (!state.liquid()) return;
+        if (!state.getMaterial().isLiquid()) return;
         breakFluid(player.getServerWorld(), pos, state, stack);
     }
 

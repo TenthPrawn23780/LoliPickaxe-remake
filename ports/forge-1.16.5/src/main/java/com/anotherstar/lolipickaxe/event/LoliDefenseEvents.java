@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.play.server.SpawnPlayerPacket;
+import net.minecraft.network.play.server.SSpawnPlayerPacket;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -79,7 +79,7 @@ public final class LoliDefenseEvents {
         if (player.connection == null) return;
         // 只在服务端实体索引里真的找不到自己时补一次，避免重复生成包打乱客户端实体列表。
         if (player.world.getEntityByID(player.getEntityId()) != null) return;
-        player.connection.send(new SpawnPlayerPacket(player));
+        player.connection.send(new SSpawnPlayerPacket(player));
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
@@ -99,9 +99,9 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.getEntityLiving().world.isRemote) return;
-        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntityLiving())) return;
-        PlayerEntity player = event.getEntityLiving();
+        if (event.getPlayer().world.isRemote) return;
+        if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getPlayer())) return;
+        PlayerEntity player = event.getPlayer();
         player.setHealth(player.getMaxHealth());
     }
 }

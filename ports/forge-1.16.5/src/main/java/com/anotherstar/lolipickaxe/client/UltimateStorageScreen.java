@@ -39,17 +39,17 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
 
     public UltimateStorageScreen(UltimateStorageMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
-        this.imageWidth = 176;
-        this.imageHeight = 256;
+        this.xSize = 176;
+        this.ySize = 256;
     }
 
     @Override
     protected void init() {
         super.init();
-        searchField = new TextFieldWidget(this.font, leftPos + 8, topPos - 20, 120, 16,
+        searchField = new TextFieldWidget(this.font, guiLeft + 8, guiTop - 20, 120, 16,
                 new TranslationTextComponent("gui.lolipickaxe.search"));
         searchField.setMaxStringLength(48);
-        searchField.setSuggestion(new TranslationTextComponent("gui.lolipickaxe.search"));
+        searchField.setSuggestion(new TranslationTextComponent("gui.lolipickaxe.search").getString());
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder。
         searchField.setText(searchInput);
         searchField.setResponder(text -> {
@@ -80,10 +80,10 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
 
 
     @Override
-    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+    protected void drawGuiContainerBackgroundLayer(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
         // 标题栏画在 GUI 上边界之外，槽位坐标保持不变。
         // 必须显式传入真实纹理尺寸（176x270），否则默认按 256x256 取 UV 会把贴图拉长/截断。
-        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos - HEADER, 0, 0, 176, 256 + HEADER, 176, 256 + HEADER);
+        GuiCompat.blit(matrixStack, TEXTURE, guiLeft, guiTop - HEADER, 0, 0, 176, 256 + HEADER, 176, 256 + HEADER);
     }
 
     @Override
@@ -100,14 +100,14 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         for (int i = 0; i < 81 && i < menu.inventorySlots.size(); i++) {
             Slot slot = menu.inventorySlots.get(i);
             if (!slot.getItem().isEmpty() && !matches(slot)) {
-                GuiCompat.fill(matrixStack, leftPos + slot.x, topPos + slot.y,
-                        leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
+                GuiCompat.fill(matrixStack, guiLeft + slot.x, guiTop + slot.y,
+                        guiLeft + slot.x + 16, guiTop + slot.y + 16, 0xE6000000);
             }
         }
     }
 
     @Override
-    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY) {
+    protected void drawGuiContainerForegroundLayer(MatrixStack matrixStack, int mouseX, int mouseY) {
         drawRainbowTitle(matrixStack, 8, -10);
     }
 
@@ -118,7 +118,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         titleWidths = new int[len];
         for (int i = 0; i < len; i++) {
             titleChars[i] = String.valueOf(text.charAt(i));
-            titleWidths[i] = this.font.width(titleChars[i]);
+            titleWidths[i] = this.font.getStringWidth(titleChars[i]);
         }
     }
 

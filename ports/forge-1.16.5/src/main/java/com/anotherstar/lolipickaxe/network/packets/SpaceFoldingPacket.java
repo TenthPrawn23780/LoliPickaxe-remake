@@ -31,7 +31,7 @@ public final class SpaceFoldingPacket {
             if (rl == null) return;
             MinecraftServer server = player.getServer();
             if (server == null) return;
-            net.minecraft.world.server.ServerWorld level = server.getLevel(net.minecraft.util.RegistryKey.create(
+            net.minecraft.world.server.ServerWorld level = server.getWorld(net.minecraft.util.RegistryKey.create(
                     net.minecraft.util.registry.Registry.DIMENSION, rl));
             if (level == null) return;
             player.teleport(level, x, y, z, player.rotationYaw, player.rotationPitch);

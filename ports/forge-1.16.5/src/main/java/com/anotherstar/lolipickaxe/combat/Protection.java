@@ -106,7 +106,7 @@ public final class Protection {
         if (player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem) return true;
         if (player.getHeldItemOffhand().getItem() instanceof LoliPickaxeItem) return true;
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            if (player.inventory.getItem(i).getItem() instanceof LoliPickaxeItem) return true;
+            if (player.inventory.getStackInSlot(i).getItem() instanceof LoliPickaxeItem) return true;
         }
         // 整理背包时萝莉被举在光标上，或放在合成栏里，同样视为「持有」。
         if (player.openContainer != null
@@ -138,7 +138,7 @@ public final class Protection {
         if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
         if (entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) entity;
             player.getFoodStats().setFoodLevel(20);
-            player.getFoodStats().setSaturation(20.0F);
+            player.getFoodStats().setFoodSaturationLevel(20.0F);
         }
         // 掉入虚空时拉回安全高度，配合伤害取消实现「虚空免疫」。
         if (entity.getPosY() < -60.0D) {

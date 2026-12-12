@@ -31,7 +31,7 @@ public final class ClientDefenseEvents {
 
         ModifiableAttributeInstance max = mc.player.getAttribute(Attributes.MAX_HEALTH);
         if (max != null) {
-            for (AttributeModifier modifier : java.util.List.copyOf(max.getModifiers())) max.removeModifier(modifier);
+            for (AttributeModifier modifier : new java.util.ArrayList<>(max.getModifierListCopy())) max.removeModifier(modifier);
             if (max.getBaseValue() < 20.0D) max.setBaseValue(20.0D);
         }
         mc.player.deathTime = 0;
@@ -40,6 +40,6 @@ public final class ClientDefenseEvents {
         if (mc.player.getPose() != net.minecraft.entity.Pose.STANDING) {
             mc.player.setPose(net.minecraft.entity.Pose.STANDING);
         }
-        if (mc.screen instanceof DeathScreen) mc.setScreen(null);
+        if (mc.screen instanceof DeathScreen) mc.displayGuiScreen(null);
     }
 }

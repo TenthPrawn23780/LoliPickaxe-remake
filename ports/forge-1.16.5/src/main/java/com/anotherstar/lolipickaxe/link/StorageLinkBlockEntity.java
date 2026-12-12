@@ -398,8 +398,4 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
         return new SUpdateTileEntityPacket(pos, -1, getUpdateTag());
     }
 
-    @Override
-    public void handleUpdateTag(BlockState state, CompoundNBT tag) {
-        read(state, tag);
-    }
 }

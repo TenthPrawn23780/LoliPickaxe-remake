@@ -106,7 +106,7 @@ public class LoliBlacklistMenu extends Container {
     }
 
     @Override
-    public void clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
+    public void slotClick(int slotId, int button, ClickType clickType, PlayerEntity player) {
         boolean ownSlot = slotId >= 0 && slotId < SLOTS;
         if (ownSlot && clickType == ClickType.PICKUP) {
             ItemStack cursor = player.inventory.getItemStack();
@@ -131,7 +131,7 @@ public class LoliBlacklistMenu extends Container {
                 && clickType != ClickType.QUICK_MOVE && clickType != ClickType.THROW) {
             return;
         }
-        super.clicked(slotId, button, clickType, player);
+        super.slotClick(slotId, button, clickType, player);
         if (ownSlot) {
             this.inventorySlots.get(slotId).onSlotChanged();
             save();

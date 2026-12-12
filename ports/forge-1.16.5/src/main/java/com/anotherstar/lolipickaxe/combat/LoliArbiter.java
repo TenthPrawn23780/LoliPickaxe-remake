@@ -103,7 +103,7 @@ public final class LoliArbiter {
         if (player == null || stack == null || stack.isEmpty()) return false;
         if (player.inventory != null) {
             for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-                if (ItemStack.areItemsEqualIgnoreDurability(player.inventory.getItem(i), stack)) return true;
+                if (ItemStack.areItemsEqualIgnoreDurability(player.inventory.getStackInSlot(i), stack)) return true;
             }
         }
         if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemMainhand(), stack)) return true;
@@ -122,7 +122,7 @@ public final class LoliArbiter {
         if (contains(player, stack)) return;
         ItemStack back = stack.copy();
         UltimateStorage.unlock(player.getUniqueID());
-        if (player.inventory.add(back)) return;
+        if (player.inventory.addItemStackToInventory(back)) return;
         UltimateStorage.store(player.getUniqueID(), back);
     }
 }

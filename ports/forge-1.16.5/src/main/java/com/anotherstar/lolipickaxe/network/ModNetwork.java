@@ -217,7 +217,7 @@ public class ModNetwork {
     public static boolean allowMenuAction(ServerPlayerEntity player, int channel) {
         if (player == null || channel < 0 || channel > 1) return false;
         java.util.UUID id = player.getUniqueID();
-        int tick = player.tickCount;
+        int tick = player.ticksExisted;
         int[] last = LAST_MENU_ACTION_TICK.get(id);
         if (last == null) {
             if (LAST_MENU_ACTION_TICK.size() > 256) LAST_MENU_ACTION_TICK.clear();
@@ -236,7 +236,7 @@ public class ModNetwork {
         ItemStack off = player.getHeldItemOffhand();
         if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            ItemStack st = player.inventory.getItem(i);
+            ItemStack st = player.inventory.getStackInSlot(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return st;
         }
         return net.minecraft.item.ItemStack.EMPTY;
@@ -273,7 +273,7 @@ public class ModNetwork {
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
     public static boolean carriesFlightPickaxe(ServerPlayerEntity player) {
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            ItemStack st = player.inventory.getItem(i);
+            ItemStack st = player.inventory.getStackInSlot(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                     && LoliPickaxeLevels.get(st, UpgradeType.FLY) > 0) return true;
         }

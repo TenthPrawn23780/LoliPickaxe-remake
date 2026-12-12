@@ -137,7 +137,7 @@ public final class DamageStore {
         Iterator<Map.Entry<UUID, RegistryKey<World>>> iterator = INDEX.entrySet().iterator();
         while (iterator.hasNext()) {
             Map.Entry<UUID, RegistryKey<World>> indexed = iterator.next();
-            ServerWorld level = server.getLevel(indexed.getValue());
+            ServerWorld level = server.getWorld(indexed.getValue());
             Entity entity = level == null ? null : level.getEntityByID(indexed.getKey());
             if (!(entity instanceof LivingEntity)) {
             LivingEntity target = (LivingEntity) entity;

@@ -227,7 +227,7 @@ public final class CuriosDirect {
         }
         for (int i = 1; i < lolis.size(); i++) {
             ItemStack extra = lolis.get(i).copy();
-            if (replace(player, lolis.get(i), ItemStack.EMPTY) && !player.inventory.add(extra)) {
+            if (replace(player, lolis.get(i), ItemStack.EMPTY) && !player.inventory.addItemStackToInventory(extra)) {
                 player.dropItem(extra, false);
             }
         }

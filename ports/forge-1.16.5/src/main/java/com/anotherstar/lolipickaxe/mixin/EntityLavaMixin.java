@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Entity.class)
 public abstract class EntityLavaMixin {
 
-    @Inject(method = "lavaHurt", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "setOnFireFromLava", at = @At("HEAD"), cancellable = true)
     private void loli$lavaHurt(CallbackInfo ci) {
         if ((Object) this instanceof ItemEntity) {
             ItemEntity item = (ItemEntity) (Object) this;

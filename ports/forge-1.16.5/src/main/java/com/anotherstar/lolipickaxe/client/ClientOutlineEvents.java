@@ -78,14 +78,14 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) return;
 
         MatrixStack matrixStack = event.getMatrixStack();
-        Vector3d camera = event.getContext().getCamera().getPosition();
+        Vector3d camera = mc.gameRenderer.getActiveRenderInfo().getProjectedView();
         IRenderTypeBuffer.Impl buffers = mc.getRenderTypeBuffers().getBufferSource();
         IVertexBuilder lines = buffers.getBuffer(RenderType.getLines());
         matrixStack.push();
         matrixStack.translate(-camera.x, -camera.y, -camera.z);
         drawBoxOutline(matrixStack, lines, shape.getBoundingBox().offset(pos).grow(0.002D));
         matrixStack.pop();
-        buffers.endBatch(RenderType.getLines());
+        buffers.func_228462_a_(RenderType.getLines());
     }
 
     /** 用 12 条边把包围盒画成线框（1.16.5 没有现成的 VoxelShape 线框绘制入口）。 */
@@ -121,7 +121,7 @@ public final class ClientOutlineEvents {
         PlayerEntity player = mc.player;
         if (player == null) return false;
         if (player.getUniqueID().equals(cachedPlayerId) && mc.world == cachedLevel
-                && player.tickCount == cachedTick) {
+                && player.ticksExisted == cachedTick) {
             return cachedAllowed;
         }
         boolean allowed = false;
@@ -135,7 +135,7 @@ public final class ClientOutlineEvents {
         }
         cachedPlayerId = player.getUniqueID();
         cachedLevel = mc.world;
-        cachedTick = player.tickCount;
+        cachedTick = player.ticksExisted;
         cachedAllowed = allowed;
         return allowed;
     }

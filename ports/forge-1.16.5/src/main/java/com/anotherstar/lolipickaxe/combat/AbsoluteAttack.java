@@ -56,7 +56,7 @@ public final class AbsoluteAttack {
         Iterator<Map.Entry<UUID, Task>> it = TASKS.entrySet().iterator();
         while (it.hasNext()) {
             Task task = it.next().getValue();
-            ServerWorld level = server.getLevel(task.dimension);
+            ServerWorld level = server.getWorld(task.dimension);
             Entity entity = level == null ? null : level.getEntityByID(task.target);
             if (entity == null) {
                 for (ServerWorld candidate : server.getWorlds()) {

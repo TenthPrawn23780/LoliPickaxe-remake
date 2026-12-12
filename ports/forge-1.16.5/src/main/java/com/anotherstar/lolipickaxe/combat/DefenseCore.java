@@ -98,13 +98,13 @@ public final class DefenseCore {
 
             boolean wasRemoved = player.removed;
             // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。
-            boolean wasDead = player.deathTime > 0 || player.isDeadOrDying()
+            boolean wasDead = player.deathTime > 0 || !player.isAlive()
                     || Execution.readHealthRaw(player) <= 0.0F;
 
             // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
             ModifiableAttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
-            if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifiers().isEmpty())) {
-                for (AttributeModifier modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
+            if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifierListCopy().isEmpty())) {
+                for (AttributeModifier modifier : new java.util.ArrayList<>(maxHealth.getModifierListCopy())) {
                     maxHealth.removeModifier(modifier);
                 }
                 if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
@@ -129,13 +129,13 @@ public final class DefenseCore {
 
             if (wasRemoved && player.connection != null && level.getEntityByID(player.getEntityId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                player.connection.send(new net.minecraft.network.play.server.SpawnPlayerPacket(player));
+                player.connection.send(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
             }
-            if ((player.tickCount % 20) == 0) {
+            if ((player.ticksExisted % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));
             }
             Integer restoreAt = RESTORE_AT.get(id);
-            if (restoreAt != null && player.tickCount >= restoreAt) {
+            if (restoreAt != null && player.ticksExisted >= restoreAt) {
                 RESTORE_AT.remove(id);
                 for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, java.util.Collections.<ItemStack>emptyList())) {
                     LoliArbiter.restoreIfMissing(player, stack);
@@ -177,7 +177,7 @@ public final class DefenseCore {
     public static void markRestore(ServerPlayerEntity player) {
         if (player == null) return;
         LOLI_SNAPSHOT.put(player.getUniqueID(), snapshotLolis(player));
-        RESTORE_AT.put(player.getUniqueID(), player.tickCount + 10);
+        RESTORE_AT.put(player.getUniqueID(), player.ticksExisted + 10);
     }
 
     private static List<ItemStack> snapshotLolis(ServerPlayerEntity player) {

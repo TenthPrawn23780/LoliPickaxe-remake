@@ -135,7 +135,7 @@ public final class HealthGuard {
             if (entity.getHealth() > 0.0F) {
                 entity.hurtResistantTime = 0;
                 Execution.setHealthRaw(entity, 0.0F);
-                entity.die(lock.source());
+                entity.onDeath(lock.source());
                 Execution.forceDeathFields(entity);
             }
             return;

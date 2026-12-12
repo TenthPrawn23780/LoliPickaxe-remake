@@ -36,7 +36,7 @@ public abstract class VirtualHealthMixin {
         }
     }
 
-    @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "isAlive", at = @At("HEAD"), cancellable = true)
     private void loli$virtualDead(CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (self.world == null || self.world.isRemote) return;

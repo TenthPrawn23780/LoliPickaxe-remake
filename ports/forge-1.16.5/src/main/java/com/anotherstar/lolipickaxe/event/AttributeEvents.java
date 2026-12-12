@@ -93,9 +93,9 @@ public final class AttributeEvents {
                 net.minecraft.enchantment.Enchantments.FORTUNE, held);
         if (cur == target) return;
         ItemStack copy = held.copy();
-        copy.enchant(net.minecraft.enchantment.Enchantments.FORTUNE, target);
-        copy.enchant(net.minecraft.enchantment.Enchantments.LOOTING, target);
-        player.inventory.setItem(player.inventory.selected, copy);
+        copy.addEnchantment(net.minecraft.enchantment.Enchantments.FORTUNE, target);
+        copy.addEnchantment(net.minecraft.enchantment.Enchantments.LOOTING, target);
+        player.inventory.setInventorySlotContents(player.inventory.currentItem, copy);
     }
 
     /* ---------------- 飞行 / 常驻效果 ---------------- */
@@ -120,7 +120,7 @@ public final class AttributeEvents {
                 double value = field.getDouble(attribute);
                 if (value > 0.0D) {
                     field.setDouble(attribute, com.anotherstar.lolipickaxe.core.Factorial.MAX);
-                    LoliPickaxe.LOGGER.info("[LoliPickaxe] 已解除属性上限：{}", attribute.getTranslationKey());
+                    LoliPickaxe.LOGGER.info("[LoliPickaxe] 已解除属性上限：{}", attribute.getAttributeName());
                 }
             }
         } catch (Throwable throwable) {

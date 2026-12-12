@@ -78,8 +78,8 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
         for (int i = 0; i < text.length(); i++) {
             float hue = (offset + (float) i / len) % 1.0F;
             int rgb = MathHelper.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
-            out.append(new StringTextComponent(String.valueOf(text.charAt(i)))
-                    .mergeStyle(style -> style.withColor(rgb)));
+            out.appendSibling(new StringTextComponent(String.valueOf(text.charAt(i)))
+                    .mergeStyle(style -> style.setColor(net.minecraft.util.text.Color.fromInt(rgb))));
         }
         CACHE.put(text, new Cached(bucket, out));
         return out;
@@ -91,7 +91,7 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
 
     @Override
     public ITextComponent getName(ItemStack stack) {
-        String text = TextFormatting.stripFormatting(
+        String text = TextFormatting.getTextWithoutFormattingCodes(
                 new TranslationTextComponent("item.lolipickaxe.loli_pickaxe").getString());
         return rainbow(text, System.currentTimeMillis());
     }
