@@ -27,6 +27,19 @@ public abstract class PlayerDropMixin {
         if (!self.inventory.addItemStackToInventory(back)) {
             com.anotherstar.lolipickaxe.storage.UltimateStorage.store(self.getUniqueID(), back);
         }
+        // 关键：客户端在本地也跑过 drop（已经把自己背包里那格清空），而服务端这里又把物品补回去了，
+        // 净变化为 0，detectAndSendChanges 认为「没变化」不会发包 —— 客户端就一直显示空，
+        // 表现为「物品假消失，重新加载才出现」。这里强制把玩家背包整格同步过去。
+        if (self instanceof net.minecraft.entity.player.ServerPlayerEntity) {
+            net.minecraft.entity.player.ServerPlayerEntity sp =
+                    (net.minecraft.entity.player.ServerPlayerEntity) self;
+            for (int i = 0; i < sp.inventory.getSizeInventory(); i++) {
+                sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
+                        -2, i, sp.inventory.getStackInSlot(i)));
+            }
+            sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
+                    -2, -1, sp.inventory.getItemStack()));
+        }
         cir.setReturnValue(null);
     }
 }
