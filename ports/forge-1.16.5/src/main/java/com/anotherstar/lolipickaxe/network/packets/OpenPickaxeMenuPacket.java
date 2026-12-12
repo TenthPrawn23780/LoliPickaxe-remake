@@ -11,11 +11,6 @@ public final class OpenPickaxeMenuPacket {
     public void encode(PacketBuffer buf) {}
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
-                    "[LoliPickaxe] 收到开储物室请求: 潜行={} 主手={} 副手={}",
-                    player.isSneaking(),
-                    player.getHeldItemMainhand().getItem().getRegistryName(),
-                    player.getHeldItemOffhand().getItem().getRegistryName());
             // 潜行：优先专属储物室。
             if (player.isSneaking()
                     && com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) {

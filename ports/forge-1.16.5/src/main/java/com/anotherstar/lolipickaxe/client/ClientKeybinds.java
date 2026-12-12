@@ -72,11 +72,6 @@ public final class ClientKeybinds {
             boolean fold = SPACE_FOLD.isPressed();
 
             if (mc.player == null || mc.currentScreen != null) return;
-            if (menu || blacklist || config || enchant || potion || fold) {
-                // 诊断用：按键确实被处理了（配合日志可判断是「处理器没跑」还是「后续逻辑被拦」）。
-                LoliPickaxe.LOGGER.info("[LoliPickaxe] 按键: menu={} blacklist={} config={} enchant={} potion={} fold={}",
-                        menu, blacklist, config, enchant, potion, fold);
-            }
             // 只按需判定，避免每 tick 无条件扫背包。
             if (menu) {
                 // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。
