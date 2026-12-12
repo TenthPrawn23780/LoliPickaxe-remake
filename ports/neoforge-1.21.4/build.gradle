@@ -64,8 +64,6 @@ tasks.withType(JavaCompile).configureEach {
 
 tasks.withType(ProcessResources).configureEach {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
-    exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
-    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
 }
 
 tasks.named('jar', Jar) {

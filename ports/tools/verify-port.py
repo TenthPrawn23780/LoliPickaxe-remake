@@ -146,7 +146,33 @@ def main(port):
     # 5. 资源
     print('\n[5] 资源文件')
     def cnt(p): return sum(len(f) for _, _, f in os.walk(p))
-    sr, pr = cnt(SRC + '/src/main/resources'), cnt(port + '/src/main/resources')
+    # 该平台有意不带的资源（1.20+ 专有格式 / 用户要求删除的方块 / 命名差异）。
+    RESOURCE_EXEMPT = {
+        'forge-1.16.5': {
+            # 1.20.5+ 才有 damage_type 数据包，1.16.5 用 DamageSource 字符串
+            'data/lolipickaxe/damage_type/loli.json',
+            'data/lolipickaxe/damage_type/loli_area.json',
+            'data/lolipickaxe/damage_type/loli_kill.json',
+            'data/minecraft/tags/damage_type/bypasses_armor.json',
+            'data/minecraft/tags/damage_type/bypasses_effects.json',
+            'data/minecraft/tags/damage_type/bypasses_enchantments.json',
+            'data/minecraft/tags/damage_type/bypasses_invulnerability.json',
+            'data/minecraft/tags/damage_type/bypasses_shield.json',
+            # 用户要求：1.16.5 不要储物室链接方块
+            'assets/lolipickaxe/blockstates/storage_link_block.json',
+            'assets/lolipickaxe/models/block/storage_link_block.json',
+            'assets/lolipickaxe/models/item/storage_link_block.json',
+            'data/lolipickaxe/recipes/storage_link.json',
+            # 该平台注册名是 password_workbench（无下划线差异）
+            'assets/lolipickaxe/models/item/password_work_bench.json',
+            'data/lolipickaxe/loot_tables/blocks/password_work_bench.json',
+            'data/lolipickaxe/recipes/password_work_bench.json',
+        },
+    }
+    exempt = set()
+    for key, names in RESOURCE_EXEMPT.items():
+        if key in port: exempt |= names
+    sr, pr = cnt(SRC + '/src/main/resources') - len(exempt), cnt(port + '/src/main/resources')
     print(f'  源本 {sr} / 本版 {pr}')
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
