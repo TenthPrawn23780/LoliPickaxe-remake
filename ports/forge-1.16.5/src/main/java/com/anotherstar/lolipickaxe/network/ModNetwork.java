@@ -243,13 +243,15 @@ public class ModNetwork {
         return net.minecraft.item.ItemStack.EMPTY;
     }
 
-    /** 只取主手/副手，用于“手持哪把就开哪把”的储物室路由。 */
+    /**
+     * 取一把可开储物室的萝莉：主手 → 副手 → 背包。
+     *
+     * <p>以前只认主手/副手，手里没有就直接掉到「专属储物室」分支，
+     * 那个分支还要再判阶乘等级，条件不满足时**静默什么都不发生**，
+     * 表现就是「按键没反应、打不开储物室」。</p>
+     */
     static net.minecraft.item.ItemStack handPickaxe(ServerPlayerEntity player) {
-        ItemStack main = player.getHeldItemMainhand();
-        if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
-        ItemStack off = player.getHeldItemOffhand();
-        if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
-        return net.minecraft.item.ItemStack.EMPTY;
+        return heldPickaxe(player);
     }
 
     public static void openUltimateStorage(ServerPlayerEntity player) {
@@ -262,8 +264,8 @@ public class ModNetwork {
     public static void openLoliStorage(ServerPlayerEntity player, ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
-                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        // 不再要求「下界之星」升级：只要手里/身上有萝莉就能开自己的储物室。
+        // 之前那个门槛会让没升级的普通萝莉静默失败，玩家看到的就是「打不开」。
         ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
                 : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");
