@@ -148,7 +148,7 @@ public final class HeldLoliEvents {
         if (player.openContainer == null) return result;
         if (player.openContainer instanceof WorkbenchContainer) return result;
         for (Slot slot : player.openContainer.inventorySlots) {
-            if (!(slot.container instanceof CraftingInventory)) continue;
+            if (!(slot.inventory instanceof CraftingInventory)) continue;
             ItemStack stack = slot.getStack();
             if (stack.getItem() instanceof SmallLoliPickaxeItem) result.add(stack);
         }

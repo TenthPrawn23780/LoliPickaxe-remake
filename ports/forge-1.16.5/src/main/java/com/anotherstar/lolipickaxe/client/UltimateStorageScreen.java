@@ -100,8 +100,8 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         for (int i = 0; i < 81 && i < menu.inventorySlots.size(); i++) {
             Slot slot = menu.inventorySlots.get(i);
             if (!slot.getStack().isEmpty() && !matches(slot)) {
-                GuiCompat.fill(matrixStack, guiLeft + slot.x, guiTop + slot.y,
-                        guiLeft + slot.x + 16, guiTop + slot.y + 16, 0xE6000000);
+                GuiCompat.fill(matrixStack, guiLeft + slot.xPos, guiTop + slot.yPos,
+                        guiLeft + slot.xPos + 16, guiTop + slot.yPos + 16, 0xE6000000);
             }
         }
     }

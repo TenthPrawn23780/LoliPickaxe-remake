@@ -124,7 +124,7 @@ public final class PassiveBonusEvents {
         if (!(player instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         if (player.isCreative() || player.isSpectator()) {
-            WAS_FLYING.put(player.getUniqueID(), player.abilities.flying);
+            WAS_FLYING.put(player.getUniqueID(), player.abilities.isFlying);
             return;
         }
 
@@ -137,8 +137,8 @@ public final class PassiveBonusEvents {
         if (hasFly) {
             boolean sync = false;
             // 只要 mayfly 被非玩家清掉，就立刻恢复；玩家的主动关闭只会改 flying，不会改 mayfly。
-            if (!abilities.mayfly) {
-                abilities.mayfly = true;
+            if (!abilities.allowFlying) {
+                abilities.allowFlying = true;
                 sync = true;
             }
             // flying 完全交给客户端上报（FlightSyncPacket），服务端不再主动改它，
@@ -148,12 +148,12 @@ public final class PassiveBonusEvents {
             }
             data.putBoolean(FLIGHT_TAG, true);
         } else if (owned) {
-            abilities.mayfly = false;
-            abilities.flying = false;
+            abilities.allowFlying = false;
+            abilities.isFlying = false;
             data.putBoolean(FLIGHT_TAG, false);
             serverPlayer.sendPlayerAbilities();
         }
-        WAS_FLYING.put(player.getUniqueID(), abilities.flying);
+        WAS_FLYING.put(player.getUniqueID(), abilities.isFlying);
     }
 
     @SubscribeEvent

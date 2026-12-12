@@ -87,7 +87,7 @@ public final class AreaAttackEvents {
     private static int hitArea(PlayerEntity player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
         if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return 0;
         boolean allowed = com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player);
-        int cooldown = player.swingTime;
+        int cooldown = player.ticksSinceLastSwing;
         int count = 0;
         double damage = Math.max(1.0D, player.getAttributeValue(Attributes.ATTACK_DAMAGE));
         boolean trueDmg = !loli && com.anotherstar.lolipickaxe.core.Factorial.bonusesActive(stack, player);
@@ -120,11 +120,11 @@ public final class AreaAttackEvents {
                             java.math.BigDecimal.ZERO, extraBig);
                 }
             }
-            player.swingTime = cooldown;
+            player.ticksSinceLastSwing = cooldown;
             count++;
         }
         player.resetCooldown();
-        player.swingTime = cooldown;
+        player.ticksSinceLastSwing = cooldown;
         return count;
     }
 

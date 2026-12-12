@@ -187,8 +187,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             if (index < 0 || index >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
             if (special.page() != menu.page()) continue;
             Slot slot = menu.getSlot(index);
-            int x = guiLeft + slot.x;
-            int y = guiTop + slot.y;
+            int x = guiLeft + slot.xPos;
+            int y = guiTop + slot.yPos;
             if (mouseX >= x && mouseX < x + 16 && mouseY >= y && mouseY < y + 16) return special;
         }
         return null;
@@ -223,8 +223,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             Slot slot = menu.getSlot(i);
             ItemStack stack = slot.getStack();
             if (!stack.isEmpty() && !matches(i, stack)) {
-                GuiCompat.fill(matrixStack, guiLeft + slot.x, guiTop + slot.y,
-                        guiLeft + slot.x + 16, guiTop + slot.y + 16, 0xE6000000);
+                GuiCompat.fill(matrixStack, guiLeft + slot.xPos, guiTop + slot.yPos,
+                        guiLeft + slot.xPos + 16, guiTop + slot.yPos + 16, 0xE6000000);
             }
         }
     }
@@ -236,8 +236,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             if (slotIndex < 0 || slotIndex >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
             if (special.page() != menu.page()) continue;
             Slot slot = menu.getSlot(slotIndex);
-            int x = guiLeft + slot.x;
-            int y = guiTop + slot.y;
+            int x = guiLeft + slot.xPos;
+            int y = guiTop + slot.yPos;
 
             if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
                 net.minecraft.fluid.Fluid fluid = fluid(special.id());
@@ -282,8 +282,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             int width = countWidths[i];
             // 短数字与原版同大小；长数字（科学记数法）等比缩小，避免重叠和溢出。
             float scale = width > 20 ? 20.0F / width : 1.0F;
-            int x = guiLeft + slot.x;
-            int y = guiTop + slot.y;
+            int x = guiLeft + slot.xPos;
+            int y = guiTop + slot.yPos;
 
             matrixStack.push();
             matrixStack.translate(x + 17 - width * scale, y + 9 + (1.0F - scale) * 9.0F, 300.0F);

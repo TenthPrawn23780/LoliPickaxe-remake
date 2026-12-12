@@ -46,7 +46,7 @@ public final class ClientFlightSync {
         PlayerAbilities abilities = mc.player.abilities;
         if (!wasHolding) {
             wasHolding = true;
-            desiredFlying = abilities.flying;
+            desiredFlying = abilities.isFlying;
         }
 
         // 双击空格 = 玩家主动切换飞行；其它 flying 变化一律视为外部修改并还原。
@@ -58,8 +58,8 @@ public final class ClientFlightSync {
         }
         jumpWasDown = jumpDown;
 
-        abilities.mayfly = true;
-        abilities.flying = desiredFlying;
+        abilities.allowFlying = true;
+        abilities.isFlying = desiredFlying;
         ModNetwork.sendFlightSync(desiredFlying);
     }
 
