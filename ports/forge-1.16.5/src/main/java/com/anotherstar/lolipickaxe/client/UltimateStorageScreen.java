@@ -63,9 +63,9 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
     private boolean matches(Slot slot) {
         if (slot == null) return true;
         if (search.isEmpty()) return true;
-        ItemStack stack = slot.getItem();
+        ItemStack stack = slot.getStack();
         if (stack.isEmpty()) return false;
-        int index = slot.getSlotIndex();
+        int index = slot.slotNumber;
         if (index < 0 || index >= searchStacks.length) {
             return stack.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(search);
         }
@@ -99,7 +99,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         if (search.isEmpty()) return;
         for (int i = 0; i < 81 && i < menu.inventorySlots.size(); i++) {
             Slot slot = menu.inventorySlots.get(i);
-            if (!slot.getItem().isEmpty() && !matches(slot)) {
+            if (!slot.getStack().isEmpty() && !matches(slot)) {
                 GuiCompat.fill(matrixStack, guiLeft + slot.x, guiTop + slot.y,
                         guiLeft + slot.x + 16, guiTop + slot.y + 16, 0xE6000000);
             }

@@ -1076,9 +1076,9 @@ class LegacySpaceFoldingScreen extends Screen {
         zField.visible = fieldsVisible;
 
         // 输入框自身再垫一层不透明背景。
-        GuiCompat.fill(matrixStack, barX - 1, dimField.getY() - 1, barX + barW + 1, dimField.getY() + 19, 0xFF000000);
+        GuiCompat.fill(matrixStack, barX - 1, dimField.y - 1, barX + barW + 1, dimField.y + 19, 0xFF000000);
         for (TextFieldWidget field : coordinates) {
-            GuiCompat.fill(matrixStack, field.getX() - 1, field.getY() - 1, field.getX() + field.getWidth() + 1, field.getY() + 19, 0xFF000000);
+            GuiCompat.fill(matrixStack, field.x - 1, field.y - 1, field.x + field.getWidth() + 1, field.y + 19, 0xFF000000);
         }
 
         // 半透明暗灰长条：点击展开已注册维度。
@@ -1088,9 +1088,9 @@ class LegacySpaceFoldingScreen extends Screen {
         GuiCompat.drawString(font, matrixStack, dropdownOpen ? "▲" : "▼", barX + barW - 12, barY + 5, 0xFFE0E0E0, false);
 
         if (!dropdownOpen) {
-            GuiCompat.drawString(font, matrixStack, "X", barX, xField.getY() - 9, 0xFFAAAAAA, false);
-            GuiCompat.drawString(font, matrixStack, "Y", barX + 104, yField.getY() - 9, 0xFFAAAAAA, false);
-            GuiCompat.drawString(font, matrixStack, "Z", barX + 208, zField.getY() - 9, 0xFFAAAAAA, false);
+            GuiCompat.drawString(font, matrixStack, "X", barX, xField.y - 9, 0xFFAAAAAA, false);
+            GuiCompat.drawString(font, matrixStack, "Y", barX + 104, yField.y - 9, 0xFFAAAAAA, false);
+            GuiCompat.drawString(font, matrixStack, "Z", barX + 208, zField.y - 9, 0xFFAAAAAA, false);
         }
 
         super.render(matrixStack, mouseX, mouseY, partialTick);

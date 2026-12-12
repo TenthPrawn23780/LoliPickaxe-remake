@@ -156,7 +156,7 @@ public final class DefenseCore {
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Watch> entry = it.next();
-            ServerPlayerEntity player = server.getPlayerList().getPlayer(entry.getKey());
+            ServerPlayerEntity player = server.getPlayerList().getPlayerByUUID(entry.getKey());
             if (player == null) {
                 it.remove();
                 continue;

@@ -176,7 +176,7 @@ public final class DamageStore {
                 CompoundNBT entry = stores.getCompound(i);
                 UUID attackerId = entry.hasUniqueId(TAG_UUID) ? entry.getUniqueId(TAG_UUID) : null;
                 // 每条记录单独解析，避免沿用上一条的攻击者导致归因错误。
-                attacker = attackerId == null ? null : server.getPlayerList().getPlayer(attackerId);
+                attacker = attackerId == null ? null : server.getPlayerList().getPlayerByUUID(attackerId);
 
                 BigDecimal normal = read(entry, TAG_NORMAL);
                 BigDecimal truth = read(entry, TAG_TRUE);

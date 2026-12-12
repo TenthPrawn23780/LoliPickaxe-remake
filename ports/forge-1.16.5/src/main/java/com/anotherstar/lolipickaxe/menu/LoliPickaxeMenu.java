@@ -706,7 +706,7 @@ public class LoliPickaxeMenu extends Container {
         if (isFiltered()) return ItemStack.EMPTY;
         if (index < 0 || index >= this.inventorySlots.size()) return ItemStack.EMPTY;
         Slot slot = this.inventorySlots.get(index);
-        if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
+        if (slot == null || !slot.getHasStack()) return ItemStack.EMPTY;
         // 特殊格（液体/气体/热量/能量）不是物品格，永远不参与快速移动。
         // 注意用 specialAt 而不是 isSpecialSlot：格子里已经有物品时按普通物品格处理，不能卡住取物。
         if (index < STORAGE_SLOTS && specialAt(index) != null) return ItemStack.EMPTY;
@@ -793,7 +793,7 @@ public class LoliPickaxeMenu extends Container {
         if (moved <= 0) return ItemStack.EMPTY;
         stack.shrink(moved);
         slot.onSlotChanged();
-        if (stack.isEmpty()) slot.set(ItemStack.EMPTY);
+        if (stack.isEmpty()) slot.putStack(ItemStack.EMPTY);
         return com.anotherstar.lolipickaxe.core.StackCounts.withCount(prototype, moved);
     }
 }

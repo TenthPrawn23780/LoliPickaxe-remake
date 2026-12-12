@@ -147,7 +147,7 @@ public final class MiningEvents {
             BlockPos pos = fluidPositions.get(i);
             FluidState fluidState = fluidStates.get(i);
             boolean source = fluidState.isSource();
-            level.setBlock(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
+            level.setBlockState(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
             if (source) {
                 LoliFluidStorage.insert(stack, new FluidStack(fluidState.getFluid(), 1000),
                         java.math.BigInteger.valueOf(1000));
@@ -347,7 +347,7 @@ public final class MiningEvents {
         net.minecraft.fluid.Fluid fluid = fluidState.getFluid();
         boolean source = fluidState.isSource();
         // 正常邻居更新：挖掉液体后周围水会按原版流动，不会留下悬空液体。
-        level.setBlock(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
+        level.setBlockState(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
         if (!source) return;
         if (!level.getFluidState(pos).isEmpty()) return;
         LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));

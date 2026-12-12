@@ -59,11 +59,11 @@ public final class PlayerGuardEvents {
             Slot slot = menu.inventorySlots.get(i);
             // 只检查容器侧槽位，玩家背包槽位不处理。
             if (slot.container instanceof PlayerInventory) continue;
-            ItemStack stack = slot.getItem();
+            ItemStack stack = slot.getStack();
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (Factorial.level(stack) < UpgradeType.FACTORIAL.maxLevel) continue;
             ItemStack back = stack.copy();
-            slot.set(ItemStack.EMPTY);
+            slot.putStack(ItemStack.EMPTY);
             UltimateStorage.unlock(player.getUniqueID());
             if (!player.inventory.addItemStackToInventory(back) && !UltimateStorage.store(player.getUniqueID(), back)) {
                 // 背包和专属储物室都满时放在脚下，掉落物仍会被本类的生成保护接管。
