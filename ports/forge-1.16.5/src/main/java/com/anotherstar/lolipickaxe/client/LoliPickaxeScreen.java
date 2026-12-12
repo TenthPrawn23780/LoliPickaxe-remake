@@ -71,8 +71,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
         searchField = new TextFieldWidget(this.font, leftPos + 8, topPos - 18, 110, 16,
                 new TranslationTextComponent("gui.lolipickaxe.search"));
-        searchField.setMaxLength(48);
-        searchField.setHint(new TranslationTextComponent("gui.lolipickaxe.search"));
+        searchField.setMaxStringLength(48);
+        searchField.setSuggestion(new TranslationTextComponent("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder，避免清空或重复发包。
         searchField.setText(searchInput);
         searchField.setResponder(text -> {
@@ -84,7 +84,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
         pageField = new TextFieldWidget(this.font, leftPos + 148, topPos - 18, 38, 16,
                 new TranslationTextComponent("gui.lolipickaxe.page"));
-        pageField.setMaxLength(6);
+        pageField.setMaxStringLength(6);
         pageField.setText(String.valueOf(menu.page() + 1));
         syncedPage = menu.page();
         addButton(pageField);

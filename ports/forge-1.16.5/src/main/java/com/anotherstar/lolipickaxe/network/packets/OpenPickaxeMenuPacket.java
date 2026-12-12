@@ -12,7 +12,7 @@ public final class OpenPickaxeMenuPacket {
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // 潜行：优先专属储物室。
-            if (player.isShiftKeyDown()
+            if (player.isSneaking()
                     && com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) {
                 PacketHelper.openUltimateStorage(player);
                 return;

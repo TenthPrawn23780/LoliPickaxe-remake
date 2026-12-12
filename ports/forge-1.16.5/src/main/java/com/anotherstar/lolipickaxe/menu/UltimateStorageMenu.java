@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.Slot;
@@ -15,7 +15,7 @@ public class UltimateStorageMenu extends Container {
 
     public static final int STORAGE_SLOTS = UltimateStorage.SLOTS;
 
-    private final PlayerInventory container = new PlayerInventory(STORAGE_SLOTS);
+    private final Inventory container = new Inventory(STORAGE_SLOTS);
     private final PlayerEntity player;
 
     public UltimateStorageMenu(int id, PlayerInventory inventory) {
@@ -60,14 +60,14 @@ public class UltimateStorageMenu extends Container {
         list.add(player.getHeldItemMainhand());
         list.add(player.getHeldItemOffhand());
         for (int i = 0; i < player.inventory.getSizeInventory(); i++) {
-            list.add(player.inventory.getItem(i));
+            list.add(player.inventory.getStackInSlot(i));
         }
         return list;
     }
 
     @Override
     public void onContainerClosed(PlayerEntity player) {
-        super.removed(player);
+        super.onContainerClosed(player);
         if (!player.world.isRemote) UltimateStorage.save(player.getUniqueID(), container);
     }
 
@@ -78,20 +78,20 @@ public class UltimateStorageMenu extends Container {
     public ItemStack transferStackInSlot(PlayerEntity player, int index) {
         if (index < 0 || index >= this.inventorySlots.size()) return ItemStack.EMPTY;
         Slot slot = this.inventorySlots.get(index);
-        if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
+        if (slot == null || !slot.getHasStack()) return ItemStack.EMPTY;
         ItemStack stack = slot.getStack();
         ItemStack original = stack.copy();
 
         if (index < STORAGE_SLOTS) {
             // 储藏室 -> 玩家背包
-            if (!this.moveItemStackTo(stack, STORAGE_SLOTS, this.inventorySlots.size(), true)) return ItemStack.EMPTY;
+            if (!this.mergeItemStack(stack, STORAGE_SLOTS, this.inventorySlots.size(), true)) return ItemStack.EMPTY;
         } else {
             // 玩家背包 -> 储藏室（只接受萝莉镐；别人绑定的、以及不可放置的槽一律跳过）
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return ItemStack.EMPTY;
             if (Factorial.belongsToOther(stack, player)) return ItemStack.EMPTY;
-            if (!this.moveItemStackTo(stack, 0, STORAGE_SLOTS, false)) return ItemStack.EMPTY;
+            if (!this.mergeItemStack(stack, 0, STORAGE_SLOTS, false)) return ItemStack.EMPTY;
         }
-        if (stack.isEmpty()) slot.set(ItemStack.EMPTY); else slot.onSlotChanged();
+        if (stack.isEmpty()) slot.putStack(ItemStack.EMPTY); else slot.onSlotChanged();
         return original;
     }
 }

@@ -21,7 +21,7 @@ public final class ClearAllLolisPacket {
             int removed = 0;
             MinecraftServer server = player.getServer();
             if (server == null) return;
-            for (net.minecraft.world.server.ServerWorld level : server.getAllLevels()) {
+            for (net.minecraft.world.server.ServerWorld level : server.getWorlds()) {
                 for (com.anotherstar.lolipickaxe.entity.LoliEntity entity :
                         level.getEntitiesWithinAABB(com.anotherstar.lolipickaxe.entity.LoliEntity.class,
                                 new AxisAlignedBB(-3.0E7D, -3.0E7D, -3.0E7D, 3.0E7D, 3.0E7D, 3.0E7D))) {

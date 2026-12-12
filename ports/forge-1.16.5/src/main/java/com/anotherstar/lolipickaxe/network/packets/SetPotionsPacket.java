@@ -17,7 +17,7 @@ public final class SetPotionsPacket {
     public SetPotionsPacket(PacketBuffer buf) {
         int n = Math.max(0, Math.min(buf.readVarInt(), 64));
         for (int i = 0; i < n; i++) {
-            effects.add(buf.readUtf(128));
+            effects.add(buf.readString(128));
             levels.add(buf.readVarInt());
         }
     }
@@ -25,7 +25,7 @@ public final class SetPotionsPacket {
         int n = Math.min(Math.min(effects.size(), levels.size()), 64);
         buf.writeVarInt(n);
         for (int i = 0; i < n; i++) {
-            buf.writeUtf(effects.get(i), 128);
+            buf.writeString(effects.get(i), 128);
             buf.writeVarInt(levels.get(i));
         }
     }
@@ -36,8 +36,10 @@ public final class SetPotionsPacket {
             net.minecraft.nbt.ListNBT list = new net.minecraft.nbt.ListNBT();
             int n = Math.min(Math.min(effects.size(), levels.size()), 64);
             for (int i = 0; i < n; i++) {
-                net.minecraft.potion.Effect effect = net.minecraft.util.registry.Registry.EFFECT
-                        .get(ResourceLocation.tryParse(effects.get(i)));
+                net.minecraft.util.ResourceLocation effectId =
+                        com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(effects.get(i));
+                net.minecraft.potion.Effect effect = effectId == null ? null
+                        : net.minecraft.util.registry.Registry.EFFECTS.getValueForKey(effectId);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(levels.get(i), 10));
                 net.minecraft.nbt.CompoundNBT tag = new net.minecraft.nbt.CompoundNBT();

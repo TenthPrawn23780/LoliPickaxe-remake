@@ -148,8 +148,8 @@ public final class LoliFluidStorage {
     }
 
     public static Fluid byKey(String key) {
-        ResourceLocation id = ResourceLocation.tryParse(key);
-        Fluid fluid = id == null ? Fluids.EMPTY : Registry.FLUID.get(id);
+        ResourceLocation id = com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(key);
+        Fluid fluid = id == null ? Fluids.EMPTY : net.minecraftforge.registries.ForgeRegistries.FLUIDS.getValue(id);
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 }

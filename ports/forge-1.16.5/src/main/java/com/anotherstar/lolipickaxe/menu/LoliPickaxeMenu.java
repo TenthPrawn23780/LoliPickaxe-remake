@@ -460,7 +460,7 @@ public class LoliPickaxeMenu extends Container {
      * 搜索只影响显示：过滤时容器是压缩后的副本，所有写入路径都会被拦住，绝不回写 NBT。
      */
     private void applyFilter() {
-        container.clearContent();
+        container.clearAll();
         if (search.isEmpty()) {
             PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
             return;
@@ -525,7 +525,7 @@ public class LoliPickaxeMenu extends Container {
         if (button < 0 || button > 2) return;
         StorageSpecial special = specialAt(slotId);
         if (special == null) return;
-        ItemStack carried = getCarried();
+        ItemStack carried = player.inventory.getItemStack();
 
         if (special.kind() == StorageSpecial.FLUID) {
             net.minecraft.fluid.Fluid fluid = com.anotherstar.lolipickaxe.storage.LoliFluidStorage.byKey(special.id());
@@ -605,8 +605,8 @@ public class LoliPickaxeMenu extends Container {
         // 会把整格 BigInteger 真实数量销毁。这里再兜一层（Slot#mayPlace 之外）。
         if (clickType == net.minecraft.inventory.container.ClickType.PICKUP
                 && slotId >= 0 && slotId < STORAGE_SLOTS
-                && !getCarried().isEmpty()
-                && !container.mayReplace(slotId, getCarried())) {
+                && !player.inventory.getItemStack().isEmpty()
+                && !container.mayReplace(slotId, player.inventory.getItemStack())) {
             return;
         }
         super.clicked(slotId, button, clickType, player);

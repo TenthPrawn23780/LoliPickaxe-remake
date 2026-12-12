@@ -35,7 +35,7 @@ public final class HeldLoliEvents {
      */
     public static ItemStack carriedPickaxe(PlayerEntity player) {
         if (player == null || player.openContainer == null) return ItemStack.EMPTY;
-        ItemStack stack = player.openContainer.getCarried();
+        ItemStack stack = player.inventory.getItemStack();
         if (stack != null && stack.getItem() instanceof SmallLoliPickaxeItem) return stack;
         return ItemStack.EMPTY;
     }
@@ -147,7 +147,7 @@ public final class HeldLoliEvents {
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
         if (player.openContainer == null) return result;
         if (player.openContainer instanceof WorkbenchContainer) return result;
-        for (Slot slot : player.openContainer.slots) {
+        for (Slot slot : player.openContainer.inventorySlots) {
             if (!(slot.container instanceof CraftingInventory)) continue;
             ItemStack stack = slot.getItem();
             if (stack.getItem() instanceof SmallLoliPickaxeItem) result.add(stack);

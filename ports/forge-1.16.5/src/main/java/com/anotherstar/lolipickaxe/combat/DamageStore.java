@@ -84,7 +84,7 @@ public final class DamageStore {
         }
         if (execute && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
             if (attacker != null) AbsoluteAttack.start(target, attacker);
-            else LoliCombat.forceKill(target, target.damageSources().genericKill());
+            else LoliCombat.forceKill(target, targetnet.minecraft.util.DamageSource.GENERIC);
             return;
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -109,7 +109,7 @@ public final class DamageStore {
         entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
-        INDEX.put(target.getUniqueID(), target.world.dimension());
+        INDEX.put(target.getUniqueID(), target.world.getDimensionKey());
         // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
         // 导致真伤结算期间的血量锁失效。
         ACTIVE_TRUE.put(target.getUniqueID(), hasTrue(stores));
@@ -128,7 +128,7 @@ public final class DamageStore {
         if (entity == null || entity.world.isRemote) return;
         CompoundNBT data = entity.getPersistentData();
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
-            INDEX.put(entity.getUniqueID(), entity.world.dimension());
+            INDEX.put(entity.getUniqueID(), entity.world.getDimensionKey());
         }
     }
 
@@ -204,7 +204,7 @@ public final class DamageStore {
                         && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     // 完全体：进入绝对攻击账本，重复结算直到目标真正死亡。
                     if (attacker != null) AbsoluteAttack.start(target, attacker);
-                    else LoliCombat.forceKill(target, target.damageSources().genericKill());
+                    else LoliCombat.forceKill(target, targetnet.minecraft.util.DamageSource.GENERIC);
                     stores.remove(i);
                     changed = true;
                     continue;
@@ -245,7 +245,7 @@ public final class DamageStore {
     public static void discardOffline(net.minecraft.world.server.ServerWorld level) {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
-            if (!entry.getValue().equals(level.dimension())) return false;
+            if (!entry.getValue().equals(level.getDimensionKey())) return false;
             net.minecraft.entity.Entity entity = level.getEntityByID(entry.getKey());
             if (entity != null) return false;
             ACTIVE_TRUE.remove(entry.getKey());

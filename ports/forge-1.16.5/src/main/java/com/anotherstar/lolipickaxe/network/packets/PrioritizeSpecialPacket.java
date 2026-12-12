@@ -19,12 +19,12 @@ public final class PrioritizeSpecialPacket {
 
     public PrioritizeSpecialPacket(PacketBuffer buf) {
         this.kind = buf.readVarInt();
-        this.id = buf.readUtf(256);
+        this.id = buf.readString(256);
     }
 
     public void encode(PacketBuffer buf) {
         buf.writeVarInt(kind);
-        buf.writeUtf(id, 256);
+        buf.writeString(id, 256);
     }
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {

@@ -109,7 +109,7 @@ public final class LoliArbiter {
         if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemMainhand(), stack)) return true;
         if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemOffhand(), stack)) return true;
         if (player.openContainer != null
-                && ItemStack.areItemsEqualIgnoreDurability(player.openContainer.getCarried(), stack)) return true;
+                && ItemStack.areItemsEqualIgnoreDurability(player.inventory.getItemStack(), stack)) return true;
         for (ItemStack curio : CuriosCompat.stacks(player)) {
             if (ItemStack.areItemsEqualIgnoreDurability(curio, stack)) return true;
         }

@@ -16,20 +16,20 @@ public final class KillFacingPacket {
         PacketHelper.work(ctx, player -> {
             if (!(player.getHeldItemMainhand().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
             Vector3d eye = player.getEyePosition();
-            Vector3d look = player.getLookAngle();
+            Vector3d look = player.getLookVec();
             Vector3d end = eye.add(look.scale(LoliConfig.killRange));
             Entity best = null;
             double bestDist = Double.MAX_VALUE;
             for (LivingEntity e : player.world.getEntitiesWithinAABB(LivingEntity.class,
-                    new AxisAlignedBB(eye, end).inflate(1.0D), e -> e != player)) {
-                if (e.getBoundingBox().inflate(0.3D).clip(eye, end).isPresent()) {
+                    new AxisAlignedBB(eye, end).grow(1.0D), e -> e != player)) {
+                if (e.getBoundingBox().grow(0.3D).clip(eye, end).isPresent()) {
                     double d = e.getDistanceSq(player);
                     if (d < bestDist) { bestDist = d; best = e; }
                 }
             }
             if (best != null) {
                 com.anotherstar.lolipickaxe.combat.LoliCombat.forceKill((LivingEntity) best,
-                        player.damageSources().playerAttack(player));
+                        playernet.minecraft.util.DamageSource.causePlayerDamage(player));
             }
         });
     }

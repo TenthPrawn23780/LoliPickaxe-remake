@@ -23,7 +23,7 @@ public final class CommonEvents {
         if (level.isRemote || input.isEmpty()) return ItemStack.EMPTY;
         net.minecraft.inventory.Inventory container = new net.minecraft.inventory.Inventory(input);
         net.minecraft.item.crafting.FurnaceRecipe recipe = level.getRecipeManager()
-                .getRecipeFor(IRecipeType.SMELTING, container, level).orElse(null);
+                .getRecipe(IRecipeType.SMELTING, container, level).orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
         ItemStack out = recipe.getRecipeOutput().copy();
         out.setCount(input.getCount());
@@ -42,7 +42,7 @@ public final class CommonEvents {
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
-        for (ServerWorld level : server.getAllLevels()) {
+        for (ServerWorld level : server.getWorlds()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
             // 低频清理已卸载实体的伤害储存索引，避免长期运行后无限增长。
             if (level.getGameTime() % 200 == 0) {
@@ -63,7 +63,7 @@ public final class CommonEvents {
     /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
-        for (ServerWorld level : net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer().getAllLevels()) {
+        for (ServerWorld level : net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer().getWorlds()) {
             for (Entity entity : level.getAllEntities()) {
                 if (entity instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) entity;
                     com.anotherstar.lolipickaxe.combat.DamageStore.register(living);

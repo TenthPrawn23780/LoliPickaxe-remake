@@ -168,7 +168,7 @@ public final class DropGuardEvents {
         if (level >= 2) {
             // 二级：掉落物免疫任何伤害且不会被刷新清除。
             entity.setInvulnerable(true);
-            entity.setExtendedLifetime();
+            entity.setNoDespawn();
         }
         if (level >= 3) {
             // 三级：防虚空、防 /kill 删除。关掉重力，否则每 tick 被重力拉下去再拉回来会一直“回弹”。
@@ -227,7 +227,7 @@ public final class DropGuardEvents {
         if (lv <= 0) return;
         if (!event.getWorld().isRemote) {
             // 外部强制掉落绕过 PlayerEntity.drop 时，仍在 ItemEntity 进入世界这一层兜底。
-            java.util.List<PlayerEntity> protectors = entity.world.getEntitiesWithinAABB(PlayerEntity.class, entity.getBoundingBox().inflate(8.0D));
+            java.util.List<PlayerEntity> protectors = entity.world.getEntitiesWithinAABB(PlayerEntity.class, entity.getBoundingBox().grow(8.0D));
             for (PlayerEntity protector : protectors) {
                 if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
                 event.setCanceled(true);
@@ -268,7 +268,7 @@ public final class DropGuardEvents {
                     continue;
                 }
                 if (entity.world != event.world) continue;
-                if (!entity.isNoGravity()) entity.setNoGravity(true);
+                if (!entity.hasNoGravity()) entity.setNoGravity(true);
                 if (entity.getPosY() < -60.0D) {
                     double x = entity.getPosX();
                     double z = entity.getPosZ();

@@ -48,8 +48,8 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         super.init();
         searchField = new TextFieldWidget(this.font, leftPos + 8, topPos - 20, 120, 16,
                 new TranslationTextComponent("gui.lolipickaxe.search"));
-        searchField.setMaxLength(48);
-        searchField.setHint(new TranslationTextComponent("gui.lolipickaxe.search"));
+        searchField.setMaxStringLength(48);
+        searchField.setSuggestion(new TranslationTextComponent("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder。
         searchField.setText(searchInput);
         searchField.setResponder(text -> {
@@ -97,8 +97,8 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
 
     private void renderSearchMask(MatrixStack matrixStack) {
         if (search.isEmpty()) return;
-        for (int i = 0; i < 81 && i < menu.slots.size(); i++) {
-            Slot slot = menu.slots.get(i);
+        for (int i = 0; i < 81 && i < menu.inventorySlots.size(); i++) {
+            Slot slot = menu.inventorySlots.get(i);
             if (!slot.getItem().isEmpty() && !matches(slot)) {
                 GuiCompat.fill(matrixStack, leftPos + slot.x, topPos + slot.y,
                         leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);

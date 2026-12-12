@@ -29,7 +29,7 @@ public final class StorageDeltaPacket {
         this.counts = new String[size];
         for (int i = 0; i < size; i++) {
             slots[i] = buf.readVarInt();
-            counts[i] = buf.readUtf(COUNT_UTF);
+            counts[i] = buf.readString(COUNT_UTF);
         }
     }
 
@@ -39,7 +39,7 @@ public final class StorageDeltaPacket {
         buf.writeVarInt(size);
         for (int i = 0; i < size; i++) {
             buf.writeVarInt(slots[i]);
-            buf.writeUtf(i < counts.length ? counts[i] : "0", COUNT_UTF);
+            buf.writeString(i < counts.length ? counts[i] : "0", COUNT_UTF);
         }
     }
 

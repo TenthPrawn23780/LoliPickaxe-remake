@@ -9,7 +9,7 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
 import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.item.ItemStack;
 
 import java.io.InputStream;
@@ -46,16 +46,16 @@ public final class UltimateStorage {
         if (id == null) return false;
         Boolean value = cache.get(id);
         if (value != null) return value;
-        PlayerInventory container = new PlayerInventory(SLOTS);
+        Inventory container = new Inventory(SLOTS);
         load(id, container);
         boolean has = scan(container, onlyUltimate, id);
         cache.put(id, has);
         return has;
     }
 
-    private static boolean scan(PlayerInventory container, boolean onlyUltimate, UUID holder) {
+    private static boolean scan(Inventory container, boolean onlyUltimate, UUID holder) {
         for (int i = 0; i < SLOTS; i++) {
-            ItemStack stack = container.getItem(i);
+            ItemStack stack = container.getStackInSlot(i);
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (!usableBy(stack, holder)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
@@ -129,11 +129,11 @@ public final class UltimateStorage {
      */
     public static boolean store(UUID id, ItemStack stack) {
         if (id == null || stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) return false;
-        PlayerInventory container = new PlayerInventory(SLOTS);
+        Inventory container = new Inventory(SLOTS);
         load(id, container);
         for (int i = 0; i < SLOTS; i++) {
-            if (container.getItem(i).isEmpty()) {
-                container.setItem(i, stack.copy());
+            if (container.getStackInSlot(i).isEmpty()) {
+                container.setInventorySlotContents(i, stack.copy());
                 save(id, container);
                 unlock(id);
                 return true;
@@ -142,8 +142,8 @@ public final class UltimateStorage {
         return false;
     }
 
-    public static void load(UUID id, PlayerInventory container) {
-        for (int i = 0; i < SLOTS; i++) container.setItem(i, ItemStack.EMPTY);
+    public static void load(UUID id, Inventory container) {
+        for (int i = 0; i < SLOTS; i++) container.setInventorySlotContents(i, ItemStack.EMPTY);
         Path path = file(id);
         if (!Files.exists(path)) return;
         try (InputStream in = Files.newInputStream(path)) {
@@ -154,7 +154,7 @@ public final class UltimateStorage {
                 int slot = entry.getByte("Slot") & 255;
                 if (slot >= SLOTS) continue;
                 ItemStack stack = ItemStack.read(entry);
-                if (!stack.isEmpty()) container.setItem(slot, stack);
+                if (!stack.isEmpty()) container.setInventorySlotContents(slot, stack);
             }
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室读取失败", e);
@@ -168,7 +168,7 @@ public final class UltimateStorage {
         }
     }
 
-    public static void save(UUID id, PlayerInventory container) {
+    public static void save(UUID id, Inventory container) {
         if (id == null) return;
         // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
         ULTIMATE_CACHE.put(id, scan(container, true, id));
@@ -178,9 +178,9 @@ public final class UltimateStorage {
             CompoundNBT root = new CompoundNBT();
             ListNBT list = new ListNBT();
             for (int i = 0; i < SLOTS; i++) {
-                ItemStack stack = container.getItem(i);
+                ItemStack stack = container.getStackInSlot(i);
                 if (stack.isEmpty()) continue;
-                CompoundNBT entry = stack.save(new CompoundNBT());
+                CompoundNBT entry = stack.write(new CompoundNBT());
                 entry.putByte("Slot", (byte) i);
                 list.add(entry);
             }

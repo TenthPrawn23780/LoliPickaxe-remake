@@ -92,8 +92,8 @@ public final class DefenseCore {
             if (!guarded) continue;
 
             protectedPlayers.add(id);
-            ServerWorld level = player.serverLevel();
-            WATCHED.put(id, new Watch(level.dimension(),
+            ServerWorld level = player.getServerWorld();
+            WATCHED.put(id, new Watch(level.getDimensionKey(),
                     player.getPosX(), player.getPosY(), player.getPosZ(), player.rotationYaw, player.rotationPitch, true));
 
             boolean wasRemoved = player.removed;
@@ -129,7 +129,7 @@ public final class DefenseCore {
 
             if (wasRemoved && player.connection != null && level.getEntityByID(player.getEntityId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
-                player.connection.send(new net.minecraft.network.play.server.SSpawnPlayerPacket(player));
+                player.connection.send(new net.minecraft.network.play.server.SpawnPlayerPacket(player));
             }
             if ((player.tickCount % 20) == 0) {
                 LOLI_SNAPSHOT.put(id, snapshotLolis(player));

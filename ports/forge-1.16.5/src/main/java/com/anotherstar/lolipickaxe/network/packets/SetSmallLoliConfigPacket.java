@@ -11,8 +11,8 @@ public final class SetSmallLoliConfigPacket {
     private String value = "";
     public SetSmallLoliConfigPacket() {}
     public SetSmallLoliConfigPacket(String key, String value) { this.key = key; this.value = value; }
-    public SetSmallLoliConfigPacket(PacketBuffer buf) { this.key = buf.readUtf(32); this.value = buf.readUtf(32); }
-    public void encode(PacketBuffer buf) { buf.writeUtf(key, 32); buf.writeUtf(value, 32); }
+    public SetSmallLoliConfigPacket(PacketBuffer buf) { this.key = buf.readString(32); this.value = buf.readString(32); }
+    public void encode(PacketBuffer buf) { buf.writeString(key, 32); buf.writeString(value, 32); }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = ModNetwork.heldPickaxe(player);

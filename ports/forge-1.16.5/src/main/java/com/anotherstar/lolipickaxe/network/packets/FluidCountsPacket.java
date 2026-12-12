@@ -28,8 +28,8 @@ public final class FluidCountsPacket {
         this.ids = new String[size];
         this.amounts = new String[size];
         for (int i = 0; i < size; i++) {
-            this.ids[i] = buf.readUtf(256);
-            this.amounts[i] = buf.readUtf(COUNT_UTF);
+            this.ids[i] = buf.readString(256);
+            this.amounts[i] = buf.readString(COUNT_UTF);
         }
     }
 
@@ -38,8 +38,8 @@ public final class FluidCountsPacket {
         int size = Math.min(ids.length, 9);
         buf.writeVarInt(size);
         for (int i = 0; i < size; i++) {
-            buf.writeUtf(ids[i], 256);
-            buf.writeUtf(i < amounts.length ? amounts[i] : "0", COUNT_UTF);
+            buf.writeString(ids[i], 256);
+            buf.writeString(i < amounts.length ? amounts[i] : "0", COUNT_UTF);
         }
     }
 

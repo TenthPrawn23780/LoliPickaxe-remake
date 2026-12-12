@@ -11,9 +11,9 @@ public final class SetSearchPacket {
 
     public SetSearchPacket(String text) { this.text = text == null ? "" : text; }
 
-    public SetSearchPacket(PacketBuffer buf) { this.text = buf.readUtf(64); }
+    public SetSearchPacket(PacketBuffer buf) { this.text = buf.readString(64); }
 
-    public void encode(PacketBuffer buf) { buf.writeUtf(text, 64); }
+    public void encode(PacketBuffer buf) { buf.writeString(text, 64); }
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {

@@ -23,9 +23,9 @@ public final class TrueDamage {
         float damage = amount.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue();
         if (damage <= 0.0F) return;
         DamageSource source = attacker != null && !attacker.removed
-                ? attacker.damageSources().playerAttack(attacker)
-                : target.damageSources().genericKill();
-        target.hurt(source, damage);
+                ? attackernet.minecraft.util.DamageSource.causePlayerDamage(attacker)
+                : targetnet.minecraft.util.DamageSource.GENERIC;
+        target.attackEntityFrom(source, damage);
     }
 
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
@@ -40,8 +40,8 @@ public final class TrueDamage {
         target.hurtTime = 0;
         target.setAbsorptionAmount(0.0F);
         if (attacker != null) {
-            target.setLastHurtByPlayer(attacker);
-            target.setLastHurtByMob(attacker);
+            target.setRevengeTarget(attacker);
+            target.setRevengeTarget(attacker);
         }
         writeHealthBig(target, after);
         // 同一 tick 内补写一次，处理限伤/自定义 setter 截断。
@@ -51,8 +51,8 @@ public final class TrueDamage {
         // 只扣血，然后走原版 die（正常死亡动画/掉落）；不做 finalizeDeath、不强制 remove。
         if (after.signum() <= 0 && !target.removed) {
             DamageSource source = attacker != null
-                    ? attacker.damageSources().playerAttack(attacker)
-                    : target.damageSources().genericKill();
+                    ? attackernet.minecraft.util.DamageSource.causePlayerDamage(attacker)
+                    : targetnet.minecraft.util.DamageSource.GENERIC;
             target.die(source);
         }
     }

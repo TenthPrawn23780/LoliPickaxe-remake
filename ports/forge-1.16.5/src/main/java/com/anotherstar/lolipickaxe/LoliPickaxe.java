@@ -38,6 +38,20 @@ public class LoliPickaxe {
     /** 共享层日志出口（1.16.5 没有 mojmap 的 LogUtils）。 */
     public static final Logger LOGGER = LogManager.getLogger(MODID);
 
+    /**
+     * 1.16.5 没有 {@code ResourceLocation.tryParse}：解析失败返回 null，
+     * 语义与 1.17+ 的 tryParse 一致（不抛异常）。
+     */
+    public static net.minecraft.util.ResourceLocation tryResourceLocation(String value) {
+        if (value == null || value.isEmpty()) return null;
+        try {
+            return new net.minecraft.util.ResourceLocation(value);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+
     public LoliPickaxe() {
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
 

@@ -11,7 +11,7 @@ public final class OpenUltimateStoragePacket {
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             // 潜行：专属储物室；空手：优先饰品栏里的萝莉。
-            if (player.isShiftKeyDown()) {
+            if (player.isSneaking()) {
                 PacketHelper.openUltimateStorage(player);
                 return;
             }

@@ -110,7 +110,7 @@ public final class Protection {
         }
         // 整理背包时萝莉被举在光标上，或放在合成栏里，同样视为「持有」。
         if (player.openContainer != null
-                && player.openContainer.getCarried().getItem() instanceof LoliPickaxeItem) return true;
+                && player.inventory.getItemStack().getItem() instanceof LoliPickaxeItem) return true;
         for (ItemStack stack : HeldLoliEvents.menuPickaxes(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
         }
@@ -134,7 +134,7 @@ public final class Protection {
         entity.deathTime = 0;
         entity.extinguish();
         if (entity.getFireTimer() > 0) entity.setFire(0);
-        if (entity.getAirSupply() < entity.getMaxAirSupply()) entity.setAirSupply(entity.getMaxAirSupply());
+        if (entity.getAir() < entity.getMaxAir()) entity.setAir(entity.getMaxAir());
         if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);
         if (entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) entity;
             player.getFoodStats().setFoodLevel(20);

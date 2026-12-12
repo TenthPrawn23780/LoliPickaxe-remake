@@ -23,14 +23,14 @@ public final class StorageCountsPacket {
         this.page = buf.readVarInt();
         int size = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.counts = new String[size];
-        for (int i = 0; i < size; i++) this.counts[i] = buf.readUtf(COUNT_UTF);
+        for (int i = 0; i < size; i++) this.counts[i] = buf.readString(COUNT_UTF);
     }
     public void encode(PacketBuffer buf) {
         buf.writeVarInt(containerId);
         buf.writeVarInt(page);
         int size = Math.min(counts.length, 81);
         buf.writeVarInt(size);
-        for (int i = 0; i < size; i++) buf.writeUtf(counts[i], COUNT_UTF);
+        for (int i = 0; i < size; i++) buf.writeString(counts[i], COUNT_UTF);
     }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         try {

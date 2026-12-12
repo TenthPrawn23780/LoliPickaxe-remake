@@ -7,7 +7,7 @@ import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.Inventory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.ClickType;
@@ -25,7 +25,7 @@ public class LoliBlacklistMenu extends Container {
     public static final String TAG_NAME = "Name";
     public static final String TAG_ITEM = "Item";
 
-    private final PlayerInventory container = new PlayerInventory(SLOTS);
+    private final Inventory container = new Inventory(SLOTS);
     private final ItemStack pickaxe;
     private final PlayerEntity player;
 
@@ -54,7 +54,7 @@ public class LoliBlacklistMenu extends Container {
     }
 
     private void load() {
-        container.clearContent();
+        container.clear();
         if (pickaxe.isEmpty()) return;
         CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return;
@@ -62,7 +62,7 @@ public class LoliBlacklistMenu extends Container {
         int count = Math.min(SLOTS, list.size());
         for (int i = 0; i < count; i++) {
             ItemStack stack = readEntry(list.getCompound(i));
-            if (!stack.isEmpty()) container.setItem(i, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1));
+            if (!stack.isEmpty()) container.setInventorySlotContents(i, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1));
         }
     }
 
@@ -73,9 +73,9 @@ public class LoliBlacklistMenu extends Container {
         }
         String name = entry.getString(TAG_NAME);
         if (name.isEmpty()) return ItemStack.EMPTY;
-        ResourceLocation rl = ResourceLocation.tryParse(name);
+        ResourceLocation rl = com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(name);
         if (rl == null) return ItemStack.EMPTY;
-        Item item = Registry.ITEM.get(rl);
+        Item item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(rl);
         return item == net.minecraft.item.Items.AIR ? ItemStack.EMPTY : new ItemStack(item);
     }
 
@@ -84,11 +84,11 @@ public class LoliBlacklistMenu extends Container {
         if (pickaxe.isEmpty() || player.world.isRemote) return;
         ListNBT list = new ListNBT();
         for (int i = 0; i < SLOTS; i++) {
-            ItemStack stack = container.getItem(i);
+            ItemStack stack = container.getStackInSlot(i);
             if (stack.isEmpty()) continue;
             CompoundNBT entry = new CompoundNBT();
             entry.putString(TAG_NAME, Registry.ITEM.getKey(stack.getItem()).toString());
-            entry.put(TAG_ITEM, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1).save(new CompoundNBT()));
+            entry.put(TAG_ITEM, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1).write(new CompoundNBT()));
             list.add(entry);
         }
         pickaxe.getOrCreateTag().put(LoliPickaxeLevels.TAG_BLACKLIST, list);
@@ -98,7 +98,7 @@ public class LoliBlacklistMenu extends Container {
     private boolean alreadyListed(ItemStack stack) {
         String name = Registry.ITEM.getKey(stack.getItem()).toString();
         for (int i = 0; i < SLOTS; i++) {
-            ItemStack current = container.getItem(i);
+            ItemStack current = container.getStackInSlot(i);
             if (current.isEmpty()) continue;
             if (name.equals(Registry.ITEM.getKey(current.getItem()).toString())) return true;
         }
@@ -109,19 +109,19 @@ public class LoliBlacklistMenu extends Container {
     public void clicked(int slotId, int button, ClickType clickType, PlayerEntity player) {
         boolean ownSlot = slotId >= 0 && slotId < SLOTS;
         if (ownSlot && clickType == ClickType.PICKUP) {
-            ItemStack cursor = getCarried();
+            ItemStack cursor = player.inventory.getItemStack();
             if (!cursor.isEmpty()) {
                 // 已存在同一物品时不重复添加，也不消耗光标。
                 if (!alreadyListed(cursor)) {
                     ItemStack one = cursor.copy();
                     one.setCount(1);
-                    container.setItem(slotId, one);
-                    slots.get(slotId).onSlotChanged();
+                    container.setInventorySlotContents(slotId, one);
+                    this.inventorySlots.get(slotId).onSlotChanged();
                     save();
-                    broadcastChanges();
+                    detectAndSendChanges();
                 }
                 // 光标物品始终不消耗
-                setCarried(cursor);
+                player.inventory.setItemStack(cursor);
                 return;
             }
         }
@@ -133,15 +133,15 @@ public class LoliBlacklistMenu extends Container {
         }
         super.clicked(slotId, button, clickType, player);
         if (ownSlot) {
-            slots.get(slotId).onSlotChanged();
+            this.inventorySlots.get(slotId).onSlotChanged();
             save();
-            broadcastChanges();
+            detectAndSendChanges();
         }
     }
 
     @Override
     public void onContainerClosed(PlayerEntity player) {
-        super.removed(player);
+        super.onContainerClosed(player);
         save();
     }
 

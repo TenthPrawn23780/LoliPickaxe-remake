@@ -61,9 +61,9 @@ public final class PagedPickaxeStorage {
      */
     private static java.util.Set<Long> specialSlotKeys(ItemStack pickaxe) {
         CompoundNBT tag = pickaxe.getTag();
-        if (tag == null) return java.util.Collections.<String>emptySet();
+        if (tag == null) return java.util.Collections.emptySet();
         ListNBT layout = tag.getList("LoliSpecialLayout", 10);
-        if (layout.isEmpty()) return java.util.Collections.<String>emptySet();
+        if (layout.isEmpty()) return java.util.Collections.emptySet();
         java.util.Set<Long> keys = new java.util.HashSet<>(Math.max(4, layout.size() * 2));
         for (int i = 0; i < layout.size(); i++) {
             CompoundNBT e = layout.getCompound(i);
@@ -115,13 +115,13 @@ public final class PagedPickaxeStorage {
     public static CompoundNBT saveVirtualEntry(ItemStack prototype, BigInteger count) {
         ItemStack one = prototype.copy();
         one.setCount(1);
-        CompoundNBT entry = one.save(new CompoundNBT());
+        CompoundNBT entry = one.write(new CompoundNBT());
         entry.putString(TAG_COUNT_BIG, count.toString());
         return entry;
     }
 
     public static void loadVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
-        container.clearContent();
+        container.clearAll();
         CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return;
         if (page < 0 || page > MAX_PAGE) return;

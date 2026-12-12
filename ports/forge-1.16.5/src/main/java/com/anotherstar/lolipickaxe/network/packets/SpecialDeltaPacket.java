@@ -32,7 +32,7 @@ public final class SpecialDeltaPacket {
         this.changed = new StorageSpecial[c];
         for (int i = 0; i < c; i++) {
             changed[i] = new StorageSpecial(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                    buf.readVarInt(), buf.readUtf(256), buf.readUtf(256), buf.readUtf(COUNT_UTF));
+                    buf.readVarInt(), buf.readString(256), buf.readString(256), buf.readString(COUNT_UTF));
         }
     }
 
@@ -46,9 +46,9 @@ public final class SpecialDeltaPacket {
             buf.writeVarInt(e.slot());
             buf.writeVarInt(e.page());
             buf.writeVarInt(e.fluidIndex());
-            buf.writeUtf(e.id(), 256);
-            buf.writeUtf(e.name(), 256);
-            buf.writeUtf(e.amount(), COUNT_UTF);
+            buf.writeString(e.id(), 256);
+            buf.writeString(e.name(), 256);
+            buf.writeString(e.amount(), COUNT_UTF);
         }
     }
 

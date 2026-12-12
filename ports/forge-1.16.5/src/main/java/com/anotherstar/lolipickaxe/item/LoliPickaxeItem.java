@@ -102,7 +102,7 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
         if (level.isRemote) {
-            stack.setHoverName(getName(stack));
+            stack.setDisplayName(getName(stack));
         }
     }
 

@@ -104,7 +104,7 @@ class LegacyLoliConfigScreen extends Screen {
         }));
 
         valueField = new TextFieldWidget(font, cx - 80, cy - 10, 160, 20, StringTextComponent.EMPTY);
-        valueField.setMaxLength(100);
+        valueField.setMaxStringLength(100);
         addButton(valueField);
 
         addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
@@ -311,7 +311,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         }));
 
         valueField = new TextFieldWidget(font, cx - 80, cy - 10, 160, 20, StringTextComponent.EMPTY);
-        valueField.setMaxLength(16);
+        valueField.setMaxStringLength(16);
         addButton(valueField);
 
         addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
@@ -489,7 +489,7 @@ final class LegacyScrollList {
     private static ITextComponent trim(FontRenderer font, ITextComponent label, int maxWidth) {
         if (font.width(label) <= maxWidth) return label;
         String text = label.getString();
-        String cut = font.plainSubstrByWidth(text, Math.max(0, maxWidth - 8)) + "…";
+        String cut = font.trimStringToWidth(text, Math.max(0, maxWidth - 8)) + "…";
         return new StringTextComponent(cut).mergeStyle(label.getStyle());
     }
 
@@ -637,9 +637,9 @@ abstract class LegacyDualListScreen<T> extends Screen {
         int cy = height / 2;
 
         searchField = new TextFieldWidget(font, cx - 160, cy - 138, 100, 16, StringTextComponent.EMPTY);
-        searchField.setMaxLength(32);
+        searchField.setMaxStringLength(32);
         searchField.setText(query);
-        searchField.setHint(new StringTextComponent("搜索…"));
+        searchField.setSuggestion(new StringTextComponent("搜索…"));
         searchField.setResponder(s -> {
             query = s;
             rebuildView();
@@ -667,7 +667,7 @@ abstract class LegacyDualListScreen<T> extends Screen {
         removeButton.active = !selected.isEmpty();
 
         levelField = new TextFieldWidget(font, cx + 60, cy - 35, 100, 20, StringTextComponent.EMPTY);
-        levelField.setMaxLength(levelMaxLength);
+        levelField.setMaxStringLength(levelMaxLength);
         levelField.setText(defaultLevel);
         addButton(levelField);
 
@@ -804,7 +804,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
 
     @Override
     protected void loadInitial() {
-        for (Effect effect : net.minecraft.util.registry.Registry.EFFECT) all.add(effect);
+        for (Effect effect : net.minecraft.util.registry.Registry.EFFECTS) all.add(effect);
         readStoredPotions();
     }
 
@@ -816,7 +816,10 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
         ListNBT list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundNBT entry = list.getCompound(i);
-            Effect effect = net.minecraft.util.registry.Registry.EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
+            ResourceLocation effectId =
+                    com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(entry.getString("id"));
+            Effect effect = effectId == null ? null
+                    : net.minecraft.util.registry.Registry.EFFECTS.getValueForKey(effectId);
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }
@@ -849,7 +852,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
         List<String> ids = new ArrayList<>(selected.size());
         List<Integer> levels = new ArrayList<>(selected.size());
         for (Sel<Effect> entry : selected) {
-            ResourceLocation id = net.minecraft.util.registry.Registry.EFFECT.getKey(entry.value());
+            ResourceLocation id = net.minecraft.util.registry.Registry.EFFECTS.getKey(entry.value());
             if (id == null) continue;
             ids.add(id.toString());
             levels.add(entry.level());
@@ -892,7 +895,7 @@ class LegacySpaceFoldingScreen extends Screen {
             dimensions.addAll(mc.getConnection().levels().stream()
                     .map(k -> k.location()).sorted(Comparator.comparing(ResourceLocation::toString)).collect(java.util.stream.Collectors.toList()));
         }
-        ResourceLocation current = mc.world == null ? null : mc.world.dimension().location();
+        ResourceLocation current = mc.world == null ? null : mc.world.getDimensionKey().getLocation();
         if (selectedDim == null || !dimensions.contains(selectedDim)) selectedDim = current;
 
         int cx = width / 2;
@@ -906,8 +909,8 @@ class LegacySpaceFoldingScreen extends Screen {
         dropdownScroll = Math.max(0, Math.min(dropdownScroll, Math.max(0, dimensions.size() - VISIBLE_ROWS)));
 
         dimField = new TextFieldWidget(font, barX, barY + barH + 4, barW, 18, StringTextComponent.EMPTY);
-        dimField.setMaxLength(256);
-        dimField.setHint(new StringTextComponent("世界ID，如 minecraft:overworld"));
+        dimField.setMaxStringLength(256);
+        dimField.setSuggestion(new StringTextComponent("世界ID，如 minecraft:overworld"));
         addButton(dimField);
 
         int fieldY = barY + barH + 34;
@@ -916,14 +919,14 @@ class LegacySpaceFoldingScreen extends Screen {
         zField = new TextFieldWidget(font, barX + 208, fieldY, 92, 18, StringTextComponent.EMPTY);
         coordinates = new TextFieldWidget[]{xField, yField, zField};
         for (TextFieldWidget field : coordinates) {
-            field.setMaxLength(512); // 允许非常长的小数
+            field.setMaxStringLength(512); // 允许非常长的小数
             addButton(field);
         }
         // 绝对坐标显示当前位置；相对坐标显示 0。
         updateCoordinateFields();
         for (TextFieldWidget field : coordinates) {
             field.setCursorPosition(0);
-            field.setHighlightPos(0);
+            field.setCursorPosition(0);
         }
 
         int buttonY = fieldY + 26;
@@ -977,7 +980,7 @@ class LegacySpaceFoldingScreen extends Screen {
         coordinates[2].setText(coordinate(z));
         for (TextFieldWidget field : coordinates) {
             field.setCursorPosition(0);
-            field.setHighlightPos(0);
+            field.setCursorPosition(0);
         }
     }
 
@@ -1107,7 +1110,7 @@ class LegacySpaceFoldingScreen extends Screen {
 
     private String trim(String text, int maxWidth) {
         if (font.width(text) <= maxWidth) return text;
-        return font.plainSubstrByWidth(text, Math.max(0, maxWidth - 8)) + "…";
+        return font.trimStringToWidth(text, Math.max(0, maxWidth - 8)) + "…";
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -1133,7 +1136,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
         int cx = width / 2;
         int cy = height / 2;
         urlField = new TextFieldWidget(font, cx - 80, cy - 20, 160, 20, StringTextComponent.EMPTY);
-        urlField.setMaxLength(500);
+        urlField.setMaxStringLength(500);
         CompoundNBT tag = stack.getTag();
         if (tag != null && tag.contains("ImageUrl")) urlField.setText(tag.getString("ImageUrl"));
         urlField.setFocused(true);

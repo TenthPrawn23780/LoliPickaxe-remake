@@ -104,12 +104,12 @@ public class SafeEffectTntBlock extends Block {
         private static final int DEFAULT_FUSE = 40;
 
         public static void ignite(World level, BlockPos pos, EffectType type) {
-            PENDING.put(new FuseKey(level.dimension(), pos.immutable()), DEFAULT_FUSE);
+            PENDING.put(new FuseKey(level.getDimensionKey(), pos.toImmutable()), DEFAULT_FUSE);
         }
 
         public static void tick(ServerWorld level) {
             if (PENDING.isEmpty()) return;
-            RegistryKey<World> dimension = level.dimension();
+            RegistryKey<World> dimension = level.getDimensionKey();
             java.util.Iterator<java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>>> iterator = PENDING.entrySet().iterator();
             while (iterator.hasNext()) {
                 java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>> entry = iterator.next();
