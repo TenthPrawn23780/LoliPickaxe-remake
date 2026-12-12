@@ -73,13 +73,6 @@ public final class GuiCompat extends AbstractGui {
     /** 画贴图，带纹理总尺寸。1.16.5 原生用 Tessellator 绘制。 */
     public static void blit(MatrixStack matrixStack, int x, int y, int u, int v,
                             int width, int height, int textureWidth, int textureHeight) {
-        // 手写 Tessellator 绘制必须自己准备渲染状态，否则会沿用上一步的颜色/混合，
-        // 表现为图片发黑、错色或半透明异常（卡册大图尤其明显）。
-        com.mojang.blaze3d.systems.RenderSystem.enableTexture();
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.defaultBlendFunc();
-        com.mojang.blaze3d.systems.RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-
         net.minecraft.util.math.vector.Matrix4f m = matrixStack.getLast().getMatrix();
         float u1 = u / (float) textureWidth;
         float u2 = (u + width) / (float) textureWidth;
@@ -93,9 +86,6 @@ public final class GuiCompat extends AbstractGui {
         buffer.pos(m, x + width, y, 0.0F).tex(u2, v1).endVertex();
         buffer.pos(m, x, y, 0.0F).tex(u1, v1).endVertex();
         net.minecraft.client.renderer.Tessellator.getInstance().draw();
-
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-        com.mojang.blaze3d.systems.RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
     }
 
     /** 把整张图缩放到 w×h（等价 GuiGraphics 的 11 参 blit）。 */

@@ -340,5 +340,7 @@
   "tooltip.lolipickaxe.fail_respond_tnt": "右键点燃；爆炸不破坏方块",
   "enchantment.lolipickaxe.auto_furnace": "自动熔炼",
   "death.attack.loli_area": "%1$s被%2$s用氪金萝莉的范围攻击抹杀了",
-  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了"
+  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了",
+  "message.lolipickaxe.need_loli": "需要手持一把萝莉镐才能打开储物室",
+  "message.lolipickaxe.need_backpack": "这把普通萝莉还没有「下界之星」升级，无法打开储物室"
 }

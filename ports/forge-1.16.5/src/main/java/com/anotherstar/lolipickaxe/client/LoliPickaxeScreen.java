@@ -72,6 +72,15 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         super.init();
         this.children.clear();
         this.buttons.clear();
+        // 界面初始化里任何一处出错都不应该让界面打不开：整段兜底。
+        try {
+            buildWidgets();
+        } catch (Throwable t) {
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.error("[LoliPickaxe] 储物室界面初始化失败", t);
+        }
+    }
+
+    private void buildWidgets() {
         addButton(new Button(guiLeft + 173, guiTop + 22, 20, 20,
                 new StringTextComponent("<"), b -> ModNetwork.sendChangePage(-1)));
         addButton(new Button(guiLeft + 213, guiTop + 22, 20, 20,
