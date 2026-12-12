@@ -6,11 +6,7 @@ import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import net.minecraft.client.gui.ScreenManager;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 
 /**
  * 客户端注册（1.16.5）。
@@ -20,13 +16,17 @@ import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
  * {@code RenderingRegistry.registerEntityRenderingHandler} 注册；容器界面用
  * {@code ScreenManager.registerFactory}。</p>
  */
-@Mod.EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class ClientEvents {
 
     private ClientEvents() {}
 
     /**
      * 供模组入口的客户端分支调用（与事件订阅等价，保留一个显式入口）。
+     *
+     * <p>只允许被调用一次：由 {@code LoliPickaxe#clientSetup} 显式调用。
+     * 之前这里同时挂了 {@code @Mod.EventBusSubscriber} 的 onClientSetup，
+     * 导致 {@code ScreenManager.registerFactory} 被注册两次，
+     * 抛 {@code IllegalStateException: Duplicate registration} —— 结果所有界面都没注册上。</p>
      *
      * <p>顺序很重要：**先注册按键与按键处理器**，再做界面/渲染器注册。
      * 否则前面任意一步抛异常（例如某个 RegistryObject 还没就绪）会把后面的
@@ -65,13 +65,4 @@ public final class ClientEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(new Runnable() {
-            @Override
-            public void run() {
-                registerScreens();
-            }
-        });
-    }
 }

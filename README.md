@@ -8,7 +8,7 @@
 |---|---|---|
 | Forge | 1.20.1 | `LoliPickaxe-remake-1.20.1-1.0.2.jar` |
 | Forge | 1.21.1 | `LoliPickaxe-remake-1.21.1-1.0.10.jar` |
-| Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.10.jar` |
+| Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.11.jar` |
 | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.8.jar` |
 | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.6.jar` |
 | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.7.jar` |
