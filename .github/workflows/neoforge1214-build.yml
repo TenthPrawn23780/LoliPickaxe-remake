@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.8'
       - name: 构建 NeoForge 1.21.4 jar
         working-directory: ports/neoforge-1.21.4
-        run: gradle build --no-daemon
+        run: gradle clean build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: neoforge-1.21.4-jars

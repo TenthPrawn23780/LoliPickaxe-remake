@@ -29,7 +29,7 @@ public final class ClientFluidMining {
     public static void onMousePress(InputEvent.ClickInputEvent event) {
         if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.world == null || mc.screen != null || mc.gameMode == null) return;
+        if (mc.player == null || mc.world == null || mc.currentScreen != null || mc.playerController == null) return;
         if (tryMineFluid(mc)) event.setCanceled(true);
     }
 
@@ -37,8 +37,8 @@ public final class ClientFluidMining {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.world == null || mc.screen != null || mc.gameMode == null) return;
-        if (!mc.options.keyAttack.isKeyDown()) return;
+        if (mc.player == null || mc.world == null || mc.currentScreen != null || mc.playerController == null) return;
+        if (!mc.gameSettings.keyAttack.isKeyDown()) return;
         if ((mc.player.ticksExisted & 3) != 0) return;
         tryMineFluid(mc);
     }
@@ -49,7 +49,7 @@ public final class ClientFluidMining {
                 || LoliPickaxeLevels.get(held, UpgradeType.DIAMOND) >= 3;
         if (!canMine) return false;
 
-        double reach = Math.max(1.0D, mc.gameMode.getBlockReachDistance());
+        double reach = Math.max(1.0D, mc.playerController.getBlockReachDistance());
         Vector3d eye = mc.player.getEyePosition();
         Vector3d look = mc.player.getLook(1.0F);
         // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。

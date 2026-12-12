@@ -50,7 +50,7 @@ public final class ClientFlightSync {
         }
 
         // 双击空格 = 玩家主动切换飞行；其它 flying 变化一律视为外部修改并还原。
-        boolean jumpDown = mc.options.keyJump.isKeyDown();
+        boolean jumpDown = mc.gameSettings.keyJump.isKeyDown();
         if (jumpDown && !jumpWasDown) {
             long now = System.currentTimeMillis();
             if (now - lastJumpPress < 250L) desiredFlying = !desiredFlying;

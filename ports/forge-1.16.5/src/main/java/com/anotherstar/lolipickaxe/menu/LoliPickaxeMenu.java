@@ -186,7 +186,7 @@ public class LoliPickaxeMenu extends Container {
         }
         detectAndSendChanges();
         if (player instanceof ServerPlayerEntity) { ServerPlayerEntity sp = (ServerPlayerEntity) player;
-            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+            ModNetwork.sendSpecials(sp, windowId, buildSpecials());
         }
     }
 
@@ -214,7 +214,7 @@ public class LoliPickaxeMenu extends Container {
         pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
         detectAndSendChanges();
         if (player instanceof ServerPlayerEntity) { ServerPlayerEntity sp = (ServerPlayerEntity) player;
-            ModNetwork.sendSpecials(sp, containerId, buildSpecials());
+            ModNetwork.sendSpecials(sp, windowId, buildSpecials());
         }
     }
 
@@ -411,18 +411,18 @@ public class LoliPickaxeMenu extends Container {
         if (sp.hasDisconnected()) return;
         String[] counts = container.countStrings();
         lastSentCounts = counts;
-        ModNetwork.sendStorageCounts(sp, containerId, page, counts);
+        ModNetwork.sendStorageCounts(sp, windowId, page, counts);
         String[] ids = fluids.ids();
         String[] amounts = fluids.amounts();
         lastFluidSignature = String.join("|", ids) + "#" + String.join("|", amounts);
-        ModNetwork.sendFluidCounts(sp, containerId, ids, amounts);
+        ModNetwork.sendFluidCounts(sp, windowId, ids, amounts);
         StorageSpecial[] built = specialsForSync();
         java.util.Map<Integer, StorageSpecial> current = new java.util.HashMap<>();
         for (StorageSpecial e : built) current.put(e.serial(), e);
         lastSpecialMap = current;
         specials = new java.util.ArrayList<>(current.values());
         lastSpecialSignature = signature(built);
-        ModNetwork.sendSpecials(sp, containerId, built);
+        ModNetwork.sendSpecials(sp, windowId, built);
     }
 
     private String[] lastSentCounts;
@@ -624,7 +624,7 @@ public class LoliPickaxeMenu extends Container {
             String[] counts = container.countStrings();
             if (lastSentCounts == null) {
                 lastSentCounts = counts;
-                ModNetwork.sendStorageCounts(serverPlayer, containerId, page, counts);
+                ModNetwork.sendStorageCounts(serverPlayer, windowId, page, counts);
             } else if (!java.util.Arrays.equals(counts, lastSentCounts)) {
                 int[] slots = new int[counts.length];
                 String[] changed = new String[counts.length];
@@ -639,7 +639,7 @@ public class LoliPickaxeMenu extends Container {
                 if (n > 0) {
                     int[] outSlots = java.util.Arrays.copyOf(slots, n);
                     String[] outCounts = java.util.Arrays.copyOf(changed, n);
-                    ModNetwork.sendStorageDelta(serverPlayer, containerId, outSlots, outCounts);
+                    ModNetwork.sendStorageDelta(serverPlayer, windowId, outSlots, outCounts);
                 }
                 lastSentCounts = counts;
             }
@@ -648,7 +648,7 @@ public class LoliPickaxeMenu extends Container {
             String signature = String.join("|", ids) + "#" + String.join("|", amounts);
             if (!signature.equals(lastFluidSignature)) {
                 lastFluidSignature = signature;
-                ModNetwork.sendFluidCounts(serverPlayer, containerId, ids, amounts);
+                ModNetwork.sendFluidCounts(serverPlayer, windowId, ids, amounts);
             }
             StorageSpecial[] built = specialsForSync();
             java.util.Map<Integer, StorageSpecial> current = new java.util.HashMap<>();
@@ -656,7 +656,7 @@ public class LoliPickaxeMenu extends Container {
             if (lastSpecialMap == null) {
                 lastSpecialMap = current;
                 specials = new java.util.ArrayList<>(current.values());
-                ModNetwork.sendSpecials(serverPlayer, containerId, built);
+                ModNetwork.sendSpecials(serverPlayer, windowId, built);
             } else if (!current.equals(lastSpecialMap)) {
                 java.util.List<StorageSpecial> changed = new java.util.ArrayList<>();
                 for (java.util.Map.Entry<String, String> entry : current.entrySet()) {
@@ -666,7 +666,7 @@ public class LoliPickaxeMenu extends Container {
                         .filter(serial -> !current.containsKey(serial))
                         .mapToInt(Integer::intValue).toArray();
                 if (!changed.isEmpty() || removed.length > 0) {
-                    ModNetwork.sendSpecialDelta(serverPlayer, containerId, removed,
+                    ModNetwork.sendSpecialDelta(serverPlayer, windowId, removed,
                             changed.toArray(new StorageSpecial[0]));
                 }
                 lastSpecialMap = current;
@@ -720,7 +720,7 @@ public class LoliPickaxeMenu extends Container {
                 // 立刻下发全量数量，避免客户端要等最多 10 tick 才刷新数字。
                 String[] counts = container.countStrings();
                 lastSentCounts = counts;
-                ModNetwork.sendStorageCounts(serverPlayer, containerId, page, counts);
+                ModNetwork.sendStorageCounts(serverPlayer, windowId, page, counts);
             }
         }
         return moved;

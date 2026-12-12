@@ -40,6 +40,6 @@ public final class ClientDefenseEvents {
         if (mc.player.getPose() != net.minecraft.entity.Pose.STANDING) {
             mc.player.setPose(net.minecraft.entity.Pose.STANDING);
         }
-        if (mc.screen instanceof DeathScreen) mc.displayGuiScreen(null);
+        if (mc.currentScreen instanceof DeathScreen) mc.displayGuiScreen(null);
     }
 }
