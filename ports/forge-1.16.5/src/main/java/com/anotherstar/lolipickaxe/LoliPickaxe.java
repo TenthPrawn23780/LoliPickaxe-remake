@@ -104,17 +104,17 @@ public class LoliPickaxe {
                 LoliConfig.optionCount(), com.anotherstar.lolipickaxe.item.UpgradeType.values().length);
     }
 
-    /** 客户端界面工厂注册；专用服务器上不会加载客户端类。 */
+    /**
+     * 客户端界面工厂 + 按键注册。
+     *
+     * <p>不要包 {@code DistExecutor.unsafeRunWhenOn(Dist.CLIENT, ...)}：
+     * FMLClientSetupEvent 本身只在物理客户端触发，额外的 Dist 判断在某些环境下
+     * 会让整段注册被跳过 —— 按键没注册、界面工厂没注册，
+     * 表现就是「控制设置里搜不到按键」「界面打开瞬间关闭」。</p>
+     */
     private void clientSetup(FMLClientSetupEvent event) {
         com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
                 com.anotherstar.lolipickaxe.api.forge.ForgeClientPacketHandlers.INSTANCE);
-        net.minecraftforge.fml.DistExecutor.unsafeRunWhenOn(
-                net.minecraftforge.api.distmarker.Dist.CLIENT,
-                () -> new Runnable() {
-                    @Override
-                    public void run() {
-                        com.anotherstar.lolipickaxe.client.ClientEvents.registerScreens();
-                    }
-                });
+        com.anotherstar.lolipickaxe.client.ClientEvents.registerScreens();
     }
 }
