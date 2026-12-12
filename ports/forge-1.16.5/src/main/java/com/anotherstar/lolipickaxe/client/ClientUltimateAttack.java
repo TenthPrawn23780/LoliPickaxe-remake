@@ -30,8 +30,8 @@ public final class ClientUltimateAttack {
     private ClientUltimateAttack() {}
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onMouse(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != 0 || event.getAction() != GLFW.GLFW_PRESS) return;
+    public static void onMouse(InputEvent.ClickInputEvent event) {
+        if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.world == null || mc.screen != null) return;
         // 只认主手氪金萝莉；背包/饰品/光标里的不触发。

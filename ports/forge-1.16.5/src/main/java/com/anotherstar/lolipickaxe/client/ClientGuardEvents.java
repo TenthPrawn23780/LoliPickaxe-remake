@@ -33,11 +33,13 @@ public final class ClientGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onScreenOpening(ScreenEvent.Opening event) {
-        if (event.getNewScreen() instanceof DeathScreen
-                && isHolder(Minecraft.getInstance().player)) {
-            event.setCanceled(true);
+    public static void onScreenOpening(net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent.Post event) {
+        // 1.16.5 没有 ScreenEvent.Opening：初始化后若为死亡界面就立即关闭。
+        if (event.getGui() instanceof net.minecraft.client.gui.screen.DeathScreen
+                && isHolder(net.minecraft.client.Minecraft.getInstance().player)) {
+            net.minecraft.client.Minecraft.getInstance().displayGuiScreen(null);
         }
+    }
     }
 
     @SubscribeEvent

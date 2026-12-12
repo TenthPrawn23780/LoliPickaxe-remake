@@ -247,7 +247,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                 var still = ext.getStillTexture();
                 if (still != null) {
                     TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
-                            .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);
+                            .getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS).apply(still);
                     int tint = ext.getTintColor();
                     float a = ((tint >> 24) & 0xFF) / 255.0F;
                     if (a <= 0.0F) a = 1.0F;
