@@ -100,6 +100,14 @@ def main(port):
     cur = java_files(port + '/src/main/java')
     missing = [m for m in sorted(src - cur) if not m.startswith('com/anotherstar/lolipickaxe/' + tuple(PLATFORM_OK).__str__().strip("()").replace("'", '').split(', ')[0])] if False else \
               [m for m in sorted(src - cur) if not any(m.startswith('com/anotherstar/lolipickaxe/' + k) for k in PLATFORM_OK)]
+    # 版本特有的「该文件在本平台不存在对应依赖」白名单：
+    # JEI 从未发布 1.21.4 Fabric 版（Maven 404 / Modrinth 无），因此该平台无法有 JEI 插件。
+    VERSION_EXEMPT = {
+        'fabric-1.21.4': {'com/anotherstar/lolipickaxe/compat/LoliJeiPlugin.java'},
+    }
+    for key, files in VERSION_EXEMPT.items():
+        if key in port:
+            missing = [m for m in missing if m not in files]
     extra = sorted(cur - src)
     print(f'  源本 {len(src)} / 本版 {len(cur)} / 缺 {len(missing)} / 多 {len(extra)}')
     if missing:

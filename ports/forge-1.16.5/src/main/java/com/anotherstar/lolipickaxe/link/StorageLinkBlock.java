@@ -44,13 +44,19 @@ public class StorageLinkBlock extends ContainerBlock {
         return new StorageLinkBlockEntity();
     }
 
+    /** 1.16.5 的 ITileEntityProvider 入口（ContainerBlock 必须实现）。 */
+    @Override
+    public TileEntity createNewTileEntity(IBlockReader world) {
+        return new StorageLinkBlockEntity();
+    }
+
     @Override
     public ActionResultType onBlockActivated(BlockState state, World level, BlockPos pos, PlayerEntity player,
                                              Hand hand, BlockRayTraceResult hit) {
         if (level.isRemote) return ActionResultType.SUCCESS;
         if (!(level.getTileEntity(pos) instanceof StorageLinkBlockEntity)) return ActionResultType.PASS;
         StorageLinkBlockEntity link = (StorageLinkBlockEntity) level.getTileEntity(pos);
-        ItemStack held = player.getItemInHand(hand);
+        ItemStack held = player.getHeldItem(hand);
 
         // 手持带储物升级的萝莉右键：直接绑定，并提示（不需要潜行）。
         if (held.getItem() instanceof SmallLoliPickaxeItem && hasStorageUpgrade(held)) {
@@ -69,7 +75,7 @@ public class StorageLinkBlock extends ContainerBlock {
         }
 
         // 空手右键或潜行右键都打开六面配置界面。
-        if (held.isEmpty() || player.isShiftKeyDown()) {
+        if (held.isEmpty() || player.isSneaking()) {
             if (player instanceof ServerPlayerEntity) {
                 ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
                 net.minecraftforge.fml.network.NetworkHooks.openGui(serverPlayer,

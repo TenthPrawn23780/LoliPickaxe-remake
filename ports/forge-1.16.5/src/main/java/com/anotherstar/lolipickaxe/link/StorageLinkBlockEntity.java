@@ -1,5 +1,6 @@
 package com.anotherstar.lolipickaxe.link;
 
+import com.anotherstar.lolipickaxe.api.LinkTransferBridge;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
@@ -103,7 +104,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
     public String boundPlayerName(ServerWorld level) {
         if (!ownerName.isEmpty()) return ownerName;
         if (owner == null) return "";
-        ServerPlayerEntity player = level.getServer().getPlayerList().getPlayer(owner);
+        ServerPlayerEntity player = level.getServer().getPlayerList().getPlayerByUUID(owner);
         return player != null ? player.getGameProfile().getName() : owner.toString().substring(0, 8);
     }
 
@@ -160,7 +161,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
 
     public ItemStack findLoli(ServerWorld level) {
         if (owner == null || linkId == null) return null;
-        ServerPlayerEntity player = level.getServer().getPlayerList().getPlayer(owner);
+        ServerPlayerEntity player = level.getServer().getPlayerList().getPlayerByUUID(owner);
         if (player == null) return null;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
@@ -233,7 +234,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
             if (rates[type] == 0) rates[type] = rateFor(type, loli);
             int typeRate = rates[type];
             Direction direction = Direction.values()[i];
-            TileEntity neighbor = level.getTileEntity(pos.relative(direction));
+            TileEntity neighbor = level.getTileEntity(pos.offset(direction));
             if (neighbor == null) continue;
             if (type == TYPE_ENERGY) {
                 if (mode != FACE_OUTPUT) continue;
@@ -301,7 +302,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
         ItemStack stack = bridge.extractItems(neighbor, direction.getOpposite(), count);
         if (stack.isEmpty()) return;
         java.util.List<ItemStack> left = PagedPickaxeStorage.insert(loli, java.util.Arrays.asList(stack));
-        for (ItemStack rest : left) net.minecraft.block.Block.popResource(level, pos, rest);
+        for (ItemStack rest : left) net.minecraft.block.Block.spawnAsEntity(level, pos, rest);
     }
 
     private static void pushItem(ServerWorld level, BlockPos pos, TileEntity neighbor,
@@ -312,7 +313,7 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
         ItemStack rest = bridge.insertItem(neighbor, direction.getOpposite(), stack);
         if (!rest.isEmpty()) {
             java.util.List<ItemStack> left = PagedPickaxeStorage.insert(loli, java.util.Arrays.asList(rest));
-            for (ItemStack overflow : left) net.minecraft.block.Block.popResource(level, pos, overflow);
+            for (ItemStack overflow : left) net.minecraft.block.Block.spawnAsEntity(level, pos, overflow);
         }
     }
 
