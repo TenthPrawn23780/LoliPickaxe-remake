@@ -21,6 +21,8 @@ import net.minecraft.item.ItemStack;
 
 import java.math.BigInteger;
 import com.anotherstar.lolipickaxe.core.Factorial;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.FluidStack;
 
 /** 萝莉背包：每页 81 格，页数由 LoliBackpackPage 决定。 */
 public class LoliPickaxeMenu extends Container {
@@ -68,8 +70,8 @@ public class LoliPickaxeMenu extends Container {
                     return com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 6;
                 }
 
-                @Override public ItemStack getItem() {
-                    ItemStack stack = super.getItem();
+                @Override public ItemStack getStack() {
+                    ItemStack stack = super.getStack();
                     if (renderCountOne && stack.getCount() > 1) {
                         return com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1);
                     }
@@ -77,15 +79,15 @@ public class LoliPickaxeMenu extends Container {
                 }
 
                 /** 手动取物按物品自身堆叠上限来，不再一次拿走 127。 */
-                @Override public ItemStack remove(int amount) {
-                    ItemStack current = super.getItem();
+                @Override public ItemStack decrStackSize(int amount) {
+                    ItemStack current = super.getStack();
                     int max = Math.max(1, current.getMaxStackSize());
-                    return super.remove(Math.min(amount, max));
+                    return super.decrStackSize(Math.min(amount, max));
                 }
             });
         }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
-        trackInt(new net.minecraft.inventory.container.IntReferenceHolder() {
+        trackInt(new net.minecraft.util.IntReferenceHolder() {
             @Override public int get() { return page; }
 
             /** 客户端收到页码同步：钳到安全区间，并丢掉上一页的高精度数量，等待服务端全量覆盖。 */
@@ -249,7 +251,7 @@ public class LoliPickaxeMenu extends Container {
         for (LoliGasStorage.Entry gas : LoliGasStorage.listEntries(pickaxe)) {
             gasEntries.add(new String[] {gas.gasId(), gas.gasId(), gas.amount().toString()});
         }
-        long heat = LoliHeatStorage.amount(pickaxe);
+        java.math.BigDecimal heat = LoliHeatStorage.amount(pickaxe);
         boolean hasHeat = heat.signum() > 0;
 
         // 2) 清掉已经消失的占位（液体被抽空 / 气体用尽 / 热量归零）。
@@ -537,7 +539,7 @@ public class LoliPickaxeMenu extends Container {
             boolean emptyContainer = true;
             int needed = 0;
             LazyOptional<net.minecraftforge.fluids.capability.IFluidHandlerItem> itemCap = com.anotherstar.lolipickaxe.core.StackCounts.withCount(carried, 1).getCapability(
-                    net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY).resolve();
+                    net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY);
             if (itemCap.isPresent()) {
                 net.minecraftforge.fluids.capability.IFluidHandlerItem itemHandler = itemCap.get();
                 FluidStack content = itemHandler.getFluidInTank(0);
@@ -575,15 +577,15 @@ public class LoliPickaxeMenu extends Container {
         if (original.getCount() <= 1) {
             ItemStack single = result.copy();
             single.setCount(1);
-            setCarried(single);
+            player.inventory.setItemStack(single);
             return;
         }
         ItemStack remaining = original.copy();
         remaining.shrink(1);
         ItemStack produced = result.copy();
         produced.setCount(1);
-        if (!player.inventory.addItemStackToInventory(produced)) player.drop(produced, false);
-        setCarried(remaining);
+        if (!player.inventory.addItemStackToInventory(produced)) player.dropItem(produced, false);
+        player.inventory.setItemStack(remaining);
     }
 
     private void syncAll(PlayerEntity player) {
@@ -592,24 +594,24 @@ public class LoliPickaxeMenu extends Container {
     }
 
     @Override
-    public void slotClick(int slotId, int button, net.minecraft.inventory.container.ClickType clickType, PlayerEntity player) {
+    public ItemStack slotClick(int slotId, int button, net.minecraft.inventory.container.ClickType clickType, PlayerEntity player) {
         StorageSpecial special = specialAt(slotId);
         if (special != null) {
             handleSpecialClick(slotId, button, player);
-            return;
+            return player.inventory.getItemStack();
         }
         // 搜索过滤时容器里只是「压缩后的显示副本」，任何取出/放入都不会写回 NBT：
         // 取出会变成复制，放入会直接丢失。这里统一拦掉储藏格的点击（背包格照常）。
-        if (isFiltered() && slotId >= 0 && slotId < STORAGE_SLOTS) return;
+        if (isFiltered() && slotId >= 0 && slotId < STORAGE_SLOTS) return player.inventory.getItemStack();
         // 光标上有东西、且目标格是「不同种物品」时，原版交换只把显示数量（≤127）还给玩家，
         // 会把整格 BigInteger 真实数量销毁。这里再兜一层（Slot#mayPlace 之外）。
         if (clickType == net.minecraft.inventory.container.ClickType.PICKUP
                 && slotId >= 0 && slotId < STORAGE_SLOTS
                 && !player.inventory.getItemStack().isEmpty()
                 && !container.mayReplace(slotId, player.inventory.getItemStack())) {
-            return;
+            return player.inventory.getItemStack();
         }
-        super.slotClick(slotId, button, clickType, player);
+        return super.slotClick(slotId, button, clickType, player);
     }
 
     @Override
@@ -659,7 +661,7 @@ public class LoliPickaxeMenu extends Container {
                 ModNetwork.sendSpecials(serverPlayer, windowId, built);
             } else if (!current.equals(lastSpecialMap)) {
                 java.util.List<StorageSpecial> changed = new java.util.ArrayList<>();
-                for (java.util.Map.Entry<String, String> entry : current.entrySet()) {
+                for (java.util.Map.Entry<Integer, StorageSpecial> entry : current.entrySet()) {
                     if (!entry.getValue().equals(lastSpecialMap.get(entry.getKey()))) changed.add(entry.getValue());
                 }
                 int[] removed = lastSpecialMap.keySet().stream()
@@ -757,7 +759,7 @@ public class LoliPickaxeMenu extends Container {
         int moved = real.subtract(remaining).min(BigInteger.valueOf(Integer.MAX_VALUE)).intValue();
         if (moved <= 0) return ItemStack.EMPTY;
         // 先确定能搬多少再扣储藏室，扣掉的量与放进背包的量完全一致，不会复制也不会丢。
-        container.removeItem(slotIndex, moved);
+        container.decrStackSize(slotIndex, moved);
         inventory.markDirty();
         return com.anotherstar.lolipickaxe.core.StackCounts.withCount(one, moved);
     }

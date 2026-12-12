@@ -6,6 +6,7 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.entity.player.ServerPlayerEntity;
 
 
 /** 完全体左键：服务端按视线锥体选目标，客户端看不到实体也能攻击。 */

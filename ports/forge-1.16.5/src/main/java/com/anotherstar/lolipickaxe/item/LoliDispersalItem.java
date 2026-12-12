@@ -29,7 +29,7 @@ public class LoliDispersalItem extends Item implements DispersibleLoli {
     public ActionResult<ItemStack> onItemRightClick(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getHeldItem(hand);
         if (!level.isRemote) {
-            level.playSound(null, player.getPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.6F, 1.4F);
+            level.playSound(null, player.getPosition(), SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 0.6F, 1.4F);
         }
         return ActionResult.resultSuccess(stack);
     }

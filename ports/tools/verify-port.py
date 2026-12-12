@@ -22,6 +22,9 @@ JAVA8_DOWNGRADE_OK = {
     'core/LoliValues.java',
     'storage/StorageSpecial.java',
     'config/LoliConfig.java',
+    # api/PlatformHolder.java 的兜底实现用了 Java 11 的 Path.of()；
+    # 1.16.5 必须用 Java 8 编译，改成语义等价的 Paths.get()（只是 API 版本差异，逻辑不变）。
+    'api/PlatformHolder.java',
 }
 
 # 纯逻辑文件：不含任何 MC/平台 API 依赖，必须逐字一致
