@@ -25,7 +25,7 @@ public final class ClearAllLolisPacket {
                 // 不能用 6000 万格的 AABB 去查：getEntitiesOfClass 会按 AABB 遍历区块段，
                 // 相当于把整个世界扫一遍，服务端主线程直接卡死
                 // （表现为「能动能渲染，但什么都不加载」）。改为遍历该维度已加载实体。
-                for (net.minecraft.world.entity.Entity entity : level.getEntities().getAll()) {
+                for (net.minecraft.world.entity.Entity entity : level.getAllEntities()) {
                     if (!(entity instanceof com.anotherstar.lolipickaxe.entity.LoliEntity)) continue;
                     entity.discard();
                     removed++;
