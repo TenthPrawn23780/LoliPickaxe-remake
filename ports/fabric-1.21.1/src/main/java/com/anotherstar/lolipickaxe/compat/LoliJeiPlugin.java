@@ -41,9 +41,8 @@ public class LoliJeiPlugin implements IModPlugin {
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
         // 先把两把萝莉的 NBT 差异全部视为子类型：无升级与任意升级组合在 JEI 中分别展示。
-        registration.useNbtForSubtypes(
-                com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
-                com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get());
+        // JEI 19 移除了 useNbtForSubtypes，用 subtype interpreter 注册
+        registration.registerSubtypeInterpreter(
         for (UpgradeType type : UpgradeType.values()) {
             // 每种材料的每个等级在 JEI 中视为独立子类型。
             registration.registerSubtypeInterpreter(type.item(),

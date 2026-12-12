@@ -253,7 +253,10 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
             if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
                 var fluid = fluid(special.id());
                 if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) continue;
-                ResourceLocation still = fluid.getStillTexture();
+                // 1.21 的 Fluid 没有 getStillTexture；用原版约定的 textures/block/<path>_still 路径。
+                ResourceLocation still = ResourceLocation.fromNamespaceAndPath(
+                        net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).getNamespace(),
+                        "block/" + net.minecraft.core.registries.BuiltInRegistries.FLUID.getKey(fluid).getPath() + "_still");
                 if (still != null) {
                     TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
                             .getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(still);

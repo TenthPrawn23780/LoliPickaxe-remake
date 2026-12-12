@@ -73,7 +73,7 @@ public final class ClientOutlineEvents {
 
         // 1.21.1：RenderLevelStageEvent.getPoseStack() 返回 Matrix4f，需自己构造 PoseStack。
         PoseStack pose = new PoseStack();
-        pose.last().pose().mul(event.getPoseStack());
+        pose.last().pose().set(event.getPoseStack());
         Vec3 camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());

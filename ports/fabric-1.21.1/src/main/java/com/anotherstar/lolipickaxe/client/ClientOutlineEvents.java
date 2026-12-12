@@ -51,7 +51,7 @@ public final class ClientOutlineEvents {
         if (mc.level == null || mc.player == null) return;
         if (!hasOutlinePickaxe(mc)) return;
 
-        float partialTick = mc.getFrameTime();
+        float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.gameMode.getPickRange());
         Vec3 eye = mc.player.getEyePosition(partialTick);
         Vec3 look = mc.player.getViewVector(partialTick);

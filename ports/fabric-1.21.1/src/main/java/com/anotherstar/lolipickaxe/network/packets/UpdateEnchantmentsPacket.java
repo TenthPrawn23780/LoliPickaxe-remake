@@ -42,7 +42,8 @@ public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
             // 附魔是数据驱动注册表：从玩家所在世界的 RegistryAccess 读，避免 Missing registry 崩溃。
             var ench = player.level().registryAccess()
                     .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
-                    .getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
+                    .getOptional(ResourceLocation.tryParse(enchantment))
+                    .map(registry::wrapAsHolder).orElse(null);
             if (ench == null) return;
             // 用 Mutable 做读-改-写，避免直接构造不可变集合。
             var mutable = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(

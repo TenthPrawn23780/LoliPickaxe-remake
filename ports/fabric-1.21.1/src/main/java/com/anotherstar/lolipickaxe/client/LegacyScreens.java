@@ -73,9 +73,8 @@ abstract class LegacyScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics, mouseX, mouseY, partialTick);
         renderContent(graphics, mouseX, mouseY, partialTick);
-        for (Renderable renderable : this.renderables) {
-            renderable.render(graphics, mouseX, mouseY, partialTick);
-        }
+        // 1.21 的 Screen.renderables 是私有的，改为调用 super.render 绘制控件。
+        super.render(graphics, mouseX, mouseY, partialTick);
         renderOverlay(graphics, mouseX, mouseY, partialTick);
     }
 }
