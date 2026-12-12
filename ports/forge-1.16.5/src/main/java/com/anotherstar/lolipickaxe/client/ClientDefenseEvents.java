@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import com.anotherstar.lolipickaxe.combat.Protection;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;

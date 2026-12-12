@@ -108,7 +108,7 @@ public final class DropGuardEvents {
             return false;
         });
         if (!kept.isEmpty()) {
-            DEATH_KEEP.computeIfAbsent(player.getUUID(), k -> new ArrayList<>()).addAll(kept);
+            DEATH_KEEP.computeIfAbsent(player.getUniqueID(), k -> new ArrayList<>()).addAll(kept);
         }
     }
 
@@ -131,11 +131,11 @@ public final class DropGuardEvents {
     public static void onLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
         if (!(event.getEntityLiving() instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity player = (ServerPlayerEntity) event.getEntityLiving();
-        List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
+        List<ItemStack> kept = DEATH_KEEP.remove(player.getUniqueID());
         if (kept == null || kept.isEmpty()) return;
-        UltimateStorage.unlock(player.getUUID());
+        UltimateStorage.unlock(player.getUniqueID());
         for (ItemStack stack : kept) {
-            if (!UltimateStorage.store(player.getUUID(), stack)) {
+            if (!UltimateStorage.store(player.getUniqueID(), stack)) {
                 // 储物室也满了：直接放回背包，背包满才放弃（极端情况）。
                 player.inventory.add(stack);
             }
@@ -144,12 +144,12 @@ public final class DropGuardEvents {
 
     private static void restoreDeathKeep(PlayerEntity player) {
         if (!(player instanceof ServerPlayerEntity)) return;
-        List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
+        List<ItemStack> kept = DEATH_KEEP.remove(player.getUniqueID());
         if (kept == null || kept.isEmpty()) return;
         for (ItemStack stack : kept) {
-            UltimateStorage.unlock(player.getUUID());
+            UltimateStorage.unlock(player.getUniqueID());
             if (player.inventory.add(stack)) continue;
-            if (UltimateStorage.store(player.getUUID(), stack)) continue;
+            if (UltimateStorage.store(player.getUniqueID(), stack)) continue;
             ItemEntity dropped = new ItemEntity(player.world,
                     player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), stack);
             applyProtection(dropped, Factorial.level(stack));
@@ -192,10 +192,10 @@ public final class DropGuardEvents {
             ItemStack back = stack.copy();
             event.setCanceled(true);
             // 拥有六级萝莉即永久解锁专属储物室。
-            UltimateStorage.unlock(player.getUUID());
+            UltimateStorage.unlock(player.getUniqueID());
             if (player.inventory.add(back)) return;
             // 背包满：直接收进专属储物室；储物室也满时才生成受保护的掉落物。
-            if (UltimateStorage.store(player.getUUID(), back)) return;
+            if (UltimateStorage.store(player.getUniqueID(), back)) return;
             ItemEntity dropped = new ItemEntity(player.world,
                     player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), back);
             applyProtection(dropped, Factorial.level(back));
@@ -276,7 +276,7 @@ public final class DropGuardEvents {
                     entity.setFire(0);
                     // 服务端主动同步一次位置；客户端只跟随，不再本地反弹。
                     if (!client) {
-                        entity.teleportTo(x, -60.0D, z);
+                        entity.setPosition(x, -60.0D, z);
                         entity.setMotion(0.0D, 0.0D, 0.0D);
                     } else {
                         entity.setPosition(x, -60.0D, z);
@@ -325,18 +325,18 @@ public final class DropGuardEvents {
 
         // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。
         UUID creator = Factorial.creator(stack);
-        if (creator != null && !creator.equals(picker.getUUID())
+        if (creator != null && !creator.equals(picker.getUniqueID())
                 && (level >= 4 || Factorial.creatorOnly(stack))) {
             event.setCanceled(true);
             return;
         }
         if (tag == null || !tag.hasUUID(OWNER_TAG)) return;
         UUID owner = tag.getUUID(OWNER_TAG);
-        if (owner.equals(picker.getUUID())) {
+        if (owner.equals(picker.getUniqueID())) {
             // 回到制作者背包后清掉归属，避免下次转手时仍然锁死。
             tag.remove(OWNER_TAG);
             entity.setItem(stack);
-            if (level >= 6) UltimateStorage.unlock(picker.getUUID());
+            if (level >= 6) UltimateStorage.unlock(picker.getUniqueID());
             return;
         }
         // 四级起：制作者以外的玩家（即使制作者离线）都不能捡起。

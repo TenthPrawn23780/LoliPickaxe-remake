@@ -45,9 +45,9 @@ public final class LoliAttackEvents {
         // 此处跳过，保证踢人只由真实近战左键触发，不被范围 / 朝面向 / 反击等 forceKill 路径带入。
         if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         DamageSource src = event.getSource();
-        if (!(src.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity attacker = (PlayerEntity) src.getEntity();
-        if (src.getDirectEntity() != attacker) return;
+        if (!(src.getTrueSource() instanceof PlayerEntity)) return;
+        PlayerEntity attacker = (PlayerEntity) src.getTrueSource();
+        if (src.getImmediateSource() != attacker) return;
         if (attacker == event.getEntityLiving()) return;
         if (!(attacker.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem)) return;
         // 持有氪金萝莉的目标不会被踢出。
@@ -83,9 +83,9 @@ public final class LoliAttackEvents {
     public static void onLoliIgnoreIFrames(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (event.getEntityLiving().world.isRemote) return;
         DamageSource src = event.getSource();
-        if (!(src.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity attacker = (PlayerEntity) src.getEntity();
-        if (src.getDirectEntity() != attacker) return;
+        if (!(src.getTrueSource() instanceof PlayerEntity)) return;
+        PlayerEntity attacker = (PlayerEntity) src.getTrueSource();
+        if (src.getImmediateSource() != attacker) return;
         if (!(attacker.getHeldItemMainhand().getItem()
                 instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         event.getEntityLiving().hurtResistantTime = 0;
@@ -101,9 +101,9 @@ public final class LoliAttackEvents {
         if (event.getEntityLiving().world.isRemote) return;
         if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         DamageSource src = event.getSource();
-        if (!(src.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity attacker = (PlayerEntity) src.getEntity();
-        if (src.getDirectEntity() != attacker) return;
+        if (!(src.getTrueSource() instanceof PlayerEntity)) return;
+        PlayerEntity attacker = (PlayerEntity) src.getTrueSource();
+        if (src.getImmediateSource() != attacker) return;
         ItemStack weapon = attacker.getHeldItemMainhand();
         if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (weapon.getItem() instanceof LoliPickaxeItem) return;
@@ -119,9 +119,9 @@ public final class LoliAttackEvents {
         // forceKill / hitWithLoli 内部会主动 hurt，这里必须跳过，否则递归/取消会打断原版死亡流程。
         if (LoliCombat.isResolvingLoliHit()) return;
         if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
-        if (!(event.getSource().getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity attacker = (PlayerEntity) event.getSource().getEntity();
-        if (event.getSource().getDirectEntity() != attacker) return;
+        if (!(event.getSource().getTrueSource() instanceof PlayerEntity)) return;
+        PlayerEntity attacker = (PlayerEntity) event.getSource().getTrueSource();
+        if (event.getSource().getImmediateSource() != attacker) return;
         ItemStack weapon = attacker.getHeldItemMainhand();
         if (!(weapon.getItem() instanceof LoliPickaxeItem)) return;
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
@@ -159,9 +159,9 @@ public final class LoliAttackEvents {
         DamageSource src = event.getSource();
         // 真实伤害自身触发的 hurt 不再叠加，避免无限递归。
         if (com.anotherstar.lolipickaxe.registry.ModDamageTypes.isLoliArea(src)) return;
-        if (!(src.getEntity() instanceof PlayerEntity)) return;
-        PlayerEntity attacker = (PlayerEntity) src.getEntity();
-        if (src.getDirectEntity() != attacker) return;
+        if (!(src.getTrueSource() instanceof PlayerEntity)) return;
+        PlayerEntity attacker = (PlayerEntity) src.getTrueSource();
+        if (src.getImmediateSource() != attacker) return;
         ItemStack weapon = attacker.getHeldItemMainhand();
         if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (weapon.getItem() instanceof LoliPickaxeItem) return;

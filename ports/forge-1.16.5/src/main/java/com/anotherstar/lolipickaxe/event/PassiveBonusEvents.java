@@ -52,7 +52,7 @@ public final class PassiveBonusEvents {
     private static void closeAllBonuses(PlayerEntity player) {
         AttributeEvents.applyAttributes(player, ItemStack.EMPTY);
         applyFlight(player);
-        UUID id = player.getUUID();
+        UUID id = player.getUniqueID();
         Set<Effect> buffs = APPLIED_BUFFS.remove(id);
         if (buffs != null) {
             for (Effect effect : buffs) player.removeActivePotionEffect(effect);
@@ -124,7 +124,7 @@ public final class PassiveBonusEvents {
         if (!(player instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         if (player.isCreative() || player.isSpectator()) {
-            WAS_FLYING.put(player.getUUID(), player.abilities.flying);
+            WAS_FLYING.put(player.getUniqueID(), player.abilities.flying);
             return;
         }
 
@@ -132,7 +132,7 @@ public final class PassiveBonusEvents {
         PlayerAbilities abilities = player.abilities;
         CompoundNBT data = player.getPersistentData();
         boolean owned = data.getBoolean(FLIGHT_TAG);
-        boolean wasFlying = WAS_FLYING.getOrDefault(player.getUUID(), false);
+        boolean wasFlying = WAS_FLYING.getOrDefault(player.getUniqueID(), false);
 
         if (hasFly) {
             boolean sync = false;
@@ -153,7 +153,7 @@ public final class PassiveBonusEvents {
             data.putBoolean(FLIGHT_TAG, false);
             serverPlayer.onUpdateAbilities();
         }
-        WAS_FLYING.put(player.getUUID(), abilities.flying);
+        WAS_FLYING.put(player.getUniqueID(), abilities.flying);
     }
 
     @SubscribeEvent
@@ -173,7 +173,7 @@ public final class PassiveBonusEvents {
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        UUID id = event.getEntityLiving().getUUID();
+        UUID id = event.getEntityLiving().getUniqueID();
         APPLIED_BUFFS.remove(id);
         APPLIED_POTIONS.remove(id);
         WAS_FLYING.remove(id);
@@ -195,7 +195,7 @@ public final class PassiveBonusEvents {
     }
 
     private static void applyBuffs(PlayerEntity player, java.util.List<ItemStack> bags) {
-        UUID id = player.getUUID();
+        UUID id = player.getUniqueID();
         int level = 0;
         for (ItemStack bag : bags) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
@@ -247,7 +247,7 @@ public final class PassiveBonusEvents {
     private static void applyStoredPotions(PlayerEntity player, java.util.List<ItemStack> bags) {
         // 效果本身持续几百 tick，没必要每 tick 重新解析物品 NBT 与注册表。
         if ((player.tickCount % 10) != 0) return;
-        UUID id = player.getUUID();
+        UUID id = player.getUniqueID();
         Set<Effect> applied = new HashSet<>();
         for (ItemStack bag : bags) {
             net.minecraft.nbt.CompoundNBT tag = bag.getTag();

@@ -64,8 +64,8 @@ public final class PlayerGuardEvents {
             if (Factorial.level(stack) < UpgradeType.FACTORIAL.maxLevel) continue;
             ItemStack back = stack.copy();
             slot.set(ItemStack.EMPTY);
-            UltimateStorage.unlock(player.getUUID());
-            if (!player.inventory.add(back) && !UltimateStorage.store(player.getUUID(), back)) {
+            UltimateStorage.unlock(player.getUniqueID());
+            if (!player.inventory.add(back) && !UltimateStorage.store(player.getUniqueID(), back)) {
                 // 背包和专属储物室都满时放在脚下，掉落物仍会被本类的生成保护接管。
                 ItemEntity dropped = new ItemEntity(player.world,
                         player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), back);
@@ -87,9 +87,9 @@ public final class PlayerGuardEvents {
         if (player.world.isRemote) return;
         // 第一次拿到四级阶乘萝莉/氪金萝莉时永久解锁专属储物室。
         if ((player.tickCount & 15) == 0
-                && !UltimateStorage.isUnlocked(player.getUUID())
+                && !UltimateStorage.isUnlocked(player.getUniqueID())
                 && hasUltimateLoli(player)) {
-            UltimateStorage.unlock(player.getUUID());
+            UltimateStorage.unlock(player.getUniqueID());
         }
         if (!hasFactorial3(player)) return;
         Item small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();

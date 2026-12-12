@@ -23,7 +23,7 @@ public class UltimateStorageMenu extends Container {
         this.player = inventory.player;
         // 只有服务端读盘：客户端读的是玩家本机的同名文件，既浪费 IO 也会和服务器内容对不上。
         if (!inventory.player.world.isRemote) {
-            UltimateStorage.load(player.getUUID(), container);
+            UltimateStorage.load(player.getUniqueID(), container);
         }
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
@@ -45,10 +45,10 @@ public class UltimateStorageMenu extends Container {
     public static boolean qualifies(PlayerEntity player) {
         if (player == null) return false;
         // 一旦解锁就永久拥有，不因等级变化、丢失萝莉或制作者限制而回收。
-        if (UltimateStorage.isUnlocked(player.getUUID())) return true;
+        if (UltimateStorage.isUnlocked(player.getUniqueID())) return true;
         for (ItemStack stack : allStacks(player)) {
             if (Factorial.canUse(stack, player) && Factorial.level(stack) >= 6) {
-                UltimateStorage.unlock(player.getUUID());
+                UltimateStorage.unlock(player.getUniqueID());
                 return true;
             }
         }
@@ -68,7 +68,7 @@ public class UltimateStorageMenu extends Container {
     @Override
     public void onContainerClosed(PlayerEntity player) {
         super.removed(player);
-        if (!player.world.isRemote) UltimateStorage.save(player.getUUID(), container);
+        if (!player.world.isRemote) UltimateStorage.save(player.getUniqueID(), container);
     }
 
     @Override

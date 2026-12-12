@@ -27,11 +27,11 @@ public abstract class VirtualHealthMixin {
         if (!(self instanceof PlayerEntity)) return;
         PlayerEntity player = (PlayerEntity) self;
         if (HealthGuard.isForceKilling(self)) return;
-        if (AbsoluteAttack.isCondemned(self.getUUID())) {
+        if (AbsoluteAttack.isCondemned(self.getUniqueID())) {
             cir.setReturnValue(0.0F);
             return;
         }
-        if (VirtualEngine.serverProtected(player.getUUID())) {
+        if (VirtualEngine.serverProtected(player.getUniqueID())) {
             cir.setReturnValue(Math.max(1.0F, self.getMaxHealth()));
         }
     }
@@ -43,11 +43,11 @@ public abstract class VirtualHealthMixin {
         if (HealthGuard.isRawRead()) return;
         if (!(self instanceof PlayerEntity)) return;
         PlayerEntity player = (PlayerEntity) self;
-        if (AbsoluteAttack.isCondemned(self.getUUID())) {
+        if (AbsoluteAttack.isCondemned(self.getUniqueID())) {
             cir.setReturnValue(true);
             return;
         }
         if (HealthGuard.isForceKilling(self)) return;
-        if (VirtualEngine.serverProtected(player.getUUID())) cir.setReturnValue(false);
+        if (VirtualEngine.serverProtected(player.getUniqueID())) cir.setReturnValue(false);
     }
 }

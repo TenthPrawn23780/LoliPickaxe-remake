@@ -34,7 +34,7 @@ public final class SpaceFoldingPacket {
             net.minecraft.world.server.ServerWorld level = server.getLevel(net.minecraft.util.RegistryKey.create(
                     net.minecraft.util.registry.Registry.DIMENSION, rl));
             if (level == null) return;
-            player.teleportTo(level, x, y, z, player.rotationYaw, player.rotationPitch);
+            player.teleport(level, x, y, z, player.rotationYaw, player.rotationPitch);
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.space_folding"), true);
         });
     }

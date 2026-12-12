@@ -892,7 +892,7 @@ class LegacySpaceFoldingScreen extends Screen {
             dimensions.addAll(mc.getConnection().levels().stream()
                     .map(k -> k.location()).sorted(Comparator.comparing(ResourceLocation::toString)).collect(java.util.stream.Collectors.toList()));
         }
-        ResourceLocation current = mc.level == null ? null : mc.level.dimension().location();
+        ResourceLocation current = mc.world == null ? null : mc.world.dimension().location();
         if (selectedDim == null || !dimensions.contains(selectedDim)) selectedDim = current;
 
         int cx = width / 2;

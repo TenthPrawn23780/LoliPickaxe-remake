@@ -46,8 +46,8 @@ public final class AbsoluteAttack {
         // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
         if (Protection.isProtectedExact(target)) return;
         if (TASKS.size() >= 64) return;
-        TASKS.put(target.getUUID(), new Task(target.getUUID(),
-                target.world.dimension(), attacker.getUUID(), MAX_TICKS));
+        TASKS.put(target.getUniqueID(), new Task(target.getUniqueID(),
+                target.world.dimension(), attacker.getUniqueID(), MAX_TICKS));
     }
 
     /** 平台无关的核心 tick：所有 loader 都在自己的服务端 tick 里调用它。 */

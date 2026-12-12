@@ -45,7 +45,7 @@ public final class LoliArbiter {
     /** 这次交互是否涉及萝莉；不涉及则所有仲裁直接放行。 */
     public static boolean involved(LivingEntity target, DamageSource source) {
         if (target != null && isProtected(target)) return true;
-        return source != null && isLoliSource(source.getEntity());
+        return source != null && isLoliSource(source.getTrueSource());
     }
 
     public static boolean allowHealthWrite(LivingEntity entity) {
@@ -121,8 +121,8 @@ public final class LoliArbiter {
         if (player == null || stack == null || stack.isEmpty()) return;
         if (contains(player, stack)) return;
         ItemStack back = stack.copy();
-        UltimateStorage.unlock(player.getUUID());
+        UltimateStorage.unlock(player.getUniqueID());
         if (player.inventory.add(back)) return;
-        UltimateStorage.store(player.getUUID(), back);
+        UltimateStorage.store(player.getUniqueID(), back);
     }
 }

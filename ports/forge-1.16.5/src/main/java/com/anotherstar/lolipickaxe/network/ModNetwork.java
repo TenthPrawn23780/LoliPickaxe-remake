@@ -216,7 +216,7 @@ public class ModNetwork {
      */
     public static boolean allowMenuAction(ServerPlayerEntity player, int channel) {
         if (player == null || channel < 0 || channel > 1) return false;
-        java.util.UUID id = player.getUUID();
+        java.util.UUID id = player.getUniqueID();
         int tick = player.tickCount;
         int[] last = LAST_MENU_ACTION_TICK.get(id);
         if (last == null) {

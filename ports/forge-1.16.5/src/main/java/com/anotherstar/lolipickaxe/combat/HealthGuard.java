@@ -10,7 +10,7 @@ public final class HealthGuard {
             java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     public static boolean isForceKilling(LivingEntity entity) {
-        return KILLING.contains(entity.getUUID());
+        return KILLING.contains(entity.getUniqueID());
     }
 
     /** 本模组写血时放行；其余模组在真伤储存存在时会被 LivingEntityHealthMixin 拦截。 */
@@ -103,15 +103,15 @@ public final class HealthGuard {
     public static void lockHealth(LivingEntity target, float health, int ticks, DamageSource source) {
         if (target == null || target.world.isRemote) return;
         long expire = target.world.getGameTime() + Math.max(1, ticks);
-        HEALTH_LOCKS.put(target.getUUID(), new HealthLock(health, expire, source));
+        HEALTH_LOCKS.put(target.getUniqueID(), new HealthLock(health, expire, source));
     }
 
     public static boolean isHealthLocked(LivingEntity entity) {
         if (entity == null || HEALTH_LOCKS.isEmpty()) return false;
-        HealthLock lock = HEALTH_LOCKS.get(entity.getUUID());
+        HealthLock lock = HEALTH_LOCKS.get(entity.getUniqueID());
         if (lock == null) return false;
         if (entity.removed || entity.world.getGameTime() > lock.expire()) {
-            HEALTH_LOCKS.remove(entity.getUUID());
+            HEALTH_LOCKS.remove(entity.getUniqueID());
             return false;
         }
         return true;
@@ -124,10 +124,10 @@ public final class HealthGuard {
     public static void enforceHealthLock(LivingEntity entity) {
         if (entity == null || entity.world.isRemote) return;
         if (HEALTH_LOCKS.isEmpty()) return;
-        HealthLock lock = HEALTH_LOCKS.get(entity.getUUID());
+        HealthLock lock = HEALTH_LOCKS.get(entity.getUniqueID());
         if (lock == null) return;
         if (entity.removed || entity.world.getGameTime() > lock.expire()) {
-            HEALTH_LOCKS.remove(entity.getUUID());
+            HEALTH_LOCKS.remove(entity.getUniqueID());
             return;
         }
         if (entity.getAbsorptionAmount() > 0.0F) entity.setAbsorptionAmount(0.0F);

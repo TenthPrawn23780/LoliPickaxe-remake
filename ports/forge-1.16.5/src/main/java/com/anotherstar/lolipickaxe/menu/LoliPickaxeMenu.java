@@ -85,7 +85,7 @@ public class LoliPickaxeMenu extends Container {
             });
         }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);
-        addDataSlot(new net.minecraft.world.inventory.DataSlot() {
+        addDataSlot(new net.minecraft.inventory.container.IntReferenceHolder() {
             @Override public int get() { return page; }
 
             /** 客户端收到页码同步：钳到安全区间，并丢掉上一页的高精度数量，等待服务端全量覆盖。 */

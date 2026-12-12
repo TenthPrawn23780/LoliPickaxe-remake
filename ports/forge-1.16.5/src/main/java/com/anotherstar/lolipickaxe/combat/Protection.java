@@ -23,7 +23,7 @@ public final class Protection {
         if (!(entity instanceof PlayerEntity)) return false;
         PlayerEntity player = (PlayerEntity) entity;
         if (player.inventory == null) return false;
-        return VirtualEngine.serverProtected(player.getUUID());
+        return VirtualEngine.serverProtected(player.getUniqueID());
     }
 
     /** 伤害/死亡等低频且必须准确的路径用：不走缓存。 */

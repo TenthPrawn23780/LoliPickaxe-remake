@@ -27,7 +27,7 @@ public final class UltimateAttackPacket {
             net.minecraft.entity.Entity found = player.world.getEntityByID(entityId);
             if (!(found instanceof LivingEntity) && player.getServer() != null) {
                 for (ServerPlayerEntity candidate : player.getServer().getPlayerList().getPlayers()) {
-                    if (candidate.getId() == entityId) { found = candidate; break; }
+                    if (candidate.getEntityId() == entityId) { found = candidate; break; }
                 }
             }
             if (!(found instanceof LivingEntity)) return;
