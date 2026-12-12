@@ -83,7 +83,7 @@ public final class PassiveBonusEvents {
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents
                 .AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
                     applyFlight(player);
-                    if (player instanceof ServerPlayer sp) sp.onUpdateAbilities();
+                    if (player instanceof ServerPlayer) ((ServerPlayer) player).onUpdateAbilities();
                 });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID id = handler.player.getUUID();
