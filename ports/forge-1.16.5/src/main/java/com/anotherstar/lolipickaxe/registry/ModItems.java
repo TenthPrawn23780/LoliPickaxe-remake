@@ -46,7 +46,7 @@ public class ModItems {
     public static final RegistryObject<Item> LOLI_CARD_ALBUM = ITEMS.register("loli_card_album", () -> new com.anotherstar.lolipickaxe.item.LoliCardAlbumItem(new Item.Properties().maxStackSize(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LOLI_CARD_ONLINE = ITEMS.register("loli_card_online", () -> new com.anotherstar.lolipickaxe.item.OnlineCardItem(new Item.Properties().maxStackSize(1).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> LOLI_RECORD = ITEMS.register("loli_record",
-            () -> new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), new Item.Properties().maxStackSize(1).rarity(Rarity.RARE), 1244));
+            () -> new LoliRecordItem(15, ModSounds.LOLI_RECORD_EVENT, new Item.Properties().maxStackSize(1).rarity(Rarity.RARE), 1244));
     public static final RegistryObject<Item> LOLI_DISPERSAL = ITEMS.register("loli_dispersal",
             () -> new LoliDispersalItem(new Item.Properties().maxStackSize(16).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> BUG_ENTITY_CLEAR = ITEMS.register("bug_entity_clear",

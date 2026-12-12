@@ -62,7 +62,7 @@ public class ModItems {
 
     public static final DeferredItem<Item> LOLI_RECORD = ITEMS.registerItem("loli_record",
             props -> new com.anotherstar.lolipickaxe.item.LoliRecordItem(15,
-                    com.anotherstar.lolipickaxe.sound.ModSounds.LOLI_RECORD.get(), props, 1244),
+                    com.anotherstar.lolipickaxe.sound.ModSounds.LOLI_RECORD_EVENT, props, 1244),
             new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
 
     public static final DeferredItem<Item> LOLI_DISPERSAL = ITEMS.registerItem("loli_dispersal",
