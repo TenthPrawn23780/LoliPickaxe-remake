@@ -17,12 +17,29 @@ public abstract class PlayerDropMixin {
     @Inject(method = "dropItem", at = @At("HEAD"), cancellable = true)
     private void loli$blockDrop(ItemStack stack, boolean throwRandomly, CallbackInfoReturnable<ItemEntity> cir) {
         PlayerEntity self = (PlayerEntity) (Object) this;
-        if (!LoliArbiter.allowDrop(self)) {
-            // 拦下掉落时物品往往已经被调用方从背包里扣掉了（ServerPlayer#drop 先扣再 spawn），
-            // 只返回 null 会让物品凭空消失。这里按「背包里没有就补回」兜底，
-            // 背包满了则进专属储物室，保证任何物品都不会因为被拦截而丢失。
-            LoliArbiter.restoreIfMissing(self, stack);
-            cir.setReturnValue(null);
+        if (LoliArbiter.allowDrop(self)) return;
+        // 只拦「萝莉镐」这一件关键物品；其它物品（升级材料等）允许正常掉落。
+        // 关键点：调用方通常已经先把物品从背包扣掉了（ServerPlayer#drop 先 decrStackSize
+        // 再 dropItem），只返回 null 会让物品凭空消失。这里直接把物品放回背包，
+        // 放不下就进专属储物室，保证任何情况下都不会丢。
+        if (!LoliArbiter.isLoliItem(stack)) return;
+        ItemStack back = stack.copy();
+        if (!self.inventory.addItemStackToInventory(back)) {
+            com.anotherstar.lolipickaxe.storage.UltimateStorage.store(self.getUniqueID(), back);
         }
+        // 关键：客户端在本地也跑过 drop（已经把自己背包里那格清空），而服务端这里又把物品补回去了，
+        // 净变化为 0，detectAndSendChanges 认为「没变化」不会发包 —— 客户端就一直显示空，
+        // 表现为「物品假消失，重新加载才出现」。这里强制把玩家背包整格同步过去。
+        if (self instanceof net.minecraft.entity.player.ServerPlayerEntity) {
+            net.minecraft.entity.player.ServerPlayerEntity sp =
+                    (net.minecraft.entity.player.ServerPlayerEntity) self;
+            for (int i = 0; i < sp.inventory.getSizeInventory(); i++) {
+                sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
+                        -2, i, sp.inventory.getStackInSlot(i)));
+            }
+            sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
+                    -2, -1, sp.inventory.getItemStack()));
+        }
+        cir.setReturnValue(null);
     }
 }
