@@ -15,7 +15,6 @@
     "InventoryGuardMixin",
     "VirtualHealthMixin",
     "ServerPacketFilterMixin",
-    "EntityLookupMixin",
     "ServerPlayerDefenseMixin",
     "ServerMovementMixin",
     "EnchantmentHelperMixin",

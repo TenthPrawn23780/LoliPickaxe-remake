@@ -428,7 +428,7 @@ final class LegacyScrollList {
 
     /** 裁切后的标签缓存：宽度只跟字体和列表宽度有关，不必每帧重算字符串。 */
     private ITextComponent[] trimmed;
-    private Font trimmedFont;
+    private FontRenderer trimmedFont;
     private int trimmedWidth = -1;
 
     LegacyScrollList(int x, int y, int w, int h, List<ITextComponent> labels) {
@@ -448,7 +448,7 @@ final class LegacyScrollList {
     private int maxScroll() { return Math.max(0, labels.size() - rows()); }
 
     /** 懒构建裁切缓存；setLabels 或字体/宽度变化时重建。 */
-    private ITextComponent[] trimmedLabels(Font font) {
+    private ITextComponent[] trimmedLabels(FontRenderer font) {
         if (trimmed != null && trimmedFont == font && trimmedWidth == w && trimmed.length == labels.size()) {
             return trimmed;
         }
@@ -462,7 +462,7 @@ final class LegacyScrollList {
         return out;
     }
 
-    void render(MatrixStack matrixStack, Font font, int mouseX, int mouseY) {
+    void render(MatrixStack matrixStack, FontRenderer font, int mouseX, int mouseY) {
         GuiCompat.fill(matrixStack, x, y, x + w, y + h, 0xA0000000);
         GuiCompat.fill(matrixStack, x, y, x + w, y + 2, 0xFF101010);
         ITextComponent[] lines = trimmedLabels(font);
@@ -486,7 +486,7 @@ final class LegacyScrollList {
         }
     }
 
-    private static ITextComponent trim(Font font, ITextComponent label, int maxWidth) {
+    private static ITextComponent trim(FontRenderer font, ITextComponent label, int maxWidth) {
         if (font.width(label) <= maxWidth) return label;
         String text = label.getString();
         String cut = font.plainSubstrByWidth(text, Math.max(0, maxWidth - 8)) + "…";

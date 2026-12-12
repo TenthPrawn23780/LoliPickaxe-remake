@@ -14,7 +14,7 @@ import java.util.List;
  * 1.20.1 的 {@code GuiGraphics} → 1.16.5 的 {@code MatrixStack} 兼容层。
  *
  * <p>1.16.5 没有 {@code GuiGraphics}：所有绘制都直接把 {@link MatrixStack} 传下去，
- * 文字走 {@link Font}，贴图走 {@link AbstractGui#blit}。这里把两边的调用形状对齐，
+ * 文字走 {@link FontRenderer}，贴图走 {@link AbstractGui#blit}。这里把两边的调用形状对齐，
  * 界面代码只改类型名，绘制逻辑与坐标完全不变。</p>
  */
 public final class GuiCompat extends AbstractGui {
@@ -25,7 +25,7 @@ public final class GuiCompat extends AbstractGui {
     }
 
     /** 画字符串（等价 GuiGraphics#drawString）。 */
-    public static void drawString(Font font, MatrixStack matrixStack, String text,
+    public static void drawString(FontRenderer font, MatrixStack matrixStack, String text,
                                   int x, int y, int color, boolean shadow) {
         if (text == null) return;
         if (shadow) {
@@ -36,21 +36,21 @@ public final class GuiCompat extends AbstractGui {
     }
 
     /** 画文本组件（等价 GuiGraphics#drawString 的 Component 重载）。 */
-    public static void drawString(Font font, MatrixStack matrixStack, ITextComponent text,
+    public static void drawString(FontRenderer font, MatrixStack matrixStack, ITextComponent text,
                                   int x, int y, int color, boolean shadow) {
         if (text == null) return;
         drawString(font, matrixStack, text.getString(), x, y, color, shadow);
     }
 
     /** 居中画字符串（等价 GuiGraphics#drawCenteredString）。 */
-    public static void drawCenteredString(Font font, MatrixStack matrixStack, String text,
+    public static void drawCenteredString(FontRenderer font, MatrixStack matrixStack, String text,
                                           int x, int y, int color) {
         if (text == null) return;
         font.drawStringWithShadow(matrixStack, text, x - font.getStringWidth(text) / 2.0F, (float) y, color);
     }
 
     /** 居中画文本组件。 */
-    public static void drawCenteredString(Font font, MatrixStack matrixStack, ITextComponent text,
+    public static void drawCenteredString(FontRenderer font, MatrixStack matrixStack, ITextComponent text,
                                           int x, int y, int color) {
         if (text == null) return;
         drawCenteredString(font, matrixStack, text.getString(), x, y, color);

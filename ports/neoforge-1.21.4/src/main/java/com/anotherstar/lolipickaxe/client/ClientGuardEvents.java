@@ -8,7 +8,6 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
-import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -40,10 +39,4 @@ public final class ClientGuardEvents {
         }
     }
 
-    @SubscribeEvent
-    public static void onRenderLiving(RenderLivingEvent.Pre<?, ?, ?> event) {
-        if (!(event.getEntity() instanceof Player player) || !isHolder(player)) return;
-        // 死亡动画由 deathTime 驱动；持有者在客户端也不进入倒地姿态。
-        player.deathTime = 0;
-    }
 }

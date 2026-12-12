@@ -26,8 +26,8 @@ public final class ClientFluidMining {
 
     /** 左键按下时先拦截：液体优先于攻击代码。 */
     @SubscribeEvent
-    public static void onMousePress(InputEvent.MouseButton.Pre event) {
-        if (event.getButton() != 0 || event.getAction() != org.lwjgl.glfw.GLFW.GLFW_PRESS) return;
+    public static void onMousePress(InputEvent.ClickInputEvent event) {
+        if (!event.isAttack()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.world == null || mc.screen != null || mc.gameMode == null) return;
         if (tryMineFluid(mc)) event.setCanceled(true);
