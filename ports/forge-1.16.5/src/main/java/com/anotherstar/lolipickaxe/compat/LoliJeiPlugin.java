@@ -9,7 +9,6 @@ import mezz.jei.api.gui.IRecipeLayout;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.ingredients.IIngredients;
-import net.minecraft.item.crafting.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
@@ -37,10 +36,8 @@ import java.util.List;
 @JeiPlugin
 public class LoliJeiPlugin implements IModPlugin {
 
+    /** JEI 7.x 的配方分类用 ResourceLocation 标识（1.16.5 没有 1.20 的 IRecipeType 注册表条目）。 */
     private static final ResourceLocation UID = new ResourceLocation(LoliPickaxe.MODID, "addon_superposition");
-
-    public static final IRecipeType<AddonSuperposition> ADDON_SUPERPOSITION =
-            IRecipeType.create(LoliPickaxe.MODID, "addon_superposition", AddonSuperposition.class);
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -90,14 +87,14 @@ public class LoliJeiPlugin implements IModPlugin {
                 recipes.add(new AddonSuperposition(type, tier));
             }
         }
-        registration.addRecipes(recipes, ADDON_SUPERPOSITION);
+        registration.addRecipes(recipes, UID);
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         for (UpgradeType type : UpgradeType.values()) {
             for (int tier = 1; tier <= type.maxLevel; tier++) {
-                registration.addRecipeCatalyst(type.stack(tier), ADDON_SUPERPOSITION);
+                registration.addRecipeCatalyst(type.stack(tier), UID);
             }
         }
     }
@@ -151,8 +148,8 @@ public class LoliJeiPlugin implements IModPlugin {
 
         @Override public Class<? extends AddonSuperposition> getRecipeClass() { return AddonSuperposition.class; }
 
-        @Override public ITextComponent getTitle() {
-            return new TranslationTextComponent("jei.lolipickaxe.addon_superposition");
+        @Override public String getTitle() {
+            return new TranslationTextComponent("jei.lolipickaxe.addon_superposition").getString();
         }
 
         @Override public IDrawable getBackground() { return background; }
@@ -160,7 +157,7 @@ public class LoliJeiPlugin implements IModPlugin {
         @Override public IDrawable getIcon() { return icon; }
 
         @Override
-        public void setRecipe(IRecipeLayout layout, AddonSuperposition recipe) {
+        public void setRecipe(IRecipeLayout layout, AddonSuperposition recipe, IIngredients ingredients) {
             ItemStack input = recipe.type().stack(recipe.targetTier() - 1);
             for (int i = 0; i < 9; i++) {
                 int index = i;

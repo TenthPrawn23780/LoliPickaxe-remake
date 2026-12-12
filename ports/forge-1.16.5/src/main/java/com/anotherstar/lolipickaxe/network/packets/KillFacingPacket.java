@@ -29,7 +29,7 @@ public final class KillFacingPacket {
             }
             if (best != null) {
                 com.anotherstar.lolipickaxe.combat.LoliCombat.forceKill((LivingEntity) best,
-                        playernet.minecraft.util.DamageSource.causePlayerDamage(player));
+                        net.minecraft.util.DamageSource.causePlayerDamage(player));
             }
         });
     }

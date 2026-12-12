@@ -76,7 +76,7 @@ public final class AbsoluteAttack {
             target.hurtResistantTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
-            Execution.forceKill(target, targetnet.minecraft.util.DamageSource.GENERIC);
+            Execution.forceKill(target, net.minecraft.util.DamageSource.GENERIC);
             Execution.setHealthRaw(target, 0.0F);
             Execution.forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
             Execution.forceDeathFields(target);

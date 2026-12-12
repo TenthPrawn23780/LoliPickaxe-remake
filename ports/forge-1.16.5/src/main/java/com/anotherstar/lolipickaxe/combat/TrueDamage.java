@@ -23,8 +23,8 @@ public final class TrueDamage {
         float damage = amount.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue();
         if (damage <= 0.0F) return;
         DamageSource source = attacker != null && !attacker.removed
-                ? attackernet.minecraft.util.DamageSource.causePlayerDamage(attacker)
-                : targetnet.minecraft.util.DamageSource.GENERIC;
+                ? net.minecraft.util.DamageSource.causePlayerDamage(attacker)
+                : net.minecraft.util.DamageSource.GENERIC;
         target.attackEntityFrom(source, damage);
     }
 
@@ -51,8 +51,8 @@ public final class TrueDamage {
         // 只扣血，然后走原版 die（正常死亡动画/掉落）；不做 finalizeDeath、不强制 remove。
         if (after.signum() <= 0 && !target.removed) {
             DamageSource source = attacker != null
-                    ? attackernet.minecraft.util.DamageSource.causePlayerDamage(attacker)
-                    : targetnet.minecraft.util.DamageSource.GENERIC;
+                    ? net.minecraft.util.DamageSource.causePlayerDamage(attacker)
+                    : net.minecraft.util.DamageSource.GENERIC;
             target.onDeath(source);
         }
     }
