@@ -59,7 +59,7 @@ public class ModItems {
                     dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
     public static final RegistryObject<Item> LOLI_RECORD = ITEMS.register("loli_record",
             () -> new com.anotherstar.lolipickaxe.item.LoliRecordItem(15,
-                    com.anotherstar.lolipickaxe.sound.ModSounds.LOLI_RECORD.get(),
+                    com.anotherstar.lolipickaxe.sound.ModSounds.LOLI_RECORD_EVENT,
                     new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 1244));
     public static final RegistryObject<Item> LOLI_DISPERSAL = ITEMS.register("loli_dispersal",
             () -> new com.anotherstar.lolipickaxe.item.LoliDispersalItem(
