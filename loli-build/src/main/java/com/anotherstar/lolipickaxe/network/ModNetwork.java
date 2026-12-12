@@ -253,6 +253,7 @@ public class ModNetwork {
 
     public static void openUltimateStorage(ServerPlayer player) {
         if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
+        if (player.containerMenu instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) return;
         player.openMenu(new SimpleMenuProvider(
                 (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
                 Component.translatable("container.lolipickaxe.ultimate_storage")));
@@ -263,6 +264,9 @@ public class ModNetwork {
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        // 已经在同一个容器里就不要再 openMenu：服务端在「已有容器」时会先
+        // closeContainer() 再开新的，客户端会看到「开一次又关一次」。
+        if (player.containerMenu instanceof LoliPickaxeMenu) return;
         Component title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? Component.translatable("container.lolipickaxe.loli_pickaxe")
                 : Component.translatable("container.lolipickaxe.small_loli_pickaxe");
