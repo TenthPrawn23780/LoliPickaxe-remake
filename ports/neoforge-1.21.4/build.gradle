@@ -1,0 +1,89 @@
+plugins {
+    id 'java-library'
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.neoforged.moddev' version '2.0.+'
+}
+
+version = project.mod_version
+group = 'com.pore.lolipickaxe'
+base { archivesName = 'LoliPickaxe-remake-1.21.1-neoforge' }
+
+// Minecraft 1.21.1 / NeoForge 21.1 要求 Java 21。
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
+
+neoForge {
+    // gradle.properties 中的 neoforge_version = 21.1.268（1.21.1 分支的 NeoForge）
+    version = project.neoforge_version
+
+    mods {
+        lolipickaxe {
+            sourceSet sourceSets.main
+        }
+    }
+
+    // 开发环境运行配置（不参与 CI 构建；gradle build 只编译 + 打包）。
+    runs {
+        client {
+            client()
+        }
+        server {
+            server()
+        }
+    }
+}
+
+sourceSets.main.resources {
+    srcDir 'src/generated/resources'
+}
+
+repositories {
+    mavenCentral()
+    maven { name 'NeoForged'; url = 'https://maven.neoforged.net/releases' }
+    maven { name 'BlameJared'; url = 'https://maven.blamejared.com/' }
+    // 国内镜像兜底，减少直连失败。
+    maven { url = 'https://maven.aliyun.com/repository/public' }
+    // JEI / Curios / Mekanism 为可选依赖，1.21.1-neoforge 版本的 jar 放到 libs/ 后手动放开：
+    // compileOnly files('libs/jei-1.21.1-neoforge-xxx.jar')
+    // compileOnly files('libs/curios-neoforge-8.x+1.21.1.jar')
+    // compileOnly files('libs/mekanism-neoforge-1.21.1-xxx.jar')
+}
+
+dependencies {
+    // NeoForge 运行环境（含 Mixin、DataComponents、Capabilities）由 moddev 插件按 neoForge.version 提供。
+    // 本模组不引入任何硬依赖：Curios / Mekanism / ProjectE / JEI 全部走软兼容。
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:none']
+}
+
+tasks.withType(ProcessResources).configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    exclude 'assets/lolipickaxe/lolicards/mo_daughter_*.png'
+    exclude 'assets/lolipickaxe/lolicards/gk_head_portrait.png'
+}
+
+tasks.named('jar', Jar) {
+    manifest {
+        attributes([
+            "Specification-Title"     : "lolipickaxe",
+            "Specification-Version"   : "1.0",
+            "Implementation-Title"    : project.name,
+            "Implementation-Version"  : project.version,
+            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
+            // FML 从清单里读 Mixin 配置；NeoForge 1.20.2+ 运行时就是官方映射名，不需要 refmap。
+            "MixinConfigs"            : "lolipickaxe.mixins.json"
+        ])
+    }
+}
+
+publishing {
+    publications {
+        register('mavenJava', MavenPublication) { from components.java }
+    }
+}

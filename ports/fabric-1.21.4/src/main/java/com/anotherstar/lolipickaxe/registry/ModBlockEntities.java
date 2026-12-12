@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
@@ -9,14 +10,12 @@ public final class ModBlockEntities {
 
     /**
      * 储物室链接方块的方块实体。
-     * 1.21.4 的 BlockEntityType 构造函数参数类型是私有的，无法直接 new；
-     * 改用 Registry.register 配合 Builder 替代方案 —— 1.21.4 仍提供
-     * BlockEntityType.Builder.of(...).build()（1.21.2+ 移除了 DataFixer 参数）。
+     * 1.21.4 移除了 BlockEntityType.Builder，Fabric 侧统一用 FabricBlockEntityTypeBuilder。
      */
     public static final Reg<BlockEntityType<StorageLinkBlockEntity>> STORAGE_LINK =
             Reg.of(BuiltInRegistries.BLOCK_ENTITY_TYPE, "storage_link",
-                    BlockEntityType.Builder.<StorageLinkBlockEntity>of(
-                            StorageLinkBlockEntity::new, ModBlocks.STORAGE_LINK.get()).build());
+                    FabricBlockEntityTypeBuilder.create(StorageLinkBlockEntity::new,
+                            ModBlocks.STORAGE_LINK.get()).build());
 
     /** 静态字段在类加载时完成注册，保留方法以对齐源本的 bootstrap 调用形状。 */
     public static void bootstrap() {}

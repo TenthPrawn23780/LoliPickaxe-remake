@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+issueTrackerURL="https://github.com/TenthPrawn23780/LoliPickaxe-remake/issues"
+
+[[mods]]
+modId="lolipickaxe"
+version="1.0.1"
+displayName="LoliPickaxe-remake"
+displayURL="https://github.com/TenthPrawn23780/LoliPickaxe-remake"
+credits="原作者 2019 版氪金萝莉"
+authors="TenthPrawn23780"
+description="§c氪金萝莉 重制版：主武器、14 组共 78 个升级插件、萝莉卡片、特效炸弹方块。"
+
+[[dependencies.lolipickaxe]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.lolipickaxe]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1,1.20.2)"
+    ordering="NONE"
+    side="BOTH"
