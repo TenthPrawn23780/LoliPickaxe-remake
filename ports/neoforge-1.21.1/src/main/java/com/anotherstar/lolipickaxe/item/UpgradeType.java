@@ -57,7 +57,8 @@ public enum UpgradeType {
     public ItemStack stack(int tier) {
         ItemStack s = new ItemStack(item());
         int d = Math.max(0, Math.min(tier - 1, maxLevel - 1));
-        s.setDamageValue(d);
+        // 同理：setDamageValue 也会被钳制到 0，必须直接写 DAMAGE 组件。
+        s.set(net.minecraft.core.component.DataComponents.DAMAGE, d);
         return s;
     }
 }

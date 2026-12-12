@@ -45,7 +45,7 @@ public class LoliJeiPlugin implements IModPlugin {
         for (UpgradeType type : UpgradeType.values()) {
             // 每种材料的每个等级在 JEI 中视为独立子类型。
             registration.registerSubtypeInterpreter(type.item(),
-                    (stack, context) -> String.valueOf(stack.getDamageValue()));
+                    (stack, context) -> String.valueOf(com.anotherstar.lolipickaxe.item.AddonItem.tier(stack)));
         }
         // 萝莉本身按「已有升级组合」区分子类型，否则 JEI 会把无升级样本与满级样本合并成一条。
         registration.registerSubtypeInterpreter(
