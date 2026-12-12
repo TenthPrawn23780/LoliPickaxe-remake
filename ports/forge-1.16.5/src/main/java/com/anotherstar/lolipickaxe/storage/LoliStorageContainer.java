@@ -58,7 +58,11 @@ public class LoliStorageContainer implements net.minecraft.inventory.IInventory 
     public boolean mayReplace(int slot, ItemStack stack) {
         if (slot < 0 || slot >= prototypes.length || stack == null || stack.isEmpty()) return false;
         if (counts[slot].signum() <= 0 || prototypes[slot].isEmpty()) return true;
-        return ItemStack.areItemsEqualIgnoreDurability(prototypes[slot], stack);
+        // 源本是 isSameItemSameTags（物品 + NBT 全等）。1.16.5 没有这个组合方法，
+        // 必须同时比物品和 NBT；只用 areItemsEqualIgnoreDurability 会忽略 NBT，
+        // 把「同一种但升级不同的萝莉」误判成同一件，导致互相覆盖。
+        return ItemStack.areItemsEqual(prototypes[slot], stack)
+                && ItemStack.areItemStackTagsEqual(prototypes[slot], stack);
     }
 
     @Override
