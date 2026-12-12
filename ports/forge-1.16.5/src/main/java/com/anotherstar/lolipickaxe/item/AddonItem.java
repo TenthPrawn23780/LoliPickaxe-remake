@@ -62,4 +62,10 @@ public class AddonItem extends Item {
         ITextComponent last = tierName(type.maxLevel);
         tooltip.add(new TranslationTextComponent("item.loliMaterial.recipe", current, next, last));
     }
+
+    /**
+     * 档位存在 damage 里，但物品没有 maxDamage：默认按 isDamaged() 判定，
+     * 会画出一条异常耐久条（用户明确不接受）。直接隐藏。
+     */
+    @Override public boolean showDurabilityBar(ItemStack stack) { return false; }
 }

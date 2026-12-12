@@ -156,15 +156,15 @@ public class LoliFluidContainer implements net.minecraft.inventory.IInventory {
         BigInteger amount = amount(slot);
         if (amount.compareTo(BigInteger.valueOf(1000)) < 0) return new BucketResult(carried, false);
         Fluid fluid = fluid(slot);
-        ItemStack filled = new ItemStack(fluid.getBucket());
+        ItemStack filled = new ItemStack(fluid.getFilledBucket());
         if (filled.isEmpty() || filled.getItem() == Items.AIR) return new BucketResult(carried, false);
 
         ItemStack result = carried.copy();
         result.shrink(1);
         if (result.isEmpty()) {
             result = filled;
-        } else if (!player.inventory.add(filled)) {
-            player.drop(filled, false);
+        } else if (!player.inventory.addItemStackToInventory(filled)) {
+            player.dropItem(filled, false);
         }
         amounts.set(slot, amount.subtract(BigInteger.valueOf(1000)));
         flush();
@@ -175,10 +175,10 @@ public class LoliFluidContainer implements net.minecraft.inventory.IInventory {
     /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
     public BucketResult drainBucketResult(int slot, ItemStack carried, PlayerEntity player) {
         if (!(carried.getItem() instanceof net.minecraft.item.BucketItem)) {
-        net.minecraft.item.BucketItem bucketItem = (net.minecraft.item.BucketItem) carried.getItem();
             return new BucketResult(carried, false);
         }
-        Fluid fluid = bucketItem.getFluid();
+        FluidStack contained = net.minecraftforge.fluids.FluidUtil.getFluidContained(carried).orElse(FluidStack.EMPTY);
+        Fluid fluid = contained.isEmpty() ? Fluids.EMPTY : contained.getFluid();
         if (fluid == Fluids.EMPTY || slot >= SLOTS) return new BucketResult(carried, false);
         int index = fluids.indexOf(fluid);
         if (index < 0) {
@@ -195,8 +195,8 @@ public class LoliFluidContainer implements net.minecraft.inventory.IInventory {
         ItemStack empty = new ItemStack(Items.BUCKET);
         if (result.isEmpty()) {
             result = empty;
-        } else if (!player.inventory.add(empty)) {
-            player.drop(empty, false);
+        } else if (!player.inventory.addItemStackToInventory(empty)) {
+            player.dropItem(empty, false);
         }
         amounts.set(index, amounts.get(index).add(BigInteger.valueOf(1000)));
         flush();
@@ -224,16 +224,15 @@ public class LoliFluidContainer implements net.minecraft.inventory.IInventory {
     }
 
     @Override
-    public ItemStack removeStackFromSlot(int slot) { return removeItem(slot, 1); }
+    public ItemStack removeStackFromSlot(int slot) { return decrStackSize(slot, 1); }
 
     @Override public void setInventorySlotContents(int slot, ItemStack stack) { }
 
     @Override public void markDirty() { }
 
-    @Override public boolean stillValid(PlayerEntity player) { return true; }
+    @Override public boolean isUsableByPlayer(PlayerEntity player) { return true; }
 
-    @Override
-    public void clearContent() {
+    public void clearAll() {
         fluids.clear();
         amounts.clear();
     }
