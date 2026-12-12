@@ -6,7 +6,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -25,12 +25,10 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 public class SmallLoliPickaxeItem extends PickaxeItem {
 
     public SmallLoliPickaxeItem(Item.Properties props) {
-        super(LoliTier.INSTANCE, props);
+        super(LoliTier.INSTANCE, 0.0F, 0.0F, props);
     }
 
-    @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isBarVisible(ItemStack stack) { return false; }
-    @Override public boolean isEnchantable(ItemStack stack) { return false; }
     @Override public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) { return true; }
 
     /** 是否加载了任意升级；氪金萝莉视为全满。 */
@@ -45,14 +43,14 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
 
     /** 潜行右键兜底：即使 RightClickItem 事件被其他模组拦截，也能触发范围攻击。 */
     @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+    public InteractionResult use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (player.isSecondaryUseActive()) {
-            if (!hasAnyUpgrade(stack)) return InteractionResultHolder.pass(stack);
+            if (!hasAnyUpgrade(stack)) return InteractionResult.PASS;
             if (!level.isClientSide()) {
                 AreaAttackEvents.areaAttack(player, stack);
             }
-            return InteractionResultHolder.success(stack);
+            return InteractionResult.SUCCESS;
         }
         return super.use(level, player, hand);
     }

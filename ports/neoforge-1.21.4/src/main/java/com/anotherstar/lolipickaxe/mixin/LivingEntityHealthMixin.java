@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import com.anotherstar.lolipickaxe.combat.Protection;
@@ -26,9 +27,9 @@ public abstract class LivingEntityHealthMixin {
         if (!LoliArbiter.allowHealthWrite(self)) ci.cancel();
     }
 
-    /** 外部 hurt：仲裁层拒绝时直接返回 false。 */
-    @Inject(method = "hurt", at = @At("HEAD"), cancellable = true)
-    private void loli$guardHurt(DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
+    /** 外部伤害：1.21.4 服务端入口为 hurtServer(ServerLevel, ...)；仲裁层拒绝时直接返回 false。 */
+    @Inject(method = "hurtServer", at = @At("HEAD"), cancellable = true)
+    private void loli$guardHurt(ServerLevel level, DamageSource source, float amount, CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
         if (!LoliArbiter.allowHurt(self, source)) {
             LoliCombat.keepAlive(self);

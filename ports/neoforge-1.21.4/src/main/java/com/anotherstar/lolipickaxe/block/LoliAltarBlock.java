@@ -8,7 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -59,9 +59,9 @@ public class LoliAltarBlock extends Block {
 
     // Forge 1.21.1：Block.use 拆成 useItemOn / useWithoutItem。
     @Override
-    public net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+    public InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
             Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        return BlockUseCompat.toItemResult(summonLegacy(state, level, pos, player, hand));
+        return summonLegacy(state, level, pos, player, hand);
     }
 
     @Override
@@ -91,10 +91,10 @@ public class LoliAltarBlock extends Block {
             @SuppressWarnings("unchecked")
             net.minecraft.world.entity.EntityType<LoliEntity> type =
                     (net.minecraft.world.entity.EntityType<LoliEntity>) loliType;
-            LoliEntity loli = type.create(server);
+            LoliEntity loli = type.create(server, EntitySpawnReason.EVENT);
             if (loli != null) {
                 loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
-                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null);
+                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), EntitySpawnReason.EVENT, null);
                 server.addFreshEntity(loli);
             }
             level.playSound(null, pos, ModSounds.LOLICRAFT.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);

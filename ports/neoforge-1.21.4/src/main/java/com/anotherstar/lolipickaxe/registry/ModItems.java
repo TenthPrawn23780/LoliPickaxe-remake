@@ -77,11 +77,11 @@ public class ModItems {
             Item::new, new Item.Properties().stacksTo(1));
 
     /**
-     * 刷怪蛋：1.21.1 原版 SpawnEggItem 直接接收 EntityType，NeoForge 不需要 DeferredSpawnEggItem。
+     * 刷怪蛋：1.21.4 原版 SpawnEggItem 直接接收 EntityType，颜色参数已移除。
      * 资源路径 loli_spawn_egg 保持不变。
      */
     public static final DeferredItem<Item> LOLI_SPAWN_EGG = ITEMS.registerItem("loli_spawn_egg",
-            props -> new SpawnEggItem(ModEntities.LOLI.get(), 0xFF88AA, 0xFFFFFF, props),
+            props -> new SpawnEggItem(ModEntities.LOLI.get(), props),
             new Item.Properties());
 
     /**

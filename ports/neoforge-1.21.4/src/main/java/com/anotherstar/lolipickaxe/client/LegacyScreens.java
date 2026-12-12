@@ -194,7 +194,7 @@ class LegacyLoliConfigScreen extends Screen {
         graphics.fill(0, 0, width, height, 0xC0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
         if (!names.isEmpty()) {
             // 选项名（opt）在描述上方，和 1.12 原版配置页一致。
             if (showTitle) {
@@ -409,7 +409,7 @@ class LegacySmallLoliConfigScreen extends Screen {
         graphics.fill(0, 0, width, height, 0xC0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
-        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
         if (keys.isEmpty()) {
             graphics.drawCenteredString(font, EMPTY_LABEL, width / 2, height / 2 - 60, 0xFFCCCCCC);
         } else {
@@ -738,9 +738,8 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Holder<Enchantment>> 
         var level = Minecraft.getInstance().level;
         if (level == null) return false;
         var registry = level.registryAccess()
-                .registry(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
-        if (registry == null) return false;
-        registry.holders().forEach(all::add);
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        registry.listElements().forEach(all::add);
         ItemStack stack = heldStack();
         initial.clear();
         for (var entry : stack.getEnchantments().entrySet()) {
@@ -829,7 +828,8 @@ class LegacyPotionScreen extends LegacyDualListScreen<MobEffect> {
         ListTag list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
-            MobEffect effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
+            MobEffect effect = BuiltInRegistries.MOB_EFFECT
+                    .getOptional(ResourceLocation.tryParse(entry.getString("id"))).orElse(null);
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }
@@ -1165,7 +1165,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
         // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
         // 内容层（文字/列表）会被一起糊掉，这里显式 fill 保证内容清晰。
         graphics.fill(0, 0, width, height, 0xC0101010);
-        graphics.blit(LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0, 0, 220, 90);
+        graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0.0F, 0.0F, 220, 90, 256, 256);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);
     }

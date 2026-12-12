@@ -180,7 +180,7 @@ public final class LoliCardScreens {
         int y = (int) (screenH * 0.46F) - h / 2 + panY;
         ensureTexture(id);
         // 目标尺寸 w×h，UV 从 0,0 取完整原图 size[0]×size[1]，再按纹理尺寸缩放。
-        graphics.blit(texture(id), x, y, w, h, 0.0F, 0.0F, size[0], size[1], size[0], size[1]);
+        graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, texture(id), x, y, 0.0F, 0.0F, w, h, size[0], size[1]);
     }
 
     static final class CardScreen extends Screen {

@@ -9,7 +9,6 @@ import mezz.jei.api.gui.IRecipeLayout;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeType;
 import mezz.jei.api.recipe.category.IRecipeCategory;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
@@ -161,7 +160,7 @@ public class LoliJeiPlugin implements IModPlugin {
         @Override public IDrawable getIcon() { return icon; }
 
         @Override
-        public void setRecipe(IRecipeLayout layout, AddonSuperposition recipe, IFocusGroup focuses) {
+        public void setRecipe(IRecipeLayout layout, AddonSuperposition recipe) {
             ItemStack input = recipe.type().stack(recipe.targetTier() - 1);
             for (int i = 0; i < 9; i++) {
                 int index = i;

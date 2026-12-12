@@ -135,7 +135,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 240, 256);
+        graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, TEXTURE, leftPos, topPos, 0.0F, 0.0F, 240, 256, 256, 256);
     }
 
     @Override
@@ -253,7 +253,7 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
                     if (a <= 0.0F) a = 1.0F;
                     RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
                             ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
-                    graphics.blit(x, y, 0, 16, 16, sprite);
+                    graphics.blitSprite(net.minecraft.client.renderer.RenderType::guiTextured, sprite, x, y, 16, 16);
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
             } else {

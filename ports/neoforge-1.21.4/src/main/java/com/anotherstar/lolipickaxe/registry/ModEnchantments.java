@@ -29,7 +29,7 @@ public class ModEnchantments {
         // supportedItems 必须是 HolderSet：用原版镐类标签的具名 HolderSet，
         // 保持与 1.20.1 的 EnchantmentCategory.DIGGER 一致的适用范围。
         HolderSet<net.minecraft.world.item.Item> pickaxes =
-                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrCreateTag(ItemTags.PICKAXES);
+                net.minecraft.core.registries.BuiltInRegistries.ITEM.getOrThrow(ItemTags.PICKAXES);
         Enchantment.EnchantmentDefinition definition = Enchantment.definition(
                 pickaxes,
                 1, 1,

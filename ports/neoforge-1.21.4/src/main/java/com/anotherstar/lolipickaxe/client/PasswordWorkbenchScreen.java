@@ -21,7 +21,7 @@ public class PasswordWorkbenchScreen extends AbstractContainerScreen<PasswordWor
 
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 176, 166);
+        graphics.blit(net.minecraft.client.renderer.RenderType::guiTextured, TEXTURE, leftPos, topPos, 0.0F, 0.0F, 176, 166, 256, 256);
     }
 
     @Override

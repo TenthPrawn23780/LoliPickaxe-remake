@@ -8,15 +8,14 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeSerializer;
-import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.minecraft.core.registries.Registries;
@@ -37,13 +36,13 @@ public class ModRecipes {
             DeferredRegister.create(Registries.RECIPE_SERIALIZER, LoliPickaxe.MODID);
 
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
-            SERIALIZERS.register("small_loli_pickaxe_up", () -> new SimpleCraftingRecipeSerializer<>(SmallLoliUpgradeRecipe::new));
+            SERIALIZERS.register("small_loli_pickaxe_up", () -> new CustomRecipe.Serializer<SmallLoliUpgradeRecipe>(SmallLoliUpgradeRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
-            SERIALIZERS.register("loli_pickaxe", () -> new SimpleCraftingRecipeSerializer<>(LoliPickaxeUpgradeRecipe::new));
+            SERIALIZERS.register("loli_pickaxe", () -> new CustomRecipe.Serializer<LoliPickaxeUpgradeRecipe>(LoliPickaxeUpgradeRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
-            SERIALIZERS.register("loli_superposition", () -> new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
+            SERIALIZERS.register("loli_superposition", () -> new CustomRecipe.Serializer<SuperpositionRecipe>(SuperpositionRecipe::new));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
-            SERIALIZERS.register("storage_link", () -> new SimpleCraftingRecipeSerializer<>(StorageLinkRecipe::new));
+            SERIALIZERS.register("storage_link", () -> new CustomRecipe.Serializer<StorageLinkRecipe>(StorageLinkRecipe::new));
 
     private ModRecipes() {}
 
@@ -118,11 +117,9 @@ public class ModRecipes {
             return ItemStack.EMPTY;
         }
 
-        @Override public boolean canCraftInDimensions(int w, int h) { return w >= 3 && h >= 3; }
-        @Override public ItemStack getResultItem(HolderLookup.Provider access) { return ItemStack.EMPTY; }
-        @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
+        @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
     }
 
     /** 普通萝莉（13 项全满）+ 满档生物灵魂 → 氪金萝莉。 */
@@ -182,11 +179,9 @@ public class ModRecipes {
             return result;
         }
 
-        @Override public boolean canCraftInDimensions(int w, int h) { return w * h >= 2; }
-        @Override public ItemStack getResultItem(HolderLookup.Provider access) { return new ItemStack(ModItems.LOLI_PICKAXE.get()); }
-        @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
+        @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
     }
 
     /** 叠合：9 合 1 升档；单放 1 个高档 → 9 个低档。 */
@@ -235,11 +230,9 @@ public class ModRecipes {
             return out;
         }
 
-        @Override public boolean canCraftInDimensions(int w, int h) { return (w == 3 && h == 3) || (w == 1 && h == 1); }
-        @Override public ItemStack getResultItem(HolderLookup.Provider access) { return ItemStack.EMPTY; }
-        @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
+        @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
+        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
     }
 
     /** 便于其它类判断物品是否为氪金萝莉。 */

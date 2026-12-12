@@ -41,7 +41,7 @@ public final class ClientGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
+    public static void onRenderLiving(RenderLivingEvent.Pre<?, ?, ?> event) {
         if (!(event.getEntity() instanceof Player player) || !isHolder(player)) return;
         // 死亡动画由 deathTime 驱动；持有者在客户端也不进入倒地姿态。
         player.deathTime = 0;

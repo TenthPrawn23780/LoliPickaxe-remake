@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.registry.ModDamageTypes;
 import net.minecraft.util.registry.Registry;
 import net.minecraft.network.play.server.SUpdateHealthPacket;
-import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.util.DamageSource;
 import net.minecraft.entity.Entity;
@@ -210,8 +210,8 @@ public final class Execution {
             }
         }
         // 清主手/副手图腾（保留掉落表会自动 drop 主副手物品，所以先清掉再 die 不影响掉落）。
-        for (net.minecraft.inventory.EquipmentSlot slot : new net.minecraft.inventory.EquipmentSlot[]{
-                net.minecraft.inventory.EquipmentSlot.MAINHAND, net.minecraft.inventory.EquipmentSlot.OFFHAND}) {
+        for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{
+                net.minecraft.inventory.EquipmentSlotType.MAINHAND, net.minecraft.inventory.EquipmentSlotType.OFFHAND}) {
             ItemStack held = target.getItemBySlot(slot);
             if (!held.isEmpty() && held.is(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
                 target.setItemSlot(slot, ItemStack.EMPTY);

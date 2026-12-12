@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.client;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
@@ -19,17 +19,17 @@ public final class ClientKeybinds {
     public static final String CATEGORY = "key.categories.lolipickaxe";
 
     public static final KeyBinding OPEN_CONFIG = new KeyBinding("key.lolipickaxe.loli_config",
-            InputConstants.Type.KEYSYM, InputConstants.KEY_N, CATEGORY);
+            GLFW.GLFW_KEY_N, CATEGORY);
     public static final KeyBinding OPEN_ENCHANT = new KeyBinding("key.lolipickaxe.loli_enchantment",
-            InputConstants.Type.KEYSYM, InputConstants.KEY_M, CATEGORY);
+            GLFW.GLFW_KEY_M, CATEGORY);
     public static final KeyBinding OPEN_POTION = new KeyBinding("key.lolipickaxe.loli_potion",
-            InputConstants.Type.KEYSYM, InputConstants.KEY_P, CATEGORY);
+            GLFW.GLFW_KEY_P, CATEGORY);
     public static final KeyBinding SPACE_FOLD = new KeyBinding("key.lolipickaxe.loli_space_folding",
-            InputConstants.Type.KEYSYM, InputConstants.KEY_K, CATEGORY);
+            GLFW.GLFW_KEY_K, CATEGORY);
     public static final KeyBinding OPEN_MENU = new KeyBinding("key.lolipickaxe.loli_container",
-            InputConstants.Type.KEYSYM, InputConstants.KEY_B, CATEGORY);
+            GLFW.GLFW_KEY_B, CATEGORY);
     public static final KeyBinding OPEN_BLACKLIST = new KeyBinding("key.lolipickaxe.loli_container_blacklist",
-            InputConstants.Type.KEYSYM, InputConstants.KEY_U, CATEGORY);
+            GLFW.GLFW_KEY_U, CATEGORY);
 
     private ClientKeybinds() {}
 

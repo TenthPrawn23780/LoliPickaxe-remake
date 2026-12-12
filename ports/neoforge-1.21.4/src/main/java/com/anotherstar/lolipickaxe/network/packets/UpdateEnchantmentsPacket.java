@@ -37,9 +37,11 @@ public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
             // 附魔注册表来自数据包，只能从服务端世界的 registryAccess() 取。
             var registry = player.level().registryAccess()
-                    .registry(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
-            if (registry == null) return;
-            var ench = registry.getHolder(ResourceLocation.tryParse(enchantment)).orElse(null);
+                    .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+            ResourceLocation id = ResourceLocation.tryParse(enchantment);
+            if (id == null) return;
+            var ench = registry.get(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.ENCHANTMENT, id)).orElse(null);
             if (ench == null) return;
             var mutable = new net.minecraft.world.item.enchantment.ItemEnchantments.Mutable(stack.getEnchantments());
             if (level <= 0) mutable.removeIf(h -> h.equals(ench));

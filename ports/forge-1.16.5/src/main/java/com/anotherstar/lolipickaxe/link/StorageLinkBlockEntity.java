@@ -18,7 +18,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraftforge.fluids.FluidStack;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
-import org.jetbrains.annotations.Nullable;
+import Nullable;
 
 import java.util.UUID;
 
@@ -160,7 +160,6 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
         return findLoli(level) != null;
     }
 
-    @Nullable
     public ItemStack findLoli(ServerWorld level) {
         if (owner == null || linkId == null) return null;
         ServerPlayerEntity player = level.getServer().getPlayerList().getPlayer(owner);

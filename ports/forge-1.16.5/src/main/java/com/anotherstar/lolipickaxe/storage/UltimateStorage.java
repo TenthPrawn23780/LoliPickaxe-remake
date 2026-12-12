@@ -8,8 +8,8 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.nbt.ListNBT;
-import net.minecraft.nbt.NbtIo;
-import net.minecraft.inventory.PlayerInventory;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
 
 import java.io.InputStream;
@@ -147,7 +147,7 @@ public final class UltimateStorage {
         Path path = file(id);
         if (!Files.exists(path)) return;
         try (InputStream in = Files.newInputStream(path)) {
-            CompoundNBT root = NbtIo.readCompressed(in);
+            CompoundNBT root = CompressedStreamTools.readCompressed(in);
             ListNBT list = root.getList("Items", 10);
             for (int i = 0; i < list.size(); i++) {
                 CompoundNBT entry = list.getCompound(i);
@@ -188,7 +188,7 @@ public final class UltimateStorage {
             Path target = file(id);
             Path temp = target.resolveSibling(target.getFileName() + ".tmp");
             try (OutputStream out = Files.newOutputStream(temp)) {
-                NbtIo.writeCompressed(root, out);
+                CompressedStreamTools.writeCompressed(root, out);
             }
             // 先写临时文件再原子替换：写到一半崩服不会把原文件截断成空文件（等于清空储物室）。
             try {

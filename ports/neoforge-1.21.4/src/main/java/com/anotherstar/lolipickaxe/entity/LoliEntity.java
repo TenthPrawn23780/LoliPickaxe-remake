@@ -50,10 +50,8 @@ public class LoliEntity extends Monster implements DispersibleLoli {
 
     /** 与氪金萝莉同级的绝对防御：不接受任何伤害。 */
     @Override
-    public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide()) {
-            LoliCombat.keepAlive(this);
-        }
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        LoliCombat.keepAlive(this);
         return false;
     }
 
@@ -108,7 +106,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
             var rebornType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
             if (rebornType == null) return;
             @SuppressWarnings("unchecked")
-            LoliEntity reborn = ((net.minecraft.world.entity.EntityType<LoliEntity>) rebornType).create(level);
+            LoliEntity reborn = ((net.minecraft.world.entity.EntityType<LoliEntity>) rebornType).create(level, net.minecraft.world.entity.EntitySpawnReason.MOB_SUMMONED);
             if (reborn == null) return;
             reborn.moveTo(x, y, z, yRot, xRot);
             reborn.setYHeadRot(yRot);
@@ -119,7 +117,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
 
     /** 近战等同氪金萝莉：命中直接由服务端判定死亡。 */
     @Override
-    public boolean doHurtTarget(Entity target) {
+    public boolean doHurtTarget(ServerLevel level, Entity target) {
         if (target instanceof LivingEntity living) {
             LoliCombat.forceKill(living, this.damageSources().mobAttack(this));
             return true;
@@ -165,7 +163,9 @@ public class LoliEntity extends Monster implements DispersibleLoli {
             }
             this.loli.getLookControl().setLookAt(target, 30.0F, 30.0F);
             this.loli.teleportTo(target.getX(), target.getY(), target.getZ());
-            this.loli.doHurtTarget(target);
+            if (this.loli.level() instanceof ServerLevel serverLevel) {
+                this.loli.doHurtTarget(serverLevel, target);
+            }
             // 攻击间隔 2 tick = 0.1 秒。
             this.cooldown = 2;
             return false;

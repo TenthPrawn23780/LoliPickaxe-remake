@@ -23,7 +23,7 @@ import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.IBlockReader;
 import net.minecraft.world.World;
-import org.jetbrains.annotations.Nullable;
+import Nullable;
 
 import java.util.UUID;
 
@@ -41,7 +41,6 @@ public class StorageLinkBlock extends ContainerBlock {
         return BlockRenderType.MODEL;
     }
 
-    @Nullable
     @Override
     public TileEntity createTileEntity(BlockState state, IBlockReader world) {
         return new StorageLinkBlockEntity();
