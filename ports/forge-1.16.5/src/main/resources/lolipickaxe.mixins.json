@@ -18,8 +18,7 @@
     "ServerMovementMixin",
     "EnchantmentHelperMixin",
     "ArmorSlotMixin",
-    "PlayerCurseMixin",
-    "EntityEventPacketAccessor"
+    "PlayerCurseMixin"
   ],
   "client": [
     "ClientVirtualStateMixin",
