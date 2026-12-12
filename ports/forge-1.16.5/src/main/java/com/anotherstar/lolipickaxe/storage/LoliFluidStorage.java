@@ -143,13 +143,13 @@ public final class LoliFluidStorage {
     }
 
     private static String key(Fluid fluid) {
-        ResourceLocation id = BuiltInRegistry.FLUID.getKey(fluid);
+        ResourceLocation id = Registry.FLUID.getKey(fluid);
         return id == null ? "minecraft:empty" : id.toString();
     }
 
     public static Fluid byKey(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
-        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistry.FLUID.get(id);
+        Fluid fluid = id == null ? Fluids.EMPTY : Registry.FLUID.get(id);
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 }

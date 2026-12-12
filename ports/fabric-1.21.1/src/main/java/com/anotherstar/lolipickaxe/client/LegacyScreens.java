@@ -71,7 +71,8 @@ abstract class LegacyScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         renderContent(graphics, mouseX, mouseY, partialTick);
         // 1.21 的 Screen.renderables 是私有的，改为调用 super.render 绘制控件。
         super.render(graphics, mouseX, mouseY, partialTick);

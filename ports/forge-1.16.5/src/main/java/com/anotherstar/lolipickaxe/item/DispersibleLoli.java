@@ -11,7 +11,7 @@ public interface DispersibleLoli {
     boolean disperse(World level, PlayerEntity player, ItemStack stack);
 
     static boolean tryDisperse(Entity entity, World level, PlayerEntity player, ItemStack stack) {
-        if (entity instanceof DispersibleLoli d) return d.disperse(level, player, stack);
+        if (entity instanceof DispersibleLoli) { DispersibleLoli d = (DispersibleLoli) entity; return d.disperse(level, player, stack); }
         return false;
     }
 }

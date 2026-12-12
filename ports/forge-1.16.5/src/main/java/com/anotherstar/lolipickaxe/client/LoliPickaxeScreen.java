@@ -65,9 +65,9 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     protected void init() {
         super.init();
         clearWidgets();
-        addRenderableWidget(Button.builder(new StringTextComponent("<"), b -> ModNetwork.sendChangePage(-1))
+        addButton(Button.builder(new StringTextComponent("<"), b -> ModNetwork.sendChangePage(-1))
                 .bounds(leftPos + 173, topPos + 22, 20, 20).build());
-        addRenderableWidget(Button.builder(new StringTextComponent(">"), b -> ModNetwork.sendChangePage(1))
+        addButton(Button.builder(new StringTextComponent(">"), b -> ModNetwork.sendChangePage(1))
                 .bounds(leftPos + 213, topPos + 22, 20, 20).build());
 
         searchField = new TextFieldWidget(this.font, leftPos + 8, topPos - 18, 110, 16,
@@ -75,26 +75,26 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         searchField.setMaxLength(48);
         searchField.setHint(new TranslationTextComponent("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder，避免清空或重复发包。
-        searchField.setValue(searchInput);
+        searchField.setText(searchInput);
         searchField.setResponder(text -> {
             searchInput = text == null ? "" : text;
             search = searchInput.trim().toLowerCase(Locale.ROOT);
             ModNetwork.sendSearch(searchInput);
         });
-        addRenderableWidget(searchField);
+        addButton(searchField);
 
         pageField = new TextFieldWidget(this.font, leftPos + 148, topPos - 18, 38, 16,
                 new TranslationTextComponent("gui.lolipickaxe.page"));
         pageField.setMaxLength(6);
-        pageField.setValue(String.valueOf(menu.page() + 1));
+        pageField.setText(String.valueOf(menu.page() + 1));
         syncedPage = menu.page();
-        addRenderableWidget(pageField);
-        addRenderableWidget(Button.builder(new TranslationTextComponent("gui.lolipickaxe.go"), b -> {
+        addButton(pageField);
+        addButton(new Button(leftPos + 190, topPos - 20, 42, 18, new TranslationTextComponent("gui.lolipickaxe.go"), b -> {
             try {
-                ModNetwork.sendSetPage(Math.max(0, Integer.parseInt(pageField.getValue().trim()) - 1));
+                ModNetwork.sendSetPage(Math.max(0, Integer.parseInt(pageField.getText().trim()) - 1));
             } catch (NumberFormatException ignored) {
             }
-        }).bounds(leftPos + 190, topPos - 20, 42, 18).build());
+        }));
     }
 
     /** 搜索匹配：直接复用调用方已经取到的 ItemStack，避免再触发一次 Slot.getItem 的复制。 */
@@ -118,12 +118,12 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         if (page == syncedPage) return;
         if (pageField.isFocused()) return;
         syncedPage = page;
-        pageField.setValue(String.valueOf(page + 1));
+        pageField.setText(String.valueOf(page + 1));
     }
 
     /** 只认当前页的特殊条目；菜单侧已按页过滤，界面侧再兜底一次，避免翻页瞬间画出幽灵格。 */
     private com.anotherstar.lolipickaxe.storage.StorageSpecial specialAt(int slot) {
-        var special = menu.specialAt(slot);
+        StorageSpecial special = menu.specialAt(slot);
         return special != null && special.page() == menu.page() ? special : null;
     }
 
@@ -134,37 +134,37 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, leftPos, topPos, 0, 0, 240, 256);
+    protected void renderBg(MatrixStack matrixStack, float partialTick, int mouseX, int mouseY) {
+        GuiCompat.blit(matrixStack, TEXTURE, leftPos, topPos, 0, 0, 240, 256);
     }
 
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
-        graphics.drawString(this.font, this.title, 173, 8, 0xFF404040, false);
+    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY) {
+        GuiCompat.drawString(this.font, matrixStack, this.title, 173, 8, 0xFF404040, false);
         int page = menu.page();
         if (labelPage != page) {
             labelPage = page;
             pageLabel = new StringTextComponent(String.valueOf(page + 1));
         }
-        graphics.drawCenteredString(this.font, pageLabel, 203, 27, 0xFF404040);
+        GuiCompat.drawCenteredString(this.font, matrixStack, pageLabel, 203, 27, 0xFF404040);
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
         // tick 之外再兜底一次：页码同步只做一次 int 比较，不会带来额外开销。
         syncPageField();
         // 渲染期间把储藏格显示为 1 个，让原版不再画 127；真实数量由本类单独绘制一次。
         menu.setRenderCountOne(true);
         try {
-            this.renderBackground(graphics);
-            super.render(graphics, mouseX, mouseY, partialTick);
-            renderFluidSlots(graphics);
-            this.renderCounts(graphics);
-            var hovered = specialUnderMouse(mouseX, mouseY);
+            this.renderBackground(matrixStack);
+            super.render(matrixStack, mouseX, mouseY, partialTick);
+            renderFluidSlots(matrixStack);
+            this.renderCounts(matrixStack);
+            StorageSpecial hovered = specialUnderMouse(mouseX, mouseY);
             if (hovered != null) {
-                graphics.renderComponentTooltip(this.font, specialTooltip(hovered), mouseX, mouseY);
+                this.renderTooltip(matrixStack, specialTooltip(hovered), mouseX, mouseY);
             } else {
-                this.renderTooltip(graphics, mouseX, mouseY);
+                this.renderTooltip(matrixStack, mouseX, mouseY);
             }
         } finally {
             menu.setRenderCountOne(false);
@@ -173,7 +173,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        var special = specialUnderMouse((int) mouseX, (int) mouseY);
+        StorageSpecial special = specialUnderMouse((int) mouseX, (int) mouseY);
         if (special != null) {
             ModNetwork.sendSpecialClick(special.slot(), button);
             return true;
@@ -182,7 +182,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     }
 
     private com.anotherstar.lolipickaxe.storage.StorageSpecial specialUnderMouse(int mouseX, int mouseY) {
-        for (var special : menu.specials()) {
+        for (StorageSpecial special : menu.specials()) {
             int index = special.slot();
             if (index < 0 || index >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
             if (special.page() != menu.page()) continue;
@@ -198,7 +198,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
             var fluid = fluid(special.id());
             if (fluid != net.minecraft.fluid.Fluids.EMPTY) {
-                return java.util.List.of(
+                return java.util.Arrays.asList(
                         new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
                         fluid.getFluidType().getDescription(),
                         new StringTextComponent("储量：" + special.amount() + " / "
@@ -206,31 +206,36 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                         new TranslationTextComponent("tooltip.lolipickaxe.fluid_bucket"));
             }
         }
-        String unit = switch (special.kind()) {
-            case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS -> " mB";
-            case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT -> " J";
-            default -> "";
-        };
-        return java.util.List.of(
+        String unit;
+switch (special.kind()) {
+    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS:
+        unit = " mB";
+        break;
+    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT:
+        unit = " J";
+            default: "";
+        break;
+}
+        return java.util.Arrays.asList(
                 new StringTextComponent(special.name()),
                 new StringTextComponent("含量：" + special.amount() + unit));
     }
 
-    private void renderSearchMask(GuiGraphics graphics) {
+    private void renderSearchMask(MatrixStack matrixStack) {
         if (search.isEmpty()) return;
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
             ItemStack stack = slot.getItem();
             if (!stack.isEmpty() && !matches(i, stack)) {
-                graphics.fill(leftPos + slot.x, topPos + slot.y,
+                GuiCompat.fill(matrixStack, leftPos + slot.x, topPos + slot.y,
                         leftPos + slot.x + 16, topPos + slot.y + 16, 0xE6000000);
             }
         }
     }
 
     /** 特殊条目与物品共用 81 格：液体画纹理，气体/热量/能量画字母符号。 */
-    private void renderFluidSlots(GuiGraphics graphics) {
-        for (var special : menu.specials()) {
+    private void renderFluidSlots(MatrixStack matrixStack) {
+        for (StorageSpecial special : menu.specials()) {
             int slotIndex = special.slot();
             if (slotIndex < 0 || slotIndex >= LoliPickaxeMenu.STORAGE_SLOTS) continue;
             if (special.page() != menu.page()) continue;
@@ -242,7 +247,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                 var fluid = fluid(special.id());
                 if (fluid == net.minecraft.fluid.Fluids.EMPTY) continue;
                 IClientFluidTypeExtensions ext = IClientFluidTypeExtensions.of(fluid);
-                var still = ext.getStillTexture();
+                net.minecraft.util.ResourceLocation still = ext.getStillTexture();
                 if (still != null) {
                     TextureAtlasSprite sprite = net.minecraft.client.Minecraft.getInstance()
                             .getTextureAtlas(PlayerContainer.BLOCK_ATLAS).apply(still);
@@ -251,23 +256,28 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                     if (a <= 0.0F) a = 1.0F;
                     RenderSystem.setShaderColor(((tint >> 16) & 0xFF) / 255.0F,
                             ((tint >> 8) & 0xFF) / 255.0F, (tint & 0xFF) / 255.0F, a);
-                    graphics.blit(x, y, 0, 16, 16, sprite);
+                    GuiCompat.blit(matrixStack, x, y, 0, 16, 16, sprite);
                     RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
                 }
             } else {
-                String symbol = switch (special.kind()) {
-                    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS -> "气";
-                    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT -> "热";
-                    default -> "FE";
-                };
-                graphics.fill(x, y, x + 16, y + 16, 0xFF2A2A2A);
-                graphics.drawCenteredString(this.font, symbol, x + 8, y + 4, 0xFFB0E0FF);
+                String symbol;
+switch (special.kind()) {
+    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS:
+        symbol = "气";
+        break;
+    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT:
+        symbol = "热";
+                    default: "FE";
+        break;
+}
+                GuiCompat.fill(matrixStack, x, y, x + 16, y + 16, 0xFF2A2A2A);
+                GuiCompat.drawCenteredString(this.font, matrixStack, symbol, x + 8, y + 4, 0xFFB0E0FF);
             }
         }
     }
 
     /** 直接在储藏格右下角绘制真实数量，长数字自动缩小以保持在格子内。 */
-    private void renderCounts(GuiGraphics graphics) {
+    private void renderCounts(MatrixStack matrixStack) {
         for (int i = 0; i < LoliPickaxeMenu.STORAGE_SLOTS; i++) {
             Slot slot = menu.getSlot(i);
             ItemStack stack = slot.getItem();
@@ -282,11 +292,11 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             int x = leftPos + slot.x;
             int y = topPos + slot.y;
 
-            graphics.pose().pushPose();
-            graphics.pose().translate(x + 17 - width * scale, y + 9 + (1.0F - scale) * 9.0F, 300.0F);
-            graphics.pose().scale(scale, scale, 1.0F);
-            graphics.drawString(this.font, text, 0, 0, 0xFFFFFFFF, true);
-            graphics.pose().popPose();
+            matrixStack.push();
+            matrixStack.translate(x + 17 - width * scale, y + 9 + (1.0F - scale) * 9.0F, 300.0F);
+            matrixStack.scale(scale, scale, 1.0F);
+            GuiCompat.drawString(this.font, matrixStack, text, 0, 0, 0xFFFFFFFF, true);
+            matrixStack.pop();
         }
     }
 
@@ -314,7 +324,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                 if (special.kind() == com.anotherstar.lolipickaxe.storage.StorageSpecial.FLUID) {
                     var fluid = fluid(special.id());
                     if (fluid != net.minecraft.fluid.Fluids.EMPTY) {
-                        return List.of(
+                        return java.util.Arrays.asList(
                                 new net.minecraftforge.fluids.FluidStack(fluid, 1).getDisplayName(),
                                 fluid.getFluidType().getDescription(),
                                 new StringTextComponent("储量：" + amount + " / "
@@ -322,12 +332,17 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
                                 new TranslationTextComponent("tooltip.lolipickaxe.fluid_bucket"));
                     }
                 }
-                String unit = switch (special.kind()) {
-            case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS -> " mB";
-            case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT -> " J";
-            default -> "";
-        };
-                return List.of(
+                String unit;
+switch (special.kind()) {
+    case com.anotherstar.lolipickaxe.storage.StorageSpecial.GAS:
+        unit = " mB";
+        break;
+    case com.anotherstar.lolipickaxe.storage.StorageSpecial.HEAT:
+        unit = " J";
+            default: "";
+        break;
+}
+                return java.util.Arrays.asList(
                         new StringTextComponent(special.name()),
                         new StringTextComponent("含量：" + amount + unit));
             }
@@ -335,12 +350,12 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         if (slot == null || slot.index >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromContainerItem(stack);
         }
-        if (!matches(slot.index, stack)) return List.of();
+        if (!matches(slot.index, stack)) return java.util.Collections.<String>emptyList();
         BigInteger real = menu.virtualCount(slot.index);
         if (real.compareTo(BigInteger.valueOf(stack.getCount())) <= 0) {
             return super.getTooltipFromContainerItem(stack);
         }
-        ItemStack one = stack.copyWithCount(1);
+        ItemStack one = com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1);
         List<ITextComponent> lines = super.getTooltipFromContainerItem(one);
         lines.add(new TranslationTextComponent("tooltip.lolipickaxe.real_count", countText(slot.index, real))
                 .mergeStyle(TextFormatting.AQUA));

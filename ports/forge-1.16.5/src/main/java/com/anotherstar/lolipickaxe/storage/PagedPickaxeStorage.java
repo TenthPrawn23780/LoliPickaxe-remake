@@ -61,9 +61,9 @@ public final class PagedPickaxeStorage {
      */
     private static java.util.Set<Long> specialSlotKeys(ItemStack pickaxe) {
         CompoundNBT tag = pickaxe.getTag();
-        if (tag == null) return java.util.Set.of();
+        if (tag == null) return java.util.Collections.<String>emptySet();
         ListNBT layout = tag.getList("LoliSpecialLayout", 10);
-        if (layout.isEmpty()) return java.util.Set.of();
+        if (layout.isEmpty()) return java.util.Collections.<String>emptySet();
         java.util.Set<Long> keys = new java.util.HashSet<>(Math.max(4, layout.size() * 2));
         for (int i = 0; i < layout.size(); i++) {
             CompoundNBT e = layout.getCompound(i);
@@ -174,9 +174,9 @@ public final class PagedPickaxeStorage {
     }
 
     private static int existingPageCount(ItemStack pickaxe) {
-        var tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(TAG_PAGES)) return 1;
-        var list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
+        ListNBT list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
         return Math.max(1, list.size());
     }
 

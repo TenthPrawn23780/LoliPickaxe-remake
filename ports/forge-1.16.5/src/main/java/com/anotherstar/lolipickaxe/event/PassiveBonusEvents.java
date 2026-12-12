@@ -121,15 +121,16 @@ public final class PassiveBonusEvents {
      * 不会覆盖背包里另一把带飞行升级的萝莉所提供的飞行。
      */
     private static void applyFlight(PlayerEntity player) {
-        if (!(player instanceof ServerPlayerEntity serverPlayer)) return;
+        if (!(player instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         if (player.isCreative() || player.isSpectator()) {
             WAS_FLYING.put(player.getUUID(), player.abilities.flying);
             return;
         }
 
         boolean hasFly = LoliConfig.flyEnabled && hasFlightUpgrade(player);
-        var abilities = player.abilities;
-        var data = player.getPersistentData();
+        PlayerAbilities abilities = player.abilities;
+        CompoundNBT data = player.getPersistentData();
         boolean owned = data.getBoolean(FLIGHT_TAG);
         boolean wasFlying = WAS_FLYING.getOrDefault(player.getUUID(), false);
 
@@ -179,7 +180,8 @@ public final class PassiveBonusEvents {
     }
 
     private static void refreshFlight(PlayerEntity player) {
-        if (!(player instanceof ServerPlayerEntity serverPlayer)) return;
+        if (!(player instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         applyFlight(player);
         serverPlayer.onUpdateAbilities();
     }
@@ -198,7 +200,7 @@ public final class PassiveBonusEvents {
         for (ItemStack bag : bags) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
         }
-        Set<Effect> previous = APPLIED_BUFFS.getOrDefault(id, Set.of());
+        Set<Effect> previous = APPLIED_BUFFS.getOrDefault(id, java.util.Collections.<String>emptySet());
         if (level <= 0) {
             // 萝莉被丢弃/放进箱子后，立刻清掉由它提供的效果。
             if (!previous.isEmpty()) {
@@ -212,20 +214,20 @@ public final class PassiveBonusEvents {
         Set<Effect> applied = new HashSet<>();
         for (int i = 0; i < LoliValues.buff(level); i++) {
             switch (i) {
-                case 0 -> {
+                case 0: {
                     refreshEffect(player, Effects.NIGHT_VISION, ticks, 0);
                     applied.add(Effects.NIGHT_VISION);
                 }
-                case 1 -> {
+                case 1: {
                     refreshEffect(player, Effects.REGENERATION, ticks, 0);
                     applied.add(Effects.REGENERATION);
                 }
-                case 2 -> {
+                case 2: {
                     refreshEffect(player, Effects.SATURATION, ticks, 0);
                     applied.add(Effects.SATURATION);
                     player.getFoodStats().eat(20, 1.0F);
                 }
-                default -> { }
+                default: { }
             }
         }
         for (Effect effect : previous) {
@@ -253,7 +255,7 @@ public final class PassiveBonusEvents {
             net.minecraft.nbt.ListNBT list = tag.getList("LoliPotion", 10);
             for (int i = 0; i < list.size(); i++) {
                 net.minecraft.nbt.CompoundNBT entry = list.getCompound(i);
-                Effect effect = net.minecraft.util.registry.Registry.MOB_EFFECT
+                Effect effect = net.minecraft.util.registry.Registry.EFFECT
                         .get(net.minecraft.util.ResourceLocation.tryParse(entry.getString("id")));
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));
@@ -261,7 +263,7 @@ public final class PassiveBonusEvents {
                 applied.add(effect);
             }
         }
-        Set<Effect> previous = APPLIED_POTIONS.getOrDefault(id, Set.of());
+        Set<Effect> previous = APPLIED_POTIONS.getOrDefault(id, java.util.Collections.<String>emptySet());
         for (Effect effect : previous) {
             if (!applied.contains(effect)) player.removeActivePotionEffect(effect);
         }
@@ -299,7 +301,8 @@ public final class PassiveBonusEvents {
     /** 负面效果在即将被添加时就拒绝，而不是等下一 tick 再移除。 */
     @SubscribeEvent
     public static void onEffectApplicable(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable event) {
-        if (!(event.getEntity() instanceof PlayerEntity player)) return;
+        if (!(event.getEntity() instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) event.getEntity();
         EffectInstance instance = event.getEffectInstance();
         if (instance == null || instance.getActivePotionEffect().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {

@@ -54,7 +54,7 @@ public final class RangeConfigEvents {
 
         // 没有范围挖掘升级/阶乘增幅时不能调整范围。
         if (max <= 0) return;
-        var tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         boolean has = tag != null && tag.contains(MiningEvents.TAG_RANGE);
         int cur = MiningEvents.rangeOf(stack);
         int next = !has ? 1 : (cur >= max ? 0 : cur + 1);

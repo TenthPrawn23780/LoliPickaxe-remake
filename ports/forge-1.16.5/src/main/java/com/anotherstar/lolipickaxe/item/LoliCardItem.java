@@ -23,13 +23,13 @@ public class LoliCardItem extends Item {
     }
 
     public static String picture(ItemStack stack) {
-        var tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         return tag == null ? "" : tag.getString("picture");
     }
 
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
-        if (!level.isClientSide || !picture(stack).isEmpty()) return;
+        if (!level.isRemote || !picture(stack).isEmpty()) return;
         List<LoliCards.Card> cards = LoliCards.cards();
         if (cards.isEmpty()) return;
         String id = cards.get(new Random().nextInt(cards.size())).id();
@@ -39,15 +39,15 @@ public class LoliCardItem extends Item {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
+        if (level.isRemote) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.anotherstar.lolipickaxe.client.LoliCardScreens.openCard(stack));
         }
-        return ActionResult.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.success(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    public void addInformation(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
         String id = picture(stack);
         if (!id.isEmpty()) tooltip.add(new StringTextComponent(LoliCards.byId(id).display()));
     }

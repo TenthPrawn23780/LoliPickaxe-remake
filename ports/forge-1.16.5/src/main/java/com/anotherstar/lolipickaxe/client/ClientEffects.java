@@ -68,21 +68,21 @@ public final class ClientEffects {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTick) {
             if (type == BLUE_SCREEN) {
-                graphics.fill(0, 0, width, height, 0xFF0000AA);
-                graphics.drawCenteredString(font, ":( 你的设备遇到问题，需要重新启动。", width / 2, height / 2 - 40, 0xFFFFFFFF);
-                graphics.drawCenteredString(font, "错误代码: LOLI_BLUE_SCREEN", width / 2, height / 2 - 20, 0xFFDDDDFF);
-                graphics.drawCenteredString(font, "氪金萝莉正在收集错误信息……", width / 2, height / 2 + 4, 0xFFBBBBFF);
-                graphics.drawCenteredString(font, "此画面无法关闭，请结束游戏进程", width / 2, height / 2 + 40, 0xFF9999CC);
+                GuiCompat.fill(matrixStack, 0, 0, width, height, 0xFF0000AA);
+                GuiCompat.drawCenteredString(font, matrixStack, ":( 你的设备遇到问题，需要重新启动。", width / 2, height / 2 - 40, 0xFFFFFFFF);
+                GuiCompat.drawCenteredString(font, matrixStack, "错误代码: LOLI_BLUE_SCREEN", width / 2, height / 2 - 20, 0xFFDDDDFF);
+                GuiCompat.drawCenteredString(font, matrixStack, "氪金萝莉正在收集错误信息……", width / 2, height / 2 + 4, 0xFFBBBBFF);
+                GuiCompat.drawCenteredString(font, matrixStack, "此画面无法关闭，请结束游戏进程", width / 2, height / 2 + 40, 0xFF9999CC);
             } else {
-                graphics.fill(0, 0, width, height, 0xFF303030);
-                graphics.drawCenteredString(font, "程序未响应", width / 2, height / 2 - 20, 0xFFFFFFFF);
-                graphics.drawCenteredString(font, "氪金萝莉没有响应。", width / 2, height / 2 + 4, 0xFFCCCCCC);
+                GuiCompat.fill(matrixStack, 0, 0, width, height, 0xFF303030);
+                GuiCompat.drawCenteredString(font, matrixStack, "程序未响应", width / 2, height / 2 - 20, 0xFFFFFFFF);
+                GuiCompat.drawCenteredString(font, matrixStack, "氪金萝莉没有响应。", width / 2, height / 2 + 4, 0xFFCCCCCC);
                 long dots = (System.currentTimeMillis() / 400L) % 4L;
-                graphics.drawCenteredString(font, "等待响应中" + ".".repeat((int) dots),
+                GuiCompat.drawCenteredString(font, matrixStack, "等待响应中" + ".".repeat((int) dots),
                         width / 2, height / 2 + 28, 0xFFAAAAAA);
-                graphics.drawCenteredString(font, "此画面无法关闭，请结束游戏进程", width / 2, height / 2 + 56, 0xFF888888);
+                GuiCompat.drawCenteredString(font, matrixStack, "此画面无法关闭，请结束游戏进程", width / 2, height / 2 + 56, 0xFF888888);
             }
         }
 

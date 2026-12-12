@@ -63,7 +63,8 @@ public final class DamageStore {
 
     public static void submit(PlayerEntity attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
         if (attacker == null || target == null || target.world.isRemote || target.removed) return;
-        if (target instanceof PlayerEntity player && Protection.isProtectedExact(player)) return;
+        PlayerEntity player = target instanceof PlayerEntity ? (PlayerEntity) target : null;
+        if (player != null &&  && Protection.isProtectedExact(player)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -138,7 +139,8 @@ public final class DamageStore {
             Map.Entry<UUID, RegistryKey<World>> indexed = iterator.next();
             ServerWorld level = server.getLevel(indexed.getValue());
             Entity entity = level == null ? null : level.getEntity(indexed.getKey());
-            if (!(entity instanceof LivingEntity target)) {
+            if (!(entity instanceof LivingEntity)) {
+            LivingEntity target = (LivingEntity) entity;
                 // 区块未加载：保留索引和 NBT，等实体重新加载。
                 continue;
             }
@@ -154,7 +156,8 @@ public final class DamageStore {
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
-            if (target instanceof PlayerEntity protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
+            PlayerEntity protectedPlayer = target instanceof PlayerEntity ? (PlayerEntity) target : null;
+            if (protectedPlayer != null &&  && Protection.isProtectedExact(protectedPlayer)) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;

@@ -6,6 +6,7 @@ import com.anotherstar.lolipickaxe.core.LoliValues;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.ai.attributes.Attributes;
 import net.minecraft.entity.player.PlayerEntity;
@@ -13,6 +14,7 @@ import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.inventory.container.WorkbenchContainer;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -61,7 +63,24 @@ public final class HeldLoliEvents {
     private static final java.util.Map<java.util.UUID, CachedLists> TICK_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
 
-    private record CachedLists(int tick, java.util.List<ItemStack> all, java.util.List<ItemStack> usable) {}
+    /** 1.16.5 是 Java 8，没有 record，用不可变小类代替。 */
+    private static final class CachedLists {
+        private final int tick;
+        private final java.util.List<ItemStack> all;
+        private final java.util.List<ItemStack> usable;
+
+        private CachedLists(int tick, java.util.List<ItemStack> all, java.util.List<ItemStack> usable) {
+            this.tick = tick;
+            this.all = all;
+            this.usable = usable;
+        }
+
+        private int tick() { return tick; }
+
+        private java.util.List<ItemStack> all() { return all; }
+
+        private java.util.List<ItemStack> usable() { return usable; }
+    }
 
     /** 缓存只保留最近活跃的玩家，避免长期运行后无限增长。 */
     private static void trimCache() {
@@ -70,7 +89,7 @@ public final class HeldLoliEvents {
 
     /** 背包里所有萝莉镐：状态/药水效果不再只取第一把，非手持也能生效；光标上的也计入。 */
     public static java.util.List<ItemStack> findPickaxes(PlayerEntity player) {
-        if (player == null) return java.util.List.of();
+        if (player == null) return java.util.Collections.<ItemStack>emptyList();
         CachedLists cached = TICK_CACHE.get(player.getUUID());
         if (cached != null && cached.tick() == player.tickCount) return cached.all();
         java.util.List<ItemStack> fresh = scanPickaxes(player);
@@ -81,7 +100,7 @@ public final class HeldLoliEvents {
 
     private static java.util.List<ItemStack> scanPickaxes(PlayerEntity player) {
         // 构造期（LivingEntity.<init>）背包还没初始化，直接返回空表。
-        if (player.inventory == null) return java.util.List.of();
+        if (player.inventory == null) return java.util.Collections.<ItemStack>emptyList();
         java.util.List<ItemStack> result = new java.util.ArrayList<>(2);
         if (player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) {
             result.add(player.getHeldItemMainhand());
@@ -95,7 +114,8 @@ public final class HeldLoliEvents {
         }
         for (ItemStack s : menuPickaxes(player)) result.add(s);
         result.addAll(com.anotherstar.lolipickaxe.curios.CuriosCompat.stacks(player).stream()
-                .filter(s -> s.getItem() instanceof SmallLoliPickaxeItem).toList());
+                .filter(s -> s.getItem() instanceof SmallLoliPickaxeItem)
+                .collect(java.util.stream.Collectors.<ItemStack>toList()));
         ItemStack carried = carriedPickaxe(player);
         if (!carried.isEmpty()) result.add(carried);
         return result;
@@ -103,7 +123,7 @@ public final class HeldLoliEvents {
 
     /** 只返回真正允许该玩家使用的萝莉：非制作者且未开放他人使用时不计入任何加成。 */
     public static java.util.List<ItemStack> findUsablePickaxes(PlayerEntity player) {
-        if (player == null) return java.util.List.of();
+        if (player == null) return java.util.Collections.<ItemStack>emptyList();
         CachedLists cached = TICK_CACHE.get(player.getUUID());
         if (cached != null && cached.tick() == player.tickCount && cached.usable() != null) {
             return cached.usable();
@@ -137,11 +157,12 @@ public final class HeldLoliEvents {
 
     @SubscribeEvent
     public static void onHurt(LivingHurtEvent event) {
-        if (!(event.getEntity() instanceof PlayerEntity player)) return;
+        if (!(event.getEntity() instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) event.getEntity();
         if (player.world.isRemote) return;
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
-        if (event.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL)
+        if (event.getSource() == DamageSource.FALL
                 && PassiveBonusEvents.hasFlightUpgrade(player)) {
             event.setCanceled(true);
             return;
@@ -154,15 +175,18 @@ public final class HeldLoliEvents {
 
     @SubscribeEvent(receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
-        if (!(event.getEntity() instanceof PlayerEntity player)) return;
+        if (!(event.getEntity() instanceof PlayerEntity)) return;
+        PlayerEntity player = (PlayerEntity) event.getEntity();
         if (player.world.isRemote) return;
         ItemStack stack = findUsablePickaxe(player);
         if (stack.isEmpty()) return;
         // 反击：装了黑曜石升级后，只要被攻击就反击；哪怕伤害被完全抵消（未掉血）也触发。
         int level = LoliPickaxeLevels.get(stack, UpgradeType.OBSIDIAN);
         if (level <= 0) return;
-        var src = event.getSource().getEntity();
-        if (!(src instanceof LivingEntity attacker) || attacker == player) return;
+        Entity src = event.getSource().getEntity();
+        if (!(src instanceof LivingEntity)) return;
+        LivingEntity attacker = (LivingEntity) src;
+        if (attacker == player) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) {
             com.anotherstar.lolipickaxe.config.LegacyLoliSettings settings =
                     com.anotherstar.lolipickaxe.config.LegacyLoliSettings.read(stack);

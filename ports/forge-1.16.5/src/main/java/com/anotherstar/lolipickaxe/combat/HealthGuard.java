@@ -66,9 +66,21 @@ public final class HealthGuard {
 
     /** 锁定目标血量：短时间内禁止回血 / 重置血量。 */
     private static final java.util.Map<java.util.UUID, HealthLock> HEALTH_LOCKS =
-            new java.util.concurrent.ConcurrentHashMap<>();
+            new java.util.concurrent.ConcurrentHashMap<>();private static final class HealthLock {
+    private final float health;
+    private final long expire;
+    private final DamageSource source;
 
-    private record HealthLock(float health, long expire, DamageSource source) {}
+    public HealthLock(float health, long expire, DamageSource source) {
+        this.health = health;
+        this.expire = expire;
+        this.source = source;
+    }
+
+    public float health() { return health; }
+    public long expire() { return expire; }
+    public DamageSource source() { return source; }
+}
 
     public static void lockHealth(LivingEntity target, float health, int ticks, DamageSource source) {
         if (target == null || target.world.isRemote) return;

@@ -13,7 +13,7 @@ public final class FlightSyncPacket {
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (!LoliConfig.flyEnabled || !ModNetwork.carriesFlightPickaxe(player)) return;
-            var abilities = player.abilities;
+            PlayerAbilities abilities = player.abilities;
             boolean changed = !abilities.mayfly || abilities.flying != flying;
             abilities.mayfly = true;
             abilities.flying = flying;

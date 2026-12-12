@@ -92,8 +92,18 @@ public class LoliJeiPlugin implements IModPlugin {
         }
     }
 
-    /** 一条九合一配方：九个上一档材料 → 一个目标档材料。 */
-    public record AddonSuperposition(UpgradeType type, int targetTier) {}
+    /** 一条九合一配方：九个上一档材料 → 一个目标档材料。 */public static final class AddonSuperposition {
+    private final UpgradeType type;
+    private final int targetTier;
+
+    public AddonSuperposition(UpgradeType type, int targetTier) {
+        this.type = type;
+        this.targetTier = targetTier;
+    }
+
+    public UpgradeType type() { return type; }
+    public int targetTier() { return targetTier; }
+}
 
     static final class AddonSuperpositionCategory extends AbstractRecipeCategory<AddonSuperposition> {
 

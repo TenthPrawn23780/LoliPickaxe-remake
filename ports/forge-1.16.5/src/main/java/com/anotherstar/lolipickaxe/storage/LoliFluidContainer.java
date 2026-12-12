@@ -71,7 +71,7 @@ public class LoliFluidContainer implements Container {
 
     public String[] ids() {
         String[] out = new String[fluids.size()];
-        for (int i = 0; i < fluids.size(); i++) out[i] = BuiltInRegistry.FLUID.getKey(fluids.get(i)).toString();
+        for (int i = 0; i < fluids.size(); i++) out[i] = Registry.FLUID.getKey(fluids.get(i)).toString();
         return out;
     }
 
@@ -114,14 +114,23 @@ public class LoliFluidContainer implements Container {
             BigInteger amount = amounts.get(i);
             if (amount.signum() <= 0) continue;
             CompoundNBT entry = new CompoundNBT();
-            entry.putString("Fluid", BuiltInRegistry.FLUID.getKey(fluids.get(i)).toString());
+            entry.putString("Fluid", Registry.FLUID.getKey(fluids.get(i)).toString());
             entry.putString("Amount", amount.toString());
             list.add(entry);
         }
         tag.put(LoliFluidStorage.TAG_FLUIDS, list);
+    }public static final class BucketResult {
+    private final ItemStack carried;
+    private final boolean success;
+
+    public BucketResult(ItemStack carried, boolean success) {
+        this.carried = carried;
+        this.success = success;
     }
 
-    public record BucketResult(ItemStack carried, boolean success) {}
+    public ItemStack carried() { return carried; }
+    public boolean success() { return success; }
+}
 
     /** 空桶取液：消耗一个空桶；光标只剩一个时直接把光标换成液体桶。 */
     public BucketResult fillBucketResult(int slot, ItemStack carried, PlayerEntity player) {
@@ -147,7 +156,8 @@ public class LoliFluidContainer implements Container {
 
     /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
     public BucketResult drainBucketResult(int slot, ItemStack carried, PlayerEntity player) {
-        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem bucketItem)) {
+        if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem)) {
+        net.minecraft.world.item.BucketItem bucketItem = (net.minecraft.world.item.BucketItem) carried.getItem();
             return new BucketResult(carried, false);
         }
         Fluid fluid = bucketItem.getFluid();

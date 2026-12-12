@@ -18,7 +18,8 @@ public final class SetPagePacket {
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.openContainer instanceof LoliPickaxeMenu menu)) return;
+            if (!(player.openContainer instanceof LoliPickaxeMenu)) return;
+            LoliPickaxeMenu menu = (LoliPickaxeMenu) player.openContainer;
             if (menu.pickaxe().isEmpty()) return;
             if (!ModNetwork.allowMenuAction(player, ModNetwork.ACTION_PAGE)) return;
             // 客户端传来的页码一律不可信：先按硬上限钳制，再按升级等级决定的页数上限钳制。

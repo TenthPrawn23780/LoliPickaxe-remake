@@ -74,8 +74,8 @@ public class LoliAltarBlock extends Block {
             player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.no_pattern"), true);
             return ActionResultType.CONSUME;
         }
-        if (level instanceof ServerWorld server) {
-            var loliType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
+        if (level instanceof ServerWorld) { ServerWorld server = (ServerWorld) level;
+            EntityType<?> loliType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
             if (loliType == null) return ActionResultType.CONSUME;
             @SuppressWarnings("unchecked")
             net.minecraft.entity.EntityType<LoliEntity> type =

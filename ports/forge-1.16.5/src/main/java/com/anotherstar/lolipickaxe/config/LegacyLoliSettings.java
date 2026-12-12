@@ -87,30 +87,32 @@ public final class LegacyLoliSettings {
             // 布尔只认 true / false，避免把 "flase" 这类笔误静默当成 false。
             Boolean bool = parseBool(value);
             switch (key) {
-                case "attackRange" -> s.attackRange = clampRange(stack, value);
-                case "leftAttackRange" -> s.leftAttackRange = clampRange(stack, value);
-                case "counterAttack" -> {
+                case "attackRange":
+                    s.attackRange = clampRange(stack, value);
+                case "leftAttackRange":
+                    s.leftAttackRange = clampRange(stack, value);
+                case "counterAttack": {
                     if (bool == null) return false;
                     s.counterAttack = bool;
                 }
-                case "autoStore" -> {
+                case "autoStore": {
                     if (bool == null) return false;
                     s.autoStore = bool;
                 }
-                case "autoFurnace" -> {
+                case "autoFurnace": {
                     if (bool == null) return false;
                     s.autoFurnace = bool;
                 }
-                case "debuffImmunity" -> {
+                case "debuffImmunity": {
                     if (bool == null) return false;
                     s.debuffImmunity = bool;
                 }
-                case "attackAllEntities" -> {
+                case "attackAllEntities": {
                     if (bool == null) return false;
                     s.attackAllEntities = bool;
                 }
                 // 挖掘范围直接写物品当前半径，并钳制到该萝莉当前可达到的上限。
-                case "diggingRange" -> {
+                case "diggingRange": {
                     int v = Math.max(0, Math.min(
                             com.anotherstar.lolipickaxe.event.MiningEvents.maxRangeOf(stack),
                             Integer.parseInt(value.trim())));
@@ -118,12 +120,12 @@ public final class LegacyLoliSettings {
                     return true;
                 }
                 // 专属性开关存在物品根 NBT。
-                case "creatorOnly" -> {
+                case "creatorOnly": {
                     if (bool == null) return false;
                     com.anotherstar.lolipickaxe.core.Factorial.setCreatorOnly(stack, bool);
                     return true;
                 }
-                default -> { return false; }
+                default: { return false; }
             }
             s.write(stack);
             return true;
@@ -159,18 +161,27 @@ public final class LegacyLoliSettings {
     public static String get(ItemStack stack, String key) {
         if (key == null) return "";
         LegacyLoliSettings s = read(stack);
-        return switch (key) {
-            case "attackRange" -> String.valueOf(s.attackRange);
-            case "leftAttackRange" -> String.valueOf(s.leftAttackRange);
-            case "counterAttack" -> String.valueOf(s.counterAttack);
-            case "autoStore" -> String.valueOf(s.autoStore);
-            case "autoFurnace" -> String.valueOf(s.autoFurnace);
-            case "debuffImmunity" -> String.valueOf(s.debuffImmunity);
-            case "attackAllEntities" -> String.valueOf(s.attackAllEntities);
-            case "diggingRange" -> String.valueOf(com.anotherstar.lolipickaxe.event.MiningEvents.rangeOf(stack));
-            case "creatorOnly" -> String.valueOf(com.anotherstar.lolipickaxe.core.Factorial.creatorOnly(stack));
-            default -> "";
-        };
+        switch (key) {
+    case "attackRange":
+        return String.valueOf(s.attackRange);
+    case "leftAttackRange":
+        return String.valueOf(s.leftAttackRange);
+    case "counterAttack":
+        return String.valueOf(s.counterAttack);
+    case "autoStore":
+        return String.valueOf(s.autoStore);
+    case "autoFurnace":
+        return String.valueOf(s.autoFurnace);
+    case "debuffImmunity":
+        return String.valueOf(s.debuffImmunity);
+    case "attackAllEntities":
+        return String.valueOf(s.attackAllEntities);
+    case "diggingRange":
+        return String.valueOf(com.anotherstar.lolipickaxe.event.MiningEvents.rangeOf(stack));
+    case "creatorOnly":
+        return String.valueOf(com.anotherstar.lolipickaxe.core.Factorial.creatorOnly(stack));
+            default: "";
+}
     }
 
     public static boolean isBoolean(String key) {

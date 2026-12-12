@@ -21,11 +21,18 @@ public final class LoliGasStorage {
     public static final BigInteger MAX = BigInteger.TEN.pow(1000);
 
     /** 一条气体记录（纯数据，不含任何模组类型）。 */
-    public record Entry(String gasId, BigInteger amount) {
-        public Entry {
-            if (gasId == null) gasId = "";
-            if (amount == null) amount = BigInteger.ZERO;
+    public static final class Entry {
+        private final String gasId;
+        private final BigInteger amount;
+
+        public Entry(String gasId, BigInteger amount) {
+            this.gasId = gasId == null ? "" : gasId;
+            this.amount = amount == null ? BigInteger.ZERO : amount;
         }
+
+        public String gasId() { return gasId; }
+
+        public BigInteger amount() { return amount; }
 
         public boolean isEmpty() {
             return gasId.isEmpty() || amount.signum() <= 0;

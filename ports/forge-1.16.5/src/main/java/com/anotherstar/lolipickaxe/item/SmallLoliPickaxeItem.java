@@ -96,7 +96,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
         super.inventoryTick(stack, level, entity, slot, selected);
-        if (!level.isClientSide && entity instanceof PlayerEntity player) {
+        if (!level.isRemote && entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) !level.isRemote && entity;
             com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
         }
     }
@@ -113,7 +113,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    public void addInformation(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.tooltipUpgradeLines) return;
         List<ITextComponent> lines = new ArrayList<>();
         for (UpgradeType t : UpgradeType.values()) {

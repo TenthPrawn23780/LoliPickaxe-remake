@@ -16,9 +16,9 @@ public final class UpdateEnchantmentsPacket {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = player.getHeldItemMainhand();
             if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-            var ench = net.minecraft.util.registry.Registry.ENCHANTMENT.get(ResourceLocation.tryParse(enchantment));
+            Enchantment ench = net.minecraft.util.registry.Registry.ENCHANTMENT.get(ResourceLocation.tryParse(enchantment));
             if (ench == null) return;
-            var map = net.minecraft.enchantment.EnchantmentHelper.getEnchantments(stack);
+            java.util.Map<Enchantment, Integer> map = net.minecraft.enchantment.EnchantmentHelper.getEnchantments(stack);
             if (level <= 0) map.remove(ench);
             else map.put(ench, Math.min(level, LoliConfig.enchantmentCap));
             net.minecraft.enchantment.EnchantmentHelper.setEnchantments(map, stack);

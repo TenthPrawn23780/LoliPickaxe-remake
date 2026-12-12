@@ -154,7 +154,8 @@ public class LoliPickaxeScreen extends AbstractContainerScreen<LoliPickaxeMenu> 
         // 渲染期间把储藏格显示为 1 个，让原版不再画 127；真实数量由本类单独绘制一次。
         menu.setRenderCountOne(true);
         try {
-            this.renderBackground(graphics, mouseX, mouseY, partialTick);
+            // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
             super.render(graphics, mouseX, mouseY, partialTick);
             renderFluidSlots(graphics);
             renderSearchMask(graphics);

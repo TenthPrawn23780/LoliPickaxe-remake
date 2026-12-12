@@ -25,6 +25,9 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            // 客户端包处理实现必须在收包前注入（服务端不安装）。
+            com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                    com.anotherstar.lolipickaxe.api.forge.ForgeClientPacketHandlers.INSTANCE);
             MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
             MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
             MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);

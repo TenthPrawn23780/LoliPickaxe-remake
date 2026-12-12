@@ -26,9 +26,33 @@ public final class DefenseCore {
 
     private DefenseCore() {}
 
-    /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
-    private record Watch(RegistryKey<World> dimension, double x, double y, double z,
-                         float yaw, float pitch, boolean player) {}
+    /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */private static final class Watch {
+    private final RegistryKey<World> dimension;
+    private final double x;
+    private final double y;
+    private final double z;
+    private final float yaw;
+    private final float pitch;
+    private final boolean player;
+
+    public Watch(RegistryKey<World> dimension, double x, double y, double z, float yaw, float pitch, boolean player) {
+        this.dimension = dimension;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.yaw = yaw;
+        this.pitch = pitch;
+        this.player = player;
+    }
+
+    public RegistryKey<World> dimension() { return dimension; }
+    public double x() { return x; }
+    public double y() { return y; }
+    public double z() { return z; }
+    public float yaw() { return yaw; }
+    public float pitch() { return pitch; }
+    public boolean player() { return player; }
+}
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
     /** 受保护玩家身上的萝莉快照，专门应对延迟 purge/强制掉落。 */
@@ -60,9 +84,9 @@ public final class DefenseCore {
                     || Execution.readHealthRaw(player) <= 0.0F;
 
             // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
-            var maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
+            ModifiableAttributeInstance maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
             if (maxHealth != null && (maxHealth.getBaseValue() < 20.0D || !maxHealth.getModifiers().isEmpty())) {
-                for (var modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
+                for (AttributeModifier modifier : java.util.List.copyOf(maxHealth.getModifiers())) {
                     maxHealth.removeModifier(modifier);
                 }
                 if (maxHealth.getBaseValue() < 20.0D) maxHealth.setBaseValue(20.0D);
@@ -95,7 +119,7 @@ public final class DefenseCore {
             Integer restoreAt = RESTORE_AT.get(id);
             if (restoreAt != null && player.tickCount >= restoreAt) {
                 RESTORE_AT.remove(id);
-                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, List.of())) {
+                for (ItemStack stack : LOLI_SNAPSHOT.getOrDefault(id, java.util.Collections.<String>emptyList())) {
                     LoliArbiter.restoreIfMissing(player, stack);
                 }
             }

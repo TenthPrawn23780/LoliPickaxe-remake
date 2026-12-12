@@ -27,7 +27,7 @@ public class PasswordWorkbenchBlock extends Block {
             INamedContainerProvider provider = new SimpleNamedContainerProvider(
                     (id, inv, p) -> new PasswordWorkbenchMenu(id, inv, pos),
                     new TranslationTextComponent("block.lolipickaxe.password_workbench"));
-            player.openMenu(provider);
+            player.openContainer(provider);
         }
         return ActionResultType.sidedSuccess(level.isRemote);
     }

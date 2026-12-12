@@ -29,9 +29,9 @@ public final class ClientDefenseEvents {
         VirtualEngine.clientRefresh(mc.player, guarded);
         if (!guarded) return;
 
-        var max = mc.player.getAttribute(Attributes.MAX_HEALTH);
+        ModifiableAttributeInstance max = mc.player.getAttribute(Attributes.MAX_HEALTH);
         if (max != null) {
-            for (var modifier : java.util.List.copyOf(max.getModifiers())) max.removeModifier(modifier);
+            for (AttributeModifier modifier : java.util.List.copyOf(max.getModifiers())) max.removeModifier(modifier);
             if (max.getBaseValue() < 20.0D) max.setBaseValue(20.0D);
         }
         mc.player.deathTime = 0;

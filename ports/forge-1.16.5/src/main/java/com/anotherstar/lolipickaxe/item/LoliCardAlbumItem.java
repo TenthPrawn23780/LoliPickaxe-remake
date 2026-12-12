@@ -21,7 +21,7 @@ public class LoliCardAlbumItem extends Item {
     }
 
     public static String group(ItemStack stack) {
-        var tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag != null && !tag.getString("PictureGroup").isEmpty()) return tag.getString("PictureGroup");
         List<String> groups = LoliCards.groups();
         return groups.isEmpty() ? "" : groups.get(0);
@@ -30,15 +30,15 @@ public class LoliCardAlbumItem extends Item {
     @Override
     public ActionResult<ItemStack> use(World level, PlayerEntity player, Hand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (level.isClientSide) {
+        if (level.isRemote) {
             DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                     () -> () -> com.anotherstar.lolipickaxe.client.LoliCardScreens.openAlbum(stack));
         }
-        return ActionResult.sidedSuccess(stack, level.isClientSide);
+        return ActionResult.success(stack);
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    public void addInformation(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
         String group = group(stack);
         if (!group.isEmpty()) tooltip.add(new StringTextComponent(group));
     }

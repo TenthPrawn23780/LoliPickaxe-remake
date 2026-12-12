@@ -1,18 +1,21 @@
 package com.anotherstar.lolipickaxe.link;
 
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.Direction;
+import net.minecraft.block.BlockState;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.network.play.server.SUpdateTileEntityPacket;
+import net.minecraft.tileentity.ITickableTileEntity;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.Direction;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.registry.Registry;
 import net.minecraft.world.server.ServerWorld;
 import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraftforge.fluids.FluidStack;
-import net.minecraft.block.BlockState;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
 import org.jetbrains.annotations.Nullable;
@@ -20,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /** 链接方块数据：所有者 + 萝莉链接 ID + 六面端口模式。 */
-public class StorageLinkBlockEntity extends TileEntity {
+public class StorageLinkBlockEntity extends TileEntity implements ITickableTileEntity {
 
     public static final int FACE_NONE = 0;
     public static final int FACE_INPUT = 1;
@@ -54,7 +57,9 @@ public class StorageLinkBlockEntity extends TileEntity {
     public boolean canConfigure(net.minecraft.entity.player.PlayerEntity player) {
         if (player == null) return false;
         if (owner == null || owner.equals(player.getUUID())) return true;
-        return player instanceof ServerPlayerEntity sp && sp.hasPermissions(2);
+        if (!(player instanceof ServerPlayerEntity)) return false;
+        ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
+        return serverPlayer.hasPermissionLevel(2);
     }
 
     private UUID owner;
@@ -63,8 +68,9 @@ public class StorageLinkBlockEntity extends TileEntity {
     private String loliName = "";
     private final LinkSideConfig[] sides = new LinkSideConfig[6];
 
-    public StorageLinkBlockEntity(BlockPos pos, BlockState state) {
-        super(ModBlockEntities.STORAGE_LINK.get(), pos, state);
+    /** 1.16.5 的 TileEntityType 工厂要求无参构造；坐标由 World 在放置时写入。 */
+    public StorageLinkBlockEntity() {
+        super(ModBlockEntities.STORAGE_LINK.get());
         for (int i = 0; i < sides.length; i++) sides[i] = new LinkSideConfig();
     }
 
@@ -73,11 +79,9 @@ public class StorageLinkBlockEntity extends TileEntity {
         this.linkId = linkId;
         this.ownerName = ownerName == null ? "" : ownerName;
         this.loliName = loliName == null ? "" : loliName;
-        setChanged();
+        markDirty();
         // 立刻把绑定信息同步给客户端，否则打开界面时仍显示“未绑定”。
-        if (level != null && !level.isRemote) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
-        }
+        sync();
     }
 
     public void unbind() {
@@ -85,7 +89,7 @@ public class StorageLinkBlockEntity extends TileEntity {
         linkId = null;
         ownerName = "";
         loliName = "";
-        setChanged();
+        markDirty();
         sync();
     }
 
@@ -120,7 +124,7 @@ public class StorageLinkBlockEntity extends TileEntity {
     public void setFace(int index, int mode) {
         if (index < 0 || index >= 6) return;
         sides[index].setActiveMode(mode);
-        setChanged();
+        markDirty();
         sync();
     }
 
@@ -131,7 +135,7 @@ public class StorageLinkBlockEntity extends TileEntity {
     public void setType(int index, int type) {
         if (index < 0 || index >= 6) return;
         sides[index].setActiveType(type);
-        setChanged();
+        markDirty();
         sync();
     }
 
@@ -142,13 +146,13 @@ public class StorageLinkBlockEntity extends TileEntity {
     public void setMode(int index, int type, int mode) {
         if (index < 0 || index >= 6) return;
         sides[index].setMode(type, mode);
-        setChanged();
+        markDirty();
         sync();
     }
 
     private void sync() {
-        if (level != null && !level.isRemote) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        if (world != null && !world.isRemote) {
+            world.notifyBlockUpdate(pos, getBlockState(), getBlockState(), 3);
         }
     }
 
@@ -195,14 +199,28 @@ public class StorageLinkBlockEntity extends TileEntity {
 
     /** 按资源类型取「每 tick 传输量」：只读对应那一项配置。 */
     private static int rateFor(int type, ItemStack loli) {
-        return switch (type) {
-            case TYPE_ITEM -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkItemPerTick));
-            case TYPE_LIQUID -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkFluidPerTick));
-            case TYPE_GAS -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkGasPerTick));
-            case TYPE_ENERGY -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkEnergyPerTick));
-            case TYPE_HEAT -> rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkHeatPerTick));
-            default -> 1;
-        };
+        if (type == TYPE_ITEM) {
+            return rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkItemPerTick));
+        }
+        if (type == TYPE_LIQUID) {
+            return rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkFluidPerTick));
+        }
+        if (type == TYPE_GAS) {
+            return rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkGasPerTick));
+        }
+        if (type == TYPE_ENERGY) {
+            return rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkEnergyPerTick));
+        }
+        if (type == TYPE_HEAT) {
+            return rate(loli, baseRate(com.anotherstar.lolipickaxe.config.LoliConfig.linkHeatPerTick));
+        }
+        return 1;
+    }
+
+    @Override
+    public void tick() {
+        if (!(world instanceof ServerWorld)) return;
+        tick((ServerWorld) world, pos, getBlockState(), this);
     }
 
     public static void tick(ServerWorld level, BlockPos pos, BlockState state, StorageLinkBlockEntity link) {
@@ -218,7 +236,7 @@ public class StorageLinkBlockEntity extends TileEntity {
             if (rates[type] == 0) rates[type] = rateFor(type, loli);
             int typeRate = rates[type];
             Direction direction = Direction.values()[i];
-            var neighbor = level.getTileEntity(pos.relative(direction));
+            TileEntity neighbor = level.getTileEntity(pos.relative(direction));
             if (neighbor == null) continue;
             if (type == TYPE_ENERGY) {
                 if (mode != FACE_OUTPUT) continue;
@@ -244,7 +262,7 @@ public class StorageLinkBlockEntity extends TileEntity {
     private static final boolean gasAvailable =
             com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded("mekanism");
 
-    private static void pullGas(net.minecraft.tileentity.TileEntity neighbor,
+    private static void pullGas(TileEntity neighbor,
                                 Direction direction, ItemStack loli, int count) {
         if (!gasAvailable) return;
         try {
@@ -253,7 +271,7 @@ public class StorageLinkBlockEntity extends TileEntity {
         }
     }
 
-    private static void pushGas(net.minecraft.tileentity.TileEntity neighbor,
+    private static void pushGas(TileEntity neighbor,
                                 Direction direction, ItemStack loli, int count) {
         if (!gasAvailable) return;
         try {
@@ -262,7 +280,7 @@ public class StorageLinkBlockEntity extends TileEntity {
         }
     }
 
-    private static void pullHeat(net.minecraft.tileentity.TileEntity neighbor,
+    private static void pullHeat(TileEntity neighbor,
                                  Direction direction, ItemStack loli, int count) {
         if (!gasAvailable) return;
         try {
@@ -271,7 +289,7 @@ public class StorageLinkBlockEntity extends TileEntity {
         }
     }
 
-    private static void pushHeat(net.minecraft.tileentity.TileEntity neighbor,
+    private static void pushHeat(TileEntity neighbor,
                                  Direction direction, ItemStack loli, int count) {
         if (!gasAvailable) return;
         try {
@@ -280,34 +298,33 @@ public class StorageLinkBlockEntity extends TileEntity {
         }
     }
 
-    private static void pullItem(ServerWorld level, BlockPos pos, net.minecraft.tileentity.TileEntity neighbor,
+    private static void pullItem(ServerWorld level, BlockPos pos, TileEntity neighbor,
                                  Direction direction, ItemStack loli, int count) {
-        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        LinkTransferBridge bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
         ItemStack stack = bridge.extractItems(neighbor, direction.getOpposite(), count);
         if (stack.isEmpty()) return;
-        var left = PagedPickaxeStorage.insert(loli, java.util.List.of(stack));
+        java.util.List<ItemStack> left = PagedPickaxeStorage.insert(loli, java.util.Arrays.asList(stack));
         for (ItemStack rest : left) net.minecraft.block.Block.popResource(level, pos, rest);
     }
 
-    private static void pushItem(ServerWorld level, BlockPos pos, net.minecraft.tileentity.TileEntity neighbor,
+    private static void pushItem(ServerWorld level, BlockPos pos, TileEntity neighbor,
                                  Direction direction, ItemStack loli, int count) {
-        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        LinkTransferBridge bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
         ItemStack stack = PagedPickaxeStorage.extractAny(loli, count);
         if (stack.isEmpty()) return;
         ItemStack rest = bridge.insertItem(neighbor, direction.getOpposite(), stack);
         if (!rest.isEmpty()) {
-            var left = PagedPickaxeStorage.insert(loli, java.util.List.of(rest));
+            java.util.List<ItemStack> left = PagedPickaxeStorage.insert(loli, java.util.Arrays.asList(rest));
             for (ItemStack overflow : left) net.minecraft.block.Block.popResource(level, pos, overflow);
         }
     }
 
-    private static void pullFluid(ServerWorld level, BlockPos pos, net.minecraft.tileentity.TileEntity neighbor,
+    private static void pullFluid(ServerWorld level, BlockPos pos, TileEntity neighbor,
                                   Direction direction, ItemStack loli, int count) {
-        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
-        var stored = LoliFluidStorage.extractAny(loli, count);
+        LinkTransferBridge bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        FluidStack stored = LoliFluidStorage.extractAny(loli, count);
         if (stored.isEmpty()) return;
-        String id = net.minecraft.util.registry.Registry.FLUID
-                .getKey(stored.getFluid()).toString();
+        String id = Registry.FLUID.getKey(stored.getFluid()).toString();
         long moved = bridge.extractFluid(neighbor, direction.getOpposite(), id, stored.getAmount());
         if (moved > 0) {
             LoliFluidStorage.insert(loli, new FluidStack(stored.getFluid(), (int) Math.min(moved, Integer.MAX_VALUE)),
@@ -315,13 +332,12 @@ public class StorageLinkBlockEntity extends TileEntity {
         }
     }
 
-    private static void pushFluid(ServerWorld level, BlockPos pos, net.minecraft.tileentity.TileEntity neighbor,
+    private static void pushFluid(ServerWorld level, BlockPos pos, TileEntity neighbor,
                                   Direction direction, ItemStack loli, int count) {
-        var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
-        var stored = LoliFluidStorage.extractAny(loli, count);
+        LinkTransferBridge bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
+        FluidStack stored = LoliFluidStorage.extractAny(loli, count);
         if (stored.isEmpty()) return;
-        String id = net.minecraft.util.registry.Registry.FLUID
-                .getKey(stored.getFluid()).toString();
+        String id = Registry.FLUID.getKey(stored.getFluid()).toString();
         int accepted = bridge.insertFluid(neighbor, direction.getOpposite(), id, stored.getAmount());
         int back = stored.getAmount() - Math.max(0, Math.min(accepted, stored.getAmount()));
         if (back > 0) {
@@ -331,30 +347,13 @@ public class StorageLinkBlockEntity extends TileEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundNBT tag) {
-        super.saveAdditional(tag);
-        if (owner != null) tag.putUUID("Owner", owner);
-        if (linkId != null) tag.putUUID("LinkId", linkId);
-        tag.putString("OwnerName", ownerName);
-        tag.putString("LoliName", loliName);
-        net.minecraft.nbt.ListNBT sideList = new net.minecraft.nbt.ListNBT();
-        for (int i = 0; i < 6; i++) {
-            CompoundNBT side = new CompoundNBT();
-            side.putInt("Side", i);
-            sides[i].write(side);
-            sideList.add(side);
-        }
-        tag.put("Sides", sideList);
-    }
-
-    @Override
-    public void load(CompoundNBT tag) {
-        super.load(tag);
+    public void read(BlockState state, CompoundNBT tag) {
+        super.read(state, tag);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
         ownerName = tag.getString("OwnerName");
         loliName = tag.getString("LoliName");
-        net.minecraft.nbt.ListNBT sideList = tag.getList("Sides", 10);
+        ListNBT sideList = tag.getList("Sides", 10);
         if (!sideList.isEmpty()) {
             for (int i = 0; i < sideList.size(); i++) {
                 CompoundNBT side = sideList.getCompound(i);
@@ -374,12 +373,35 @@ public class StorageLinkBlockEntity extends TileEntity {
     }
 
     @Override
-    public CompoundNBT getUpdateTag() {
-        return saveWithoutMetadata();
+    public CompoundNBT write(CompoundNBT tag) {
+        super.write(tag);
+        if (owner != null) tag.putUUID("Owner", owner);
+        if (linkId != null) tag.putUUID("LinkId", linkId);
+        tag.putString("OwnerName", ownerName);
+        tag.putString("LoliName", loliName);
+        ListNBT sideList = new ListNBT();
+        for (int i = 0; i < 6; i++) {
+            CompoundNBT side = new CompoundNBT();
+            side.putInt("Side", i);
+            sides[i].write(side);
+            sideList.add(side);
+        }
+        tag.put("Sides", sideList);
+        return tag;
     }
 
     @Override
-    public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+    public CompoundNBT getUpdateTag() {
+        return write(new CompoundNBT());
+    }
+
+    @Override
+    public SUpdateTileEntityPacket getUpdatePacket() {
+        return new SUpdateTileEntityPacket(pos, -1, getUpdateTag());
+    }
+
+    @Override
+    public void handleUpdateTag(BlockState state, CompoundNBT tag) {
+        read(state, tag);
     }
 }

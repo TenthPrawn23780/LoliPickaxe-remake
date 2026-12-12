@@ -20,7 +20,7 @@ public class AddonItem extends Item {
     private final UpgradeType type;
 
     public AddonItem(UpgradeType type) {
-        super(new Item.Properties().stacksTo(1).durability(type.maxLevel));
+        super(new Item.Properties().stacksTo(64));
         this.type = type;
     }
 

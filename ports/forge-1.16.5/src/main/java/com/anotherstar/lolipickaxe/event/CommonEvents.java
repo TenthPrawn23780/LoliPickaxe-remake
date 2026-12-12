@@ -21,11 +21,11 @@ public final class CommonEvents {
     /** 按熔炉配方熔炼一次；失败返回 EMPTY。 */
     public static ItemStack smelt(World level, ItemStack input) {
         if (level.isRemote || input.isEmpty()) return ItemStack.EMPTY;
-        SmeltingRecipe recipe = level.getRecipeManager()
-                .getRecipeFor(IRecipeType.SMELTING, new net.minecraft.inventory.PlayerInventory(input), level)
-                .orElse(null);
+        net.minecraft.inventory.Inventory container = new net.minecraft.inventory.Inventory(input);
+        net.minecraft.item.crafting.FurnaceRecipe recipe = level.getRecipeManager()
+                .getRecipeFor(IRecipeType.SMELTING, container, level).orElse(null);
         if (recipe == null) return ItemStack.EMPTY;
-        ItemStack out = recipe.getResultItem(level.registryAccess()).copy();
+        ItemStack out = recipe.getRecipeOutput().copy();
         out.setCount(input.getCount());
         return out;
     }
@@ -38,11 +38,11 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
-        for (var level : server.getAllLevels()) {
+        for (ServerWorld level : server.getAllLevels()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
             // 低频清理已卸载实体的伤害储存索引，避免长期运行后无限增长。
             if (level.getGameTime() % 200 == 0) {
@@ -55,7 +55,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isRemote) return;
-        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living) {
+        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) event.getEntity();
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
     }
@@ -63,9 +63,9 @@ public final class CommonEvents {
     /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
-        for (var level : event.getServer().getAllLevels()) {
-            for (var entity : level.getAllEntities()) {
-                if (entity instanceof net.minecraft.entity.LivingEntity living) {
+        for (ServerWorld level : event.getServer().getAllLevels()) {
+            for (Entity entity : level.getAllEntities()) {
+                if (entity instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) entity;
                     com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
                 }
             }

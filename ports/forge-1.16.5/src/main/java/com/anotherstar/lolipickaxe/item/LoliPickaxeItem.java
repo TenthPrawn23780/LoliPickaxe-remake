@@ -22,9 +22,18 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
 
     /** 颜色按 80ms 一档缓存，避免每帧为每个字符重建 ITextComponent 造成卡顿。 */
     private static final long COLOR_BUCKET_MS = 80L;
-    private static final int CACHE_LIMIT = 256;
+    private static final int CACHE_LIMIT = 256;private static final class Cached {
+    private final long bucket;
+    private final ITextComponent component;
 
-    private record Cached(long bucket, ITextComponent component) {}
+    public Cached(long bucket, ITextComponent component) {
+        this.bucket = bucket;
+        this.component = component;
+    }
+
+    public long bucket() { return bucket; }
+    public ITextComponent component() { return component; }
+}
 
     private static final Map<String, Cached> CACHE = Collections.synchronizedMap(
             new LinkedHashMap<>(CACHE_LIMIT + 1, 0.75F, true) {
@@ -74,13 +83,13 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
      */
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
-        if (level.isClientSide) {
+        if (level.isRemote) {
             stack.setHoverName(getName(stack));
         }
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
+    public void addInformation(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
         long now = System.currentTimeMillis();
         List<ITextComponent> raw = new ArrayList<>();
         // 氪金萝莉不显示普通萝莉的升级行，只显示自身功能提示。

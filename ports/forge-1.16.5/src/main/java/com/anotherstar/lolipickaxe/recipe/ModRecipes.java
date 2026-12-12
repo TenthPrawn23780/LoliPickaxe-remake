@@ -89,7 +89,7 @@ public class ModRecipes {
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
                     if (!pick.isEmpty() || s.getCount() != 1) return null;
                     pick = s;
-                } else if (s.getItem() instanceof AddonItem addon) {
+                } else if (s.getItem() instanceof AddonItem) { AddonItem addon = (AddonItem) s.getItem();
                     if (s.getCount() != 1) return null;
                     if (ups.containsKey(addon.type())) return null;
                     ups.put(addon.type(), 1);
@@ -103,7 +103,8 @@ public class ModRecipes {
                 boolean found = false;
                 for (int i = 0; i < inv.getContainerSize(); i++) {
                     ItemStack s = inv.getItem(i);
-                    if (s.getItem() instanceof AddonItem a && a.type() == t) {
+                    AddonItem a = s.getItem() instanceof AddonItem ? (AddonItem) s.getItem() : null;
+                    if (a != null &&  && a.type() == t) {
                         tier = AddonItem.tier(s);
                         found = true;
                     }
@@ -151,7 +152,8 @@ public class ModRecipes {
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
                     if (!pick.isEmpty() || s.getCount() != 1) return false;
                     pick = s;
-                } else if (s.getItem() instanceof AddonItem a && a.type() == UpgradeType.ENTITY_SOUL) {
+                AddonItem a = s.getItem() instanceof AddonItem ? (AddonItem) s.getItem() : null;
+                if (a != null &&  && a.type() == UpgradeType.ENTITY_SOUL) {
                     if (!soul.isEmpty() || s.getCount() != 1) return false;
                     soul = s;
                 } else {
@@ -217,7 +219,8 @@ public class ModRecipes {
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
-                if (!(s.getItem() instanceof AddonItem a)) return null;
+                if (!(s.getItem() instanceof AddonItem)) return null;
+                AddonItem a = (AddonItem) s.getItem();
                 if (s.getCount() != 1) return null;
                 if (type == null) { type = a.type(); tier = AddonItem.tier(s); }
                 else if (type != a.type() || tier != AddonItem.tier(s)) return null;

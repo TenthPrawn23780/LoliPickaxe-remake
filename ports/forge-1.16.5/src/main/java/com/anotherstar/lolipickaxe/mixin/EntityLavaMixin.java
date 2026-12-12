@@ -14,8 +14,9 @@ public abstract class EntityLavaMixin {
 
     @Inject(method = "lavaHurt", at = @At("HEAD"), cancellable = true)
     private void loli$lavaHurt(CallbackInfo ci) {
-        if ((Object) this instanceof ItemEntity item
-                && Factorial.level(item.getItem()) >= 1) {
+        if ((Object) this instanceof ItemEntity) {
+            ItemEntity item = (ItemEntity) (Object) this;
+            if (Factorial.level(item.getItem()) < 1) return;
             item.extinguish();
             item.setFire(0);
             ci.cancel();

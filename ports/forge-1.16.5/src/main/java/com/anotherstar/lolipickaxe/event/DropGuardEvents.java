@@ -53,15 +53,32 @@ public final class DropGuardEvents {
      */
     private static final Map<UUID, List<ItemStack>> DEATH_KEEP = new HashMap<>();
 
-    /** 补回掉落物时暂存的位置与物品。 */
-    private record Reborn(ItemStack stack, double x, double y, double z) {}
+    /** 补回掉落物时暂存的位置与物品。 */private static final class Reborn {
+    private final ItemStack stack;
+    private final double x;
+    private final double y;
+    private final double z;
+
+    public Reborn(ItemStack stack, double x, double y, double z) {
+        this.stack = stack;
+        this.x = x;
+        this.y = y;
+        this.z = z;
+    }
+
+    public ItemStack stack() { return stack; }
+    public double x() { return x; }
+    public double y() { return y; }
+    public double z() { return z; }
+}
 
     private DropGuardEvents() {}
 
     /** 死亡掉落结算：把阶乘四级及以上的萝莉从掉落物里取出暂存，做到死亡不掉落。 */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayerEntity player)) return;
+        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
         List<ItemStack> kept = new ArrayList<>();
         event.getDrops().removeIf(drop -> {
             ItemStack stack = drop.getItem();
@@ -94,7 +111,8 @@ public final class DropGuardEvents {
      */
     @SubscribeEvent
     public static void onLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayerEntity player)) return;
+        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
         List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
         if (kept == null || kept.isEmpty()) return;
         UltimateStorage.unlock(player.getUUID());
@@ -183,14 +201,15 @@ public final class DropGuardEvents {
     /** 区块重新加载出的掉落物同样套用保护，避免重进世界后失效（客户端同样登记，用于本地托底）。 */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
-        if (!(event.getEntity() instanceof ItemEntity entity)) return;
+        if (!(event.getEntity() instanceof ItemEntity)) return;
+        ItemEntity entity = (ItemEntity) event.getEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         int lv = Factorial.level(stack);
         if (lv <= 0) return;
         if (!event.getLevel().isRemote) {
             // 外部强制掉落绕过 PlayerEntity.drop 时，仍在 ItemEntity 进入世界这一层兜底。
-            var protectors = entity.world.getEntitiesWithinAABB(PlayerEntity.class, entity.getBoundingBox().inflate(8.0D));
+            java.util.List<PlayerEntity> protectors = entity.world.getEntitiesWithinAABB(PlayerEntity.class, entity.getBoundingBox().inflate(8.0D));
             for (PlayerEntity protector : protectors) {
                 if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
                 event.setCanceled(true);

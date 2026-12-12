@@ -9,7 +9,7 @@ import net.minecraft.entity.EntityType;
 import net.minecraft.item.Item;
 import net.minecraft.block.Block;
 
-/** 1.20.1 Forge 注册表实现：直接转发到 DeferredRegister 的 RegistryObject。 */
+/** Forge 1.16.5 注册表实现：直接转发到 DeferredRegister 的 RegistryObject。 */
 public final class ForgeRegistry implements LoliRegistry {
 
     public static final ForgeRegistry INSTANCE = new ForgeRegistry();

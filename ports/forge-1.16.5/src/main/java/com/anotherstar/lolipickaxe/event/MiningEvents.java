@@ -44,15 +44,17 @@ public final class MiningEvents {
 
     /** 挖掘半径：原版默认 1（3×3×3），右键在 0..maxRange 间循环。 */
     public static int rangeOf(ItemStack stack) {
-        var tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag != null && tag.contains(TAG_RANGE)) return Math.max(0, tag.getInt(TAG_RANGE));
         return 1;
     }
 
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof ServerPlayerEntity player)) return;
-        if (!(event.getLevel() instanceof ServerWorld level)) return;
+        if (!(event.getPlayer() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getPlayer();
+        if (!(event.getLevel() instanceof ServerWorld)) return;
+        ServerWorld level = (ServerWorld) event.getLevel();
         ItemStack stack = player.getHeldItemMainhand();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
@@ -72,8 +74,10 @@ public final class MiningEvents {
     public static void onLeftClickBlock(PlayerInteractEvent.LeftClickBlock event) {
         if (event.getLevel().isRemote) return;
         if (event.getHand() != Hand.MAIN_HAND) return;
-        if (!(event.getEntity() instanceof ServerPlayerEntity player)) return;
-        if (!(event.getLevel() instanceof ServerWorld level)) return;
+        if (!(event.getEntity() instanceof ServerPlayerEntity)) return;
+        ServerPlayerEntity player = (ServerPlayerEntity) event.getEntity();
+        if (!(event.getLevel() instanceof ServerWorld)) return;
+        ServerWorld level = (ServerWorld) event.getLevel();
         ItemStack stack = player.getHeldItemMainhand();
         // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
@@ -194,7 +198,7 @@ public final class MiningEvents {
         }
         level.removeBlock(pos, false);
         // 创造模式默认不掉落；氪金萝莉开启强制掉落后仍按规则掉落。
-        if (player.isCreative() && !(ctx.loli && LoliConfig.loliPickaxeMandatoryDrop)) return List.of();
+        if (player.isCreative() && !(ctx.loli && LoliConfig.loliPickaxeMandatoryDrop)) return java.util.Collections.<String>emptyList();
 
         List<ItemStack> output = new ArrayList<>(drops.size());
         for (ItemStack drop : drops) {
@@ -315,17 +319,17 @@ public final class MiningEvents {
      * 列表里的 Name 既可能是物品名也可能是方块名，这里原样收集，命中规则与旧的线性遍历一致。
      */
     private static Set<String> blacklistOf(ItemStack pickaxe) {
-        if (!LoliConfig.blacklistEnabled) return Set.of();
-        var tag = pickaxe.getTag();
-        if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return Set.of();
-        var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
-        if (list.isEmpty()) return Set.of();
+        if (!LoliConfig.blacklistEnabled) return java.util.Collections.<String>emptySet();
+        CompoundNBT tag = pickaxe.getTag();
+        if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return java.util.Collections.<String>emptySet();
+        ListNBT list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
+        if (list.isEmpty()) return java.util.Collections.<String>emptySet();
         Set<String> names = new HashSet<>(Math.max(4, list.size() * 2));
         for (int i = 0; i < list.size(); i++) {
             String name = list.getCompound(i).getString("Name");
             if (!name.isEmpty()) names.add(name);
         }
-        return names.isEmpty() ? Set.of() : names;
+        return names.isEmpty() ? java.util.Collections.<String>emptySet() : names;
     }
 
     private static boolean canMineLiquid(ItemStack stack) {
@@ -374,9 +378,9 @@ public final class MiningEvents {
 
     private static boolean blacklisted(ItemStack pickaxe, String name) {
         if (!LoliConfig.blacklistEnabled) return false;
-        var tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null || !tag.contains(LoliPickaxeLevels.TAG_BLACKLIST)) return false;
-        var list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
+        ListNBT list = tag.getList(LoliPickaxeLevels.TAG_BLACKLIST, 10);
         for (int i = 0; i < list.size(); i++) {
             if (name.equals(list.getCompound(i).getString("Name"))) return true;
         }

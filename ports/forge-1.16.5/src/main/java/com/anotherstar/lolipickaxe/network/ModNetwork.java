@@ -231,12 +231,12 @@ public class ModNetwork {
 
     /** 服务端校验：玩家身上（快捷栏/背包/副手）是否真的有一把萝莉镐。 */
     public static net.minecraft.item.ItemStack heldPickaxe(ServerPlayerEntity player) {
-        var main = player.getHeldItemMainhand();
+        ItemStack main = player.getHeldItemMainhand();
         if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
-        var off = player.getHeldItemOffhand();
+        ItemStack off = player.getHeldItemOffhand();
         if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
         for (int i = 0; i < player.inventory.getContainerSize(); i++) {
-            var st = player.inventory.getItem(i);
+            ItemStack st = player.inventory.getItem(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return st;
         }
         return net.minecraft.item.ItemStack.EMPTY;
@@ -244,16 +244,16 @@ public class ModNetwork {
 
     /** 只取主手/副手，用于“手持哪把就开哪把”的储物室路由。 */
     static net.minecraft.item.ItemStack handPickaxe(ServerPlayerEntity player) {
-        var main = player.getHeldItemMainhand();
+        ItemStack main = player.getHeldItemMainhand();
         if (main.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return main;
-        var off = player.getHeldItemOffhand();
+        ItemStack off = player.getHeldItemOffhand();
         if (off.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return off;
         return net.minecraft.item.ItemStack.EMPTY;
     }
 
     public static void openUltimateStorage(ServerPlayerEntity player) {
         if (!com.anotherstar.lolipickaxe.menu.UltimateStorageMenu.qualifies(player)) return;
-        player.openMenu(new SimpleNamedContainerProvider(
+        player.openContainer(new SimpleNamedContainerProvider(
                 (id, inv, p) -> new com.anotherstar.lolipickaxe.menu.UltimateStorageMenu(id, inv),
                 new TranslationTextComponent("container.lolipickaxe.ultimate_storage")));
     }
@@ -266,14 +266,14 @@ public class ModNetwork {
         ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
                 : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");
-        player.openMenu(new SimpleNamedContainerProvider(
+        player.openContainer(new SimpleNamedContainerProvider(
                 (id, inv, p) -> new LoliPickaxeMenu(id, inv, stack), title));
     }
 
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
     public static boolean carriesFlightPickaxe(ServerPlayerEntity player) {
         for (int i = 0; i < player.inventory.getContainerSize(); i++) {
-            var st = player.inventory.getItem(i);
+            ItemStack st = player.inventory.getItem(i);
             if (st.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                     && LoliPickaxeLevels.get(st, UpgradeType.FLY) > 0) return true;
         }
