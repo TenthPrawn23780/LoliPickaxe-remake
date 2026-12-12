@@ -25,7 +25,7 @@ public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider
     @Override public boolean canReceive() { return true; }
 
     @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
         return capability == CapabilityEnergy.ENERGY ? OPTIONAL.cast() : LazyOptional.empty();
     }
 

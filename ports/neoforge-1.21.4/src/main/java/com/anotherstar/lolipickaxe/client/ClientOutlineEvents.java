@@ -10,7 +10,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
@@ -71,16 +70,16 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) shape = state.getFluidState().getShape(mc.level, pos);
         if (shape.isEmpty()) return;
 
-        // 1.21.1：RenderLevelStageEvent.getPoseStack() 返回 Matrix4f，需自己构造 PoseStack。
-        PoseStack pose = new PoseStack();
-        pose.last().pose().set(event.getPoseStack());
+        // NeoForge 21.x：RenderLevelStageEvent.getPoseStack() 直接返回 PoseStack。
+        PoseStack pose = event.getPoseStack();
         Vec3 camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
         pose.pushPose();
         pose.translate(-camera.x, -camera.y, -camera.z);
-        LevelRenderer.renderVoxelShape(pose, lines, shape, pos.getX(), pos.getY(), pos.getZ(),
-                1.0F, 1.0F, 1.0F, 1.0F, false);
+        // 1.21.4：LevelRenderer.renderVoxelShape 已迁到 ShapeRenderer.renderShape，颜色改为 int ARGB。
+        net.minecraft.client.renderer.ShapeRenderer.renderShape(pose, lines, shape,
+                pos.getX(), pos.getY(), pos.getZ(), 0xFFFFFFFF);
         pose.popPose();
         buffers.endBatch(RenderType.lines());
     }

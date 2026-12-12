@@ -56,7 +56,7 @@ public final class SetPotionsPacket implements CustomPacketPayload {
             int n = Math.min(Math.min(effects.size(), levels.size()), 64);
             for (int i = 0; i < n; i++) {
                 var effect = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT
-                        .get(ResourceLocation.tryParse(effects.get(i)));
+                        .getOptional(ResourceLocation.tryParse(effects.get(i))).orElse(null);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(levels.get(i), 10));
                 net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();

@@ -30,7 +30,9 @@ public final class LoliHeatStorage {
         BigDecimal space = MAX.subtract(current);
         if (space.signum() <= 0) return 0.0D;
         BigDecimal move = BigDecimal.valueOf(requested).min(space);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).putString(TAG_HEAT, current.add(move).toString());
+        net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
+        tag.putString(TAG_HEAT, current.add(move).toString());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return move.doubleValue();
     }
 
@@ -39,7 +41,9 @@ public final class LoliHeatStorage {
         BigDecimal current = amount(pickaxe);
         BigDecimal move = BigDecimal.valueOf(requested).min(current);
         if (move.signum() <= 0) return 0.0D;
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe).putString(TAG_HEAT, current.subtract(move).toString());
+        net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
+        tag.putString(TAG_HEAT, current.subtract(move).toString());
+        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return move.doubleValue();
     }
 }

@@ -8,7 +8,6 @@ import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.ICraftingRecipe;
 import net.minecraft.item.crafting.IRecipeSerializer;
-import net.minecraft.item.crafting.IRecipeType;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.world.World;
 
@@ -57,7 +56,6 @@ public class StorageLinkRecipe implements ICraftingRecipe {
     @Override public boolean canFit(int width, int height) { return width * height >= 3; }
     @Override public ItemStack getRecipeOutput() { return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()); }
     @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
-    @Override public IRecipeType<?> getType() { return IRecipeType.CRAFTING; }
     @Override public boolean isDynamic() { return true; }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInventory inv) {
         return NonNullList.withSize(inv.getSizeInventory(), ItemStack.EMPTY);

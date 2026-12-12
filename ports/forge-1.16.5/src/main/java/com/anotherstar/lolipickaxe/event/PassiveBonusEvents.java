@@ -300,7 +300,7 @@ public final class PassiveBonusEvents {
 
     /** 负面效果在即将被添加时就拒绝，而不是等下一 tick 再移除。 */
     @SubscribeEvent
-    public static void onEffectApplicable(net.minecraftforge.event.entity.living.MobEffectEvent.Applicable event) {
+    public static void onEffectApplicable(net.minecraftforge.event.entity.living.PotionEvent.PotionApplicableEvent event) {
         if (!(event.getEntityLiving() instanceof PlayerEntity)) return;
         PlayerEntity player = (PlayerEntity) event.getEntityLiving();
         EffectInstance instance = event.getEffectInstance();

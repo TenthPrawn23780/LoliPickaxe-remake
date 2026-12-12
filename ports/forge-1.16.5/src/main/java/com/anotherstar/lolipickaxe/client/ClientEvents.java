@@ -5,7 +5,7 @@ import com.anotherstar.lolipickaxe.link.StorageLinkScreen;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import net.minecraft.client.gui.ScreenManager;
-import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.model.ItemModelsProperties;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;

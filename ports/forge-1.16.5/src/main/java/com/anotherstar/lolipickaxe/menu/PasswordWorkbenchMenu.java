@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.menu;
 
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.inventory.PlayerInventory;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.inventory.container.Container;

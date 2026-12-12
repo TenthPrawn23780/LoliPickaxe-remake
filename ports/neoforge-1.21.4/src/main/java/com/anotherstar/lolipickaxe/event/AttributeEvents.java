@@ -78,12 +78,11 @@ public final class AttributeEvents {
         // 附魔是数据包提供的动态注册表，静态 RegistryAccess 里没有这一项（会抛 Missing registry），
         // 必须用玩家所在世界的 registryAccess()；取不到就安全跳过本次同步。
         var enchantments = player.level().registryAccess()
-                .registry(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
-        if (enchantments == null) return;
+                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
-                enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
+                enchantments.get(Enchantments.FORTUNE).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =
-                enchantments.getHolder(Enchantments.LOOTING).orElse(null);
+                enchantments.get(Enchantments.LOOTING).orElse(null);
         if (fortune == null || looting == null) return;
         int cur = EnchantmentHelper.getItemEnchantmentLevel(fortune, held);
         if (cur == target) return;

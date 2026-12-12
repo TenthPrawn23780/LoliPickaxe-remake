@@ -50,8 +50,6 @@ public class AddonItem extends Item {
         return Component.translatable("item.loliMaterialFormat", base, level);
     }
 
-    @Override public int getEnchantmentValue() { return 0; }
-    @Override public boolean isEnchantable(ItemStack stack) { return false; }
 
     /**
      * 档位存在 damage 里，但物品没有 maxDamage：1.21.1 的 isBarVisible 默认按

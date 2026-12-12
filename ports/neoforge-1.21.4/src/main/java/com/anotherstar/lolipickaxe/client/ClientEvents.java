@@ -40,13 +40,7 @@ public final class ClientEvents {
             // NeoForge 21.1：MenuScreens.register 是私有的，改在 RegisterMenuScreensEvent 里注册。
             // 这些注册移到 ModMenus 的 screen 注册事件（见 NeoForgeClientSetup）。
             EntityRenderers.register(ModEntities.LOLI.get(), LoliRenderer::new);
-            // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
-            net.minecraft.client.renderer.item.ItemProperties.register(
-                    com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get(),
-                    net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "end"),
-                    (stack, level, entity, seed) ->
-                            com.anotherstar.lolipickaxe.item.AddonItem.tier(stack)
-                                    >= com.anotherstar.lolipickaxe.item.UpgradeType.ENTITY_SOUL.maxLevel ? 1.0F : 0.0F);
+            // 1.21.4 移除了 ItemProperties（物品模型谓词），满档生物灵魂不再切换 _end 模型。
         });
     }
 }

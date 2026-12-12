@@ -16,7 +16,7 @@ import net.minecraft.client.util.ITooltipFlag;
 import net.minecraft.world.World;
 import net.minecraft.block.BlockState;
 import net.minecraft.nbt.CompoundNBT;
-import org.jetbrains.annotations.Nullable;
+import Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +36,7 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     @Override public boolean isCorrectToolForDrops(BlockState state) { return true; }
 
     @Override
-    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, @Nullable CompoundNBT nbt) {
+    public net.minecraftforge.common.capabilities.ICapabilityProvider initCapabilities(ItemStack stack, CompoundNBT nbt) {
         return (net.minecraftforge.common.capabilities.ICapabilityProvider)
                 com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
     }

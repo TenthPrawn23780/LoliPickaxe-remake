@@ -153,7 +153,7 @@ public final class LoliFluidStorage {
 
     public static Fluid byKey(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
-        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
+        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.getOptional(id).orElse(Fluids.EMPTY);
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 }

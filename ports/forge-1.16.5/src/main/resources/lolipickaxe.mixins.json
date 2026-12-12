@@ -5,7 +5,6 @@
   "compatibilityLevel": "JAVA_8",
   "refmap": "lolipickaxe.refmap.json",
   "mixins": [
-    "ContainerHelperMixin",
     "EntityLavaMixin",
     "ItemEntityHurtMixin",
     "LivingEntityHealthMixin",
