@@ -200,7 +200,10 @@ public final class LoliCardScreens {
             if (id.isEmpty()) {
                 List<LoliCards.Card> cards = LoliCards.cards();
                 id = cards.get(new Random().nextInt(cards.size())).id();
-                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putString("picture", id);
+                net.minecraft.nbt.CompoundTag cardTag =
+                        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack);
+                cardTag.putString("picture", id);
+                com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(stack, cardTag);
             }
             card = LoliCards.byId(id);
             addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())

@@ -116,9 +116,10 @@ public final class FabricLinkTransferBridge implements LinkTransferBridge {
             Class<?> energyClass = Class.forName("teamreborn.energy.api.EnergyStorage");
             Object lookup = energyClass.getField("SIDED").get(null);
             if (lookup == null) return false;
-            Object storage = lookup.getClass()
+            // 通过接口方法调用，避免实现类是包私有导致 IllegalAccessException。
+            Object storage = net.fabricmc.fabric.api.lookup.v1.block.BlockApiLookup.class
                     .getMethod("find", net.minecraft.world.level.Level.class,
-                            net.minecraft.core.BlockPos.class, Direction.class)
+                            net.minecraft.core.BlockPos.class, Object.class)
                     .invoke(lookup, neighbor.getLevel(), neighbor.getBlockPos(), side);
             if (storage == null) return false;
             Method insert = findInsert(energyClass);

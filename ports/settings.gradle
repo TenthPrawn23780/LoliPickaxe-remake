@@ -3,3 +3,4 @@ rootProject.name = 'lolipickaxe-ports'
 // 已就绪的平台工程逐个纳入；未开始的不声明，避免空工程拖慢同步。
 // 重新移植中：只保留通过 ports/tools/verify-port.py 校验的工程。
 include 'fabric-1.21.4'
+include 'neoforge-1.21.1'
