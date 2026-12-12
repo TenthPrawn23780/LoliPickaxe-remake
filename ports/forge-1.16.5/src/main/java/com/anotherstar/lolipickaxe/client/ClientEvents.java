@@ -32,34 +32,18 @@ public final class ClientEvents {
      * 按键注册一起跳过，表现就是「所有快捷键都没反应、打不开任何界面」。</p>
      */
     public static void registerScreens() {
-        // ① 按键 + 按键处理器最先注册，且不依赖其它步骤是否成功。
-        ClientKeybinds.register();
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ClientKeybinds.Handler::onClientTick);
-
-        // ② 界面工厂逐个注册，单个失败不影响其它界面。
-        registerScreen("loli_pickaxe", () -> ScreenManager.registerFactory(
-                ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new));
-        registerScreen("ultimate_storage", () -> ScreenManager.registerFactory(
-                ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new));
-        registerScreen("loli_blacklist", () -> ScreenManager.registerFactory(
-                ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new));
-        registerScreen("password_workbench", () -> ScreenManager.registerFactory(
-                ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new));
-
-        // ③ 实体渲染器。
-        registerScreen("loli_renderer", () -> RenderingRegistry.registerEntityRenderingHandler(
-                ModEntities.LOLI.get(), LoliRenderer::new));
+        // 按源本：直接注册，不用 try/catch 兜底。
+        // 之前把每个注册都用 try/catch 包起来，任何一次注册失败（如 Duplicate registration）
+        // 只会打一条 error 然后继续，界面工厂实际没注册上 —— 服务端开容器后客户端
+        // 找不到 Screen 工厂，GUI 就「打开瞬间立刻关闭」。
+        ScreenManager.registerFactory(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
+        ScreenManager.registerFactory(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+        ScreenManager.registerFactory(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
+        ScreenManager.registerFactory(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+        RenderingRegistry.registerEntityRenderingHandler(ModEntities.LOLI.get(), LoliRenderer::new);
         // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
         // 1.16.5 没有 ItemProperties：_end 模型变体不注册（仅外观差异）。
     }
 
-    /** 单步注册兜底：失败只记录，不中断后续注册。 */
-    private static void registerScreen(String what, Runnable action) {
-        try {
-            action.run();
-        } catch (Throwable t) {
-            LoliPickaxe.LOGGER.error("[LoliPickaxe] 客户端注册失败: {}", what, t);
-        }
-    }
 
 }
