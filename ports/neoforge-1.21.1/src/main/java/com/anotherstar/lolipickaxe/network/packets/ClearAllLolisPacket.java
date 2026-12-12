@@ -42,9 +42,11 @@ public final class ClearAllLolisPacket implements CustomPacketPayload {
             var server = player.getServer();
             if (server == null) return;
             for (net.minecraft.server.level.ServerLevel level : server.getAllLevels()) {
-                for (com.anotherstar.lolipickaxe.entity.LoliEntity entity :
-                        level.getEntitiesOfClass(com.anotherstar.lolipickaxe.entity.LoliEntity.class,
-                                new AABB(-3.0E7D, -3.0E7D, -3.0E7D, 3.0E7D, 3.0E7D, 3.0E7D))) {
+                // 不能用 6000 万格的 AABB 去查：getEntitiesOfClass 会按 AABB 遍历区块段，
+                // 相当于把整个世界扫一遍，服务端主线程直接卡死
+                // （表现为「能动能渲染，但什么都不加载」）。改为遍历该维度已加载实体。
+                for (net.minecraft.world.entity.Entity entity : level.getEntities().getAll()) {
+                    if (!(entity instanceof com.anotherstar.lolipickaxe.entity.LoliEntity)) continue;
                     entity.discard();
                     removed++;
                 }

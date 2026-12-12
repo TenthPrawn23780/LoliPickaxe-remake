@@ -24,9 +24,11 @@ public final class ClearAllLolisPacket {
             MinecraftServer server = player.getServer();
             if (server == null) return;
             for (net.minecraft.world.server.ServerWorld level : server.getWorlds()) {
-                for (com.anotherstar.lolipickaxe.entity.LoliEntity entity :
-                        level.getEntitiesWithinAABB(com.anotherstar.lolipickaxe.entity.LoliEntity.class,
-                                new AxisAlignedBB(-3.0E7D, -3.0E7D, -3.0E7D, 3.0E7D, 3.0E7D, 3.0E7D))) {
+                // 不能用一个 6000 万格的包围盒去查：getEntitiesWithinAABB 会按 AABB 遍历
+                // 区块段，相当于要把整个世界扫一遍，服务端主线程直接卡死（表现为「能动能渲染，
+                // 但什么都不加载」）。这里改为遍历该维度**已加载**的实体，O(实体数)。
+                for (net.minecraft.entity.Entity entity : level.getEntitiesIteratable()) {
+                    if (!(entity instanceof com.anotherstar.lolipickaxe.entity.LoliEntity)) continue;
                     entity.remove();
                     removed++;
                 }
