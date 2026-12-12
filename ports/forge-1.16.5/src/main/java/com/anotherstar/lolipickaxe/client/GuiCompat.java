@@ -60,14 +60,14 @@ public final class GuiCompat extends AbstractGui {
     public static void blit(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
                             int u, int v, int width, int height) {
         Minecraft.getInstance().getTextureManager().bindTexture(texture);
-        AbstractGui.blit(matrixStack, x, y, u, v, width, height);
+        GUI_INSTANCE.blit(matrixStack, x, y, u, v, width, height);
     }
 
     /** 画贴图，带纹理总尺寸（等价 GuiGraphics 的 9 参 blit）。 */
     public static void blit(MatrixStack matrixStack, ResourceLocation texture, int x, int y,
                             int u, int v, int width, int height, int textureWidth, int textureHeight) {
         Minecraft.getInstance().getTextureManager().bindTexture(texture);
-        AbstractGui.blit(matrixStack, x, y, u, v, width, height, textureWidth, textureHeight);
+        GUI_INSTANCE.blit(matrixStack, x, y, u, v, width, height, textureWidth, textureHeight);
     }
 
     /** 把整张图缩放到 w×h（等价 GuiGraphics 的 11 参 blit）。 */
@@ -80,7 +80,7 @@ public final class GuiCompat extends AbstractGui {
     public static void blitAtlas(MatrixStack matrixStack, int x, int y, int u, int v, int width, int height) {
         Minecraft.getInstance().getTextureManager()
                 .bindTexture(net.minecraft.inventory.container.PlayerContainer.LOCATION_BLOCKS_TEXTURE);
-        AbstractGui.blit(matrixStack, x, y, u, v, width, height);
+        GUI_INSTANCE.blit(matrixStack, x, y, u, v, width, height);
     }
 
     /** 直接画图集精灵（1.16.5 的 TextureAtlasSprite 版本）。 */

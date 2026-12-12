@@ -38,7 +38,7 @@ public final class ClientFluidMining {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.world == null || mc.currentScreen != null || mc.playerController == null) return;
-        if (!mc.gameSettings.keyAttack.isKeyDown()) return;
+        if (!mc.gameSettings.keyBindAttack.isKeyDown()) return;
         if ((mc.player.ticksExisted & 3) != 0) return;
         tryMineFluid(mc);
     }

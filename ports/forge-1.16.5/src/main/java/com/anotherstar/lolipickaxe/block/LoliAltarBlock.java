@@ -43,15 +43,15 @@ public class LoliAltarBlock extends Block {
     }
 
     public static boolean matches(World level, BlockPos center) {
-        BlockPos origin = center.offset(-16, -1, -16);
+        BlockPos origin = center.add(-16, -1, -16);
         for (int z = 0; z < 33; z++) {
             char[] row = PATTERN.get(z).toCharArray();
             for (int x = 0; x < 33; x++) {
                 char c = row[x];
                 if (c == ' ') continue;
-                BlockPos p = origin.offset(x, 0, z);
+                BlockPos p = origin.add(x, 0, z);
                 BlockState s = level.getBlockState(p);
-                if (c == '#' && !s.isIn(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS) && !s.isIn(net.minecraft.block.Blocks.OBSIDIAN)) {
+                if (c == '#' && !s.isIn(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS) && s.getBlock() != net.minecraft.block.Blocks.OBSIDIAN) {
                     return false;
                 }
             }

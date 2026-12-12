@@ -136,7 +136,7 @@ public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> 
         int drawX = x;
         for (int i = 0; i < len; i++) {
             float hue = (offset + (float) i / len) % 1.0F;
-            int rgb = MathHelper.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
+            int rgb = MathHelper.hsvToRGB(hue, 0.85F, 1.0F) & 0xFFFFFF;
             GuiCompat.drawString(this.font, matrixStack, titleChars[i], drawX, y, rgb, true);
             drawX += titleWidths[i];
         }

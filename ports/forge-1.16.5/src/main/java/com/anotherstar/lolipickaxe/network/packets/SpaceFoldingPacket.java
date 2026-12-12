@@ -7,6 +7,7 @@ import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.util.RegistryKey;
 
 public final class SpaceFoldingPacket {
     private String dim = "";

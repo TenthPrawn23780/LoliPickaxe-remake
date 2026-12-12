@@ -33,7 +33,7 @@ public class UltimateStorageMenu extends Container {
                     // 别人绑定的萝莉不能放进自己的专属储物室。
                     return !Factorial.belongsToOther(stack, player);
                 }
-                @Override public int getMaxStackSize() { return 1; }
+                @Override public int getSlotStackLimit() { return 1; }
             });
         }
         ModMenus.addPlayerSlots(this::addSlot, inventory, 174);

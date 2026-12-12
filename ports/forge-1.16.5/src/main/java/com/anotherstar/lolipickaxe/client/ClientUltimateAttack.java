@@ -58,9 +58,9 @@ public final class ClientUltimateAttack {
             if (entity == mc.player) continue;
             if (!living.isAlive()) continue;
             Vector3d center = living.getBoundingBox().getCenter();
-            double distSqr = eye.getDistanceSq(center);
+            double distSqr = eye.squareDistanceTo(center);
             if (distSqr > MAX_DISTANCE_SQR || distSqr <= 0.0D) continue;
-            double cos = look.dot(center.subtract(eye).normalize());
+            double cos = look.dotProduct(center.subtract(eye).normalize());
             if (cos < MAX_COS) continue;
             // 夹角更小优先；夹角几乎相同时取更近的。
             if (cos > bestCos + 1.0E-4D || (cos > bestCos - 1.0E-4D && distSqr < bestDist)) {

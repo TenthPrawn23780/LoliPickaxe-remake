@@ -85,7 +85,7 @@ public final class ClientOutlineEvents {
         matrixStack.translate(-camera.x, -camera.y, -camera.z);
         drawBoxOutline(matrixStack, lines, shape.getBoundingBox().offset(pos).grow(0.002D));
         matrixStack.pop();
-        buffers.func_228462_a_(RenderType.getLines());
+        buffers.finish(RenderType.getLines());
     }
 
     /** 用 12 条边把包围盒画成线框（1.16.5 没有现成的 VoxelShape 线框绘制入口）。 */

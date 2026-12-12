@@ -741,7 +741,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
         ItemStack stack = heldStack();
         initial.putAll(EnchantmentHelper.getEnchantments(stack));
         for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
-            selected.add(new Sel<>(e.getKey(), e.getText()));
+            selected.add(new Sel<>(e.getKey(), e.getValue()));
         }
     }
 
@@ -773,8 +773,11 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
             if (ench.isCurse()) name = name.deepCopy().mergeStyle(TextFormatting.RED);
             int shown = ench.getMaxLevel() == 1 && entry.level() == 1 ? 0 : entry.level();
             if (shown > 0) {
-                out.add(StringTextComponent.EMPTY.appendSibling(name)
-                        .appendSibling(new StringTextComponent(" " + RomanNumerals.toRoman(shown)).mergeStyle(TextFormatting.GOLD)));
+                net.minecraft.util.text.IFormattableTextComponent line =
+                        new StringTextComponent("").appendSibling(name);
+                line.appendSibling(new StringTextComponent(" " + RomanNumerals.toRoman(shown))
+                        .mergeStyle(TextFormatting.GOLD));
+                out.add(line);
             } else {
                 out.add(name);
             }
@@ -846,8 +849,11 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
     protected List<ITextComponent> selectedLabels() {
         List<ITextComponent> out = new ArrayList<>(selected.size());
         for (Sel<Effect> entry : selected) {
-            out.add(StringTextComponent.EMPTY.appendSibling(entry.value().getDisplayName())
-                    .appendSibling(new StringTextComponent(" " + RomanNumerals.toRoman(entry.level() + 1)).mergeStyle(TextFormatting.GREEN)));
+            net.minecraft.util.text.IFormattableTextComponent line =
+                    new StringTextComponent("").appendSibling(entry.value().getDisplayName());
+            line.appendSibling(new StringTextComponent(" " + RomanNumerals.toRoman(entry.level() + 1))
+                    .mergeStyle(TextFormatting.GREEN));
+            out.add(line);
         }
         return out;
     }

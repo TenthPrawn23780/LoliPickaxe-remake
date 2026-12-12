@@ -21,7 +21,6 @@ public class LoliBlacklistScreen extends ContainerScreen<LoliBlacklistMenu> {
         this.menu = this.container;
         this.xSize = 176;
         this.ySize = 256;
-        this.inventoryLabelY = 174;
     }
 
     @Override

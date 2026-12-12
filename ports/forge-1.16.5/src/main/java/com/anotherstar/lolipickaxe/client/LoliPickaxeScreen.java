@@ -169,7 +169,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
             this.renderCounts(matrixStack);
             StorageSpecial hovered = specialUnderMouse(mouseX, mouseY);
             if (hovered != null) {
-                this.renderTooltip(matrixStack, specialTooltip(hovered), mouseX, mouseY);
+                this.func_238654_b_(matrixStack, specialTooltip(hovered), mouseX, mouseY);
             } else {
                 this.renderHoveredTooltip(matrixStack, mouseX, mouseY);
             }
@@ -315,7 +315,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
      * ProjectE 会按 127 计算“整组 EMC”。这里改为按真实 BigInteger 数量显示总价。
      */
     @Override
-    protected List<ITextComponent> getTooltipFromItem(ItemStack stack) {
+    public List<ITextComponent> getTooltipFromItem(ItemStack stack) {
         Slot slot = this.hoveredSlot;
         if (slot != null && slot.slotNumber < LoliPickaxeMenu.STORAGE_SLOTS) {
             StorageSpecial special = specialAt(slot.slotNumber);
@@ -346,7 +346,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
         if (slot == null || slot.slotNumber >= LoliPickaxeMenu.STORAGE_SLOTS || stack.isEmpty()) {
             return super.getTooltipFromItem(stack);
         }
-        if (!matches(slot.slotNumber, stack)) return java.util.Collections.<ItemStack>emptyList();
+        if (!matches(slot.slotNumber, stack)) return java.util.Collections.<ITextComponent>emptyList();
         BigInteger real = menu.virtualCount(slot.slotNumber);
         if (real.compareTo(BigInteger.valueOf(stack.getCount())) <= 0) {
             return super.getTooltipFromItem(stack);
