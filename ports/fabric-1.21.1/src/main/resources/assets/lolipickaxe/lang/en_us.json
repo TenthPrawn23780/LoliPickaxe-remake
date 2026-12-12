@@ -340,5 +340,7 @@
   "tooltip.lolipickaxe.fail_respond_tnt": "Right-click to ignite; the explosion does not break blocks",
   "enchantment.lolipickaxe.auto_furnace": "Auto Smelting",
   "death.attack.loli_area": "%1$s was wiped out by %2$s's loli area attack",
-  "death.attack.loli_kill": "%1$s was erased by %2$s's Loli Pickaxe"
+  "death.attack.loli_kill": "%1$s was erased by %2$s's Loli Pickaxe",
+  "message.lolipickaxe.need_loli": "Hold a loli pickaxe to open the storage",
+  "message.lolipickaxe.need_backpack": "This loli needs the Nether Star upgrade to open its storage"
 }
