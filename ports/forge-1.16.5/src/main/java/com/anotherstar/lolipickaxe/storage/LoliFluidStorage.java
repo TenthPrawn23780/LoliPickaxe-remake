@@ -10,6 +10,7 @@ import net.minecraft.fluid.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.math.BigInteger;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /** 萝莉储物室的液体存储；数量使用 BigInteger，和物品一样不限制到 int。 */
 public final class LoliFluidStorage {

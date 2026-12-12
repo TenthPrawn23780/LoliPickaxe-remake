@@ -11,6 +11,7 @@ import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.function.Consumer;
+import net.minecraft.inventory.container.IContainerFactory;
 
 /**
  * 容器类型注册表（1.16.5）。
@@ -26,15 +27,15 @@ public final class ModMenus {
 
     public static final RegistryObject<ContainerType<LoliPickaxeMenu>> LOLI_PICKAXE =
             MENUS.register("loli_pickaxe", () -> ContainerType.create(
-                    (IContainerFactory<LoliPickaxeMenu>) (id, inv, buf) -> new LoliPickaxeMenu(id, inv)));
+                    (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new LoliPickaxeMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<LoliBlacklistMenu>> LOLI_BLACKLIST =
             MENUS.register("loli_blacklist", () -> ContainerType.create(
-                    (IContainerFactory<LoliBlacklistMenu>) (id, inv, buf) -> new LoliBlacklistMenu(id, inv)));
+                    (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new LoliBlacklistMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
             MENUS.register("password_workbench", () -> ContainerType.create(
-                    (IContainerFactory<PasswordWorkbenchMenu>) (id, inv, buf) -> new PasswordWorkbenchMenu(id, inv)));
+                    (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new PasswordWorkbenchMenu(id, inv)));
 
     public static final RegistryObject<ContainerType<StorageLinkMenu>> STORAGE_LINK =
             MENUS.register("storage_link", () -> ContainerType.create(
@@ -43,7 +44,7 @@ public final class ModMenus {
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =
             MENUS.register("ultimate_storage", () -> ContainerType.create(
-                    (IContainerFactory<UltimateStorageMenu>) (id, inv, buf) -> new UltimateStorageMenu(id, inv)));
+                    (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new UltimateStorageMenu(id, inv)));
 
     private ModMenus() {}
 

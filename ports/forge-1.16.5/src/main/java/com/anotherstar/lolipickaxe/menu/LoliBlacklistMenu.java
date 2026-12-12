@@ -13,6 +13,7 @@ import net.minecraft.inventory.container.Container;
 import net.minecraft.inventory.container.ClickType;
 import net.minecraft.inventory.container.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * 黑名单：81 格，直接读写手持萝莉的 Blacklist NBT。

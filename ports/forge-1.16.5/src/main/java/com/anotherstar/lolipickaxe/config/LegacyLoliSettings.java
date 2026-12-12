@@ -128,8 +128,6 @@ public final class LegacyLoliSettings {
                 }
                 default: { return false; }
             }
-            s.write(stack);
-            return true;
         } catch (Exception e) {
             // 数字格式错误、NBT 被写坏：当作无效操作。
             return false;

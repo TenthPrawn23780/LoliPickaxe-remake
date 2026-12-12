@@ -26,9 +26,9 @@ public class StorageLinkRecipe implements ICraftingRecipe {
     @Override
     public NonNullList<Ingredient> getIngredients() {
         NonNullList<Ingredient> list = NonNullList.withSize(3, Ingredient.EMPTY);
-        list.set(0, Ingredient.of(UpgradeType.ENTITY_SOUL.item()));
-        list.set(1, Ingredient.of(UpgradeType.QUARTZ.item()));
-        list.set(2, Ingredient.of(UpgradeType.EMERALD.item()));
+        list.set(0, Ingredient.fromItems(UpgradeType.ENTITY_SOUL.item()));
+        list.set(1, Ingredient.fromItems(UpgradeType.QUARTZ.item()));
+        list.set(2, Ingredient.fromItems(UpgradeType.EMERALD.item()));
         return list;
     }
 

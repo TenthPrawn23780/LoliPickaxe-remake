@@ -69,7 +69,7 @@ public final class LoliCardScreens {
         }
         if (!REGISTERED.add(id)) return;
         ResourceLocation rl = texture(id);
-        Minecraft.getInstance().getTextureManager().register(rl, new SimpleTexture(rl));
+        Minecraft.getInstance().getTextureManager().loadTexture(rl, new SimpleTexture(rl));
     }
 
     private static void requestRemote(String id) {
@@ -102,8 +102,8 @@ public final class LoliCardScreens {
                         int height = image.getHeight();
                         // 不主动 close：DynamicTexture 持有这张图，由纹理管理器负责释放。
                         DynamicTexture texture = new DynamicTexture(image);
-                        texture.upload();
-                        Minecraft.getInstance().getTextureManager().register(LoliCards.texture(id), texture);
+                        texture.updateDynamicTexture();
+                        Minecraft.getInstance().getTextureManager().loadTexture(LoliCards.texture(id), texture);
                         REMOTE_SIZE.put(id, new int[]{width, height});
                         REMOTE_READY.add(id);
                     } catch (Throwable ignored) {
@@ -136,7 +136,12 @@ public final class LoliCardScreens {
                 connection.setRequestProperty("User-Agent", "LoliPickaxe-remake");
                 if (connection.getResponseCode() != 200) continue;
                 try (InputStream in = connection.getInputStream()) {
-                    return in.readAllBytes();
+                    // Java 8 没有 InputStream.readAllBytes
+                    java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+                    byte[] chunk = new byte[8192];
+                    int n;
+                    while ((n = in.read(chunk)) > 0) out.write(chunk, 0, n);
+                    return out.toByteArray();
                 }
             } catch (Throwable ignored) {
             } finally {
@@ -169,7 +174,7 @@ public final class LoliCardScreens {
                         float zoom, int panX, int panY) {
         if (LoliCards.isRemote(id) && !REMOTE_READY.contains(id)) {
             ensureTexture(id);
-            GuiCompat.drawCenteredString(Minecraft.getInstance().font, matrixStack, LOADING_LABEL,
+            GuiCompat.drawCenteredString(Minecraft.getInstance().fontRenderer, matrixStack, LOADING_LABEL,
                     screenW / 2, screenH / 2, 0xFFFFFFFF);
             return;
         }

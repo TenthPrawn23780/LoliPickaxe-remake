@@ -541,7 +541,8 @@ public class LoliPickaxeMenu extends Container {
             LazyOptional<net.minecraftforge.fluids.capability.IFluidHandlerItem> itemCap = com.anotherstar.lolipickaxe.core.StackCounts.withCount(carried, 1).getCapability(
                     net.minecraftforge.fluids.capability.CapabilityFluidHandler.FLUID_HANDLER_ITEM_CAPABILITY);
             if (itemCap.isPresent()) {
-                net.minecraftforge.fluids.capability.IFluidHandlerItem itemHandler = itemCap.get();
+                net.minecraftforge.fluids.capability.IFluidHandlerItem itemHandler = itemCap.orElse(null);
+                if (itemHandler == null) return;
                 FluidStack content = itemHandler.getFluidInTank(0);
                 if (!content.isEmpty()) {
                     emptyContainer = false;

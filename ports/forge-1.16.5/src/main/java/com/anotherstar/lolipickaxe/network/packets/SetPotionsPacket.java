@@ -7,6 +7,7 @@ import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraftforge.registries.ForgeRegistries;
 
 public final class SetPotionsPacket {
     private java.util.List<String> effects = new java.util.ArrayList<>();

@@ -38,6 +38,7 @@ import java.util.HashSet;
 import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.entity.player.PlayerAbilities;
 import net.minecraft.nbt.CompoundNBT;
+import net.minecraftforge.registries.ForgeRegistries;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class PassiveBonusEvents {

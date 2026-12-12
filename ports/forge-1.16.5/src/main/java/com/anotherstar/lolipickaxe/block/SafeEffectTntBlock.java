@@ -13,6 +13,7 @@ import net.minecraft.util.math.BlockRayTraceResult;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.util.RegistryKey;
 
 /** 三种恶搞 TNT：蓝屏 / 退出 / 失败响应。爆炸后给附近玩家施加对应效果。 */
 public class SafeEffectTntBlock extends Block {
@@ -110,10 +111,10 @@ public class SafeEffectTntBlock extends Block {
         public static void tick(ServerWorld level) {
             if (PENDING.isEmpty()) return;
             RegistryKey<World> dimension = level.getDimensionKey();
-            java.util.Iterator<java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>>> iterator = PENDING.entrySet().iterator();
+            java.util.Iterator<java.util.Map.Entry<FuseKey, Integer>> iterator = PENDING.entrySet().iterator();
             while (iterator.hasNext()) {
-                java.util.Map.Entry<RegistryKey<World>, java.util.List<int[]>> entry = iterator.next();
-                if (!entry.getKey().dimension().equals(dimension)) continue;
+                java.util.Map.Entry<FuseKey, Integer> entry = iterator.next();
+                if (!entry.getKey().dimension.equals(dimension)) continue;
                 int left = entry.getValue() - 1;
                 if (left > 0) {
                     entry.setValue(left);
