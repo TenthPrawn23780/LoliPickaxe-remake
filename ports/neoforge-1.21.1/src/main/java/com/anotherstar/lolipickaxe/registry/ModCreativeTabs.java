@@ -7,15 +7,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModCreativeTabs {
 
     public static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, Constants.MODID);
 
-    public static final RegistryObject<CreativeModeTab> LOLI = TABS.register("loli", () ->
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> LOLI = TABS.register("loli", () ->
             CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                     .title(Component.translatable("itemGroup.loli"))
                     .icon(() -> new ItemStack(ModItems.LOLI_PICKAXE.get()))
@@ -57,7 +57,7 @@ public class ModCreativeTabs {
                     })
                     .build());
 
-    public static final RegistryObject<CreativeModeTab> LOLI_RECIPE = TABS.register("loli_recipe", () ->
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> LOLI_RECIPE = TABS.register("loli_recipe", () ->
             CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
                     .title(Component.translatable("itemGroup.loliRecipe"))
                     .icon(() -> com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR.stack(

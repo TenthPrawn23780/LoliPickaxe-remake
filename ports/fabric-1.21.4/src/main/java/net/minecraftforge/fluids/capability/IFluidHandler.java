@@ -13,7 +13,11 @@ public interface IFluidHandler {
     /** 执行语义：立即生效 / 仅模拟。 */
     enum FluidAction {
         EXECUTE,
-        SIMULATE
+        SIMULATE;
+
+        /** 与 Forge 一致：EXECUTE 时才真正写数据。 */
+        public boolean execute() { return this == EXECUTE; }
+        public boolean simulate() { return this == SIMULATE; }
     }
 
     int getTanks();

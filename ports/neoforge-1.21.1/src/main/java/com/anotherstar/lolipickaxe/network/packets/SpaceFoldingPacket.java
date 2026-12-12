@@ -9,7 +9,6 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.resources.ResourceLocation;
 
 public final class SpaceFoldingPacket implements CustomPacketPayload {
 

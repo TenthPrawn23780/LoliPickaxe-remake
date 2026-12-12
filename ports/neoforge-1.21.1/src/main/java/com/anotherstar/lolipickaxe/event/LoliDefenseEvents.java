@@ -4,10 +4,9 @@ import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.neoforge.event.entity.living.LivingAttackEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingHurtEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,7 +23,7 @@ public final class LoliDefenseEvents {
     private LoliDefenseEvents() {}
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onAttack(LivingAttackEvent event) {
+    public static void onAttack(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
@@ -34,7 +33,7 @@ public final class LoliDefenseEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onHurt(LivingHurtEvent event) {
+    public static void onHurt(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         LivingEntity entity = event.getEntity();
         if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) {
@@ -51,12 +50,17 @@ public final class LoliDefenseEvents {
         }
     }
 
+    /**
+     * 兜底层：伤害已经通过 IncomingDamage 判定、即将真正扣血时再抹掉数值。
+     * NeoForge 1.21 把 LivingDamageEvent 拆成 Pre/Post 且不可取消，
+     * 所以这里用 Pre 把新伤害改成 0，语义等价于 Forge 版的 setCanceled(true)。
+     */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    public static void onDamage(LivingDamageEvent event) {
+    public static void onDamage(LivingDamageEvent.Pre event) {
         if (event.getEntity().level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
-        event.setCanceled(true);
+        event.setNewDamage(0.0F);
         LoliCombat.keepAlive(event.getEntity());
         resync(event.getEntity());
     }
@@ -83,7 +87,7 @@ public final class LoliDefenseEvents {
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
         if (entity instanceof Player player) {
-            // 1.21.1：Player.reviveCaps() 已移除，改为 Forge 的 IForgeEntity.revive()。
+            // 1.21.1：Player.reviveCaps() 已移除，改为 NeoForge 的 IEntityExtension.revive()。
             ((net.neoforged.neoforge.common.extensions.IEntityExtension) player).revive();
             player.setHealth(player.getMaxHealth());
             player.getFoodData().setFoodLevel(20);

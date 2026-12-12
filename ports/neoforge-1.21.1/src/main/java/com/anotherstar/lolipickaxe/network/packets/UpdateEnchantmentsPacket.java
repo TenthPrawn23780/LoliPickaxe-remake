@@ -8,7 +8,6 @@ import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.item.ItemStack;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import net.minecraft.resources.ResourceLocation;
 
 public final class UpdateEnchantmentsPacket implements CustomPacketPayload {
 

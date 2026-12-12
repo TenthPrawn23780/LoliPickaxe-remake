@@ -7,12 +7,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 public class ModEnchantments {
 
-    // 1.21.1：ForgeRegistries.ENCHANTMENTS -> Registries.ENCHANTMENTS
+    // 1.21.1：Registries.ENCHANTMENT（单数）
     public static final DeferredRegister<Enchantment> ENCHANTMENTS =
             DeferredRegister.create(Registries.ENCHANTMENT, Constants.MODID);
 
@@ -22,7 +22,7 @@ public class ModEnchantments {
      * + Enchantment.enchantment(...).build(id) 重建。
      * 语义对齐原 AutoFurnaceEnchantment：仅镐类（DIGGER/MAINHAND）、1 级、稀有（25/50 费用接近 RARE 档）。
      */
-    public static final RegistryObject<Enchantment> AUTO_FURNACE = ENCHANTMENTS.register("auto_furnace",
+    public static final DeferredHolder<Enchantment, Enchantment> AUTO_FURNACE = ENCHANTMENTS.register("auto_furnace",
             () -> makeEnchantment("auto_furnace"));
 
     private static Enchantment makeEnchantment(String name) {

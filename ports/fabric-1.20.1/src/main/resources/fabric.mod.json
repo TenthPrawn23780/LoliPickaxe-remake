@@ -15,6 +15,9 @@
     ],
     "client": [
       "com.anotherstar.lolipickaxe.client.LoliPickaxeClient"
+    ],
+    "jei_mod_plugin": [
+      "com.anotherstar.lolipickaxe.compat.LoliJeiPlugin"
     ]
   },
   "mixins": [

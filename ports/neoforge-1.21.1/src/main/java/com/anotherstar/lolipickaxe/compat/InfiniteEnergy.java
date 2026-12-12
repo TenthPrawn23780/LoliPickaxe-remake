@@ -1,18 +1,19 @@
 package com.anotherstar.lolipickaxe.compat;
 
-import net.minecraft.core.Direction;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ICapabilityProvider;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.energy.IEnergyStorage;
-import org.jetbrains.annotations.Nullable;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
-/** 萝莉物品的无限 Forge 能量能力；Mekanism 等模组会按 Forge Energy 读取。 */
-public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider {
+/**
+ * 萝莉物品的无限能量能力；Mekanism 等模组会按 NeoForge Energy 读取。
+ *
+ * <p>NeoForge 1.21 没有 {@code Item.initCapabilities} 钩子，能力必须在
+ * {@link RegisterCapabilitiesEvent} 里注册到具体物品上，因此本类同时充当
+ * 「能力实现」与「注册入口」。</p>
+ */
+public final class InfiniteEnergy implements IEnergyStorage {
 
     public static final InfiniteEnergy INSTANCE = new InfiniteEnergy();
-    private static final LazyOptional<IEnergyStorage> OPTIONAL = LazyOptional.of(() -> INSTANCE);
 
     private InfiniteEnergy() {}
 
@@ -23,12 +24,15 @@ public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider
     @Override public boolean canExtract() { return true; }
     @Override public boolean canReceive() { return true; }
 
-    @Override
-    public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        return capability == ForgeCapabilities.ENERGY ? OPTIONAL.cast() : LazyOptional.empty();
-    }
-
-    public static ICapabilityProvider provider() {
-        return INSTANCE;
+    /**
+     * 由入口挂到 mod 总线：把无限能量挂到两把萝莉镐上。
+     * 能力实例仍从共享层的 {@code ItemCapabilitiesHolder} 取，平台差异只留在本类。
+     */
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerItem(Capabilities.EnergyStorage.ITEM,
+                (stack, context) -> (IEnergyStorage)
+                        com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack),
+                com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
+                com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get());
     }
 }

@@ -17,13 +17,13 @@ import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import com.anotherstar.lolipickaxe.combat.DamageStore;
 
 @EventBusSubscriber(modid = Constants.MODID)
@@ -36,9 +36,8 @@ public final class PlayerGuardEvents {
      * 专属储物室（UltimateStorageMenu）与升级合成用的合成格除外。
      */
     @SubscribeEvent
-    public static void onContainerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (!(event.player instanceof ServerPlayer player)) return;
+    public static void onContainerTick(PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (player.level().isClientSide()) return;
         // 容器扫描开销与槽位数成正比，没必要每 tick 做。
         if ((player.tickCount % 5) != 0) return;
@@ -75,9 +74,8 @@ public final class PlayerGuardEvents {
 
     /** 防禁用：阶乘集合三级的萝莉不会被冷却（清掉手持/背包中该物品的冷却计时）。 */
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        Player player = event.player;
+    public static void onPlayerTick(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
         if (player.level().isClientSide()) return;
         // 第一次拿到四级阶乘萝莉/氪金萝莉时永久解锁专属储物室。
         if ((player.tickCount & 15) == 0
@@ -149,9 +147,11 @@ public final class PlayerGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onLivingTick(LivingEvent.LivingTickEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+    public static void onLivingTick(EntityTickEvent.Post event) {
+        // NeoForge 1.21 用 EntityTickEvent 取代了 LivingEvent.LivingTickEvent，这里只关心生物。
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living)) return;
+        if (living.level().isClientSide()) return;
         // 血量锁只在有锁时才有实际动作，内部已做空集合快速返回。
-        LoliCombat.enforceHealthLock(event.getEntity());
+        LoliCombat.enforceHealthLock(living);
     }
 }

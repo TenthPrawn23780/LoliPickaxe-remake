@@ -12,11 +12,11 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.entity.player.EntityItemPickupEvent;
+import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -210,15 +210,14 @@ public final class DropGuardEvents {
      * 服务端与客户端都执行托底，避免客户端本地物理把掉落物继续往下拽。
      */
     @SubscribeEvent
-    public static void onLevelTick(TickEvent.LevelTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        boolean client = event.level.isClientSide();
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        boolean client = event.getLevel().isClientSide();
         if (!FIRE_GUARDED.isEmpty()) {
             Iterator<ItemEntity> it = FIRE_GUARDED.iterator();
             while (it.hasNext()) {
                 ItemEntity entity = it.next();
                 if (entity.isRemoved()) { it.remove(); continue; }
-                if (entity.level() == event.level) {
+                if (entity.level() == event.getLevel()) {
                     entity.clearFire();
                     entity.setRemainingFireTicks(0);
                 }
@@ -232,7 +231,7 @@ public final class DropGuardEvents {
                     it.remove();
                     continue;
                 }
-                if (entity.level() != event.level) continue;
+                if (entity.level() != event.getLevel()) continue;
                 if (!entity.isNoGravity()) entity.setNoGravity(true);
                 if (entity.getY() < -60.0D) {
                     double x = entity.getX();
@@ -249,7 +248,7 @@ public final class DropGuardEvents {
                 }
             }
         }
-        if (!client && !KILL_GUARD.isEmpty()) restoreKilled(event.level);
+        if (!client && !KILL_GUARD.isEmpty()) restoreKilled(event.getLevel());
     }
 
     /**
@@ -280,20 +279,22 @@ public final class DropGuardEvents {
     }
 
     @SubscribeEvent
-    public static void onPickup(EntityItemPickupEvent event) {
-        ItemEntity entity = event.getItem();
+    public static void onPickup(ItemEntityPickupEvent.Pre event) {
+        // NeoForge 1.21 用 ItemEntityPickupEvent.Pre 取代 Forge 的 EntityItemPickupEvent，
+        // 拦截方式也从取消事件改为 TriState.FALSE（等于禁止这次拾取）。
+        ItemEntity entity = event.getItemEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 1.21.1：getTag() -> ItemDataHolder.tag()（返回副本，只读）。
         CompoundTag tag = ItemDataHolder.get().tag(stack);
-        Player picker = event.getEntity();
+        Player picker = event.getPlayer();
         int level = Factorial.level(stack);
 
         // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。
         UUID creator = Factorial.creator(stack);
         if (creator != null && !creator.equals(picker.getUUID())
                 && (level >= 4 || Factorial.creatorOnly(stack))) {
-            event.setCanceled(true);
+            event.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
             return;
         }
         if (tag == null || !tag.hasUUID(OWNER_TAG)) return;
@@ -307,6 +308,6 @@ public final class DropGuardEvents {
             return;
         }
         // 四级起：制作者以外的玩家（即使制作者离线）都不能捡起。
-        if (level >= 4) event.setCanceled(true);
+        if (level >= 4) event.setCanPickup(net.neoforged.neoforge.common.util.TriState.FALSE);
     }
 }

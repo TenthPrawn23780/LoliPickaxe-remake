@@ -9,7 +9,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.minecraftforge.event.TickEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
@@ -56,8 +56,7 @@ public final class ClientKeybinds {
     @EventBusSubscriber(modid = LoliPickaxe.MODID, value = Dist.CLIENT)
     public static final class Handler {
         @SubscribeEvent
-        public static void onClientTick(TickEvent.ClientTickEvent event) {
-            if (event.phase != TickEvent.Phase.END) return;
+        public static void onClientTick(ClientTickEvent.Post event) {
             Minecraft mc = Minecraft.getInstance();
             // 无论当前是否能打开界面，都先消费按键，避免点击被缓存到之后手持萝莉时才触发。
             boolean menu = OPEN_MENU.consumeClick();

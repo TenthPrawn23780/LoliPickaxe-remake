@@ -7,11 +7,17 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 /** Fabric 方块实体注册：用 Reg 持有者，语义与 Forge 版一致。 */
 public final class ModBlockEntities {
 
-    /** 储物室链接方块的方块实体。 */
+    /**
+     * 储物室链接方块的方块实体。
+     * 1.21.4 移除了 BlockEntityType.Builder，改用公开构造函数 (supplier, Set&lt;Block&gt;)。
+     */
     public static final Reg<BlockEntityType<StorageLinkBlockEntity>> STORAGE_LINK =
             Reg.of(BuiltInRegistries.BLOCK_ENTITY_TYPE, "storage_link",
-                    BlockEntityType.Builder.of(StorageLinkBlockEntity::new,
-                            ModBlocks.STORAGE_LINK.get()).build());
+                    new BlockEntityType<>(StorageLinkBlockEntity::new,
+                            java.util.Set.of(ModBlocks.STORAGE_LINK.get())));
+
+    /** 静态字段在类加载时完成注册，保留方法以对齐源本的 bootstrap 调用形状。 */
+    public static void bootstrap() {}
 
     private ModBlockEntities() {}
 }

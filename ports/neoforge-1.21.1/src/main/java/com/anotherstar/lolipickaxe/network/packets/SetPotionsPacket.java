@@ -10,7 +10,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
 import java.util.List;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.resources.ResourceLocation;
 
 public final class SetPotionsPacket implements CustomPacketPayload {
 

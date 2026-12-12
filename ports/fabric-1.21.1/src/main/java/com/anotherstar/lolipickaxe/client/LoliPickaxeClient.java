@@ -14,6 +14,9 @@ public class LoliPickaxeClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // 客户端包处理实现必须在收包前注入（服务端不安装，对应源本的 ForgeClientPacketHandlers）。
+        com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                com.anotherstar.lolipickaxe.fabric.FabricClientPacketHandlers.INSTANCE);
         EventBus.register(LoliGuardEvents.class);
         ClientEvents.register();
         ClientKeybinds.register();

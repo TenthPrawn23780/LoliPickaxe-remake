@@ -64,3 +64,19 @@ Fabric 工程全部 141 个 `.json` / `.mcmeta` 文件均可被 Python `json.loa
 ## 七、结论
 
 已修复所有真正会导致运行时问题的资源不一致（lang 缺键、curios tags 缺失、storage_link 配方缺失）。剩余差异均为主工程自身的旧拼写/坏引用，Fabric 侧保持正确 ID，不建议同步。
+
+---
+
+## 八、2026-12-12 重移后的资源状态（最新）
+
+以 `loli-build/` 为源本重新同步：
+
+- 补齐源本有、Fabric 缺失的 4 个资源：
+  - `assets/lolipickaxe/blockstates/storage_link_block.json`
+  - `assets/lolipickaxe/models/block/storage_link_block.json`
+  - `assets/lolipickaxe/models/item/storage_link_block.json`
+  - `assets/lolipickaxe/models/item/password_work_bench.json`
+- 补齐储物室链接方块的配方 `data/lolipickaxe/recipes/storage_link.json`（配合新增的 `StorageLinkRecipe`）。
+- 保留 Fabric 侧 `password_workbench`（无下划线）的战利品表/配方：代码注册名就是 `password_workbench`，
+  删除会导致工作台无掉落/不可合成。
+- 资源总数：**258**（源本 257 + `fabric.mod.json`，含上述补齐文件）。

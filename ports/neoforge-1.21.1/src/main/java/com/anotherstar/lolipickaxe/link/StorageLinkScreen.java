@@ -149,7 +149,9 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
         menu.refresh();
         refreshNeighbors(false);
         updateBindText();
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
+        // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
+        // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
+        graphics.fill(0, 0, width, height, 0xC0101010);
         super.render(graphics, mouseX, mouseY, partialTick);
         if (sideView) renderCardTooltip(graphics, mouseX, mouseY);
     }

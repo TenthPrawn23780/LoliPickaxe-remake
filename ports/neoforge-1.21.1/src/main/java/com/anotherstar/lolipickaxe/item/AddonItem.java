@@ -53,6 +53,12 @@ public class AddonItem extends Item {
     @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
 
+    /**
+     * 档位存在 damage 里，但物品没有 maxDamage：1.21.1 的 isBarVisible 默认按
+     * isDamaged() 判定，会画出一条异常耐久条（用户明确不接受）。直接隐藏。
+     */
+    @Override public boolean isBarVisible(ItemStack stack) { return false; }
+
     @Override
     public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         int tier = Math.max(1, Math.min(tier(stack), type.maxLevel));

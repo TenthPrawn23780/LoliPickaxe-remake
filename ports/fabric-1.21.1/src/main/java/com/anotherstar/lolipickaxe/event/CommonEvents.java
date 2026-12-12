@@ -39,7 +39,6 @@ public final class CommonEvents {
     /** 服务端 tick：判死清理队列、伤害储存结算、特效 TNT 引信、低频离线索引清理。 */
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
             for (var level : server.getAllLevels()) {
