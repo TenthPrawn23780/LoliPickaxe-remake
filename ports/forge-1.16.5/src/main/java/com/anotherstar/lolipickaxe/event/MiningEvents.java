@@ -30,6 +30,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import com.anotherstar.lolipickaxe.core.Factorial;
+import net.minecraft.nbt.ListNBT;
 
 /** 挖掘拦截与范围破坏（对齐原版 DestroyBedrockEvent：瞬时破坏、自动收纳、黑名单、自动熔炼）。 */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -116,7 +117,7 @@ public final class MiningEvents {
                         break scan;
                     }
                     if (dx == 0 && dy == 0 && dz == 0) continue;
-                    BlockPos pos = center.offset(dx, dy, dz);
+                    BlockPos pos = center.add(dx, dy, dz);
                     BlockState state = level.getBlockState(pos);
                     if (state.isAir()) continue;
                     if (state.getMaterial().isLiquid()) {

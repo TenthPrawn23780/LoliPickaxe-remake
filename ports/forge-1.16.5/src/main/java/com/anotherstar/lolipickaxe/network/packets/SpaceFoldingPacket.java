@@ -5,6 +5,8 @@ import net.minecraft.util.text.ITextComponent;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.text.TranslationTextComponent;
 
 public final class SpaceFoldingPacket {
     private String dim = "";
@@ -31,8 +33,8 @@ public final class SpaceFoldingPacket {
             if (rl == null) return;
             MinecraftServer server = player.getServer();
             if (server == null) return;
-            net.minecraft.world.server.ServerWorld level = server.getWorld(net.minecraft.util.RegistryKey.create(
-                    net.minecraft.util.registry.Registry.DIMENSION, rl));
+            net.minecraft.world.server.ServerWorld level = server.getWorld(net.minecraft.util.RegistryKey.getOrCreateKey(
+                    net.minecraft.util.registry.Registry.WORLD_KEY, rl));
             if (level == null) return;
             player.teleport(level, x, y, z, player.rotationYaw, player.rotationPitch);
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.space_folding"), true);

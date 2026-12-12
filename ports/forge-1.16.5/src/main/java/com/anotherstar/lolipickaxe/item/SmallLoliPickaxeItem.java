@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /** 普通萝莉：挖掘等级 333 + isCorrectToolForDrops 恒真。 */
 public class SmallLoliPickaxeItem extends PickaxeItem {

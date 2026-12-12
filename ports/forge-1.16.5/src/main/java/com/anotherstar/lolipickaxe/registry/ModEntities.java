@@ -28,7 +28,7 @@ public class ModEntities {
      * 调用 {@code build()} 得到 {@code AttributeModifierMap}。
      */
     public static void registerAttributes(EntityAttributeCreationEvent event) {
-        event.put(LOLI.get(), LoliEntity.createAttributes().build());
+        event.put(LOLI.get(), LoliEntity.createAttributes().create());
     }
 
     private ModEntities() {}

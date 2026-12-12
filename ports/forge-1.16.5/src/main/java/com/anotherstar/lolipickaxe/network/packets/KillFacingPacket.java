@@ -15,7 +15,7 @@ public final class KillFacingPacket {
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             if (!(player.getHeldItemMainhand().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)) return;
-            Vector3d eye = player.getEyePosition();
+            Vector3d eye = player.getEyePosition(1.0F);
             Vector3d look = player.getLookVec();
             Vector3d end = eye.add(look.scale(LoliConfig.killRange));
             Entity best = null;

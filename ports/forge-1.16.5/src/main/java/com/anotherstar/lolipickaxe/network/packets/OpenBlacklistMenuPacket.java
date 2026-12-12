@@ -6,6 +6,7 @@ import net.minecraft.util.text.ITextComponent;
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.util.text.TranslationTextComponent;
 
 public final class OpenBlacklistMenuPacket {
     public OpenBlacklistMenuPacket() {}

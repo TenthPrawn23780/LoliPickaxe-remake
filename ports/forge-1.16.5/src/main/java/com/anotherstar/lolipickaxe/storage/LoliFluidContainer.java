@@ -232,6 +232,11 @@ public class LoliFluidContainer implements net.minecraft.inventory.IInventory {
 
     @Override public boolean isUsableByPlayer(PlayerEntity player) { return true; }
 
+    @Override
+    public void clear() {
+        clearAll();
+    }
+
     public void clearAll() {
         fluids.clear();
         amounts.clear();

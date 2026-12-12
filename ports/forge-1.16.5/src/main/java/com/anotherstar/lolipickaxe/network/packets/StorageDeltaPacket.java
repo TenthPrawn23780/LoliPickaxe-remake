@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.network.packets;
 import net.minecraft.network.PacketBuffer;
 
 import java.util.function.Supplier;
+import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 
 /** 只同步发生变化的储物格数量（BigInteger 字符串）。 */
 public final class StorageDeltaPacket {

@@ -9,6 +9,7 @@ import net.minecraft.world.World;
 import net.minecraft.block.Block;
 
 import java.util.List;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /** 方块物品，携带可配置悬浮提示。 */
 public class LegacyBlockItem extends BlockItem {public static final class Tooltip {

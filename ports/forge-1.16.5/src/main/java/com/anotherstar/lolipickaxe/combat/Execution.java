@@ -203,8 +203,8 @@ public final class Execution {
     private static void neutralizeDefenses(LivingEntity target) {
         if (target instanceof net.minecraft.entity.MobEntity) { net.minecraft.entity.MobEntity mob = (net.minecraft.entity.MobEntity) target;
             try {
-                mob.getNavigator().stop();
-                mob.setTarget(null);
+                mob.getNavigator().clearPath();
+                mob.setAttackTarget(null);
                 mob.setNoAI(true);
             } catch (Throwable ignored) {
             }
@@ -230,21 +230,21 @@ public final class Execution {
             java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+            DataParameter<Float> accessor = (DataParameter<Float>) field.get(null);
             target.getDataManager().set(accessor, health);
         } catch (Throwable ignored) {
             try {
                 java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
-                EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
+                DataParameter<Float> accessor = (DataParameter<Float>) field.get(null);
                 target.getDataManager().set(accessor, health);
             } catch (Throwable ignored2) {
             }
         }
         ServerPlayerEntity player = target instanceof ServerPlayerEntity ? (ServerPlayerEntity) target : null;
         if (player != null && player.connection != null) {
-            player.connection.send(new SUpdateHealthPacket(
+            player.connection.sendPacket(new SUpdateHealthPacket(
                     Math.max(0.0F, health),
                     player.getFoodStats().getFoodLevel(),
                     player.getFoodStats().getSaturationLevel()));

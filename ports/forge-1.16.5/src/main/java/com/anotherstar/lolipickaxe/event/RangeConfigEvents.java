@@ -17,6 +17,8 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraft.util.Hand;
 import net.minecraft.util.SoundCategory;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.text.TranslationTextComponent;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class RangeConfigEvents {
@@ -27,7 +29,7 @@ public final class RangeConfigEvents {
     @SubscribeEvent(receiveCanceled = true)
     public static void onRightClick(PlayerInteractEvent.RightClickItem event) {
         World level = event.getWorld();
-        PlayerEntity player = event.getEntityLiving();
+        PlayerEntity player = (PlayerEntity) event.getEntityLiving();
         ItemStack stack = event.getItemStack();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (level.isRemote) return;
@@ -69,6 +71,6 @@ public final class RangeConfigEvents {
     private static void setRange(PlayerEntity player, net.minecraft.util.Hand hand, ItemStack stack, int range) {
         ItemStack out = stack.copy();
         out.getOrCreateTag().putInt(MiningEvents.TAG_RANGE, Math.max(0, range));
-        player.setItemInHand(hand, out);
+        player.setHeldItem(hand, out);
     }
 }

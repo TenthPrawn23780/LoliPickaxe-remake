@@ -4,6 +4,7 @@ import net.minecraft.network.PacketBuffer;
 import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.enchantment.Enchantment;
 
 public final class UpdateEnchantmentsPacket {
     private String enchantment = "";

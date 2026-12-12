@@ -138,12 +138,12 @@ public final class DamageStore {
         while (iterator.hasNext()) {
             Map.Entry<UUID, RegistryKey<World>> indexed = iterator.next();
             ServerWorld level = server.getWorld(indexed.getValue());
-            Entity entity = level == null ? null : level.getEntityByID(indexed.getKey());
+            Entity entity = level == null ? null : level.getEntityByUuid(indexed.getKey());
             if (!(entity instanceof LivingEntity)) {
-            LivingEntity target = (LivingEntity) entity;
                 // 区块未加载：保留索引和 NBT，等实体重新加载。
                 continue;
             }
+            LivingEntity target = (LivingEntity) entity;
             if (target.removed) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
@@ -246,7 +246,7 @@ public final class DamageStore {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(level.getDimensionKey())) return false;
-            net.minecraft.entity.Entity entity = level.getEntityByID(entry.getKey());
+            net.minecraft.entity.Entity entity = level.getEntityByUuid(entry.getKey());
             if (entity != null) return false;
             ACTIVE_TRUE.remove(entry.getKey());
             return true;

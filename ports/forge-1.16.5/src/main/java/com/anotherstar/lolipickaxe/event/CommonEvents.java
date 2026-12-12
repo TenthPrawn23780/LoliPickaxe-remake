@@ -11,6 +11,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.Entity;
 
 /** 主总线：自动熔炼与周期任务。 */
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
@@ -39,7 +42,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        MinecraftServer server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
+        MinecraftServer server = net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
@@ -81,7 +84,7 @@ public final class CommonEvents {
         if (event.getEntity() instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) return;
         double p = com.anotherstar.lolipickaxe.config.LoliConfig.entitySoulDropProbability;
         if (p <= 0.0D) return;
-        if (event.getEntity().getRandom().nextDouble() >= p) return;
+        if (event.getEntity().world.rand.nextDouble() >= p) return;
         event.getDrops().add(new net.minecraft.entity.item.ItemEntity(
                 event.getEntity().world, event.getEntity().getPosX(), event.getEntity().getPosY(), event.getEntity().getPosZ(),
                 new ItemStack(com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get())));

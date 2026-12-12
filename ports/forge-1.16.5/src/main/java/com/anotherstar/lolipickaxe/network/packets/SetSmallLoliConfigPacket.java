@@ -5,6 +5,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.ITextComponent;
 import java.util.UUID;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
+import net.minecraft.util.text.TranslationTextComponent;
 
 public final class SetSmallLoliConfigPacket {
     private String key = "";
