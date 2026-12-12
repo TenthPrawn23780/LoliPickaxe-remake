@@ -43,7 +43,8 @@ public enum UpgradeType {
 
     public Item item() {
         if (item == null) {
-            Item found = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("lolipickaxe", itemName));
+            Item found = BuiltInRegistries.ITEM.getOptional(
+                    ResourceLocation.fromNamespaceAndPath("lolipickaxe", itemName)).orElse(net.minecraft.world.item.Items.AIR);
             // 注册前查询只会拿到空气；这种情况不缓存，避免把空气永久记下来（会造成创造栏重复物品崩溃）。
             if (found == net.minecraft.world.item.Items.AIR) return found;
             item = found;

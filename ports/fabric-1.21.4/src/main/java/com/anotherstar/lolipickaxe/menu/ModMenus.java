@@ -28,7 +28,7 @@ public class ModMenus {
      * Fabric 用 ExtendedScreenHandlerType 承载额外的打开数据。
      */
     public static final Reg<net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType<
-            com.anotherstar.lolipickaxe.link.StorageLinkMenu>> STORAGE_LINK =
+            com.anotherstar.lolipickaxe.link.StorageLinkMenu, net.minecraft.core.BlockPos>> STORAGE_LINK =
             Reg.of(BuiltInRegistries.MENU, "storage_link",
                     new net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType<>(
                             (id, inv, pos) -> new com.anotherstar.lolipickaxe.link.StorageLinkMenu(id, inv, pos),

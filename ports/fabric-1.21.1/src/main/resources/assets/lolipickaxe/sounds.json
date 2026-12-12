@@ -6,7 +6,43 @@
   },
   "lolicraft": {
     "category": "player",
-    "sounds": [ { "name": "minecraft:block.anvil.use", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+    "sounds": [ { "name": "lolipickaxe:lolicraft", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loliwuqi": {
+    "category": "player",
+    "sounds": [ { "name": "lolipickaxe:loliwuqi", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "unlock": {
+    "category": "player",
+    "sounds": [ { "name": "lolipickaxe:unlock", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_ambient": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_ambient", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_death": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_death", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_hurt": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_hurt", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_step": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_step", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_hurt_1": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_hurt_1", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_hurt_2": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_hurt_2", "volume": 1.0, "pitch": 1.0, "stream": false } ]
+  },
+  "loli_hurt_3": {
+    "category": "hostile",
+    "sounds": [ { "name": "lolipickaxe:loli_hurt_3", "volume": 1.0, "pitch": 1.0, "stream": false } ]
   },
   "loli_record": {
     "category": "record",

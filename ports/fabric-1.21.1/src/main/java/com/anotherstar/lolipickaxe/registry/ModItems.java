@@ -1,5 +1,6 @@
 package com.anotherstar.lolipickaxe.registry;
 
+import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.AddonItem;
 import com.anotherstar.lolipickaxe.item.BugEntityClearItem;
 import com.anotherstar.lolipickaxe.item.LoliCardAlbumItem;
@@ -13,6 +14,7 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
@@ -56,8 +58,15 @@ public class ModItems {
             new LoliCardAlbumItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> LOLI_CARD_ONLINE = Reg.of(BuiltInRegistries.ITEM, "loli_card_online",
             new OnlineCardItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
+    /** 唱片：1.21 用 JUKEBOX_PLAYABLE 组件指定曲目（data/lolipickaxe/jukebox_song/loli_record.json）。 */
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.item.JukeboxSong> LOLI_SONG =
+            net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.JUKEBOX_SONG,
+                    ResourceLocation.fromNamespaceAndPath(LoliPickaxe.MODID, "loli_record"));
+
     public static final Reg<Item> LOLI_RECORD = Reg.of(BuiltInRegistries.ITEM, "loli_record",
-            new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 1244));
+            new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
+                    .component(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE,
+                            new net.minecraft.world.item.JukeboxPlayable(LOLI_SONG)), 1244));
     public static final Reg<Item> LOLI_DISPERSAL = Reg.of(BuiltInRegistries.ITEM, "loli_dispersal",
             new LoliDispersalItem(dataProps(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> BUG_ENTITY_CLEAR = Reg.of(BuiltInRegistries.ITEM, "bug_entity_clear",
