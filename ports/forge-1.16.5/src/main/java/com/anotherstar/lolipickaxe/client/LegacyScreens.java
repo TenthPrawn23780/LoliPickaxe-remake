@@ -732,7 +732,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
 
     @Override
     protected void loadInitial() {
-        for (Enchantment ench : BuiltInRegistries.ENCHANTMENT) all.add(ench);
+        for (Enchantment ench : net.minecraft.util.registry.Registry.ENCHANTMENT) all.add(ench);
         ItemStack stack = heldStack();
         initial.putAll(EnchantmentHelper.getEnchantments(stack));
         for (Map.Entry<Enchantment, Integer> e : initial.entrySet()) {
@@ -788,7 +788,7 @@ class LegacyEnchantmentScreen extends LegacyDualListScreen<Enchantment> {
                 if (entry.value() == ench) { now = entry.level(); break; }
             }
             if (before != now) {
-                ResourceLocation id = BuiltInRegistries.ENCHANTMENT.getKey(ench);
+                ResourceLocation id = net.minecraft.util.registry.Registry.ENCHANTMENT.getKey(ench);
                 if (id != null) ModNetwork.sendEnchant(id.toString(), now);
             }
         }
@@ -804,7 +804,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
 
     @Override
     protected void loadInitial() {
-        for (Effect effect : BuiltInRegistries.MOB_EFFECT) all.add(effect);
+        for (Effect effect : net.minecraft.util.registry.Registry.EFFECT) all.add(effect);
         readStoredPotions();
     }
 
@@ -816,7 +816,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
         ListNBT list = tag.getList("LoliPotion", 10);
         for (int i = 0; i < list.size(); i++) {
             CompoundNBT entry = list.getCompound(i);
-            Effect effect = BuiltInRegistries.MOB_EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
+            Effect effect = net.minecraft.util.registry.Registry.EFFECT.get(ResourceLocation.tryParse(entry.getString("id")));
             if (effect != null) selected.add(new Sel<>(effect, entry.getInt("lvl")));
         }
     }
@@ -849,7 +849,7 @@ class LegacyPotionScreen extends LegacyDualListScreen<Effect> {
         List<String> ids = new ArrayList<>(selected.size());
         List<Integer> levels = new ArrayList<>(selected.size());
         for (Sel<Effect> entry : selected) {
-            ResourceLocation id = BuiltInRegistries.MOB_EFFECT.getKey(entry.value());
+            ResourceLocation id = net.minecraft.util.registry.Registry.EFFECT.getKey(entry.value());
             if (id == null) continue;
             ids.add(id.toString());
             levels.add(entry.level());

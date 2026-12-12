@@ -168,8 +168,8 @@ public final class Factorial {
 
     public static UUID creator(ItemStack stack) {
         CompoundNBT tag = stack.getTag();
-        if (tag == null || !tag.hasUUID(TAG_CREATOR)) return null;
-        try { return tag.getUUID(TAG_CREATOR); } catch (Exception e) { return null; }
+        if (tag == null || !tag.hasUniqueId(TAG_CREATOR)) return null;
+        try { return tag.getUniqueId(TAG_CREATOR); } catch (Exception e) { return null; }
     }
 
     /** 第一次获得带阶乘集合的物品的玩家即为制作者（氪金萝莉除外）。 */
@@ -178,8 +178,8 @@ public final class Factorial {
         if (stack.getItem() instanceof LoliPickaxeItem) return;
         if (level(stack) <= 0) return;
         CompoundNBT tag = stack.getTag();
-        if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
-        stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUniqueID());
+        if (tag != null && tag.hasUniqueId(TAG_CREATOR)) return;
+        stack.getOrCreateTag().putUniqueId(TAG_CREATOR, player.getUniqueID());
     }
 
     public static boolean creatorOnly(ItemStack stack) {
@@ -191,7 +191,7 @@ public final class Factorial {
     public static void setCreator(ItemStack stack, PlayerEntity player) {
         if (stack == null || stack.isEmpty() || player == null) return;
         if (stack.getItem() instanceof LoliPickaxeItem) return;
-        stack.getOrCreateTag().putUUID(TAG_CREATOR, player.getUniqueID());
+        stack.getOrCreateTag().putUniqueId(TAG_CREATOR, player.getUniqueID());
     }
 
     /** 是否绑定了制作者且制作者不是该玩家：这种萝莉不允许放进自己的储物室。 */

@@ -192,9 +192,12 @@ public final class DefenseCore {
         if (entity.removed) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
-        if (entity instanceof ServerPlayerEntity player
-                && (player.removed || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
-            player.reviveCaps();
+        if (entity instanceof ServerPlayerEntity) {
+            ServerPlayerEntity player = (ServerPlayerEntity) entity;
+            if (player.removed || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F) {
+                // 1.16.5 没有 Player#reviveCaps()，用 Forge 的 IForgeEntity#revive()。
+                ((net.minecraftforge.common.extensions.IForgeEntity) player).revive();
+            }
         }
     }
 }

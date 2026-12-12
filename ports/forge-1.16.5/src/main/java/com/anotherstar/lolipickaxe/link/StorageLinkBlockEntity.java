@@ -168,8 +168,8 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             CompoundNBT tag = stack.getTag();
-            if (tag != null && tag.hasUUID(StorageLinkBlock.TAG_LINK_ID)
-                    && linkId.equals(tag.getUUID(StorageLinkBlock.TAG_LINK_ID))) {
+            if (tag != null && tag.hasUniqueId(StorageLinkBlock.TAG_LINK_ID)
+                    && linkId.equals(tag.getUniqueId(StorageLinkBlock.TAG_LINK_ID))) {
                 return stack;
             }
         }
@@ -349,8 +349,8 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
     @Override
     public void read(BlockState state, CompoundNBT tag) {
         super.read(state, tag);
-        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
-        linkId = tag.hasUUID("LinkId") ? tag.getUUID("LinkId") : null;
+        owner = tag.hasUniqueId("Owner") ? tag.getUniqueId("Owner") : null;
+        linkId = tag.hasUniqueId("LinkId") ? tag.getUniqueId("LinkId") : null;
         ownerName = tag.getString("OwnerName");
         loliName = tag.getString("LoliName");
         ListNBT sideList = tag.getList("Sides", 10);
@@ -375,8 +375,8 @@ public class StorageLinkBlockEntity extends TileEntity implements ITickableTileE
     @Override
     public CompoundNBT write(CompoundNBT tag) {
         super.write(tag);
-        if (owner != null) tag.putUUID("Owner", owner);
-        if (linkId != null) tag.putUUID("LinkId", linkId);
+        if (owner != null) tag.putUniqueId("Owner", owner);
+        if (linkId != null) tag.putUniqueId("LinkId", linkId);
         tag.putString("OwnerName", ownerName);
         tag.putString("LoliName", loliName);
         ListNBT sideList = new ListNBT();

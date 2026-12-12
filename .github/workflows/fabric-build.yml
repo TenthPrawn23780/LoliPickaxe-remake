@@ -65,7 +65,7 @@ jobs:
             | Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.2.jar` |
             | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.2.jar` |
             | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.2.jar` |
-            | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.5.jar` |
+            | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.6.jar` |
             | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.9.jar` |
             | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.6.jar` |
 
@@ -212,5 +212,5 @@ jobs:
 
             把对应平台的 jar 放进 `mods/` 文件夹即可，无需任何前置模组。
           files: |
-            dist/LoliPickaxe-fabric-1.20.1-1.0.5.jar
+            dist/LoliPickaxe-fabric-1.20.1-1.0.6.jar
           fail_on_unmatched_files: false

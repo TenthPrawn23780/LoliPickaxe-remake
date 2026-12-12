@@ -102,7 +102,8 @@ public final class LoliConfig {
         try {
             Path path = file();
             if (!Files.exists(path)) { save(); return; }
-            JsonObject json = GSON.fromJson(Files.readString(path), JsonObject.class);
+            JsonObject json = GSON.fromJson(new String(Files.readAllBytes(path),
+                    java.nio.charset.StandardCharsets.UTF_8), JsonObject.class);
             if (json == null) return;
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
@@ -123,10 +124,20 @@ public final class LoliConfig {
     private static void readField(Field f, JsonElement element) throws IllegalAccessException {
         if (element == null || element.isJsonNull()) return;
         switch (f.getAnnotation(Option.class).type()) {
-            case INT -> f.setInt(null, clampInt(f.getName(), element.getAsInt()));
-            case DOUBLE -> f.setDouble(null, clampDouble(f.getName(), element.getAsDouble()));
-            case BOOLEAN -> f.setBoolean(null, element.getAsBoolean());
-            case STRING -> f.set(null, element.getAsString());
+            case INT:
+                f.setInt(null, clampInt(f.getName(), element.getAsInt()));
+                break;
+            case DOUBLE:
+                f.setDouble(null, clampDouble(f.getName(), element.getAsDouble()));
+                break;
+            case BOOLEAN:
+                f.setBoolean(null, element.getAsBoolean());
+                break;
+            case STRING:
+                f.set(null, element.getAsString());
+                break;
+            default:
+                break;
         }
     }
 
@@ -137,15 +148,25 @@ public final class LoliConfig {
                 if (!f.isAnnotationPresent(Option.class)) continue;
                 Type type = f.getAnnotation(Option.class).type();
                 switch (type) {
-                    case INT -> json.addProperty(f.getName(), f.getInt(null));
-                    case DOUBLE -> json.addProperty(f.getName(), f.getDouble(null));
-                    case BOOLEAN -> json.addProperty(f.getName(), f.getBoolean(null));
-                    case STRING -> json.addProperty(f.getName(), String.valueOf(f.get(null)));
+                    case INT:
+                        json.addProperty(f.getName(), f.getInt(null));
+                        break;
+                    case DOUBLE:
+                        json.addProperty(f.getName(), f.getDouble(null));
+                        break;
+                    case BOOLEAN:
+                        json.addProperty(f.getName(), f.getBoolean(null));
+                        break;
+                    case STRING:
+                        json.addProperty(f.getName(), String.valueOf(f.get(null)));
+                        break;
+                    default:
+                        break;
                 }
             }
             Path path = file();
             Files.createDirectories(path.getParent());
-            Files.writeString(path, GSON.toJson(json));
+            Files.write(path, GSON.toJson(json).getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置保存失败", e);
         }
@@ -226,25 +247,27 @@ public final class LoliConfig {
             String text = value.trim();
             if (text.isEmpty()) return;
             switch (type) {
-                case INT -> {
+                case INT: {
                     // 先用 long 解析：超出 int 范围的写法直接判非法，不会溢出成负数。
                     long parsed = Long.parseLong(text);
                     if (parsed < Integer.MIN_VALUE || parsed > Integer.MAX_VALUE) return;
                     f.setInt(null, clampInt(name, (int) parsed));
+                    break;
                 }
-                case DOUBLE -> {
+                case DOUBLE: {
                     double parsed = Double.parseDouble(text);
                     if (!Double.isFinite(parsed)) return;
                     f.setDouble(null, clampDouble(name, parsed));
+                    break;
                 }
-                case BOOLEAN -> {
+                case BOOLEAN: {
                     Boolean parsed = parseBooleanStrict(text);
                     if (parsed == null) return;
                     f.setBoolean(null, parsed);
+                    break;
                 }
-                default -> {
+                default:
                     return;
-                }
             }
         } catch (Exception e) {
             // 数字格式错误等情况：保留原值。

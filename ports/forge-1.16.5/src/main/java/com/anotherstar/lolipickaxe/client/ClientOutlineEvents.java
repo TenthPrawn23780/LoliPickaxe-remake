@@ -120,7 +120,7 @@ public final class ClientOutlineEvents {
     private static boolean hasOutlinePickaxe(Minecraft mc) {
         PlayerEntity player = mc.player;
         if (player == null) return false;
-        if (player.getUUID().equals(cachedPlayerId) && mc.world == cachedLevel
+        if (player.getUniqueID().equals(cachedPlayerId) && mc.world == cachedLevel
                 && player.tickCount == cachedTick) {
             return cachedAllowed;
         }
@@ -133,7 +133,7 @@ public final class ClientOutlineEvents {
                 break;
             }
         }
-        cachedPlayerId = player.getUUID();
+        cachedPlayerId = player.getUniqueID();
         cachedLevel = mc.world;
         cachedTick = player.tickCount;
         cachedAllowed = allowed;

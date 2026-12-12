@@ -79,6 +79,12 @@ public final class PassiveBonusEvents {
             applyFlight(newPlayer);
             newPlayer.onUpdateAbilities();
         });
+        // 切维度后重新同步飞行能力（对应源本 onChangeDimension）。
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents
+                .AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> {
+                    applyFlight(player);
+                    if (player instanceof ServerPlayer sp) sp.onUpdateAbilities();
+                });
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID id = handler.player.getUUID();
             WAS_FLYING.remove(id);
