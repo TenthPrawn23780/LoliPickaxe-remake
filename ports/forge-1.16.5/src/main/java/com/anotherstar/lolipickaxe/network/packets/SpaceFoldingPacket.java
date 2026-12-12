@@ -14,10 +14,10 @@ public final class SpaceFoldingPacket {
         this.dim = dim == null ? "" : dim; this.x = x; this.y = y; this.z = z;
     }
     public SpaceFoldingPacket(PacketBuffer buf) {
-        this.dim = buf.readUtf(256); this.x = buf.readDouble(); this.y = buf.readDouble(); this.z = buf.readDouble();
+        this.dim = buf.readString(256); this.x = buf.readDouble(); this.y = buf.readDouble(); this.z = buf.readDouble();
     }
     public void encode(PacketBuffer buf) {
-        buf.writeUtf(dim, 256); buf.writeDouble(x); buf.writeDouble(y); buf.writeDouble(z);
+        buf.writeString(dim, 256); buf.writeDouble(x); buf.writeDouble(y); buf.writeDouble(z);
     }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
@@ -27,7 +27,7 @@ public final class SpaceFoldingPacket {
             if (dim.isEmpty()) return;
             if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return;
             if (Math.abs(x) > 3.0E7D || Math.abs(y) > 3.0E7D || Math.abs(z) > 3.0E7D) return;
-            ResourceLocation rl = ResourceLocation.tryParse(dim);
+            ResourceLocation rl = com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(dim);
             if (rl == null) return;
             MinecraftServer server = player.getServer();
             if (server == null) return;

@@ -52,7 +52,7 @@ public final class ClientUltimateAttack {
         Entity best = null;
         double bestCos = -1.0D;
         double bestDist = Double.MAX_VALUE;
-        for (Entity entity : mc.world.entitiesForRendering()) {
+        for (Entity entity : mc.world.getAllEntities()) {
             if (!(entity instanceof LivingEntity)) continue;
             LivingEntity living = (LivingEntity) entity;
             if (entity == mc.player) continue;

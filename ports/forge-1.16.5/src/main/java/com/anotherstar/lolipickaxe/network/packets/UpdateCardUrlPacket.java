@@ -7,8 +7,8 @@ public final class UpdateCardUrlPacket {
     private String url = "";
     public UpdateCardUrlPacket() {}
     public UpdateCardUrlPacket(String url) { this.url = url == null ? "" : url; }
-    public UpdateCardUrlPacket(PacketBuffer buf) { this.url = buf.readUtf(500); }
-    public void encode(PacketBuffer buf) { buf.writeUtf(url, 500); }
+    public UpdateCardUrlPacket(PacketBuffer buf) { this.url = buf.readString(500); }
+    public void encode(PacketBuffer buf) { buf.writeString(url, 500); }
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = player.getHeldItemMainhand();

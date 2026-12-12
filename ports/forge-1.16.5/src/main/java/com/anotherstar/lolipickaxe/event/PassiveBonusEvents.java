@@ -144,14 +144,14 @@ public final class PassiveBonusEvents {
             // flying 完全交给客户端上报（FlightSyncPacket），服务端不再主动改它，
             // 这样玩家双击空格可以正常停下飞行，Boss 的服务端修改又会被客户端覆盖。
             if (sync || player.tickCount % 20 == 0) {
-                serverPlayer.onUpdateAbilities();
+                serverPlayer.sendPlayerAbilities();
             }
             data.putBoolean(FLIGHT_TAG, true);
         } else if (owned) {
             abilities.mayfly = false;
             abilities.flying = false;
             data.putBoolean(FLIGHT_TAG, false);
-            serverPlayer.onUpdateAbilities();
+            serverPlayer.sendPlayerAbilities();
         }
         WAS_FLYING.put(player.getUniqueID(), abilities.flying);
     }
@@ -183,7 +183,7 @@ public final class PassiveBonusEvents {
         if (!(player instanceof ServerPlayerEntity)) return;
         ServerPlayerEntity serverPlayer = (ServerPlayerEntity) player;
         applyFlight(player);
-        serverPlayer.onUpdateAbilities();
+        serverPlayer.sendPlayerAbilities();
     }
 
     /** 身上任意一把萝莉带飞行升级即视为拥有飞行。 */
@@ -200,7 +200,7 @@ public final class PassiveBonusEvents {
         for (ItemStack bag : bags) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
         }
-        Set<Effect> previous = APPLIED_BUFFS.getOrDefault(id, java.util.Collections.<String>emptySet());
+        Set<Effect> previous = APPLIED_BUFFS.getOrDefault(id, java.util.Collections.emptySet());
         if (level <= 0) {
             // 萝莉被丢弃/放进箱子后，立刻清掉由它提供的效果。
             if (!previous.isEmpty()) {
@@ -255,15 +255,17 @@ public final class PassiveBonusEvents {
             net.minecraft.nbt.ListNBT list = tag.getList("LoliPotion", 10);
             for (int i = 0; i < list.size(); i++) {
                 net.minecraft.nbt.CompoundNBT entry = list.getCompound(i);
-                Effect effect = net.minecraft.util.registry.Registry.EFFECT
-                        .get(net.minecraft.util.ResourceLocation.tryParse(entry.getString("id")));
+                net.minecraft.util.ResourceLocation effectId =
+                        com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(entry.getString("id"));
+                Effect effect = effectId == null ? null
+                        : net.minecraft.util.registry.Registry.EFFECTS.getValueForKey(effectId);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));
                 refreshEffect(player, effect, Math.max(1, LoliConfig.potionDuration), amp);
                 applied.add(effect);
             }
         }
-        Set<Effect> previous = APPLIED_POTIONS.getOrDefault(id, java.util.Collections.<String>emptySet());
+        Set<Effect> previous = APPLIED_POTIONS.getOrDefault(id, java.util.Collections.emptySet());
         for (Effect effect : previous) {
             if (!applied.contains(effect)) player.removeActivePotionEffect(effect);
         }

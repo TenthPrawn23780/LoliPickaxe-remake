@@ -26,7 +26,7 @@ public final class ForceEntityCleanupPacket {
             int removed = 0;
             for (com.anotherstar.lolipickaxe.entity.LoliEntity e :
                     player.world.getEntitiesWithinAABB(com.anotherstar.lolipickaxe.entity.LoliEntity.class,
-                            new AxisAlignedBB(player.getPosition()).inflate(128))) {
+                            new AxisAlignedBB(player.getPosition()).grow(128))) {
                 if (target == Target.ALL || e.isBugged()) { e.remove(); removed++; }
             }
             player.sendStatusMessage(new TranslationTextComponent("message.lolipickaxe.cleanup", removed), true);

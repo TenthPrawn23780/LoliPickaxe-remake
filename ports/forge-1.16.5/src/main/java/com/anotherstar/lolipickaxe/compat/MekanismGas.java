@@ -166,7 +166,7 @@ public final class MekanismGas {
             Method getValue = method(registry.getClass(), "getValue",
                     net.minecraft.util.ResourceLocation.class);
             if (getValue == null) return null;
-            net.minecraft.util.ResourceLocation id = net.minecraft.util.ResourceLocation.tryParse(gasId);
+            net.minecraft.util.ResourceLocation id = com.anotherstar.lolipickaxe.LoliPickaxe.tryResourceLocation(gasId);
             if (id == null) return null;
             Object gas = getValue.invoke(registry, id);
             if (gas == null) return null;

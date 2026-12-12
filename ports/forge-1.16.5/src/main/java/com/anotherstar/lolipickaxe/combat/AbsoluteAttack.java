@@ -47,7 +47,7 @@ public final class AbsoluteAttack {
         if (Protection.isProtectedExact(target)) return;
         if (TASKS.size() >= 64) return;
         TASKS.put(target.getUniqueID(), new Task(target.getUniqueID(),
-                target.world.dimension(), attacker.getUniqueID(), MAX_TICKS));
+                target.world.getDimensionKey(), attacker.getUniqueID(), MAX_TICKS));
     }
 
     /** 平台无关的核心 tick：所有 loader 都在自己的服务端 tick 里调用它。 */
@@ -59,7 +59,7 @@ public final class AbsoluteAttack {
             ServerWorld level = server.getLevel(task.dimension);
             Entity entity = level == null ? null : level.getEntityByID(task.target);
             if (entity == null) {
-                for (ServerWorld candidate : server.getAllLevels()) {
+                for (ServerWorld candidate : server.getWorlds()) {
                     Entity found = candidate.getEntity(task.target);
                     if (found != null) { entity = found; level = candidate; break; }
                 }
@@ -76,7 +76,7 @@ public final class AbsoluteAttack {
             target.hurtResistantTime = 0;
             target.hurtTime = 0;
             target.setAbsorptionAmount(0.0F);
-            Execution.forceKill(target, target.damageSources().genericKill());
+            Execution.forceKill(target, targetnet.minecraft.util.DamageSource.GENERIC);
             Execution.setHealthRaw(target, 0.0F);
             Execution.forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
             Execution.forceDeathFields(target);

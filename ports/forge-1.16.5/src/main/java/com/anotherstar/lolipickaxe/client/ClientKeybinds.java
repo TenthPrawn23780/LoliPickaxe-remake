@@ -58,18 +58,18 @@ public final class ClientKeybinds {
             if (event.phase != TickEvent.Phase.END) return;
             Minecraft mc = Minecraft.getInstance();
             // 无论当前是否能打开界面，都先消费按键，避免点击被缓存到之后手持萝莉时才触发。
-            boolean menu = OPEN_MENU.consumeClick();
-            boolean blacklist = OPEN_BLACKLIST.consumeClick();
-            boolean config = OPEN_CONFIG.consumeClick();
-            boolean enchant = OPEN_ENCHANT.consumeClick();
-            boolean potion = OPEN_POTION.consumeClick();
-            boolean fold = SPACE_FOLD.consumeClick();
+            boolean menu = OPEN_MENU.isPressed();
+            boolean blacklist = OPEN_BLACKLIST.isPressed();
+            boolean config = OPEN_CONFIG.isPressed();
+            boolean enchant = OPEN_ENCHANT.isPressed();
+            boolean potion = OPEN_POTION.isPressed();
+            boolean fold = SPACE_FOLD.isPressed();
 
             if (mc.player == null || mc.screen != null) return;
             // 只按需判定，避免每 tick 无条件扫背包。
             if (menu) {
                 // 潜行 → 专属储物室；否则手持萝莉开手持的，空手由服务端优先开饰品栏里的萝莉。
-                if (mc.player.isShiftKeyDown()) ModNetwork.sendOpenUltimateStorage();
+                if (mc.player.isSneaking()) ModNetwork.sendOpenUltimateStorage();
                 else if (canOpenStorage(mc)) ModNetwork.sendOpenMenu();
                 else ModNetwork.sendOpenUltimateStorage();
             }

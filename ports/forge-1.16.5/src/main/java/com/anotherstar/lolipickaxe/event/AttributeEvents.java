@@ -81,7 +81,7 @@ public final class AttributeEvents {
         }
         if (current != null && current.getAmount() == amount) return;
         if (current != null) attr.removeModifier(id);
-        attr.addPermanentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
+        attr.applyPersistentModifier(new AttributeModifier(id, name, amount, AttributeModifier.Operation.ADDITION));
     }
 
     public static void syncFortune(PlayerEntity player, ItemStack stack) {
@@ -89,12 +89,12 @@ public final class AttributeEvents {
         if (level <= 0) return;
         int target = LoliValues.fortune(level);
         ItemStack held = player.getHeldItemMainhand();
-        int cur = net.minecraft.enchantment.EnchantmentHelper.getItemEnchantmentLevel(
-                net.minecraft.enchantment.Enchantments.BLOCK_FORTUNE, held);
+        int cur = net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(
+                net.minecraft.enchantment.Enchantments.FORTUNE, held);
         if (cur == target) return;
         ItemStack copy = held.copy();
-        copy.enchant(net.minecraft.enchantment.Enchantments.BLOCK_FORTUNE, target);
-        copy.enchant(net.minecraft.enchantment.Enchantments.MOB_LOOTING, target);
+        copy.enchant(net.minecraft.enchantment.Enchantments.FORTUNE, target);
+        copy.enchant(net.minecraft.enchantment.Enchantments.LOOTING, target);
         player.inventory.setItem(player.inventory.selected, copy);
     }
 

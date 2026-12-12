@@ -84,7 +84,7 @@ public class LoliAltarBlock extends Block {
             LoliEntity loli = type.create(server);
             if (loli != null) {
                 loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
-                loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), SpawnReason.EVENT, null, null);
+                loli.onInitialSpawn(server, server.getDifficultyForLocation(pos), SpawnReason.EVENT, null, null);
                 server.addEntity(loli);
             }
             level.playSound(null, pos, ModSounds.LOLICRAFT.get(), net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);

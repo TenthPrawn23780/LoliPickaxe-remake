@@ -147,7 +147,7 @@ public final class MiningEvents {
             BlockPos pos = fluidPositions.get(i);
             FluidState fluidState = fluidStates.get(i);
             boolean source = fluidState.isSource();
-            level.setBlock(pos, net.minecraft.block.Blocks.AIR.defaultBlockState(), 3);
+            level.setBlock(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
             if (source) {
                 LoliFluidStorage.insert(stack, new FluidStack(fluidState.getType(), 1000),
                         java.math.BigInteger.valueOf(1000));
@@ -221,7 +221,7 @@ public final class MiningEvents {
 
         if (!ctx.auto) {
             for (int i = 0; i < drops.size(); i++) {
-                net.minecraft.block.Block.popResource(level, positions.get(i), drops.get(i));
+                net.minecraft.block.Block.spawnAsEntity(level, positions.get(i), drops.get(i));
             }
             return;
         }
@@ -242,7 +242,7 @@ public final class MiningEvents {
             // 单格：与旧逻辑一致，放不下的直接掉在这一格。
             BlockPos pos = positions.get(0);
             for (ItemStack rest : left) {
-                net.minecraft.block.Block.popResource(level, pos, rest);
+                net.minecraft.block.Block.spawnAsEntity(level, pos, rest);
             }
             return;
         }
@@ -256,7 +256,7 @@ public final class MiningEvents {
             while (end < drops.size() && positions.get(end).equals(pos)) end++;
             List<ItemStack> rest = PagedPickaxeStorage.insert(stack, drops.subList(start, end));
             for (ItemStack item : rest) {
-                net.minecraft.block.Block.popResource(level, pos, item);
+                net.minecraft.block.Block.spawnAsEntity(level, pos, item);
             }
             player.inventory.markDirty();
             start = end;
@@ -347,7 +347,7 @@ public final class MiningEvents {
         net.minecraft.fluid.Fluid fluid = fluidState.getType();
         boolean source = fluidState.isSource();
         // 正常邻居更新：挖掉液体后周围水会按原版流动，不会留下悬空液体。
-        level.setBlock(pos, net.minecraft.block.Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(pos, net.minecraft.block.Blocks.AIR.getDefaultState(), 3);
         if (!source) return;
         if (!level.getFluidState(pos).isEmpty()) return;
         LoliFluidStorage.insert(stack, new FluidStack(fluid, 1000), java.math.BigInteger.valueOf(1000));
@@ -359,9 +359,9 @@ public final class MiningEvents {
         ItemStack stack = player.getHeldItemMainhand();
         if (!canMineLiquid(stack)) return;
         if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
-        BlockState state = player.serverLevel().getBlockState(pos);
+        BlockState state = player.getServerWorld().getBlockState(pos);
         if (!state.liquid()) return;
-        breakFluid(player.serverLevel(), pos, state, stack);
+        breakFluid(player.getServerWorld(), pos, state, stack);
     }
 
     /** 黑名单：命中方块则不掉落。 */

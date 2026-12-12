@@ -96,7 +96,7 @@ public final class AreaAttackEvents {
                 ? com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack)
                 : java.math.BigDecimal.ZERO;
         for (LivingEntity target : player.world.getEntitiesWithinAABB(LivingEntity.class,
-                player.getBoundingBox().inflate(radius + 0.7D, radius + 0.1D, radius + 0.7D),
+                player.getBoundingBox().grow(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
                         && (allEntities || e instanceof net.minecraft.entity.monster.MonsterEntity))) {
             // 实体萝莉不受伤、不被击杀，但仍计入攻击数量提示。
@@ -110,11 +110,11 @@ public final class AreaAttackEvents {
             } else if (loli) {
                 // 非制作者：只造成普通范围伤害，不触发萝莉真伤/处决。
                 target.hurtResistantTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
+                target.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), damageToFloat(damage));
             } else {
                 // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
                 target.hurtResistantTime = 0;
-                target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
+                target.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), damageToFloat(damage));
                 if (extraBig.signum() > 0) {
                     com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,
                             java.math.BigDecimal.ZERO, extraBig);
@@ -123,7 +123,7 @@ public final class AreaAttackEvents {
             player.swingTime = cooldown;
             count++;
         }
-        player.resetAttackStrengthTicker();
+        player.resetCooldown();
         player.swingTime = cooldown;
         return count;
     }

@@ -17,7 +17,7 @@ public final class FlightSyncPacket {
             boolean changed = !abilities.mayfly || abilities.flying != flying;
             abilities.mayfly = true;
             abilities.flying = flying;
-            if (changed) player.onUpdateAbilities();
+            if (changed) player.sendPlayerAbilities();
         });
     }
 }

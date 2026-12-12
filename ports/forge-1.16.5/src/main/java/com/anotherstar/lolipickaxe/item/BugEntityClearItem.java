@@ -21,7 +21,7 @@ public class BugEntityClearItem extends Item {
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isRemote) {
             int removed = 0;
-            for (LoliEntity e : level.getEntitiesWithinAABB(LoliEntity.class, new AxisAlignedBB(player.getPosition()).inflate(64))) {
+            for (LoliEntity e : level.getEntitiesWithinAABB(LoliEntity.class, new AxisAlignedBB(player.getPosition()).grow(64))) {
                 if (e.isBugged()) { e.remove(); removed++; }
             }
             level.playSound(null, player.getPosition(), SoundEvents.ITEM_PICKUP, SoundCategory.PLAYERS, 1.0F, 1.0F);

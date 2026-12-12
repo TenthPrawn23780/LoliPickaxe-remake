@@ -140,7 +140,7 @@ public final class Execution {
         try {
             // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
             if (source.getTrueSource() instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) source.getTrueSource();
-                target.setLastHurtByPlayer(player);
+                target.setRevengeTarget(player);
             }
             // 破无敌帧、受击硬直与伤害吸收：保证每次攻击都完整落地。
             target.hurtResistantTime = 0;
@@ -165,7 +165,7 @@ public final class Execution {
             if (target.isAlive()) {
                 float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
                 // 先 hurt（保留掉落/经验/事件），再在同一个 tick 内强制压 0。
-                target.hurt(trueSource, amount);
+                target.attackEntityFrom(trueSource, amount);
                 if (!target.removed && target.isAlive()) {
                     setHealthRaw(target, 0.0F);
                     target.die(trueSource);
@@ -203,7 +203,7 @@ public final class Execution {
     private static void neutralizeDefenses(LivingEntity target) {
         if (target instanceof net.minecraft.entity.MobEntity) { net.minecraft.entity.MobEntity mob = (net.minecraft.entity.MobEntity) target;
             try {
-                mob.getNavigation().stop();
+                mob.getNavigator().stop();
                 mob.setTarget(null);
                 mob.setNoAI(true);
             } catch (Throwable ignored) {
@@ -212,13 +212,13 @@ public final class Execution {
         // 清主手/副手图腾（保留掉落表会自动 drop 主副手物品，所以先清掉再 die 不影响掉落）。
         for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{
                 net.minecraft.inventory.EquipmentSlotType.MAINHAND, net.minecraft.inventory.EquipmentSlotType.OFFHAND}) {
-            ItemStack held = target.getItemBySlot(slot);
+            ItemStack held = target.getItemStackFromSlot(slot);
             if (!held.isEmpty() && held.is(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
-                target.setItemSlot(slot, ItemStack.EMPTY);
+                target.setItemStackToSlot(slot, ItemStack.EMPTY);
             }
         }
         try {
-            target.removeAllEffects();
+            target.clearActivePotions();
         } catch (Throwable ignored) {
         }
         clearDamageInvulnerability(target);
@@ -231,14 +231,14 @@ public final class Execution {
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
             EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
-            target.getEntityData().set(accessor, health);
+            target.getDataManager().set(accessor, health);
         } catch (Throwable ignored) {
             try {
                 java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
                 EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
-                target.getEntityData().set(accessor, health);
+                target.getDataManager().set(accessor, health);
             } catch (Throwable ignored2) {
             }
         }

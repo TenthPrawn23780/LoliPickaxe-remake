@@ -23,14 +23,14 @@ public final class MoveSpecialPacket {
 
     public MoveSpecialPacket(PacketBuffer buf) {
         this.kind = buf.readVarInt();
-        this.id = buf.readUtf(256);
+        this.id = buf.readString(256);
         this.page = buf.readVarInt();
         this.slot = buf.readVarInt();
     }
 
     public void encode(PacketBuffer buf) {
         buf.writeVarInt(kind);
-        buf.writeUtf(id, 256);
+        buf.writeString(id, 256);
         buf.writeVarInt(page);
         buf.writeVarInt(slot);
     }

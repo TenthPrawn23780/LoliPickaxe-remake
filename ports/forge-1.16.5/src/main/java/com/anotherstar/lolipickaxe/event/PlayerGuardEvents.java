@@ -55,8 +55,8 @@ public final class PlayerGuardEvents {
         if (menu instanceof PlayerContainer || menu instanceof WorkbenchContainer) return;
 
         boolean changed = false;
-        for (int i = 0; i < menu.slots.size(); i++) {
-            Slot slot = menu.slots.get(i);
+        for (int i = 0; i < menu.inventorySlots.size(); i++) {
+            Slot slot = menu.inventorySlots.get(i);
             // 只检查容器侧槽位，玩家背包槽位不处理。
             if (slot.container instanceof PlayerInventory) continue;
             ItemStack stack = slot.getItem();
@@ -70,7 +70,7 @@ public final class PlayerGuardEvents {
                 ItemEntity dropped = new ItemEntity(player.world,
                         player.getPosX(), player.getPosY() + 0.5D, player.getPosZ(), back);
                 dropped.setInvulnerable(true);
-                dropped.setExtendedLifetime();
+                dropped.setNoDespawn();
                 player.world.addEntity(dropped);
             }
             slot.onSlotChanged();
@@ -94,8 +94,8 @@ public final class PlayerGuardEvents {
         if (!hasFactorial3(player)) return;
         Item small = com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get();
         Item ultimate = com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get();
-        if (player.getCooldowns().isOnCooldown(small)) player.getCooldowns().removeCooldown(small);
-        if (player.getCooldowns().isOnCooldown(ultimate)) player.getCooldowns().removeCooldown(ultimate);
+        if (player.getCooldownTracker().hasCooldown(small)) player.getCooldownTracker().removeCooldown(small);
+        if (player.getCooldownTracker().hasCooldown(ultimate)) player.getCooldownTracker().removeCooldown(ultimate);
     }
 
     private static boolean hasUltimateLoli(PlayerEntity player) {

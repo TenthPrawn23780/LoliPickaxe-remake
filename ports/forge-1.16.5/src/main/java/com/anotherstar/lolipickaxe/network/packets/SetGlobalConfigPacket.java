@@ -10,8 +10,8 @@ public final class SetGlobalConfigPacket {
 
     public SetGlobalConfigPacket() {}
     public SetGlobalConfigPacket(String key, String value) { this.key = key; this.value = value; }
-    public SetGlobalConfigPacket(PacketBuffer buf) { this.key = buf.readUtf(64); this.value = buf.readUtf(512); }
-    public void encode(PacketBuffer buf) { buf.writeUtf(key, 64); buf.writeUtf(value, 512); }
+    public SetGlobalConfigPacket(PacketBuffer buf) { this.key = buf.readString(64); this.value = buf.readString(512); }
+    public void encode(PacketBuffer buf) { buf.writeString(key, 64); buf.writeString(value, 512); }
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         com.anotherstar.lolipickaxe.network.packets.PacketHelper.work(ctx, player -> {
