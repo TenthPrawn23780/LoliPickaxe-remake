@@ -27,8 +27,12 @@ public final class LoliModel extends EntityModel<LoliEntity> {
         this.textureWidth = 128;
         this.textureHeight = 128;
 
+        // root 必须在原点：下面各部件用的是**绝对模型坐标**（腿在 y=17、脚底在 y=24）。
+        // 1.16.5 的 LivingRenderer 已经用 scale(-1,-1,1)+translate(0,-1.501,0) 处理了
+        // 「模型 y=24 = 脚底」这个约定；root 再设成 y=24 就等于偏移两次，
+        // 表现为模型整体沉到碰撞箱下面 1.5 格。
         this.root = new ModelRenderer(this);
-        this.root.setRotationPoint(0.0F, 24.0F, 0.0F);
+        this.root.setRotationPoint(0.0F, 0.0F, 0.0F);
 
         this.leftLeg = new ModelRenderer(this);
         this.leftLeg.setTextureOffset(0, 0).addBox(-1.5F, -1.0F, -1.5F, 3, 8, 3);
