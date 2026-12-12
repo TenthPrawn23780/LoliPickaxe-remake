@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage;
@@ -12,13 +12,13 @@ public final class SetPagePacket {
 
     public SetPagePacket(int page) { this.page = page; }
 
-    public SetPagePacket(FriendlyByteBuf buf) { this.page = buf.readVarInt(); }
+    public SetPagePacket(PacketBuffer buf) { this.page = buf.readVarInt(); }
 
-    public void encode(FriendlyByteBuf buf) { buf.writeVarInt(Math.max(0, page)); }
+    public void encode(PacketBuffer buf) { buf.writeVarInt(Math.max(0, page)); }
 
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
-            if (!(player.containerMenu instanceof LoliPickaxeMenu menu)) return;
+            if (!(player.openContainer instanceof LoliPickaxeMenu menu)) return;
             if (menu.pickaxe().isEmpty()) return;
             if (!ModNetwork.allowMenuAction(player, ModNetwork.ACTION_PAGE)) return;
             // 客户端传来的页码一律不可信：先按硬上限钳制，再按升级等级决定的页数上限钳制。

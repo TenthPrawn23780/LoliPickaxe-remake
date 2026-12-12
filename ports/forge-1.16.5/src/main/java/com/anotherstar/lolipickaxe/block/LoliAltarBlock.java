@@ -4,17 +4,17 @@ import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
-import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.entity.MobEntitySpawnType;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockRayTraceResult;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +40,7 @@ public class LoliAltarBlock extends Block {
         return List.copyOf(rows);
     }
 
-    public static boolean matches(Level level, BlockPos center) {
+    public static boolean matches(World level, BlockPos center) {
         BlockPos origin = center.offset(-16, -1, -16);
         for (int z = 0; z < 33; z++) {
             char[] row = PATTERN.get(z).toCharArray();
@@ -49,7 +49,7 @@ public class LoliAltarBlock extends Block {
                 if (c == ' ') continue;
                 BlockPos p = origin.offset(x, 0, z);
                 BlockState s = level.getBlockState(p);
-                if (c == '#' && !s.is(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS) && !s.is(net.minecraft.world.level.block.Blocks.OBSIDIAN)) {
+                if (c == '#' && !s.is(net.minecraft.tags.BlockTags.BEACON_BASE_BLOCKS) && !s.is(net.minecraft.block.Blocks.OBSIDIAN)) {
                     return false;
                 }
             }
@@ -58,36 +58,36 @@ public class LoliAltarBlock extends Block {
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (level.isClientSide()) return InteractionResult.SUCCESS;
+    public ActionResultType use(BlockState state, World level, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit) {
+        if (level.isRemote) return ActionResultType.SUCCESS;
         ItemStack held = player.getItemInHand(hand);
         if (!(held.getItem() instanceof SmallLoliPickaxeItem)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.lolipickaxe.altar.need_loli"), true);
-            return InteractionResult.CONSUME;
+            player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.need_loli"), true);
+            return ActionResultType.CONSUME;
         }
         // 祭坛召唤默认关闭，仅可通过修改配置文件（不是 UI 配置）开启。
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.altarSummonEnabled) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.lolipickaxe.altar.disabled"), true);
-            return InteractionResult.CONSUME;
+            player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.disabled"), true);
+            return ActionResultType.CONSUME;
         }
         if (!matches(level, pos)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.lolipickaxe.altar.no_pattern"), true);
-            return InteractionResult.CONSUME;
+            player.sendStatusMessage(net.minecraft.util.text.ITextnew TranslationTextComponent("message.lolipickaxe.altar.no_pattern"), true);
+            return ActionResultType.CONSUME;
         }
-        if (level instanceof ServerLevel server) {
+        if (level instanceof ServerWorld server) {
             var loliType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
-            if (loliType == null) return InteractionResult.CONSUME;
+            if (loliType == null) return ActionResultType.CONSUME;
             @SuppressWarnings("unchecked")
-            net.minecraft.world.entity.EntityType<LoliEntity> type =
-                    (net.minecraft.world.entity.EntityType<LoliEntity>) loliType;
+            net.minecraft.entity.EntityType<LoliEntity> type =
+                    (net.minecraft.entity.EntityType<LoliEntity>) loliType;
             LoliEntity loli = type.create(server);
             if (loli != null) {
                 loli.moveTo(pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 0.0F, 0.0F);
                 loli.finalizeSpawn(server, server.getCurrentDifficultyAt(pos), MobSpawnType.EVENT, null, null);
-                server.addFreshEntity(loli);
+                server.addEntity(loli);
             }
-            level.playSound(null, pos, ModSounds.LOLICRAFT.get(), net.minecraft.sounds.SoundSource.BLOCKS, 1.0F, 1.0F);
+            level.playSound(null, pos, ModSounds.LOLICRAFT.get(), net.minecraft.util.SoundCategory.BLOCKS, 1.0F, 1.0F);
         }
-        return InteractionResult.CONSUME;
+        return ActionResultType.CONSUME;
     }
 }

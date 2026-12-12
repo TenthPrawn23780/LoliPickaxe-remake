@@ -4,7 +4,7 @@ import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModItems;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.InterModComms;
 
 import java.lang.reflect.Constructor;

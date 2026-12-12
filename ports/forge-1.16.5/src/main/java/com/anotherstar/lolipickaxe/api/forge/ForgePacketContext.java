@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.api.forge;
 
 import com.anotherstar.lolipickaxe.api.PacketContext;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.network.NetworkEvent;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraftforge.fml.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
@@ -21,7 +21,7 @@ public final class ForgePacketContext implements PacketContext {
     }
 
     @Override
-    public ServerPlayer player() {
+    public ServerPlayerEntity player() {
         return delegate.getSender();
     }
 

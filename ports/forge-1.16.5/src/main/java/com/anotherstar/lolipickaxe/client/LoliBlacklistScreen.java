@@ -1,19 +1,19 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.menu.LoliBlacklistMenu;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.player.Inventory;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.screen.inventory.ContainerScreen;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.entity.player.PlayerInventory;
 
-public class LoliBlacklistScreen extends AbstractContainerScreen<LoliBlacklistMenu> {
+public class LoliBlacklistScreen extends ContainerScreen<LoliBlacklistMenu> {
 
     /** 贴图位置固定，做成静态常量，避免每帧 new ResourceLocation。 */
     private static final ResourceLocation TEXTURE = new ResourceLocation("lolipickaxe",
             "textures/gui/container/loli_pickaxe_container_blacklist.png");
 
-    public LoliBlacklistScreen(LoliBlacklistMenu menu, Inventory inventory, Component title) {
+    public LoliBlacklistScreen(LoliBlacklistMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 256;

@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.curios;
 
 import com.anotherstar.lolipickaxe.registry.ModItems;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import top.theillusivec4.curios.api.CuriosApi;
 import top.theillusivec4.curios.api.SlotContext;
 import top.theillusivec4.curios.api.type.capability.ICurioItem;
@@ -30,11 +30,11 @@ public final class CuriosDirect {
         CuriosApi.registerCurio(ModItems.LOLI_PICKAXE.get(), curio);
     }
 
-    private static ICuriosItemHandler handler(Player player) {
+    private static ICuriosItemHandler handler(PlayerEntity player) {
         return CuriosApi.getCuriosInventory(player).resolve().orElse(null);
     }
 
-    public static List<ItemStack> stacks(Player player) {
+    public static List<ItemStack> stacks(PlayerEntity player) {
         List<ItemStack> result = new ArrayList<>();
         ICuriosItemHandler handler = handler(player);
         if (handler == null) return result;
@@ -48,7 +48,7 @@ public final class CuriosDirect {
         return result;
     }
 
-    public static int slotCount(Player player, String type) {
+    public static int slotCount(PlayerEntity player, String type) {
         var helper = CuriosApi.getSlotHelper();
         if (helper != null) return helper.getSlotsForType(player, type);
         ICuriosItemHandler handler = handler(player);
@@ -56,7 +56,7 @@ public final class CuriosDirect {
         return handler.getStacksHandler(type).map(ICurioStacksHandler::getSlots).orElse(0);
     }
 
-    public static void ensureSlot(Player player, String type, int desired) {
+    public static void ensureSlot(PlayerEntity player, String type, int desired) {
         ICuriosItemHandler handler = handler(player);
         if (handler == null || desired <= 0) return;
         int current = handler.getStacksHandler(type).map(ICurioStacksHandler::getSlots).orElse(0);
@@ -67,7 +67,7 @@ public final class CuriosDirect {
         handler.growSlotType(type, desired - current);
     }
 
-    public static int occupied(Player player, String type) {
+    public static int occupied(PlayerEntity player, String type) {
         ICuriosItemHandler handler = handler(player);
         if (handler == null) return 0;
         ICurioStacksHandler stacksHandler = handler.getCurios().get(type);
@@ -80,7 +80,7 @@ public final class CuriosDirect {
         return occupied;
     }
 
-    public static void setSlotCount(Player player, String type, int target) {
+    public static void setSlotCount(PlayerEntity player, String type, int target) {
         if (player == null || target < 0) return;
         // Curios 的 handler 只有在槽位类型已存在时才 grow；直接走 SlotHelper 可以在
         // 类型初始为 0（甚至还没有 handler）时创建/设置槽位。
@@ -106,7 +106,7 @@ public final class CuriosDirect {
         }
     }
 
-    public static boolean replace(Player player, ItemStack oldStack, ItemStack newStack) {
+    public static boolean replace(PlayerEntity player, ItemStack oldStack, ItemStack newStack) {
         ICuriosItemHandler handler = handler(player);
         if (handler == null) return false;
         for (ICurioStacksHandler stacksHandler : handler.getCurios().values()) {
@@ -114,7 +114,7 @@ public final class CuriosDirect {
             for (int i = 0; i < stacks.getSlots(); i++) {
                 ItemStack stack = stacks.getStackInSlot(i);
                 if (stack == oldStack
-                        || ItemStack.isSameItemSameTags(stack, oldStack)
+                        || ItemStack.areItemsEqualIgnoreDurability(stack, oldStack)
                         || ItemStack.isSameItem(stack, oldStack)) {
                     stacks.setStackInSlot(i, newStack);
                     return true;
@@ -124,20 +124,20 @@ public final class CuriosDirect {
         return false;
     }
 
-    public static void enforceSingleLoli(Player player) {
+    public static void enforceSingleLoli(PlayerEntity player) {
         List<ItemStack> lolis = new ArrayList<>();
         for (ItemStack stack : stacks(player)) {
             if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) lolis.add(stack);
         }
         for (int i = 1; i < lolis.size(); i++) {
             ItemStack extra = lolis.get(i).copy();
-            if (replace(player, lolis.get(i), ItemStack.EMPTY) && !player.getInventory().add(extra)) {
+            if (replace(player, lolis.get(i), ItemStack.EMPTY) && !player.inventory.add(extra)) {
                 player.drop(extra, false);
             }
         }
     }
 
-    public static ItemStack firstLoli(Player player) {
+    public static ItemStack firstLoli(PlayerEntity player) {
         for (ItemStack stack : stacks(player)) {
             if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return stack;
         }

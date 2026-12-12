@@ -3,11 +3,11 @@ package com.anotherstar.lolipickaxe.combat;
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 
@@ -33,8 +33,8 @@ public final class LoliArbiter {
     /** 攻击源是否来自萝莉（普通萝莉、氪金萝莉、实体萝莉）。 */
     public static boolean isLoliSource(Entity source) {
         if (source instanceof LoliEntity) return true;
-        if (!(source instanceof Player player)) return false;
-        if (player.getInventory() == null) return false;
+        if (!(source instanceof PlayerEntity player)) return false;
+        if (player.inventory == null) return false;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (stack.getItem() instanceof SmallLoliPickaxeItem) return true;
         }
@@ -80,7 +80,7 @@ public final class LoliArbiter {
         return !Protection.isProtectedExact(entity);
     }
 
-    public static boolean allowDrop(Player player) {
+    public static boolean allowDrop(PlayerEntity player) {
         return player == null || !isProtected(player);
     }
 
@@ -88,7 +88,7 @@ public final class LoliArbiter {
         return entity == null || !isProtected(entity);
     }
 
-    public static boolean allowInventoryClear(Player player) {
+    public static boolean allowInventoryClear(PlayerEntity player) {
         return player == null || !isProtected(player);
     }
 
@@ -98,30 +98,30 @@ public final class LoliArbiter {
     }
 
     /** 背包/副手/饰品/光标里是否仍有同一件物品。 */
-    public static boolean contains(Player player, ItemStack stack) {
+    public static boolean contains(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
-        if (player.getInventory() != null) {
-            for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-                if (ItemStack.isSameItemSameTags(player.getInventory().getItem(i), stack)) return true;
+        if (player.inventory != null) {
+            for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+                if (ItemStack.areItemsEqualIgnoreDurability(player.inventory.getItem(i), stack)) return true;
             }
         }
-        if (ItemStack.isSameItemSameTags(player.getMainHandItem(), stack)) return true;
-        if (ItemStack.isSameItemSameTags(player.getOffhandItem(), stack)) return true;
-        if (player.containerMenu != null
-                && ItemStack.isSameItemSameTags(player.containerMenu.getCarried(), stack)) return true;
+        if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemMainhand(), stack)) return true;
+        if (ItemStack.areItemsEqualIgnoreDurability(player.getHeldItemOffhand(), stack)) return true;
+        if (player.openContainer != null
+                && ItemStack.areItemsEqualIgnoreDurability(player.openContainer.getCarried(), stack)) return true;
         for (ItemStack curio : CuriosCompat.stacks(player)) {
-            if (ItemStack.isSameItemSameTags(curio, stack)) return true;
+            if (ItemStack.areItemsEqualIgnoreDurability(curio, stack)) return true;
         }
         return false;
     }
 
     /** 只有原物品确实不在玩家身上时才补回，避免“复制一份掉落”造成复制。 */
-    public static void restoreIfMissing(Player player, ItemStack stack) {
+    public static void restoreIfMissing(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return;
         if (contains(player, stack)) return;
         ItemStack back = stack.copy();
         UltimateStorage.unlock(player.getUUID());
-        if (player.getInventory().add(back)) return;
+        if (player.inventory.add(back)) return;
         UltimateStorage.store(player.getUUID(), back);
     }
 }

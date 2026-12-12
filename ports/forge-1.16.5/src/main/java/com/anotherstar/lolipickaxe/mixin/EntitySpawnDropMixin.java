@@ -2,12 +2,12 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.Protection;
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.ItemLike;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.util.IItemProvider;
+import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +20,7 @@ public abstract class EntitySpawnDropMixin {
     @Inject(method = "spawnAtLocation(Lnet/minecraft/world/level/ItemLike;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItemLike(ItemLike stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
-        if (self instanceof Player player) {
+        if (self instanceof PlayerEntity player) {
             if (!LoliArbiter.allowDrop(player)) {
                 ItemStack item = new ItemStack(stack.asItem());
                 // 只对萝莉物品做“丢了才补回”；其它物品直接拦下，避免外部模组
@@ -38,7 +38,7 @@ public abstract class EntitySpawnDropMixin {
     @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItem(ItemStack stack, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
-        if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+        if (self instanceof PlayerEntity player && !LoliArbiter.allowDrop(player)) {
             if (LoliArbiter.isLoliItem(stack)) LoliArbiter.restoreIfMissing(player, stack);
             cir.setReturnValue(null);
         } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli
@@ -50,7 +50,7 @@ public abstract class EntitySpawnDropMixin {
     @Inject(method = "spawnAtLocation(Lnet/minecraft/world/level/ItemLike;I)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItemAmount(ItemLike stack, int amount, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
-        if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+        if (self instanceof PlayerEntity player && !LoliArbiter.allowDrop(player)) {
             ItemStack item = new ItemStack(stack.asItem());
             if (LoliArbiter.isLoliItem(item)) LoliArbiter.restoreIfMissing(player, item);
             cir.setReturnValue(null);
@@ -63,7 +63,7 @@ public abstract class EntitySpawnDropMixin {
     @Inject(method = "spawnAtLocation(Lnet/minecraft/world/item/ItemStack;F)Lnet/minecraft/world/entity/item/ItemEntity;", at = @At("HEAD"), cancellable = true)
     private void loli$blockSpawnDropItemOffset(ItemStack stack, float offset, CallbackInfoReturnable<ItemEntity> cir) {
         Object self = (Object) this;
-        if (self instanceof Player player && !LoliArbiter.allowDrop(player)) {
+        if (self instanceof PlayerEntity player && !LoliArbiter.allowDrop(player)) {
             if (LoliArbiter.isLoliItem(stack)) LoliArbiter.restoreIfMissing(player, stack);
             cir.setReturnValue(null);
         } else if (self instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli

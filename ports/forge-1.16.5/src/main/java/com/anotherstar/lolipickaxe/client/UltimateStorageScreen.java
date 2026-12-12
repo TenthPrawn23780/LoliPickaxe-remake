@@ -1,15 +1,15 @@
 package com.anotherstar.lolipickaxe.client;
 
 import com.anotherstar.lolipickaxe.menu.UltimateStorageMenu;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.screen.inventory.ContainerScreen;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.container.Slot;
+import net.minecraft.item.ItemStack;
 
 import java.util.Locale;
 
@@ -17,13 +17,13 @@ import java.util.Locale;
  * 终极专属储藏室界面：9x9 一页 81 格，无翻页按钮。
  * 贴图顶部额外留出 14px 标题栏，标题使用流动彩虹色。
  */
-public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStorageMenu> {
+public class UltimateStorageScreen extends ContainerScreen<UltimateStorageMenu> {
 
     private static final ResourceLocation TEXTURE =
             new ResourceLocation("lolipickaxe", "textures/gui/container/ultimate_storage.png");
     private static final int HEADER = 14;
 
-    private EditBox searchField;
+    private TextFieldWidget searchField;
     /** 归一化后的搜索词，用于名称匹配。 */
     private String search = "";
     /** 输入框里的原始文本，重新 init 时原样恢复。 */
@@ -37,7 +37,7 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
     private final ItemStack[] searchStacks = new ItemStack[UltimateStorageMenu.STORAGE_SLOTS];
     private final String[] searchNames = new String[UltimateStorageMenu.STORAGE_SLOTS];
 
-    public UltimateStorageScreen(UltimateStorageMenu menu, Inventory inventory, Component title) {
+    public UltimateStorageScreen(UltimateStorageMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 256;
@@ -46,10 +46,10 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
     @Override
     protected void init() {
         super.init();
-        searchField = new EditBox(this.font, leftPos + 8, topPos - 20, 120, 16,
-                Component.translatable("gui.lolipickaxe.search"));
+        searchField = new TextFieldWidget(this.font, leftPos + 8, topPos - 20, 120, 16,
+                new TranslationTextComponent("gui.lolipickaxe.search"));
         searchField.setMaxLength(48);
-        searchField.setHint(Component.translatable("gui.lolipickaxe.search"));
+        searchField.setHint(new TranslationTextComponent("gui.lolipickaxe.search"));
         // 窗口尺寸变化会重新 init，先把已有搜索词放回去再装 responder。
         searchField.setValue(searchInput);
         searchField.setResponder(text -> {
@@ -67,12 +67,12 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
         if (stack.isEmpty()) return false;
         int index = slot.index;
         if (index < 0 || index >= searchStacks.length) {
-            return stack.getHoverName().getString().toLowerCase(Locale.ROOT).contains(search);
+            return stack.getDisplayName().getString().toLowerCase(Locale.ROOT).contains(search);
         }
         if (searchStacks[index] == stack && searchNames[index] != null) {
             return searchNames[index].contains(search);
         }
-        String name = stack.getHoverName().getString().toLowerCase(Locale.ROOT);
+        String name = stack.getDisplayName().getString().toLowerCase(Locale.ROOT);
         searchStacks[index] = stack;
         searchNames[index] = name;
         return name.contains(search);
@@ -91,7 +91,7 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
         this.renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderSearchMask(graphics);
-        // 1.20.1 的 AbstractContainerScreen 不会自动绘制物品提示，必须显式调用。
+        // 1.20.1 的 ContainerScreen 不会自动绘制物品提示，必须显式调用。
         this.renderTooltip(graphics, mouseX, mouseY);
     }
 
@@ -131,7 +131,7 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
         int drawX = x;
         for (int i = 0; i < len; i++) {
             float hue = (offset + (float) i / len) % 1.0F;
-            int rgb = Mth.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
+            int rgb = MathHelper.hsvToRgb(hue, 0.85F, 1.0F) & 0xFFFFFF;
             graphics.drawString(this.font, titleChars[i], drawX, y, rgb, true);
             drawX += titleWidths[i];
         }

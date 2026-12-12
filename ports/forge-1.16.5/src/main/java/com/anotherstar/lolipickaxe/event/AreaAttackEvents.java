@@ -13,15 +13,15 @@ import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.combat.DamageStore;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.network.chat.Component;
+import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.sounds.SoundSource;
+import net.minecraft.entity.monster.MonsterEntity;
+import net.minecraft.util.Hand;
+import net.minecraft.util.SoundCategory;
 
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class AreaAttackEvents {
@@ -34,7 +34,7 @@ public final class AreaAttackEvents {
      * 氪金萝莉使用配置项 killRange；普通萝莉使用自身配置，但不超过石英升级提供的上限。
      * 即使范围内没有目标也会播放动作、音效并提示（空挥也触发）。
      */
-    public static void areaAttack(Player player, ItemStack stack) {
+    public static void areaAttack(PlayerEntity player, ItemStack stack) {
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ) <= 0
                 && com.anotherstar.lolipickaxe.core.Factorial.level(stack) <= 0) {
@@ -44,12 +44,12 @@ public final class AreaAttackEvents {
     }
 
     /** 左键范围攻击：仅氪金萝莉，使用独立配置 leftKillRange。 */
-    public static void leftAreaAttack(Player player, ItemStack stack) {
+    public static void leftAreaAttack(PlayerEntity player, ItemStack stack) {
         areaAttack(player, stack, true);
     }
 
-    public static void areaAttack(Player player, ItemStack stack, boolean leftClick) {
-        if (player.level().isClientSide()) return;
+    public static void areaAttack(PlayerEntity player, ItemStack stack, boolean leftClick) {
+        if (player.world.isRemote) return;
         boolean loli = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
         // 普通萝莉没有石英/阶乘时没有范围攻击，左键包也不能绕过。
         if (!loli && LoliPickaxeLevels.get(stack, UpgradeType.QUARTZ) <= 0
@@ -78,13 +78,13 @@ public final class AreaAttackEvents {
 
         int count = hitArea(player, stack, radius, loli, allEntities);
         int side = Math.max(1, radius * 2 + 1);
-        player.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        player.displayClientMessage(Component.translatable("loliPickaxe.killrangeentity", side, count), true);
-        player.level().playSound(null, player.blockPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
-                net.minecraft.sounds.SoundSource.PLAYERS, 1.0F, 1.0F);
+        player.swing(net.minecraft.util.Hand.MAIN_HAND, true);
+        player.sendStatusMessage(new TranslationTextComponent("loliPickaxe.killrangeentity", side, count), true);
+        player.world.playSound(null, player.getPosition(), com.anotherstar.lolipickaxe.sound.ModSounds.LOLISUCCESS.get(),
+                net.minecraft.util.SoundCategory.PLAYERS, 1.0F, 1.0F);
     }
 
-    private static int hitArea(Player player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
+    private static int hitArea(PlayerEntity player, ItemStack stack, int radius, boolean loli, boolean allEntities) {
         if (!SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return 0;
         boolean allowed = com.anotherstar.lolipickaxe.core.Factorial.canUse(stack, player);
         int cooldown = player.swingTime;
@@ -95,10 +95,10 @@ public final class AreaAttackEvents {
         java.math.BigDecimal extraBig = trueDmg
                 ? com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack)
                 : java.math.BigDecimal.ZERO;
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
+        for (LivingEntity target : player.world.getEntitiesWithinAABB(LivingEntity.class,
                 player.getBoundingBox().inflate(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
-                        && (allEntities || e instanceof net.minecraft.world.entity.monster.Monster))) {
+                        && (allEntities || e instanceof net.minecraft.entity.monster.MonsterEntity))) {
             // 实体萝莉不受伤、不被击杀，但仍计入攻击数量提示。
             if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
                 count++;

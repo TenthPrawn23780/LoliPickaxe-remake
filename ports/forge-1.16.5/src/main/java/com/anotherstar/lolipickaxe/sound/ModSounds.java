@@ -1,17 +1,17 @@
 package com.anotherstar.lolipickaxe.sound;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.sounds.SoundEvent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.SoundEvent;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.RegistryObject;
 
 /** 音效注册表。sounds.json 顶层键 == 这里的注册名。 */
 public class ModSounds {
 
     public static final DeferredRegister<SoundEvent> SOUNDS =
-            DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, LoliPickaxe.MODID);
+            DeferredRegister.create(ForgeRegistry.SOUND_EVENTS, LoliPickaxe.MODID);
 
     public static final RegistryObject<SoundEvent> LOLISUCCESS = reg("lolisuccess");
     public static final RegistryObject<SoundEvent> LOLICRAFT = reg("lolicraft");

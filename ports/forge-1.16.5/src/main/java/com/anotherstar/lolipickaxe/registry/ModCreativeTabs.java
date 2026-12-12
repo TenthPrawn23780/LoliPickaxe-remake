@@ -3,21 +3,21 @@ package com.anotherstar.lolipickaxe.registry;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.RegistryObject;
 
 public class ModCreativeTabs {
 
-    public static final DeferredRegister<CreativeModeTab> TABS =
+    public static final DeferredRegister<ItemGroup> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB.location(), LoliPickaxe.MODID);
 
-    public static final RegistryObject<CreativeModeTab> LOLI = TABS.register("loli", () ->
-            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
-                    .title(Component.translatable("itemGroup.loli"))
+    public static final RegistryObject<ItemGroup> LOLI = TABS.register("loli", () ->
+            ItemGroup.builder(ItemGroup.Row.TOP, 0)
+                    .title(new TranslationTextComponent("itemGroup.loli"))
                     .icon(() -> new ItemStack(ModItems.LOLI_PICKAXE.get()))
                     .displayItems((params, out) -> {
                         // 无升级的普通萝莉放最前，确保 JEI 一定把它作为独立条目展示。
@@ -50,9 +50,9 @@ public class ModCreativeTabs {
                     })
                     .build());
 
-    public static final RegistryObject<CreativeModeTab> LOLI_RECIPE = TABS.register("loli_recipe", () ->
-            CreativeModeTab.builder(CreativeModeTab.Row.TOP, 0)
-                    .title(Component.translatable("itemGroup.loliRecipe"))
+    public static final RegistryObject<ItemGroup> LOLI_RECIPE = TABS.register("loli_recipe", () ->
+            ItemGroup.builder(ItemGroup.Row.TOP, 0)
+                    .title(new TranslationTextComponent("itemGroup.loliRecipe"))
                     .icon(() -> UpgradeType.NETHER_STAR.stack(UpgradeType.NETHER_STAR.maxLevel))
                     .displayItems((params, out) -> {
                         for (UpgradeType t : UpgradeType.values()) {

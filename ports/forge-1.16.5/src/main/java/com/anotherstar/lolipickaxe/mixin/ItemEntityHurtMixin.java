@@ -2,8 +2,8 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.core.Factorial;
 import net.minecraft.tags.DamageTypeTags;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.item.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,8 +22,8 @@ public abstract class ItemEntityHurtMixin {
             return;
         }
         if (level >= 1 && source.is(DamageTypeTags.IS_FIRE)) {
-            self.clearFire();
-            self.setRemainingFireTicks(0);
+            self.extinguish();
+            self.setFire(0);
             cir.setReturnValue(false);
         }
     }

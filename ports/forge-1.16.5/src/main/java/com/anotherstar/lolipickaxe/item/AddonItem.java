@@ -1,10 +1,10 @@
 package com.anotherstar.lolipickaxe.item;
 
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.util.ITooltipFlag;
+import net.minecraft.world.World;
 
 import java.util.List;
 
@@ -20,7 +20,7 @@ public class AddonItem extends Item {
     private final UpgradeType type;
 
     public AddonItem(UpgradeType type) {
-        super(new Item.Properties().stacksTo(64));
+        super(new Item.Properties().maxStackSize(64));
         this.type = type;
     }
 
@@ -28,38 +28,38 @@ public class AddonItem extends Item {
 
     /** 档位（1..maxLevel） */
     public static int tier(ItemStack stack) {
-        return Math.max(0, stack.getDamageValue()) + 1;
+        return Math.max(0, stack.getDamage()) + 1;
     }
 
     /** 原版 item.loliMaterial.N：0 = 一级。 */
-    static Component tierName(int tier) {
-        return Component.translatable("item.loliMaterial." + Math.max(0, tier - 1));
+    static ITextComponent tierName(int tier) {
+        return new TranslationTextComponent("item.loliMaterial." + Math.max(0, tier - 1));
     }
 
     /** 满档名称：item.loliMaterial.end（终极）。 */
-    static Component endName() {
-        return Component.translatable("item.loliMaterial.end");
+    static ITextComponent endName() {
+        return new TranslationTextComponent("item.loliMaterial.end");
     }
 
     @Override
-    public Component getName(ItemStack stack) {
-        Component base = Component.translatable("item.lolipickaxe." + type.itemName);
+    public ITextComponent getName(ItemStack stack) {
+        ITextComponent base = new TranslationTextComponent("item.lolipickaxe." + type.itemName);
         if (type.maxLevel <= 1) return base; // 原版 getHasSubtypes()==false
         int tier = Math.max(1, Math.min(tier(stack), type.maxLevel));
-        Component level = tier >= type.maxLevel ? endName() : tierName(tier);
-        return Component.translatable("item.loliMaterialFormat", base, level);
+        ITextComponent level = tier >= type.maxLevel ? endName() : tierName(tier);
+        return new TranslationTextComponent("item.loliMaterialFormat", base, level);
     }
 
     @Override public int getEnchantmentValue() { return 0; }
     @Override public boolean isEnchantable(ItemStack stack) { return false; }
 
     @Override
-    public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, World level, List<ITextComponent> tooltip, ITooltipFlag flag) {
         int tier = Math.max(1, Math.min(tier(stack), type.maxLevel));
         if (tier >= type.maxLevel) return; // 原版满档不显示配方提示
-        Component current = tierName(tier);
-        Component next = tier + 1 >= type.maxLevel ? endName() : tierName(tier + 1);
-        Component last = tierName(type.maxLevel);
-        tooltip.add(Component.translatable("item.loliMaterial.recipe", current, next, last));
+        ITextComponent current = tierName(tier);
+        ITextComponent next = tier + 1 >= type.maxLevel ? endName() : tierName(tier + 1);
+        ITextComponent last = tierName(type.maxLevel);
+        tooltip.add(new TranslationTextComponent("item.loliMaterial.recipe", current, next, last));
     }
 }

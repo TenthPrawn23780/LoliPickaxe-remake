@@ -1,14 +1,14 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.world.Container;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.inventory.IInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.fluid.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.math.BigInteger;
@@ -44,11 +44,11 @@ public class LoliFluidContainer implements Container {
         fluids.clear();
         amounts.clear();
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return;
-        ListTag list = tag.getList(LoliFluidStorage.TAG_FLUIDS, 10);
+        ListNBT list = tag.getList(LoliFluidStorage.TAG_FLUIDS, 10);
         for (int i = 0; i < list.size() && fluids.size() < SLOTS; i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             Fluid fluid = LoliFluidStorage.byKey(entry.getString("Fluid"));
             if (fluid == Fluids.EMPTY) continue;
             BigInteger amount;
@@ -71,7 +71,7 @@ public class LoliFluidContainer implements Container {
 
     public String[] ids() {
         String[] out = new String[fluids.size()];
-        for (int i = 0; i < fluids.size(); i++) out[i] = BuiltInRegistries.FLUID.getKey(fluids.get(i)).toString();
+        for (int i = 0; i < fluids.size(); i++) out[i] = BuiltInRegistry.FLUID.getKey(fluids.get(i)).toString();
         return out;
     }
 
@@ -108,13 +108,13 @@ public class LoliFluidContainer implements Container {
     /** 直接写回萝莉 NBT。 */
     public void flush() {
         if (pickaxe.isEmpty()) return;
-        CompoundTag tag = pickaxe.getOrCreateTag();
-        ListTag list = new ListTag();
+        CompoundNBT tag = pickaxe.getOrCreateTag();
+        ListNBT list = new ListNBT();
         for (int i = 0; i < fluids.size(); i++) {
             BigInteger amount = amounts.get(i);
             if (amount.signum() <= 0) continue;
-            CompoundTag entry = new CompoundTag();
-            entry.putString("Fluid", BuiltInRegistries.FLUID.getKey(fluids.get(i)).toString());
+            CompoundNBT entry = new CompoundNBT();
+            entry.putString("Fluid", BuiltInRegistry.FLUID.getKey(fluids.get(i)).toString());
             entry.putString("Amount", amount.toString());
             list.add(entry);
         }
@@ -124,7 +124,7 @@ public class LoliFluidContainer implements Container {
     public record BucketResult(ItemStack carried, boolean success) {}
 
     /** 空桶取液：消耗一个空桶；光标只剩一个时直接把光标换成液体桶。 */
-    public BucketResult fillBucketResult(int slot, ItemStack carried, Player player) {
+    public BucketResult fillBucketResult(int slot, ItemStack carried, PlayerEntity player) {
         if (carried.isEmpty() || carried.getItem() != Items.BUCKET) return new BucketResult(carried, false);
         BigInteger amount = amount(slot);
         if (amount.compareTo(BigInteger.valueOf(1000)) < 0) return new BucketResult(carried, false);
@@ -136,7 +136,7 @@ public class LoliFluidContainer implements Container {
         result.shrink(1);
         if (result.isEmpty()) {
             result = filled;
-        } else if (!player.getInventory().add(filled)) {
+        } else if (!player.inventory.add(filled)) {
             player.drop(filled, false);
         }
         amounts.set(slot, amount.subtract(BigInteger.valueOf(1000)));
@@ -146,7 +146,7 @@ public class LoliFluidContainer implements Container {
     }
 
     /** 液体桶倒回：光标只剩一个时直接把光标换成空桶。 */
-    public BucketResult drainBucketResult(int slot, ItemStack carried, Player player) {
+    public BucketResult drainBucketResult(int slot, ItemStack carried, PlayerEntity player) {
         if (!(carried.getItem() instanceof net.minecraft.world.item.BucketItem bucketItem)) {
             return new BucketResult(carried, false);
         }
@@ -167,7 +167,7 @@ public class LoliFluidContainer implements Container {
         ItemStack empty = new ItemStack(Items.BUCKET);
         if (result.isEmpty()) {
             result = empty;
-        } else if (!player.getInventory().add(empty)) {
+        } else if (!player.inventory.add(empty)) {
             player.drop(empty, false);
         }
         amounts.set(index, amounts.get(index).add(BigInteger.valueOf(1000)));
@@ -202,7 +202,7 @@ public class LoliFluidContainer implements Container {
 
     @Override public void setChanged() { }
 
-    @Override public boolean stillValid(Player player) { return true; }
+    @Override public boolean stillValid(PlayerEntity player) { return true; }
 
     @Override
     public void clearContent() {

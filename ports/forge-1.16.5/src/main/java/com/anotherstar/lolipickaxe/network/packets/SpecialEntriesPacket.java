@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 
 import java.util.function.Supplier;
 
@@ -21,7 +21,7 @@ public final class SpecialEntriesPacket {
         this.entries = entries;
     }
 
-    public SpecialEntriesPacket(FriendlyByteBuf buf) {
+    public SpecialEntriesPacket(PacketBuffer buf) {
         this.containerId = buf.readVarInt();
         int size = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.entries = new StorageSpecial[size];
@@ -31,7 +31,7 @@ public final class SpecialEntriesPacket {
         }
     }
 
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeVarInt(containerId);
         int size = Math.min(entries.length, 81);
         buf.writeVarInt(size);

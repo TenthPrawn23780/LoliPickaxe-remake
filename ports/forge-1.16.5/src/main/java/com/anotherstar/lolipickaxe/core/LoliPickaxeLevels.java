@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.core;
 
 import com.anotherstar.lolipickaxe.item.UpgradeType;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.item.ItemStack;
 
 /** 两把镐的 13 项等级，直接挂在 NBT 根上；缺键 = 没装。 */
 public final class LoliPickaxeLevels {
@@ -21,7 +21,7 @@ public final class LoliPickaxeLevels {
      */
     public static int get(ItemStack stack, UpgradeType type) {
         if (stack == null || stack.isEmpty() || type == null) return 0;
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         if (tag == null) return 0;
         int level = tag.getInt(key(type));
         if (level <= 0) return 0;
@@ -30,14 +30,14 @@ public final class LoliPickaxeLevels {
 
     public static boolean has(ItemStack stack, UpgradeType type) {
         if (stack == null || stack.isEmpty() || type == null) return false;
-        CompoundTag tag = stack.getTag();
+        CompoundNBT tag = stack.getTag();
         return tag != null && tag.contains(key(type));
     }
 
     public static ItemStack set(ItemStack stack, UpgradeType type, int level) {
         ItemStack out = stack.copy();
         if (level <= 0) {
-            CompoundTag tag = out.getTag();
+            CompoundNBT tag = out.getTag();
             if (tag != null) tag.remove(key(type));
             return out;
         }

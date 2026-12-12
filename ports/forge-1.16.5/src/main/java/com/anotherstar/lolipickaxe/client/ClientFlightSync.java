@@ -7,7 +7,7 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -43,7 +43,7 @@ public final class ClientFlightSync {
             return;
         }
 
-        var abilities = mc.player.getAbilities();
+        var abilities = mc.player.abilities;
         if (!wasHolding) {
             wasHolding = true;
             desiredFlying = abilities.flying;
@@ -64,7 +64,7 @@ public final class ClientFlightSync {
     }
 
     /** 身上任意一把萝莉带飞行升级即视为拥有飞行。 */
-    private static boolean hasFlightUpgrade(net.minecraft.world.entity.player.Player player) {
+    private static boolean hasFlightUpgrade(net.minecraft.entity.player.PlayerEntity player) {
         for (ItemStack bag : HeldLoliEvents.findPickaxes(player)) {
             if (LoliPickaxeLevels.get(bag, UpgradeType.FLY) > 0) return true;
         }

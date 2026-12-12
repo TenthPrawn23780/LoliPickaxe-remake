@@ -5,14 +5,14 @@ import com.anotherstar.lolipickaxe.item.LoliCardItem;
 import com.anotherstar.lolipickaxe.item.LoliCards;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.widget.button.Button;
+import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.SimpleTexture;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
 
 
 import java.io.ByteArrayInputStream;
@@ -53,7 +53,7 @@ public final class LoliCardScreens {
     /** 远端图片尺寸未知时的默认值；避免每帧 new int[]。 */
     private static final int[] DEFAULT_REMOTE_SIZE = {1024, 1024};
     /** 加载中提示只建一次。 */
-    private static final Component LOADING_LABEL = Component.translatable("gui.lolipickaxe.card_loading");
+    private static final ITextComponent LOADING_LABEL = new TranslationTextComponent("gui.lolipickaxe.card_loading");
 
     /** 与 LoliCards.texture 相同，但结果缓存，渲染阶段不再新建 ResourceLocation。 */
     private static ResourceLocation texture(String id) {
@@ -190,7 +190,7 @@ public final class LoliCardScreens {
         private LoliCards.Card card;
 
         CardScreen(ItemStack stack) {
-            super(stack.getHoverName());
+            super(stack.getDisplayName());
             this.stack = stack;
         }
 
@@ -203,7 +203,7 @@ public final class LoliCardScreens {
                 stack.getOrCreateTag().putString("picture", id);
             }
             card = LoliCards.byId(id);
-            addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+            addRenderableWidget(Button.builder(new TranslationTextComponent("gui.back"), b -> onClose())
                     .bounds(width / 2 - 50, height - 32, 100, 20).build());
         }
 
@@ -236,7 +236,7 @@ public final class LoliCardScreens {
         private String headerGroup;
 
         AlbumScreen(ItemStack stack) {
-            super(stack.getHoverName());
+            super(stack.getDisplayName());
             this.stack = stack;
             this.group = LoliCardAlbumItem.group(stack);
             this.cards = LoliCards.groupCards(group);
@@ -248,11 +248,11 @@ public final class LoliCardScreens {
                 onClose();
                 return;
             }
-            addRenderableWidget(Button.builder(Component.literal("<"), b -> turn(-1))
+            addRenderableWidget(Button.builder(new StringTextComponent("<"), b -> turn(-1))
                     .bounds(width / 2 - 90, height - 32, 30, 20).build());
-            addRenderableWidget(Button.builder(Component.literal(">"), b -> turn(1))
+            addRenderableWidget(Button.builder(new StringTextComponent(">"), b -> turn(1))
                     .bounds(width / 2 + 60, height - 32, 30, 20).build());
-            addRenderableWidget(Button.builder(Component.translatable("gui.back"), b -> onClose())
+            addRenderableWidget(Button.builder(new TranslationTextComponent("gui.back"), b -> onClose())
                     .bounds(width / 2 - 24, height - 32, 48, 20).build());
         }
 

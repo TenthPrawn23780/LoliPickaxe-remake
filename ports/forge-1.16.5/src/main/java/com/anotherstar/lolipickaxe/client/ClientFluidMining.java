@@ -6,12 +6,12 @@ import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.math.RayTraceContext;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.vector.Vector3d;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.event.TickEvent;
@@ -44,14 +44,14 @@ public final class ClientFluidMining {
     }
 
     private static boolean tryMineFluid(Minecraft mc) {
-        ItemStack held = mc.player.getMainHandItem();
+        ItemStack held = mc.player.getHeldItemMainhand();
         boolean canMine = held.getItem() instanceof LoliPickaxeItem
                 || LoliPickaxeLevels.get(held, UpgradeType.DIAMOND) >= 3;
         if (!canMine) return false;
 
         double reach = Math.max(1.0D, mc.gameMode.getPickRange());
-        Vec3 eye = mc.player.getEyePosition();
-        Vec3 look = mc.player.getViewVector(1.0F);
+        Vector3d eye = mc.player.getEyePosition();
+        Vector3d look = mc.player.getViewVector(1.0F);
         // 沿视线小步采样：原版 clip 会把水/岩浆当作无碰撞方块，容易直接 MISS。
         for (double d = 0.0D; d <= reach; d += 0.2D) {
             BlockPos pos = BlockPos.containing(eye.add(look.scale(d)));

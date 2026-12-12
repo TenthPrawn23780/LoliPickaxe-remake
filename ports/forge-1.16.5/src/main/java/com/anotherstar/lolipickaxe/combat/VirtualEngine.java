@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 
 import java.util.Set;
 import java.util.UUID;
@@ -32,7 +32,7 @@ public final class VirtualEngine {
 
     /* ---------------- 服务端快照 ---------------- */
 
-    public static void serverRefresh(Player player, boolean value) {
+    public static void serverRefresh(PlayerEntity player, boolean value) {
         if (player == null) return;
         UUID id = player.getUUID();
         if (value) SERVER_PROTECTED.add(id);
@@ -55,7 +55,7 @@ public final class VirtualEngine {
 
     /* ---------------- 客户端快照 ---------------- */
 
-    public static void clientRefresh(Player player, boolean value) {
+    public static void clientRefresh(PlayerEntity player, boolean value) {
         if (player == null) {
             localId = null;
             localProtected = false;
@@ -68,7 +68,7 @@ public final class VirtualEngine {
     public static boolean clientProtected(Object entity) {
         if (!localProtected) return false;
         UUID id = localId;
-        return id != null && entity instanceof Player player && id.equals(player.getUUID());
+        return id != null && entity instanceof PlayerEntity player && id.equals(player.getUUID());
     }
 
     /* ---------------- 统一读判定 ---------------- */
@@ -76,7 +76,7 @@ public final class VirtualEngine {
     /** 服务端读层：萝莉实体恒为真，玩家查快照。 */
     public static boolean readProtected(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
-        if (entity instanceof Player player) return serverProtected(player.getUUID());
+        if (entity instanceof PlayerEntity player) return serverProtected(player.getUUID());
         return false;
     }
 

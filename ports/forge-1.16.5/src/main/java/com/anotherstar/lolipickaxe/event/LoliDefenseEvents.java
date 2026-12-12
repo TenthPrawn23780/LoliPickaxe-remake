@@ -1,9 +1,9 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
@@ -26,9 +26,9 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
-        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
+        if (event.getEntity() instanceof ServerPlayerEntity sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
         resync(event.getEntity());
@@ -36,10 +36,10 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         LivingEntity entity = event.getEntity();
         if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) {
-            if (entity instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
+            if (entity instanceof ServerPlayerEntity sp) AbsoluteDefenseEvents.markRestore(sp);
             event.setCanceled(true);
             LoliCombat.keepAlive(entity);
             resync(entity);
@@ -54,9 +54,9 @@ public final class LoliDefenseEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onDamage(LivingDamageEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
-        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
+        if (event.getEntity() instanceof ServerPlayerEntity sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
         LoliCombat.keepAlive(event.getEntity());
         resync(event.getEntity());
@@ -64,32 +64,32 @@ public final class LoliDefenseEvents {
 
     /** 被攻击后客户端实体可能已被外部移除，补发一次实体生成包恢复渲染/碰撞。 */
     private static void resync(LivingEntity entity) {
-        if (!(entity instanceof ServerPlayer player) || player.connection == null) return;
+        if (!(entity instanceof ServerPlayerEntity player) || player.connection == null) return;
         // 只在服务端实体索引里真的找不到自己时补一次，避免重复生成包打乱客户端实体列表。
-        if (player.level().getEntity(player.getId()) != null) return;
+        if (player.world.getEntity(player.getId()) != null) return;
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundAddPlayerPacket(player));
     }
 
     /** 兜底：即使其他模组绕过伤害事件直接把血打到 0，也撤销死亡事实。 */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         LivingEntity entity = event.getEntity();
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(entity)) return;
         event.setCanceled(true);
         LoliCombat.keepAlive(entity);
-        if (entity instanceof Player player) {
+        if (entity instanceof PlayerEntity player) {
             player.reviveCaps();
             player.setHealth(player.getMaxHealth());
-            player.getFoodData().setFoodLevel(20);
+            player.getFoodStats().setFoodLevel(20);
         }
     }
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.getEntity().level().isClientSide()) return;
+        if (event.getEntity().world.isRemote) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
-        Player player = event.getEntity();
+        PlayerEntity player = event.getEntity();
         player.setHealth(player.getMaxHealth());
     }
 }

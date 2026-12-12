@@ -5,8 +5,8 @@ import com.anotherstar.lolipickaxe.curios.CuriosCompat;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.DeathScreen;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.ScreenEvent;
@@ -19,12 +19,12 @@ public final class ClientGuardEvents {
 
     private ClientGuardEvents() {}
 
-    public static boolean isHolder(Player player) {
+    public static boolean isHolder(PlayerEntity player) {
         if (player == null) return false;
-        if (player.getMainHandItem().getItem() instanceof LoliPickaxeItem) return true;
-        if (player.getOffhandItem().getItem() instanceof LoliPickaxeItem) return true;
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            if (player.getInventory().getItem(i).getItem() instanceof LoliPickaxeItem) return true;
+        if (player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem) return true;
+        if (player.getHeldItemOffhand().getItem() instanceof LoliPickaxeItem) return true;
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            if (player.inventory.getItem(i).getItem() instanceof LoliPickaxeItem) return true;
         }
         for (ItemStack stack : CuriosCompat.stacks(player)) {
             if (stack.getItem() instanceof LoliPickaxeItem) return true;
@@ -42,7 +42,7 @@ public final class ClientGuardEvents {
 
     @SubscribeEvent
     public static void onRenderLiving(RenderLivingEvent.Pre<?, ?> event) {
-        if (!(event.getEntity() instanceof Player player) || !isHolder(player)) return;
+        if (!(event.getEntity() instanceof PlayerEntity player) || !isHolder(player)) return;
         // 死亡动画由 deathTime 驱动；持有者在客户端也不进入倒地姿态。
         player.deathTime = 0;
     }

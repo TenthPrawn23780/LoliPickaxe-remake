@@ -7,10 +7,10 @@ import mekanism.api.chemical.gas.Gas;
 import mekanism.api.chemical.gas.GasStack;
 import mekanism.api.chemical.gas.IGasHandler;
 import mekanism.common.capabilities.Capabilities;
-import net.minecraft.core.Direction;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.util.Direction;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 
 import java.math.BigInteger;
 
@@ -25,7 +25,7 @@ public final class MekanismGas {
 
     private MekanismGas() {}
 
-    private static IGasHandler handler(BlockEntity entity, Direction side) {
+    private static IGasHandler handler(TileEntity entity, Direction side) {
         return entity.getCapability(Capabilities.GAS_HANDLER, side).orElse(null);
     }
 
@@ -44,7 +44,7 @@ public final class MekanismGas {
         return amount.min(BigInteger.valueOf(Long.MAX_VALUE)).longValue();
     }
 
-    public static boolean pull(BlockEntity neighbor, Direction side, ItemStack loli, int amount) {
+    public static boolean pull(TileEntity neighbor, Direction side, ItemStack loli, int amount) {
         IGasHandler handler = handler(neighbor, side);
         if (handler == null) return false;
         for (int tank = 0; tank < handler.getTanks(); tank++) {
@@ -66,7 +66,7 @@ public final class MekanismGas {
         return false;
     }
 
-    public static boolean push(BlockEntity neighbor, Direction side, ItemStack loli, int amount) {
+    public static boolean push(TileEntity neighbor, Direction side, ItemStack loli, int amount) {
         IGasHandler handler = handler(neighbor, side);
         if (handler == null) return false;
         // 先确认注册名能解析成真实气体再取，避免「取出来了却放不回去」把气体直接丢掉。

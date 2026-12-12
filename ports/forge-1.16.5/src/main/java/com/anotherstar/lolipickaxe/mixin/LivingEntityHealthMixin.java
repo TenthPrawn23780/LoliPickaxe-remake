@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.LivingEntity;
 import com.anotherstar.lolipickaxe.combat.Protection;
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import com.anotherstar.lolipickaxe.combat.HealthGuard;

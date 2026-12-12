@@ -1,4 +1,4 @@
-name: forge1165-build
+name: neoforge1214-build
 
 on:
   workflow_dispatch:
@@ -6,44 +6,43 @@ on:
     branches:
       - main
     paths:
-      - 'ports/forge-1.16.5/**'
-      - '.github/workflows/forge1165-build.yml'
+      - 'ports/neoforge-1.21.4/**'
+      - '.github/workflows/neoforge1214-build.yml'
 
 permissions:
   contents: read
 
 jobs:
-  forge1165:
-    name: Forge 1.16.5
+  neoforge1214:
+    name: NeoForge 1.21.4
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '8'
+          java-version: '21'
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '7.6.4'
-      - name: 构建 Forge 1.16.5 jar
-        working-directory: ports/forge-1.16.5
-        id: build
+          gradle-version: '8.8'
+      - name: 构建 NeoForge 1.21.4 jar
+        working-directory: ports/neoforge-1.21.4
         run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: forge-1.16.5-jars
-          path: ports/forge-1.16.5/build/libs/*.jar
+          name: neoforge-1.21.4-jars
+          path: ports/neoforge-1.21.4/build/libs/*.jar
 
   release:
     name: 发布到 v1.0.0
-    needs: [forge1165]
+    needs: [neoforge1214]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: forge-1.16.5-jars
+          name: neoforge-1.21.4-jars
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
@@ -63,7 +62,7 @@ jobs:
             | Forge | 1.21.1 | `LoliPickaxe-remake-1.21.1-1.0.2.jar` |
             | Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.2.jar` |
             | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.2.jar` |
-            | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.2.jar` |
+            | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.1.jar` |
             | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.4.jar` |
             | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.9.jar` |
             | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.6.jar` |
@@ -211,5 +210,5 @@ jobs:
 
             把对应平台的 jar 放进 `mods/` 文件夹即可，无需任何前置模组。
           files: |
-            dist/LoliPickaxe-remake-1.16.5-1.0.2.jar
+            dist/LoliPickaxe-remake-1.21.4-neoforge-1.0.1.jar
           fail_on_unmatched_files: false

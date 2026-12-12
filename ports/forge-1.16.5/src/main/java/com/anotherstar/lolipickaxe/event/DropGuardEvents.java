@@ -5,12 +5,12 @@ import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.item.ItemTossEvent;
@@ -61,7 +61,7 @@ public final class DropGuardEvents {
     /** 死亡掉落结算：把阶乘四级及以上的萝莉从掉落物里取出暂存，做到死亡不掉落。 */
     @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
     public static void onLivingDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof ServerPlayerEntity player)) return;
         List<ItemStack> kept = new ArrayList<>();
         event.getDrops().removeIf(drop -> {
             ItemStack stack = drop.getItem();
@@ -94,30 +94,30 @@ public final class DropGuardEvents {
      */
     @SubscribeEvent
     public static void onLoggedOut(net.minecraftforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!(event.getEntity() instanceof ServerPlayerEntity player)) return;
         List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
         if (kept == null || kept.isEmpty()) return;
         UltimateStorage.unlock(player.getUUID());
         for (ItemStack stack : kept) {
             if (!UltimateStorage.store(player.getUUID(), stack)) {
                 // 储物室也满了：直接放回背包，背包满才放弃（极端情况）。
-                player.getInventory().add(stack);
+                player.inventory.add(stack);
             }
         }
     }
 
-    private static void restoreDeathKeep(Player player) {
-        if (!(player instanceof ServerPlayer)) return;
+    private static void restoreDeathKeep(PlayerEntity player) {
+        if (!(player instanceof ServerPlayerEntity)) return;
         List<ItemStack> kept = DEATH_KEEP.remove(player.getUUID());
         if (kept == null || kept.isEmpty()) return;
         for (ItemStack stack : kept) {
             UltimateStorage.unlock(player.getUUID());
-            if (player.getInventory().add(stack)) continue;
+            if (player.inventory.add(stack)) continue;
             if (UltimateStorage.store(player.getUUID(), stack)) continue;
-            ItemEntity dropped = new ItemEntity(player.level(),
+            ItemEntity dropped = new ItemEntity(player.world,
                     player.getX(), player.getY() + 0.5D, player.getZ(), stack);
             applyProtection(dropped, Factorial.level(stack));
-            player.level().addFreshEntity(dropped);
+            player.world.addEntity(dropped);
             if (Factorial.level(stack) >= 3) KILL_GUARD.put(dropped, stack.copy());
         }
     }
@@ -125,8 +125,8 @@ public final class DropGuardEvents {
     /** 按阶乘等级给掉落物套保护：1 防火、2 不消失、3 防虚空、5 防任意伤害。 */
     private static void applyProtection(ItemEntity entity, int level) {
         if (level >= 1) {
-            entity.clearFire();
-            entity.setRemainingFireTicks(0);
+            entity.extinguish();
+            entity.setFire(0);
             FIRE_GUARDED.add(entity);
         }
         if (level >= 2) {
@@ -143,7 +143,7 @@ public final class DropGuardEvents {
 
     @SubscribeEvent
     public static void onToss(ItemTossEvent event) {
-        if (event.getPlayer().level().isClientSide()) return;
+        if (event.getPlayer().world.isRemote) return;
         ItemEntity entity = event.getEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
@@ -152,25 +152,25 @@ public final class DropGuardEvents {
         // 注意：ItemTossEvent 触发时物品已从背包扣除、实体已加入世界；只取消事件会让实体消失，
         // 必须把这份物品重新放回背包。
         if (Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) {
-            Player player = event.getPlayer();
+            PlayerEntity player = event.getPlayer();
             ItemStack back = stack.copy();
             event.setCanceled(true);
             // 拥有六级萝莉即永久解锁专属储物室。
             UltimateStorage.unlock(player.getUUID());
-            if (player.getInventory().add(back)) return;
+            if (player.inventory.add(back)) return;
             // 背包满：直接收进专属储物室；储物室也满时才生成受保护的掉落物。
             if (UltimateStorage.store(player.getUUID(), back)) return;
-            ItemEntity dropped = new ItemEntity(player.level(),
+            ItemEntity dropped = new ItemEntity(player.world,
                     player.getX(), player.getY() + 0.5D, player.getZ(), back);
             applyProtection(dropped, Factorial.level(back));
-            player.level().addFreshEntity(dropped);
+            player.world.addEntity(dropped);
             if (Factorial.level(back) >= 3) KILL_GUARD.put(dropped, back.copy());
             return;
         }
 
         // 只有制作者能捡回；没有制作者时退回归属丢弃者。
         UUID owner = Factorial.creator(stack);
-        CompoundTag tag = stack.getOrCreateTag();
+        CompoundNBT tag = stack.getOrCreateTag();
         if (owner != null) tag.putUUID(OWNER_TAG, owner);
 
         entity.setItem(stack);
@@ -188,10 +188,10 @@ public final class DropGuardEvents {
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         int lv = Factorial.level(stack);
         if (lv <= 0) return;
-        if (!event.getLevel().isClientSide()) {
-            // 外部强制掉落绕过 Player.drop 时，仍在 ItemEntity 进入世界这一层兜底。
-            var protectors = entity.level().getEntitiesOfClass(Player.class, entity.getBoundingBox().inflate(8.0D));
-            for (Player protector : protectors) {
+        if (!event.getLevel().isRemote) {
+            // 外部强制掉落绕过 PlayerEntity.drop 时，仍在 ItemEntity 进入世界这一层兜底。
+            var protectors = entity.world.getEntitiesWithinAABB(PlayerEntity.class, entity.getBoundingBox().inflate(8.0D));
+            for (PlayerEntity protector : protectors) {
                 if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
                 event.setCanceled(true);
                 // 对方可能只是复制了一份掉落，原物品仍在背包；只有真的丢了才补回。
@@ -200,7 +200,7 @@ public final class DropGuardEvents {
             }
         }
         applyProtection(entity, lv);
-        if (lv >= 3 && !event.getLevel().isClientSide()) KILL_GUARD.put(entity, stack.copy());
+        if (lv >= 3 && !event.getLevel().isRemote) KILL_GUARD.put(entity, stack.copy());
     }
 
     /**
@@ -210,15 +210,15 @@ public final class DropGuardEvents {
     @SubscribeEvent
     public static void onLevelTick(TickEvent.LevelTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        boolean client = event.level.isClientSide();
+        boolean client = event.level.isRemote;
         if (!FIRE_GUARDED.isEmpty()) {
             Iterator<ItemEntity> it = FIRE_GUARDED.iterator();
             while (it.hasNext()) {
                 ItemEntity entity = it.next();
-                if (entity.isRemoved()) { it.remove(); continue; }
-                if (entity.level() == event.level) {
-                    entity.clearFire();
-                    entity.setRemainingFireTicks(0);
+                if (entity.removed) { it.remove(); continue; }
+                if (entity.world == event.level) {
+                    entity.extinguish();
+                    entity.setFire(0);
                 }
             }
         }
@@ -226,23 +226,23 @@ public final class DropGuardEvents {
             Iterator<ItemEntity> it = VOID_GUARDED.iterator();
             while (it.hasNext()) {
                 ItemEntity entity = it.next();
-                if (entity.isRemoved()) {
+                if (entity.removed) {
                     it.remove();
                     continue;
                 }
-                if (entity.level() != event.level) continue;
+                if (entity.world != event.level) continue;
                 if (!entity.isNoGravity()) entity.setNoGravity(true);
                 if (entity.getY() < -60.0D) {
                     double x = entity.getX();
                     double z = entity.getZ();
-                    entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
-                    entity.setRemainingFireTicks(0);
+                    entity.setMotion(0.0D, 0.0D, 0.0D);
+                    entity.setFire(0);
                     // 服务端主动同步一次位置；客户端只跟随，不再本地反弹。
                     if (!client) {
                         entity.teleportTo(x, -60.0D, z);
-                        entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
+                        entity.setMotion(0.0D, 0.0D, 0.0D);
                     } else {
-                        entity.setPos(x, -60.0D, z);
+                        entity.setPosition(x, -60.0D, z);
                     }
                 }
             }
@@ -254,15 +254,15 @@ public final class DropGuardEvents {
      * 只处理 KILLED（/kill 对非生物实体走 Entity#kill -> remove(KILLED)）。
      * 拾取 / 漏斗 / 区块卸载分别是 DISCARDED 与 UNLOADED_TO_CHUNK，不在这里补回，避免复制。
      */
-    private static void restoreKilled(net.minecraft.world.level.Level level) {
+    private static void restoreKilled(net.minecraft.world.World level) {
         List<Reborn> reborn = new ArrayList<>();
         Iterator<Map.Entry<ItemEntity, ItemStack>> it = KILL_GUARD.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<ItemEntity, ItemStack> entry = it.next();
             ItemEntity entity = entry.getKey();
-            if (!entity.isRemoved()) continue;
-            if (entity.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED
-                    && entity.level() == level) {
+            if (!entity.removed) continue;
+            if (entity.getRemovalReason() == net.minecraft.entity.Entity.RemovalReason.KILLED
+                    && entity.world == level) {
                 reborn.add(new Reborn(entry.getValue().copy(),
                         entity.getX(), entity.getY(), entity.getZ()));
             }
@@ -272,7 +272,7 @@ public final class DropGuardEvents {
             ItemEntity entity = new ItemEntity(level, r.x(), r.y(), r.z(), r.stack());
             int lv = Factorial.level(r.stack());
             applyProtection(entity, lv);
-            level.addFreshEntity(entity);
+            level.addEntity(entity);
             if (lv >= 3) KILL_GUARD.put(entity, r.stack().copy());
         }
     }
@@ -283,8 +283,8 @@ public final class DropGuardEvents {
         ItemEntity entity = event.getItem();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        CompoundTag tag = stack.getTag();
-        Player picker = event.getEntity();
+        CompoundNBT tag = stack.getTag();
+        PlayerEntity picker = event.getEntity();
         int level = Factorial.level(stack);
 
         // 先看制作者：即使掉落物没有 LoliOwner 标签，非制作者也不能捡氪金萝莉。

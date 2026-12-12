@@ -11,8 +11,8 @@ import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 
 /** 逐部件移植 1.12.2 原版 ModelLoli，贴图尺寸 128×128。 */
 public final class LoliModel extends HierarchicalModel<LoliEntity> {
@@ -103,11 +103,11 @@ public final class LoliModel extends HierarchicalModel<LoliEntity> {
     @Override
     public void setupAnim(LoliEntity entity, float limbSwing, float limbSwingAmount,
                           float ageInTicks, float netHeadYaw, float headPitch) {
-        leftArm.xRot = Mth.cos(limbSwing + (float) Math.PI) * limbSwingAmount * 1.5F;
-        rightArm.xRot = Mth.cos(limbSwing) * limbSwingAmount * 1.5F;
-        leftLeg.xRot = Mth.cos(limbSwing) * limbSwingAmount * 1.5F;
-        rightLeg.xRot = Mth.cos(limbSwing + (float) Math.PI) * limbSwingAmount * 1.5F;
-        head.yRot = netHeadYaw * Mth.DEG_TO_RAD;
-        head.xRot = headPitch * Mth.DEG_TO_RAD;
+        leftArm.xRot = MathHelper.cos(limbSwing + (float) Math.PI) * limbSwingAmount * 1.5F;
+        rightArm.xRot = MathHelper.cos(limbSwing) * limbSwingAmount * 1.5F;
+        leftLeg.xRot = MathHelper.cos(limbSwing) * limbSwingAmount * 1.5F;
+        rightLeg.xRot = MathHelper.cos(limbSwing + (float) Math.PI) * limbSwingAmount * 1.5F;
+        head.yRot = netHeadYaw * MathHelper.DEG_TO_RAD;
+        head.xRot = headPitch * MathHelper.DEG_TO_RAD;
     }
 }

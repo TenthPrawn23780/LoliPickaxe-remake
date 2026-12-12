@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.VirtualEngine;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -30,7 +30,7 @@ public abstract class ClientVirtualStateMixin {
     }
 
     @Inject(method = "isInvulnerableTo", at = @At("HEAD"), cancellable = true)
-    private void loli$clientInvulnerableTo(net.minecraft.world.damagesource.DamageSource source,
+    private void loli$clientInvulnerableTo(net.minecraft.util.DamageSource source,
                                            CallbackInfoReturnable<Boolean> cir) {
         if (VirtualEngine.clientProtected(this)) cir.setReturnValue(true);
     }

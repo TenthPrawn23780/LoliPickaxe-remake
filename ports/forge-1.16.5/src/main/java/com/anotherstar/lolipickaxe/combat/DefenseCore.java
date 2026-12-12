@@ -2,13 +2,13 @@ package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.entity.LoliEntity;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ai.attributes.Attributes;
+import net.minecraft.util.RegistryKey;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,7 +27,7 @@ public final class DefenseCore {
     private DefenseCore() {}
 
     /** 最近一次看到的受保护实体位置；即使实体从服务器列表被抹掉，也能按 UUID 找回来或重建。 */
-    private record Watch(ResourceKey<Level> dimension, double x, double y, double z,
+    private record Watch(RegistryKey<World> dimension, double x, double y, double z,
                          float yaw, float pitch, boolean player) {}
     private static final Map<UUID, Watch> WATCHED = new HashMap<>();
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
@@ -42,7 +42,7 @@ public final class DefenseCore {
         java.util.Set<UUID> onlineIds = new java.util.HashSet<>();
 
         // 单次遍历：一次实时判定，同时刷新虚拟引擎快照并完成恢复。
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+        for (ServerPlayerEntity player : server.getPlayerList().getPlayers()) {
             UUID id = player.getUUID();
             onlineIds.add(id);
             boolean guarded = Protection.isProtectedExact(player);
@@ -50,11 +50,11 @@ public final class DefenseCore {
             if (!guarded) continue;
 
             protectedPlayers.add(id);
-            ServerLevel level = player.serverLevel();
+            ServerWorld level = player.serverLevel();
             WATCHED.put(id, new Watch(level.dimension(),
-                    player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
+                    player.getX(), player.getY(), player.getZ(), player.rotationYaw, player.rotationPitch, true));
 
-            boolean wasRemoved = player.isRemoved();
+            boolean wasRemoved = player.removed;
             // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。
             boolean wasDead = player.deathTime > 0 || player.isDeadOrDying()
                     || Execution.readHealthRaw(player) <= 0.0F;
@@ -69,13 +69,13 @@ public final class DefenseCore {
             }
 
             if (wasDead) {
-                if (player.getAbilities().flying) WAS_FLYING.put(id, true);
+                if (player.abilities.flying) WAS_FLYING.put(id, true);
                 revive(player);
                 Execution.reviveFields(player);
                 player.deathTime = 0;
                 player.setPose(net.minecraft.world.entity.Pose.STANDING);
-                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.getAbilities().mayfly) {
-                    player.getAbilities().flying = true;
+                if (Boolean.TRUE.equals(WAS_FLYING.get(id)) && player.abilities.mayfly) {
+                    player.abilities.flying = true;
                 }
             }
 
@@ -114,12 +114,12 @@ public final class DefenseCore {
         Iterator<Map.Entry<UUID, Watch>> it = WATCHED.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<UUID, Watch> entry = it.next();
-            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            ServerPlayerEntity player = server.getPlayerList().getPlayer(entry.getKey());
             if (player == null) {
                 it.remove();
                 continue;
             }
-            if (player.isRemoved()) Execution.unsetRemoved(player);
+            if (player.removed) Execution.unsetRemoved(player);
         }
     }
 
@@ -132,13 +132,13 @@ public final class DefenseCore {
      */
 
     /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */
-    public static void markRestore(ServerPlayer player) {
+    public static void markRestore(ServerPlayerEntity player) {
         if (player == null) return;
         LOLI_SNAPSHOT.put(player.getUUID(), snapshotLolis(player));
         RESTORE_AT.put(player.getUUID(), player.tickCount + 10);
     }
 
-    private static List<ItemStack> snapshotLolis(ServerPlayer player) {
+    private static List<ItemStack> snapshotLolis(ServerPlayerEntity player) {
         List<ItemStack> list = new ArrayList<>();
         for (ItemStack stack : com.anotherstar.lolipickaxe.api.LoliSnapshotHolder.findPickaxes(player)) {
             if (!stack.isEmpty()) list.add(stack.copy());
@@ -147,11 +147,11 @@ public final class DefenseCore {
     }
 
     private static void revive(Entity entity) {
-        if (entity.isRemoved()) {
+        if (entity.removed) {
             com.anotherstar.lolipickaxe.combat.Execution.unsetRemoved(entity);
         }
-        if (entity instanceof ServerPlayer player
-                && (player.isRemoved() || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
+        if (entity instanceof ServerPlayerEntity player
+                && (player.removed || player.deathTime > 0 || Execution.readHealthRaw(player) <= 0.0F)) {
             player.reviveCaps();
         }
     }

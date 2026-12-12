@@ -7,15 +7,15 @@ import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.recipe.IFocusGroup;
-import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.recipe.IRecipeType;
 import mezz.jei.api.recipe.category.AbstractRecipeCategory;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,8 +30,8 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 @JeiPlugin
 public class LoliJeiPlugin implements IModPlugin {
 
-    public static final RecipeType<AddonSuperposition> ADDON_SUPERPOSITION =
-            RecipeType.create(LoliPickaxe.MODID, "addon_superposition", AddonSuperposition.class);
+    public static final IRecipeType<AddonSuperposition> ADDON_SUPERPOSITION =
+            IRecipeType.create(LoliPickaxe.MODID, "addon_superposition", AddonSuperposition.class);
 
     @Override
     public ResourceLocation getPluginUid() {
@@ -47,7 +47,7 @@ public class LoliJeiPlugin implements IModPlugin {
         for (UpgradeType type : UpgradeType.values()) {
             // 每种材料的每个等级在 JEI 中视为独立子类型。
             registration.registerSubtypeInterpreter(type.item(),
-                    (stack, context) -> String.valueOf(stack.getDamageValue()));
+                    (stack, context) -> String.valueOf(stack.getDamage()));
         }
         // 萝莉本身按「已有升级组合」区分子类型，否则 JEI 会把无升级样本与满级样本合并成一条。
         registration.registerSubtypeInterpreter(
@@ -99,7 +99,7 @@ public class LoliJeiPlugin implements IModPlugin {
 
         AddonSuperpositionCategory(IGuiHelper helper) {
             super(ADDON_SUPERPOSITION,
-                    Component.translatable("jei.lolipickaxe.addon_superposition"),
+                    new TranslationTextComponent("jei.lolipickaxe.addon_superposition"),
                     helper.createDrawableItemStack(UpgradeType.NETHER_STAR.stack(UpgradeType.NETHER_STAR.maxLevel)),
                     116, 54);
         }

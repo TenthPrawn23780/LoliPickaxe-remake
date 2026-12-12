@@ -8,7 +8,7 @@ plugins {
 
 version = project.mod_version
 group = 'com.pore.lolipickaxe'
-base { archivesName = 'LoliPickaxe-remake-1.21.1-neoforge' }
+base { archivesName = 'LoliPickaxe-remake-1.21.4-neoforge' }
 
 // Minecraft 1.21.1 / NeoForge 21.1 要求 Java 21。
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
@@ -16,7 +16,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
 neoForge {
-    // gradle.properties 中的 neoforge_version = 21.1.268（1.21.1 分支的 NeoForge）
+    // gradle.properties 中的 neoforge_version = 21.4.161（1.21.4 分支的 NeoForge）
     version = project.neoforge_version
 
     mods {

@@ -1,10 +1,10 @@
 package com.anotherstar.lolipickaxe.item;
 
-import net.minecraft.world.item.Tier;
-import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.item.IItemTier;
+import net.minecraft.item.crafting.Ingredient;
 
 /** 挖掘等级 333：原版任何方块都低于它，配合 isCorrectToolForDrops 恒真即可挖基岩。 */
-public final class LoliTier implements Tier {
+public final class LoliTier implements IItemTier {
 
     public static final LoliTier INSTANCE = new LoliTier();
 

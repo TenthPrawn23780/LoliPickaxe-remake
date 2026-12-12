@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 
 import java.util.function.Supplier;
 
@@ -22,7 +22,7 @@ public final class FluidCountsPacket {
         this.amounts = amounts;
     }
 
-    public FluidCountsPacket(FriendlyByteBuf buf) {
+    public FluidCountsPacket(PacketBuffer buf) {
         this.containerId = buf.readVarInt();
         int size = Math.max(0, Math.min(buf.readVarInt(), 9));
         this.ids = new String[size];
@@ -33,7 +33,7 @@ public final class FluidCountsPacket {
         }
     }
 
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeVarInt(containerId);
         int size = Math.min(ids.length, 9);
         buf.writeVarInt(size);

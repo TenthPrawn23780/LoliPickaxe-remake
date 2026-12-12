@@ -3,8 +3,8 @@ package com.anotherstar.lolipickaxe.combat;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.event.HeldLoliEvents;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
 
 /** 阶乘集合带来的诅咒免疫规则：只“无视”，不改写物品上的附魔。 */
 public final class CurseRules {
@@ -12,8 +12,8 @@ public final class CurseRules {
     private CurseRules() {}
 
     /** 玩家身上可用的最高阶乘档位。 */
-    public static int level(Player player) {
-        if (player == null || player.getInventory() == null) return 0;
+    public static int level(PlayerEntity player) {
+        if (player == null || player.inventory == null) return 0;
         int best = 0;
         for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
             if (stack.getItem() instanceof SmallLoliPickaxeItem) {
@@ -24,12 +24,12 @@ public final class CurseRules {
     }
 
     /** 一级起：无视绑定诅咒。 */
-    public static boolean ignoresBindingCurse(Player player) {
+    public static boolean ignoresBindingCurse(PlayerEntity player) {
         return level(player) >= 1;
     }
 
     /** 四级起：无视绑定诅咒与其它诅咒。 */
-    public static boolean ignoresAllCurses(Player player) {
+    public static boolean ignoresAllCurses(PlayerEntity player) {
         return level(player) >= 4;
     }
 

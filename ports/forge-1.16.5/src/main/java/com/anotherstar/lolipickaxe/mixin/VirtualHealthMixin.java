@@ -3,8 +3,8 @@ package com.anotherstar.lolipickaxe.mixin;
 import com.anotherstar.lolipickaxe.combat.AbsoluteAttack;
 import com.anotherstar.lolipickaxe.combat.HealthGuard;
 import com.anotherstar.lolipickaxe.combat.VirtualEngine;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -22,9 +22,9 @@ public abstract class VirtualHealthMixin {
     @Inject(method = "getHealth", at = @At("HEAD"), cancellable = true)
     private void loli$virtualHealth(CallbackInfoReturnable<Float> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self.level() == null || self.level().isClientSide()) return;
+        if (self.world == null || self.world.isRemote) return;
         if (HealthGuard.isRawRead()) return;
-        if (!(self instanceof Player player)) return;
+        if (!(self instanceof PlayerEntity player)) return;
         if (HealthGuard.isForceKilling(self)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(0.0F);
@@ -38,9 +38,9 @@ public abstract class VirtualHealthMixin {
     @Inject(method = "isDeadOrDying", at = @At("HEAD"), cancellable = true)
     private void loli$virtualDead(CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (self.level() == null || self.level().isClientSide()) return;
+        if (self.world == null || self.world.isRemote) return;
         if (HealthGuard.isRawRead()) return;
-        if (!(self instanceof Player player)) return;
+        if (!(self instanceof PlayerEntity player)) return;
         if (AbsoluteAttack.isCondemned(self.getUUID())) {
             cir.setReturnValue(true);
             return;

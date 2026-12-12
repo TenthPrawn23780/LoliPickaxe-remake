@@ -2,7 +2,7 @@ package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.combat.Protection;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,10 +16,10 @@ public abstract class ServerMovementMixin {
     @Inject(method = "handleMovePlayer", at = @At("HEAD"))
     private void loli$allowProtectedMove(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
-        ServerPlayer player = self.player;
+        ServerPlayerEntity player = self.player;
         if (player == null || !Protection.isProtected(player)) return;
         // 只有真的被标记死亡/移除时才修复，避免每个移动包都重写血量与能力。
-        if (!player.isRemoved() && player.deathTime == 0 && !player.isDeadOrDying()) {
+        if (!player.removed && player.deathTime == 0 && !player.isDeadOrDying()) {
             if (player.noPhysics) player.noPhysics = false;
             return;
         }

@@ -62,7 +62,7 @@ public class LoliPickaxe {
         // EMC 重算后统一清掉所有萝莉条目（含升级 NBT 变体），保证任意升级的普通萝莉 EMC 都是 0。
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.event.server.ServerStartedEvent event) ->
+                (net.minecraftforge.fml.event.server.FMLServerStartedEvent event) ->
                         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
     }
 

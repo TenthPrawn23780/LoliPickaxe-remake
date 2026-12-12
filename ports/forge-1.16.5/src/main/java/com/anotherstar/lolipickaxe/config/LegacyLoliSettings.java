@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.config;
 
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.INBT;
+import net.minecraft.item.ItemStack;
 import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 
 /**
@@ -34,10 +34,10 @@ public final class LegacyLoliSettings {
             // 没有储存室升级（下界之星）时，自动存入默认关闭，避免把掉落塞进看不见的页。
             hasStorage = LoliPickaxeLevels.get(stack, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
             s.autoStore = hasStorage;
-            CompoundTag tag = stack.getTag();
+            CompoundNBT tag = stack.getTag();
             // 必须是复合标签；被写坏成字符串 / 列表时直接按默认值处理。
             if (tag == null || !tag.contains(TAG, Tag.TAG_COMPOUND)) return s;
-            CompoundTag t = tag.getCompound(TAG);
+            CompoundNBT t = tag.getCompound(TAG);
             s.attackRange = readInt(t, "attackRange", 6);
             s.leftAttackRange = readInt(t, "leftAttackRange", 6);
             s.counterAttack = readBoolean(t, "counterAttack", true);
@@ -55,20 +55,20 @@ public final class LegacyLoliSettings {
     }
 
     /** 读非负整数；键不存在或类型不是数字时用默认值。 */
-    private static int readInt(CompoundTag tag, String key, int def) {
+    private static int readInt(CompoundNBT tag, String key, int def) {
         if (!tag.contains(key, Tag.TAG_ANY_NUMERIC)) return def;
         return Math.max(0, tag.getInt(key));
     }
 
     /** 读布尔；键不存在或类型不是 byte 时用默认值。 */
-    private static boolean readBoolean(CompoundTag tag, String key, boolean def) {
+    private static boolean readBoolean(CompoundNBT tag, String key, boolean def) {
         if (!tag.contains(key, Tag.TAG_BYTE)) return def;
         return tag.getBoolean(key);
     }
 
     public void write(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
-        CompoundTag t = new CompoundTag();
+        CompoundNBT t = new CompoundNBT();
         t.putInt("attackRange", attackRange);
         t.putInt("leftAttackRange", leftAttackRange);
         t.putBoolean("counterAttack", counterAttack);

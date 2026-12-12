@@ -2,10 +2,10 @@ package com.anotherstar.lolipickaxe.api.forge;
 
 import com.anotherstar.lolipickaxe.api.LinkTransferBridge;
 import com.anotherstar.lolipickaxe.storage.LoliFluidStorage;
-import net.minecraft.core.Direction;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraft.util.Direction;
+import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.fluids.FluidStack;
 import net.minecraftforge.fluids.capability.IFluidHandler;
 import net.minecraftforge.items.IItemHandler;
@@ -18,7 +18,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     private ForgeLinkTransferBridge() {}
 
     @Override
-    public ItemStack extractItems(BlockEntity neighbor, Direction side, int count) {
+    public ItemStack extractItems(TileEntity neighbor, Direction side, int count) {
         var holder = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
         return holder.map(handler -> {
             for (int slot = 0; slot < handler.getSlots(); slot++) {
@@ -30,7 +30,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     }
 
     @Override
-    public ItemStack insertItem(BlockEntity neighbor, Direction side, ItemStack stack) {
+    public ItemStack insertItem(TileEntity neighbor, Direction side, ItemStack stack) {
         var holder = neighbor.getCapability(ForgeCapabilities.ITEM_HANDLER, side);
         return holder.map(handler -> {
             ItemStack rest = stack.copy();
@@ -42,7 +42,7 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     }
 
     @Override
-    public long extractFluid(BlockEntity neighbor, Direction side, String fluidId, int count) {
+    public long extractFluid(TileEntity neighbor, Direction side, String fluidId, int count) {
         var holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
         return holder.map(handler -> {
             FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
@@ -53,17 +53,17 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     }
 
     @Override
-    public int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount) {
+    public int insertFluid(TileEntity neighbor, Direction side, String fluidId, int amount) {
         var holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
         return holder.map(handler -> {
-            net.minecraft.world.level.material.Fluid fluid = LoliFluidStorage.byKey(fluidId);
+            net.minecraft.fluid.Fluid fluid = LoliFluidStorage.byKey(fluidId);
             if (fluid == null) return 0;
             return handler.fill(new FluidStack(fluid, amount), IFluidHandler.FluidAction.EXECUTE);
         }).orElse(0);
     }
 
     @Override
-    public boolean receiveEnergy(BlockEntity neighbor, Direction side, int amount) {
+    public boolean receiveEnergy(TileEntity neighbor, Direction side, int amount) {
         var holder = neighbor.getCapability(ForgeCapabilities.ENERGY, side);
         return holder.map(energy -> {
             energy.receiveEnergy(amount, false);

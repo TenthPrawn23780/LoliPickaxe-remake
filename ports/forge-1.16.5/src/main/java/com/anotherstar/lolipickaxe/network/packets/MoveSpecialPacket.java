@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 
 
 /** 在储物室内移动特殊条目到另一个空格。 */
@@ -21,14 +21,14 @@ public final class MoveSpecialPacket {
         this.slot = slot;
     }
 
-    public MoveSpecialPacket(FriendlyByteBuf buf) {
+    public MoveSpecialPacket(PacketBuffer buf) {
         this.kind = buf.readVarInt();
         this.id = buf.readUtf(256);
         this.page = buf.readVarInt();
         this.slot = buf.readVarInt();
     }
 
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeVarInt(kind);
         buf.writeUtf(id, 256);
         buf.writeVarInt(page);
@@ -43,7 +43,7 @@ public final class MoveSpecialPacket {
             if (id == null || id.isEmpty() || id.length() > 256) return;
             if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;
             if (page < 0 || page > com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage.MAX_PAGE) return;
-            if (player.containerMenu instanceof LoliPickaxeMenu menu) {
+            if (player.openContainer instanceof LoliPickaxeMenu menu) {
                 menu.moveSpecial(kind, id, page, slot);
             }
         });

@@ -1,8 +1,8 @@
 package com.anotherstar.lolipickaxe.mixin;
 
 import com.anotherstar.lolipickaxe.core.Factorial;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.ItemEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -16,8 +16,8 @@ public abstract class EntityLavaMixin {
     private void loli$lavaHurt(CallbackInfo ci) {
         if ((Object) this instanceof ItemEntity item
                 && Factorial.level(item.getItem()) >= 1) {
-            item.clearFire();
-            item.setRemainingFireTicks(0);
+            item.extinguish();
+            item.setFire(0);
             ci.cancel();
         }
     }

@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.storage.StorageSpecial;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 
 import java.util.function.Supplier;
 
@@ -23,7 +23,7 @@ public final class SpecialDeltaPacket {
         this.changed = changed;
     }
 
-    public SpecialDeltaPacket(FriendlyByteBuf buf) {
+    public SpecialDeltaPacket(PacketBuffer buf) {
         this.containerId = buf.readVarInt();
         int r = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.removed = new int[r];
@@ -36,7 +36,7 @@ public final class SpecialDeltaPacket {
         }
     }
 
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeVarInt(containerId);
         buf.writeVarInt(removed.length);
         for (int serial : removed) buf.writeVarInt(serial);

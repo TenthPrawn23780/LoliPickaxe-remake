@@ -78,11 +78,11 @@ public final class AttributeEvents {
         // 1.21 的附魔是数据驱动注册表：必须从当前世界的 RegistryAccess 读，
         // 静态 BuiltInRegistries 里没有附魔，getHolder 会永远为空（等于功能失效）。
         var enchantments = player.level().registryAccess()
-                .lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+                .registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
         Holder<net.minecraft.world.item.enchantment.Enchantment> fortune =
-                enchantments.getOptional(Enchantments.FORTUNE).map(enchantments::wrapAsHolder).orElse(null);
+                enchantments.getHolder(Enchantments.FORTUNE).orElse(null);
         Holder<net.minecraft.world.item.enchantment.Enchantment> looting =
-                enchantments.getOptional(Enchantments.LOOTING).map(enchantments::wrapAsHolder).orElse(null);
+                enchantments.getHolder(Enchantments.LOOTING).orElse(null);
         if (fortune == null || looting == null) return;
         int cur = EnchantmentHelper.getItemEnchantmentLevel(fortune, held);
         if (cur == target) return;

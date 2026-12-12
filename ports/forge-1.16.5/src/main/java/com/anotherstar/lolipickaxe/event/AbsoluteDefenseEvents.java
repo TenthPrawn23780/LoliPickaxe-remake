@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.combat.DefenseCore;
-import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -23,7 +23,7 @@ public final class AbsoluteDefenseEvents {
     }
 
     /** 被攻击/延迟 purge 后，记录需要核对的萝莉快照。 */
-    public static void markRestore(ServerPlayer player) {
+    public static void markRestore(ServerPlayerEntity player) {
         DefenseCore.markRestore(player);
     }
 }

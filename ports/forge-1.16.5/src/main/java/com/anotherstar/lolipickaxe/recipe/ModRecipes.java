@@ -7,21 +7,21 @@ import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.registry.ModItems;
-import net.minecraft.core.NonNullList;
+import net.minecraft.util.NonNullList;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.CraftingContainer;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.inventory.CraftingInventory;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingRecipe;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.item.crafting.ICraftingRecipe;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.item.crafting.IRecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.World;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraftforge.fml.RegistryObject;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -34,16 +34,16 @@ import java.util.Map;
  */
 public class ModRecipes {
 
-    public static final DeferredRegister<RecipeSerializer<?>> SERIALIZERS =
+    public static final DeferredRegister<IRecipeSerializer<?>> SERIALIZERS =
             DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, LoliPickaxe.MODID);
 
-    public static final RegistryObject<RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
+    public static final RegistryObject<IRecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
             SERIALIZERS.register("small_loli_pickaxe_up", () -> new SimpleCraftingRecipeSerializer<>(SmallLoliUpgradeRecipe::new));
-    public static final RegistryObject<RecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
+    public static final RegistryObject<IRecipeSerializer<LoliPickaxeUpgradeRecipe>> LOLI_UPGRADE =
             SERIALIZERS.register("loli_pickaxe", () -> new SimpleCraftingRecipeSerializer<>(LoliPickaxeUpgradeRecipe::new));
-    public static final RegistryObject<RecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
+    public static final RegistryObject<IRecipeSerializer<SuperpositionRecipe>> SUPERPOSITION =
             SERIALIZERS.register("loli_superposition", () -> new SimpleCraftingRecipeSerializer<>(SuperpositionRecipe::new));
-    public static final RegistryObject<RecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
+    public static final RegistryObject<IRecipeSerializer<StorageLinkRecipe>> STORAGE_LINK =
             SERIALIZERS.register("storage_link", () -> new SimpleCraftingRecipeSerializer<>(StorageLinkRecipe::new));
 
     private ModRecipes() {}
@@ -61,12 +61,12 @@ public class ModRecipes {
         @Override public CraftingBookCategory category() { return category; }
 
         @Override
-        public boolean matches(CraftingContainer inv, Level level) {
+        public boolean matches(CraftingInventory inv, World level) {
             return scan(inv) != null;
         }
 
         @Override
-        public ItemStack assemble(CraftingContainer inv, RegistryAccess access) {
+        public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
             Map<UpgradeType, Integer> ups = scan(inv);
             if (ups == null) return ItemStack.EMPTY;
             ItemStack pick = findPickaxe(inv).copy();
@@ -80,7 +80,7 @@ public class ModRecipes {
          * 返回本次要提升的材料类型（值恒为 1）。任何可疑情况都判为无效：
          * 多把镐、氪金萝莉、杂物、同型材料两组、材料堆叠数不为 1。
          */
-        static Map<UpgradeType, Integer> scan(CraftingContainer inv) {
+        static Map<UpgradeType, Integer> scan(CraftingInventory inv) {
             ItemStack pick = ItemStack.EMPTY;
             Map<UpgradeType, Integer> ups = new LinkedHashMap<>();
             for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -114,7 +114,7 @@ public class ModRecipes {
             return ups;
         }
 
-        static ItemStack findPickaxe(CraftingContainer inv) {
+        static ItemStack findPickaxe(CraftingInventory inv) {
             for (int i = 0; i < inv.getContainerSize(); i++) {
                 if (inv.getItem(i).getItem().getClass() == SmallLoliPickaxeItem.class) return inv.getItem(i);
             }
@@ -126,7 +126,7 @@ public class ModRecipes {
         @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
         @Override public ResourceLocation getId() { return id; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
+        @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
     }
 
     /** 普通萝莉（13 项全满）+ 满档生物灵魂 → 氪金萝莉。 */
@@ -142,7 +142,7 @@ public class ModRecipes {
         @Override public CraftingBookCategory category() { return category; }
 
         @Override
-        public boolean matches(CraftingContainer inv, Level level) {
+        public boolean matches(CraftingInventory inv, World level) {
             ItemStack pick = ItemStack.EMPTY;
             ItemStack soul = ItemStack.EMPTY;
             for (int i = 0; i < inv.getContainerSize(); i++) {
@@ -168,11 +168,11 @@ public class ModRecipes {
         }
 
         @Override
-        public ItemStack assemble(CraftingContainer inv, RegistryAccess access) {
+        public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
             if (!matches(inv, null)) return ItemStack.EMPTY;
             ItemStack pick = SmallLoliUpgradeRecipe.findPickaxe(inv);
             ItemStack result = new ItemStack(ModItems.LOLI_PICKAXE.get());
-            CompoundTag src = pick.getTag();
+            CompoundNBT src = pick.getTag();
             if (src != null) {
                 if (src.contains(LoliPickaxeLevels.TAG_PAGES)) {
                     result.getOrCreateTag().put(LoliPickaxeLevels.TAG_PAGES, src.getCompound(LoliPickaxeLevels.TAG_PAGES).copy());
@@ -189,7 +189,7 @@ public class ModRecipes {
         @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
         @Override public ResourceLocation getId() { return id; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
+        @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
     }
 
     /** 叠合：9 合 1 升档；单放 1 个高档 → 9 个低档。 */
@@ -205,12 +205,12 @@ public class ModRecipes {
         @Override public CraftingBookCategory category() { return category; }
 
         @Override
-        public boolean matches(CraftingContainer inv, Level level) {
+        public boolean matches(CraftingInventory inv, World level) {
             return scan(inv) != null;
         }
 
         /** 返回 {类型, 目标档位}；无效返回 null。 */
-        private static int[] scan(CraftingContainer inv) {
+        private static int[] scan(CraftingInventory inv) {
             UpgradeType type = null;
             int tier = -1;
             int count = 0;
@@ -230,7 +230,7 @@ public class ModRecipes {
         }
 
         @Override
-        public ItemStack assemble(CraftingContainer inv, RegistryAccess access) {
+        public ItemStack assemble(CraftingInventory inv, RegistryAccess access) {
             int[] r = scan(inv);
             if (r == null) return ItemStack.EMPTY;
             UpgradeType type = UpgradeType.values()[r[0]];
@@ -245,7 +245,7 @@ public class ModRecipes {
         @Override public NonNullList<Ingredient> getIngredients() { return NonNullList.create(); }
         @Override public boolean isSpecial() { return true; }
         @Override public ResourceLocation getId() { return id; }
-        @Override public RecipeSerializer<?> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
+        @Override public IRecipeSerializer<?> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
     }
 
     /** 便于其它类判断物品是否为氪金萝莉。 */

@@ -1,8 +1,6 @@
 {
     "pack": {
-        "description": "LoliPickaxe-remake resources",
-        "pack_format": 15,
-        "forge:resource_pack_format": 12,
-        "forge:data_pack_format": 10
+        "description": "LoliPickaxe-remake resources (Forge 1.16.5)",
+        "pack_format": 6
     }
 }

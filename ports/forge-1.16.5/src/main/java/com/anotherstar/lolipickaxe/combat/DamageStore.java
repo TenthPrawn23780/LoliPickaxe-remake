@@ -2,15 +2,15 @@ package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceKey;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.util.RegistryKey;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.World;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -40,7 +40,7 @@ public final class DamageStore {
     public static final BigDecimal MAX = Factorial.MAX_BIG;
 
     /** UUID -> 维度索引；NBT 才是数据源，这里只用于快速找到已加载实体。 */
-    private static final Map<UUID, ResourceKey<Level>> INDEX = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final Map<UUID, RegistryKey<World>> INDEX = new java.util.concurrent.ConcurrentHashMap<>();
     /** 有未结算真实伤害的实体：避免每次读血都解析上千米的 BigDecimal 字符串。 */
     private static final Map<UUID, Boolean> ACTIVE_TRUE = new java.util.concurrent.ConcurrentHashMap<>();
     /** 立即结算期间禁止再次进入伤害事件，避免事件递归。 */
@@ -57,13 +57,13 @@ public final class DamageStore {
         return value.compareTo(MAX) > 0 ? MAX : value;
     }
 
-    public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth) {
+    public static void submit(PlayerEntity attacker, LivingEntity target, BigDecimal normal, BigDecimal truth) {
         submit(attacker, target, normal, truth, false);
     }
 
-    public static void submit(Player attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
-        if (attacker == null || target == null || target.level().isClientSide() || target.isRemoved()) return;
-        if (target instanceof Player player && Protection.isProtectedExact(player)) return;
+    public static void submit(PlayerEntity attacker, LivingEntity target, BigDecimal normal, BigDecimal truth, boolean execute) {
+        if (attacker == null || target == null || target.world.isRemote || target.removed) return;
+        if (target instanceof PlayerEntity player && Protection.isProtectedExact(player)) return;
         BigDecimal n = clamp(normal);
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
@@ -81,25 +81,25 @@ public final class DamageStore {
         } finally {
             SETTLING.set(previous);
         }
-        if (execute && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+        if (execute && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
             if (attacker != null) AbsoluteAttack.start(target, attacker);
             else LoliCombat.forceKill(target, target.damageSources().genericKill());
             return;
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        CompoundTag data = target.getPersistentData();
-        ListTag stores = data.getList(TAG_STORES, 10);
-        CompoundTag entry = null;
+        CompoundNBT data = target.getPersistentData();
+        ListNBT stores = data.getList(TAG_STORES, 10);
+        CompoundNBT entry = null;
         for (int i = 0; i < stores.size(); i++) {
-            CompoundTag candidate = stores.getCompound(i);
+            CompoundNBT candidate = stores.getCompound(i);
             if (candidate.hasUUID(TAG_UUID) && attacker.getUUID().equals(candidate.getUUID(TAG_UUID))) {
                 entry = candidate;
                 break;
             }
         }
         if (entry == null) {
-            entry = new CompoundTag();
+            entry = new CompoundNBT();
             entry.putUUID(TAG_UUID, attacker.getUUID());
             entry.putString(TAG_NAME, attacker.getGameProfile().getName());
             stores.add(entry);
@@ -108,13 +108,13 @@ public final class DamageStore {
         entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
-        INDEX.put(target.getUUID(), target.level().dimension());
+        INDEX.put(target.getUUID(), target.world.dimension());
         // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
         // 导致真伤结算期间的血量锁失效。
         ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
     }
 
-    private static BigDecimal read(CompoundTag tag, String key) {
+    private static BigDecimal read(CompoundNBT tag, String key) {
         try {
             return tag.contains(key) ? new BigDecimal(tag.getString(key)) : BigDecimal.ZERO;
         } catch (Exception e) {
@@ -124,25 +124,25 @@ public final class DamageStore {
 
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
-        if (entity == null || entity.level().isClientSide()) return;
-        CompoundTag data = entity.getPersistentData();
+        if (entity == null || entity.world.isRemote) return;
+        CompoundNBT data = entity.getPersistentData();
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
-            INDEX.put(entity.getUUID(), entity.level().dimension());
+            INDEX.put(entity.getUUID(), entity.world.dimension());
         }
     }
 
     public static void tick(MinecraftServer server) {
         if (server == null || INDEX.isEmpty()) return;
-        Iterator<Map.Entry<UUID, ResourceKey<Level>>> iterator = INDEX.entrySet().iterator();
+        Iterator<Map.Entry<UUID, RegistryKey<World>>> iterator = INDEX.entrySet().iterator();
         while (iterator.hasNext()) {
-            Map.Entry<UUID, ResourceKey<Level>> indexed = iterator.next();
-            ServerLevel level = server.getLevel(indexed.getValue());
+            Map.Entry<UUID, RegistryKey<World>> indexed = iterator.next();
+            ServerWorld level = server.getLevel(indexed.getValue());
             Entity entity = level == null ? null : level.getEntity(indexed.getKey());
             if (!(entity instanceof LivingEntity target)) {
                 // 区块未加载：保留索引和 NBT，等实体重新加载。
                 continue;
             }
-            if (target.isRemoved()) {
+            if (target.removed) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
@@ -154,23 +154,23 @@ public final class DamageStore {
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
-            if (target instanceof Player protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
+            if (target instanceof PlayerEntity protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
                 target.getPersistentData().remove(TAG_STORES);
                 iterator.remove();
                 continue;
             }
-            CompoundTag data = target.getPersistentData();
-            ListTag stores = data.getList(TAG_STORES, 10);
+            CompoundNBT data = target.getPersistentData();
+            ListNBT stores = data.getList(TAG_STORES, 10);
             if (stores.isEmpty()) {
                 data.remove(TAG_STORES);
                 iterator.remove();
                 continue;
             }
 
-            Player attacker = null;
+            PlayerEntity attacker = null;
             boolean changed = false;
             for (int i = stores.size() - 1; i >= 0; i--) {
-                CompoundTag entry = stores.getCompound(i);
+                CompoundNBT entry = stores.getCompound(i);
                 UUID attackerId = entry.hasUUID(TAG_UUID) ? entry.getUUID(TAG_UUID) : null;
                 // 每条记录单独解析，避免沿用上一条的攻击者导致归因错误。
                 attacker = attackerId == null ? null : server.getPlayerList().getPlayer(attackerId);
@@ -183,7 +183,7 @@ public final class DamageStore {
                     normal = normal.subtract(chunk);
                     changed = true;
                 }
-                if (!target.isRemoved() && !target.isAlive()) {
+                if (!target.removed && !target.isAlive()) {
                     stores.remove(i);
                     changed = true;
                     continue;
@@ -198,7 +198,7 @@ public final class DamageStore {
                 entry.putString(TAG_TRUE, truth.toString());
                 // 完全体攻击：允许清除/强制移除；普通真伤仍然只走原版 die。
                 if (entry.getBoolean(TAG_EXECUTE) && LoliConfig.rootAttack
-                        && !target.isRemoved() && (!target.isAlive() || target.getHealth() <= 0.0F)) {
+                        && !target.removed && (!target.isAlive() || target.getHealth() <= 0.0F)) {
                     // 完全体：进入绝对攻击账本，重复结算直到目标真正死亡。
                     if (attacker != null) AbsoluteAttack.start(target, attacker);
                     else LoliCombat.forceKill(target, target.damageSources().genericKill());
@@ -216,7 +216,7 @@ public final class DamageStore {
                 else data.put(TAG_STORES, stores);
             }
             ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
-            if (stores.isEmpty() || target.isRemoved()) {
+            if (stores.isEmpty() || target.removed) {
                 ACTIVE_TRUE.remove(target.getUUID());
                 iterator.remove();
             }
@@ -231,7 +231,7 @@ public final class DamageStore {
         return Boolean.TRUE.equals(ACTIVE_TRUE.get(target.getUUID()));
     }
 
-    private static boolean hasTrue(ListTag stores) {
+    private static boolean hasTrue(ListNBT stores) {
         for (int i = 0; i < stores.size(); i++) {
             if (read(stores.getCompound(i), TAG_TRUE).signum() > 0) return true;
         }
@@ -239,11 +239,11 @@ public final class DamageStore {
     }
 
     /** 清理某个维度里已不再加载的伤害储存索引，避免长期运行后无限增长。 */
-    public static void discardOffline(net.minecraft.server.level.ServerLevel level) {
+    public static void discardOffline(net.minecraft.world.server.ServerWorld level) {
         if (level == null || INDEX.isEmpty()) return;
         INDEX.entrySet().removeIf(entry -> {
             if (!entry.getValue().equals(level.dimension())) return false;
-            net.minecraft.world.entity.Entity entity = level.getEntity(entry.getKey());
+            net.minecraft.entity.Entity entity = level.getEntity(entry.getKey());
             if (entity != null) return false;
             ACTIVE_TRUE.remove(entry.getKey());
             return true;

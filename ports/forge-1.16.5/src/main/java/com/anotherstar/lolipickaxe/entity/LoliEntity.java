@@ -3,40 +3,40 @@ package com.anotherstar.lolipickaxe.entity;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.item.DispersibleLoli;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.MobType;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.server.ServerWorld;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.MobEntityType;
+import net.minecraft.entity.ai.attributes.AttributeModifierMap;
+import net.minecraft.entity.ai.goal.Goal;
+import net.minecraft.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.entity.monster.MonsterEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.world.World;
 
 /** 萝莉实体与近战 AI。 */
-public class LoliEntity extends Monster implements DispersibleLoli {
+public class LoliEntity extends MonsterEntity implements DispersibleLoli {
 
     /** 防止外部模组连续移除导致同一位置瞬间刷出大量萝莉。 */
     private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<>();
 
     private boolean respawned;
 
-    public LoliEntity(EntityType<? extends Monster> type, Level level) {
+    public LoliEntity(EntityType<? extends MonsterEntity> type, World level) {
         super(type, level);
         this.xpReward = 100;
     }
 
-    public static AttributeSupplier.Builder createAttributes() {
-        return Monster.createMonsterAttributes()
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, 200.0D)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 10.0D)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.3D)
-                .add(net.minecraft.world.entity.ai.attributes.Attributes.FOLLOW_RANGE, 64.0D);
+    public static AttributeModifierMap.Builder createAttributes() {
+        return MonsterEntity.createMonsterAttributes()
+                .add(net.minecraft.entity.ai.attributes.Attributes.MAX_HEALTH, 200.0D)
+                .add(net.minecraft.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 10.0D)
+                .add(net.minecraft.entity.ai.attributes.Attributes.MOVEMENT_SPEED, 0.3D)
+                .add(net.minecraft.entity.ai.attributes.Attributes.FOLLOW_RANGE, 64.0D);
     }
 
     @Override
@@ -53,7 +53,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     /** 与氪金萝莉同级的绝对防御：不接受任何伤害。 */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (!this.level().isClientSide()) {
+        if (!this.world.isRemote) {
             LoliCombat.keepAlive(this);
         }
         return false;
@@ -62,22 +62,22 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     @Override
     public void tick() {
         super.tick();
-        if (!this.level().isClientSide()) {
+        if (!this.world.isRemote) {
             this.setInvisible(false);
             // 只有真的进入死亡/空血状态才走反射恢复，避免每 tick 全字段扫描。
-            if (this.isRemoved() || this.deathTime > 0 || this.getHealth() < this.getMaxHealth()) {
+            if (this.removed || this.deathTime > 0 || this.getHealth() < this.getMaxHealth()) {
                 com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
             }
             // 与氪金萝莉持有者一致的火焰免疫。
-            this.clearFire();
-            if (this.getRemainingFireTicks() > 0) this.setRemainingFireTicks(0);
+            this.extinguish();
+            if (this.getFireTimer() > 0) this.setFire(0);
         }
     }
 
     /** 实体萝莉不进入死亡流程：直接清死血/死亡动画，避免被看到“死亡”。 */
     @Override
     public void die(DamageSource source) {
-        if (this.level().isClientSide()) return;
+        if (this.world.isRemote) return;
         com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
     }
 
@@ -85,7 +85,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     @Override
     public void remove(Entity.RemovalReason reason) {
         boolean respawn = reason == Entity.RemovalReason.KILLED
-                && !this.level().isClientSide() && !this.respawned;
+                && !this.world.isRemote && !this.respawned;
         super.remove(reason);
         if (respawn) this.spawnReplacement();
     }
@@ -93,8 +93,8 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     private void spawnReplacement() {
         if (this.respawned) return;
         this.respawned = true;
-        if (!(this.level() instanceof ServerLevel level)) return;
-        long key = this.blockPosition().asLong();
+        if (!(this.world instanceof ServerWorld level)) return;
+        long key = this.getPosition().asLong();
         long now = level.getGameTime();
         Long last = LAST_REPLACEMENT.get(key);
         if (last != null && now - last < 20L) return;
@@ -102,20 +102,20 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         double x = this.getX();
         double y = this.getY();
         double z = this.getZ();
-        float yRot = this.getYRot();
-        float xRot = this.getXRot();
+        float yRot = this.rotationYaw;
+        float xRot = this.rotationPitch;
         // 延后一 tick 生成，避免在实体遍历/移除过程中直接改动实体列表。
         level.getServer().execute(() -> {
-            if (level.isClientSide()) return;
+            if (level.isRemote) return;
             var rebornType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
             if (rebornType == null) return;
             @SuppressWarnings("unchecked")
-            LoliEntity reborn = ((net.minecraft.world.entity.EntityType<LoliEntity>) rebornType).create(level);
+            LoliEntity reborn = ((net.minecraft.entity.EntityType<LoliEntity>) rebornType).create(level);
             if (reborn == null) return;
             reborn.moveTo(x, y, z, yRot, xRot);
             reborn.setYHeadRot(yRot);
             reborn.setPersistenceRequired();
-            level.addFreshEntity(reborn);
+            level.addEntity(reborn);
         });
     }
 
@@ -134,8 +134,8 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     }
 
     @Override
-    public boolean disperse(Level level, Player player, ItemStack stack) {
-        if (!level.isClientSide()) this.discard();
+    public boolean disperse(World level, PlayerEntity player, ItemStack stack) {
+        if (!level.isRemote) this.remove();
         return true;
     }
 
@@ -183,8 +183,8 @@ public class LoliEntity extends Monster implements DispersibleLoli {
             if (this.scanCooldown > 0) {
                 this.scanCooldown--;
                 LivingEntity cached = this.cachedTarget;
-                if (cached != null && cached.isAlive() && !cached.isRemoved()
-                        && this.loli.distanceToSqr(cached) <= 96.0D * 96.0D) {
+                if (cached != null && cached.isAlive() && !cached.removed
+                        && this.loli.getDistanceSq(cached) <= 96.0D * 96.0D) {
                     return cached;
                 }
             }
@@ -198,11 +198,11 @@ public class LoliEntity extends Monster implements DispersibleLoli {
             double bestDist = Double.MAX_VALUE;
             // 攻击所有生物，但跳过「萝莉实体本身、氪金萝莉持有者、满级普通萝莉持有者」
             // （含把萝莉收纳进专属储物室的持有者）。不再受 attackAllEntities 开关限制。
-            for (LivingEntity entity : this.loli.level().getEntitiesOfClass(LivingEntity.class,
+            for (LivingEntity entity : this.loli.world.getEntitiesWithinAABB(LivingEntity.class,
                     this.loli.getBoundingBox().inflate(64.0D),
                     e -> e != this.loli && e.isAlive()
                             && !LoliCombat.isLoliAttackExempt(e))) {
-                double distance = this.loli.distanceToSqr(entity);
+                double distance = this.loli.getDistanceSq(entity);
                 if (distance < bestDist) {
                     bestDist = distance;
                     best = entity;

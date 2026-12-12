@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import java.util.function.Supplier;
 
@@ -18,14 +18,14 @@ public final class StorageCountsPacket {
         this.page = page;
         this.counts = counts;
     }
-    public StorageCountsPacket(FriendlyByteBuf buf) {
+    public StorageCountsPacket(PacketBuffer buf) {
         this.containerId = buf.readVarInt();
         this.page = buf.readVarInt();
         int size = Math.max(0, Math.min(buf.readVarInt(), 81));
         this.counts = new String[size];
         for (int i = 0; i < size; i++) this.counts[i] = buf.readUtf(COUNT_UTF);
     }
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeVarInt(containerId);
         buf.writeVarInt(page);
         int size = Math.min(counts.length, 81);

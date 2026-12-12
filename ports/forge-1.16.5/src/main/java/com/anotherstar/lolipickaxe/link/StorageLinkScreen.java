@@ -1,15 +1,15 @@
 package com.anotherstar.lolipickaxe.link;
 
 import com.anotherstar.lolipickaxe.network.ModNetwork;
-import net.minecraft.ChatFormatting;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.item.ItemStack;
+import com.mojang.blaze3d.matrix.MatrixStack;
+import net.minecraft.client.gui.widget.button.Button;
+import net.minecraft.client.gui.screen.inventory.ContainerScreen;
+import net.minecraft.util.Direction;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
 
 import java.util.List;
 
@@ -17,7 +17,7 @@ import java.util.List;
  * 仿 Mekanism 量子传送装置的“传输配置”面板：
  * 六个方向同时显示模式与资源类型，底部显示绑定。保持简洁，不显示频率/安全度。
  */
-public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> {
+public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
 
     /** 与 Direction.values() 顺序一致：下、上、北、南、西、东。 */
     private static final String[] FACE_NAMES = {"下", "上", "北", "南", "西", "东"};
@@ -63,7 +63,7 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
     private String bindOwner;
     private String bindLoli;
 
-    public StorageLinkScreen(StorageLinkMenu menu, Inventory inventory, Component title) {
+    public StorageLinkScreen(StorageLinkMenu menu, PlayerInventory inventory, ITextComponent title) {
         super(menu, inventory, title);
         this.imageWidth = 176;
         this.imageHeight = 150;
@@ -78,11 +78,11 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
     protected void init() {
         super.init();
         clearWidgets();
-        sideButton = addRenderableWidget(Button.builder(Component.literal("侧配置"), b -> {
+        sideButton = addRenderableWidget(Button.builder(new StringTextComponent("侧配置"), b -> {
             sideView = true;
             updateButtons();
         }).bounds(leftPos + 58, topPos + 92, 60, 18).build());
-        backButton = addRenderableWidget(Button.builder(Component.literal("返回"), b -> {
+        backButton = addRenderableWidget(Button.builder(new StringTextComponent("返回"), b -> {
             sideView = false;
             updateButtons();
         }).bounds(leftPos + 58, topPos + 126, 60, 18).build());
@@ -199,11 +199,11 @@ public class StorageLinkScreen extends AbstractContainerScreen<StorageLinkMenu> 
             int by = CARDS[i][1];
             if (rx < bx || rx > bx + CARD_W || ry < by || ry > by + CARD_H) continue;
             graphics.renderComponentTooltip(this.font, List.of(
-                    Component.literal(FACE_NAMES[i] + " 面").withStyle(ChatFormatting.WHITE),
-                    Component.literal("模式：" + modeName(menu.face(i))).withStyle(ChatFormatting.GRAY),
-                    Component.literal("类型：" + TYPES[menu.type(i)]).withStyle(ChatFormatting.GRAY),
-                    Component.literal("相邻方块：" + neighborNames[i]).withStyle(ChatFormatting.GRAY),
-                    Component.literal("左键模式 / 右键类型").withStyle(ChatFormatting.DARK_GRAY)
+                    new StringTextComponent(FACE_NAMES[i] + " 面").mergeStyle(TextFormatting.WHITE),
+                    new StringTextComponent("模式：" + modeName(menu.face(i))).mergeStyle(TextFormatting.GRAY),
+                    new StringTextComponent("类型：" + TYPES[menu.type(i)]).mergeStyle(TextFormatting.GRAY),
+                    new StringTextComponent("相邻方块：" + neighborNames[i]).mergeStyle(TextFormatting.GRAY),
+                    new StringTextComponent("左键模式 / 右键类型").mergeStyle(TextFormatting.DARK_GRAY)
             ), mouseX, mouseY);
             return;
         }

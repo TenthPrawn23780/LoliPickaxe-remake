@@ -1,12 +1,12 @@
 package com.anotherstar.lolipickaxe.storage;
 
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
-import net.minecraft.world.level.material.Fluids;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.ListNBT;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.item.ItemStack;
+import net.minecraft.fluid.Fluid;
+import net.minecraft.fluid.Fluids;
 import net.minecraftforge.fluids.FluidStack;
 
 import java.math.BigInteger;
@@ -21,12 +21,12 @@ public final class LoliFluidStorage {
 
     public static BigInteger amount(ItemStack pickaxe, Fluid fluid) {
         if (pickaxe == null || fluid == null) return BigInteger.ZERO;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return BigInteger.ZERO;
-        ListTag list = tag.getList(TAG_FLUIDS, 10);
+        ListNBT list = tag.getList(TAG_FLUIDS, 10);
         String id = key(fluid);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             if (id.equals(entry.getString("Fluid"))) return read(entry);
         }
         return BigInteger.ZERO;
@@ -37,10 +37,10 @@ public final class LoliFluidStorage {
         if (pickaxe == null || stack == null || stack.isEmpty() || requested == null || requested.signum() <= 0) {
             return BigInteger.ZERO;
         }
-        CompoundTag tag = pickaxe.getOrCreateTag();
-        ListTag list = tag.getList(TAG_FLUIDS, 10);
+        CompoundNBT tag = pickaxe.getOrCreateTag();
+        ListNBT list = tag.getList(TAG_FLUIDS, 10);
         String id = key(stack.getFluid());
-        CompoundTag entry = null;
+        CompoundNBT entry = null;
         for (int i = 0; i < list.size(); i++) {
             if (id.equals(list.getCompound(i).getString("Fluid"))) {
                 entry = list.getCompound(i);
@@ -48,7 +48,7 @@ public final class LoliFluidStorage {
             }
         }
         if (entry == null) {
-            entry = new CompoundTag();
+            entry = new CompoundNBT();
             entry.putString("Fluid", id);
             list.add(entry);
         }
@@ -63,12 +63,12 @@ public final class LoliFluidStorage {
 
     public static FluidStack extract(ItemStack pickaxe, Fluid fluid, BigInteger requested) {
         if (pickaxe == null || fluid == null || requested == null || requested.signum() <= 0) return FluidStack.EMPTY;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return FluidStack.EMPTY;
-        ListTag list = tag.getList(TAG_FLUIDS, 10);
+        ListNBT list = tag.getList(TAG_FLUIDS, 10);
         String id = key(fluid);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             if (!id.equals(entry.getString("Fluid"))) continue;
             BigInteger current = read(entry);
             BigInteger take = requested.min(current);
@@ -90,11 +90,11 @@ public final class LoliFluidStorage {
     /** 把指定液体移到列表最前，链接方块输出时优先取它。 */
     public static void prioritize(ItemStack pickaxe, Fluid fluid) {
         if (pickaxe == null || fluid == null) return;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return;
-        ListTag list = tag.getList(TAG_FLUIDS, 10);
+        ListNBT list = tag.getList(TAG_FLUIDS, 10);
         String id = key(fluid);
-        CompoundTag found = null;
+        CompoundNBT found = null;
         for (int i = 0; i < list.size(); i++) {
             if (id.equals(list.getCompound(i).getString("Fluid"))) {
                 found = list.getCompound(i).copy();
@@ -103,7 +103,7 @@ public final class LoliFluidStorage {
             }
         }
         if (found == null) return;
-        ListTag reordered = new ListTag();
+        ListNBT reordered = new ListNBT();
         reordered.add(found);
         for (int i = 0; i < list.size(); i++) reordered.add(list.getCompound(i));
         tag.put(TAG_FLUIDS, reordered);
@@ -112,11 +112,11 @@ public final class LoliFluidStorage {
     /** 取出任意一种已存液体，最多 max mB。 */
     public static FluidStack extractAny(ItemStack pickaxe, int max) {
         if (pickaxe == null || max <= 0) return FluidStack.EMPTY;
-        CompoundTag tag = pickaxe.getTag();
+        CompoundNBT tag = pickaxe.getTag();
         if (tag == null) return FluidStack.EMPTY;
-        ListTag list = tag.getList(TAG_FLUIDS, 10);
+        ListNBT list = tag.getList(TAG_FLUIDS, 10);
         for (int i = 0; i < list.size(); i++) {
-            CompoundTag entry = list.getCompound(i);
+            CompoundNBT entry = list.getCompound(i);
             BigInteger current = read(entry);
             if (current.signum() <= 0) continue;
             Fluid fluid = byKey(entry.getString("Fluid"));
@@ -134,7 +134,7 @@ public final class LoliFluidStorage {
         return FluidStack.EMPTY;
     }
 
-    private static BigInteger read(CompoundTag entry) {
+    private static BigInteger read(CompoundNBT entry) {
         try {
             return new BigInteger(entry.getString("Amount")).max(BigInteger.ZERO).min(MAX);
         } catch (Exception e) {
@@ -143,13 +143,13 @@ public final class LoliFluidStorage {
     }
 
     private static String key(Fluid fluid) {
-        ResourceLocation id = BuiltInRegistries.FLUID.getKey(fluid);
+        ResourceLocation id = BuiltInRegistry.FLUID.getKey(fluid);
         return id == null ? "minecraft:empty" : id.toString();
     }
 
     public static Fluid byKey(String key) {
         ResourceLocation id = ResourceLocation.tryParse(key);
-        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistries.FLUID.get(id);
+        Fluid fluid = id == null ? Fluids.EMPTY : BuiltInRegistry.FLUID.get(id);
         return fluid == null ? Fluids.EMPTY : fluid;
     }
 }

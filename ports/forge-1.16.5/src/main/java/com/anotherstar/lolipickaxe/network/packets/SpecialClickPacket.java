@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.PacketBuffer;
 
 
 /** 客户端点击特殊格，由服务端统一结算，避免客户端预测与反作弊冲突。 */
@@ -17,12 +17,12 @@ public final class SpecialClickPacket {
         this.button = button;
     }
 
-    public SpecialClickPacket(FriendlyByteBuf buf) {
+    public SpecialClickPacket(PacketBuffer buf) {
         this.slot = buf.readVarInt();
         this.button = buf.readVarInt();
     }
 
-    public void encode(FriendlyByteBuf buf) {
+    public void encode(PacketBuffer buf) {
         buf.writeVarInt(slot);
         buf.writeVarInt(button);
     }
@@ -32,7 +32,7 @@ public final class SpecialClickPacket {
             // 槽位/按键来自客户端，先做范围校验，越界直接忽略（不抛异常）。
             if (slot < 0 || slot >= LoliPickaxeMenu.STORAGE_SLOTS) return;
             if (button < 0 || button > 2) return;
-            if (player.containerMenu instanceof LoliPickaxeMenu menu) {
+            if (player.openContainer instanceof LoliPickaxeMenu menu) {
                 menu.handleSpecialClick(slot, button, player);
             }
         });

@@ -3,26 +3,26 @@ package com.anotherstar.lolipickaxe.menu;
 import com.anotherstar.lolipickaxe.core.Factorial;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
-import net.minecraft.world.SimpleContainer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.inventory.PlayerInventory;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.inventory.container.Slot;
+import net.minecraft.item.ItemStack;
 
 /** 终极专属储藏室：一页 81 格，只接受普通/氪金萝莉。 */
-public class UltimateStorageMenu extends AbstractContainerMenu {
+public class UltimateStorageMenu extends Container {
 
     public static final int STORAGE_SLOTS = UltimateStorage.SLOTS;
 
-    private final SimpleContainer container = new SimpleContainer(STORAGE_SLOTS);
-    private final Player player;
+    private final PlayerInventory container = new PlayerInventory(STORAGE_SLOTS);
+    private final PlayerEntity player;
 
-    public UltimateStorageMenu(int id, Inventory inventory) {
+    public UltimateStorageMenu(int id, PlayerInventory inventory) {
         super(ModMenus.ULTIMATE_STORAGE.get(), id);
         this.player = inventory.player;
         // 只有服务端读盘：客户端读的是玩家本机的同名文件，既浪费 IO 也会和服务器内容对不上。
-        if (!inventory.player.level().isClientSide()) {
+        if (!inventory.player.world.isRemote) {
             UltimateStorage.load(player.getUUID(), container);
         }
 
@@ -42,7 +42,7 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
     /**
      * 开启条件：曾拥有过四级阶乘普通萝莉/氪金萝莉即永久解锁，之后空手也能打开。
      */
-    public static boolean qualifies(Player player) {
+    public static boolean qualifies(PlayerEntity player) {
         if (player == null) return false;
         // 一旦解锁就永久拥有，不因等级变化、丢失萝莉或制作者限制而回收。
         if (UltimateStorage.isUnlocked(player.getUUID())) return true;
@@ -55,27 +55,27 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
         return false;
     }
 
-    private static java.util.List<ItemStack> allStacks(Player player) {
+    private static java.util.List<ItemStack> allStacks(PlayerEntity player) {
         java.util.List<ItemStack> list = new java.util.ArrayList<>();
-        list.add(player.getMainHandItem());
-        list.add(player.getOffhandItem());
-        for (int i = 0; i < player.getInventory().getContainerSize(); i++) {
-            list.add(player.getInventory().getItem(i));
+        list.add(player.getHeldItemMainhand());
+        list.add(player.getHeldItemOffhand());
+        for (int i = 0; i < player.inventory.getContainerSize(); i++) {
+            list.add(player.inventory.getItem(i));
         }
         return list;
     }
 
     @Override
-    public void removed(Player player) {
+    public void removed(PlayerEntity player) {
         super.removed(player);
-        if (!player.level().isClientSide()) UltimateStorage.save(player.getUUID(), container);
+        if (!player.world.isRemote) UltimateStorage.save(player.getUUID(), container);
     }
 
     @Override
-    public boolean stillValid(Player player) { return true; }
+    public boolean stillValid(PlayerEntity player) { return true; }
 
     @Override
-    public ItemStack quickMoveStack(Player player, int index) {
+    public ItemStack quickMoveStack(PlayerEntity player, int index) {
         if (index < 0 || index >= this.slots.size()) return ItemStack.EMPTY;
         Slot slot = this.slots.get(index);
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
