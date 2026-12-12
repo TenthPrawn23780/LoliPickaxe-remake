@@ -46,6 +46,9 @@ public class LoliPickaxeMenu extends Container {
 
     public LoliPickaxeMenu(int id, PlayerInventory inventory, ItemStack pickaxe) {
         super(ModMenus.LOLI_PICKAXE.get(), id);
+        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
+                "[LoliPickaxe] 打开储物室: windowId={} 客户端={} 物品={}",
+                id, inventory.player.world.isRemote, pickaxe.getItem().getRegistryName());
         this.pickaxe = pickaxe;
         this.player = inventory.player;
         this.page = PagedPickaxeStorage.curPage(pickaxe);
@@ -618,6 +621,21 @@ public class LoliPickaxeMenu extends Container {
     @Override
     public void detectAndSendChanges() {
         super.detectAndSendChanges();
+        try {
+            syncToClient();
+        } catch (Throwable t) {
+            // 这里的异常绝不能外泄：一旦抛到 ServerPlayerEntity.tick，容器会被直接关掉。
+            if (!syncErrorLogged) {
+                syncErrorLogged = true;
+                com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.error(
+                        "[LoliPickaxe] 储物室同步失败（后续不再重复记录）", t);
+            }
+        }
+    }
+
+    private boolean syncErrorLogged;
+
+    private void syncToClient() {
         ServerPlayerEntity serverPlayer =
                 !pickaxe.isEmpty() && player instanceof ServerPlayerEntity ? (ServerPlayerEntity) player : null;
         if (serverPlayer != null && serverPlayer.ticksExisted % 10 == 0) {
@@ -690,6 +708,8 @@ public class LoliPickaxeMenu extends Container {
     @Override
     public void onContainerClosed(PlayerEntity player) {
         super.onContainerClosed(player);
+        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info(
+                "[LoliPickaxe] 关闭储物室: windowId={} 客户端={}", windowId, player.world.isRemote);
         if (!player.world.isRemote && !pickaxe.isEmpty() && !isFiltered()) {
             PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
         }
