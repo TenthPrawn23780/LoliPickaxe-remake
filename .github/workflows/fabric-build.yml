@@ -1,4 +1,4 @@
-name: fabric1211-build
+name: fabric-build
 
 on:
   workflow_dispatch:
@@ -6,43 +6,45 @@ on:
     branches:
       - main
     paths:
-      - 'ports/fabric-1.21.1/**'
-      - '.github/workflows/fabric1211-build.yml'
+      - 'ports/fabric-1.20.1/**'
+      - 'ports/shared-sources.txt'
+      - 'ports/shared.gradle'
+      - '.github/workflows/fabric-build.yml'
 
 permissions:
   contents: read
 
 jobs:
-  fabric1211:
-    name: Fabric 1.21.1
+  fabric:
+    name: Fabric 1.20.1
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: '8.11.1'
-      - name: 构建 Fabric 1.21.1 jar
-        working-directory: ports/fabric-1.21.1
+          gradle-version: '8.8'
+      - name: 构建 Fabric 1.20.1 jar
+        working-directory: ports/fabric-1.20.1
         run: gradle build --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: fabric-1.21.1-jars
-          path: ports/fabric-1.21.1/build/libs/*.jar
+          name: fabric-1.20.1-jars
+          path: ports/fabric-1.20.1/build/libs/*.jar
 
   release:
     name: 发布到 v1.0.0
-    needs: [fabric1211]
+    needs: [fabric]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: fabric-1.21.1-jars
+          name: fabric-1.20.1-jars
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
@@ -63,7 +65,7 @@ jobs:
             | Forge | 1.16.5 | `LoliPickaxe-remake-1.16.5-1.0.2.jar` |
             | NeoForge | 1.21.1 | `LoliPickaxe-remake-1.21.1-neoforge-1.0.2.jar` |
             | NeoForge | 1.21.4 | `LoliPickaxe-remake-1.21.4-neoforge-1.0.2.jar` |
-            | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.4.jar` |
+            | Fabric | 1.20.1 | `LoliPickaxe-fabric-1.20.1-1.0.5.jar` |
             | Fabric | 1.21.1 | `LoliPickaxe-fabric-1.21.1-1.0.9.jar` |
             | Fabric | 1.21.4 | `LoliPickaxe-fabric-1.21.4-1.0.6.jar` |
 
@@ -210,5 +212,5 @@ jobs:
 
             把对应平台的 jar 放进 `mods/` 文件夹即可，无需任何前置模组。
           files: |
-            dist/LoliPickaxe-fabric-1.21.1-1.0.9.jar
+            dist/LoliPickaxe-fabric-1.20.1-1.0.5.jar
           fail_on_unmatched_files: false
