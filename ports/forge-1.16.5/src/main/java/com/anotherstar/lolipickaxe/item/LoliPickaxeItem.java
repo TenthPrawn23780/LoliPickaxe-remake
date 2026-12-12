@@ -74,14 +74,14 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
         Cached cached = CACHE.get(text);
         if (cached != null && cached.bucket == bucket) return cached.component;
 
-        IFormattableTextComponent out = StringTextComponent.EMPTY;
+        IFormattableTextComponent out = new StringTextComponent("");
         int len = Math.max(1, text.length());
         float offset = (time % 4000L) / 4000.0F;
         for (int i = 0; i < text.length(); i++) {
             float hue = (offset + (float) i / len) % 1.0F;
             int rgb = MathHelper.hsvToRGB(hue, 0.85F, 1.0F) & 0xFFFFFF;
             out.appendSibling(new StringTextComponent(String.valueOf(text.charAt(i)))
-                    .mergeStyle(style -> style.setColor(net.minecraft.util.text.Color.fromInt(rgb))));
+                    .mergeStyle(net.minecraft.util.text.Style.EMPTY.setColor(net.minecraft.util.text.Color.fromInt(rgb))));
         }
         CACHE.put(text, new Cached(bucket, out));
         return out;
@@ -104,7 +104,7 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
         if (level.isRemote) {
-            stack.setDisplayName(getName(stack));
+            stack.setDisplayName(getDisplayName(stack));
         }
     }
 

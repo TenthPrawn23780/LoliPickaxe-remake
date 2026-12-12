@@ -14,6 +14,8 @@ import net.minecraftforge.fml.DistExecutor;
 
 import java.util.List;
 import java.util.Random;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.util.text.StringTextComponent;
 
 /** 萝莉卡：右键查看卡面，首次获得时随机分配一张原版卡图。 */
 public class LoliCardItem extends Item {

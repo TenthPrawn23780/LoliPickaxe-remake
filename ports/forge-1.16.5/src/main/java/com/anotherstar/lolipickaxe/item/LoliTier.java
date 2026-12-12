@@ -10,10 +10,10 @@ public final class LoliTier implements IItemTier {
 
     private LoliTier() {}
 
-    @Override public int getUses() { return 0; }
-    @Override public float getSpeed() { return 0.0F; }
-    @Override public float getAttackDamageBonus() { return 0.0F; }
-    @Override public int getLevel() { return 333; }
-    @Override public int getEnchantmentValue() { return 0; }
-    @Override public Ingredient getRepairIngredient() { return Ingredient.EMPTY; }
+    @Override public int getMaxUses() { return 0; }
+    @Override public float getEfficiency() { return 0.0F; }
+    @Override public float getAttackDamage() { return 0.0F; }
+    @Override public int getHarvestLevel() { return 333; }
+    @Override public int getEnchantability() { return 0; }
+    @Override public Ingredient getRepairMaterial() { return Ingredient.EMPTY; }
 }
