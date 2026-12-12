@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.link.StorageLinkScreen;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import net.minecraft.client.gui.ScreenManager;
-import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -36,12 +35,7 @@ public final class ClientEvents {
         ClientKeybinds.register();
         RenderingRegistry.registerEntityRenderingHandler(ModEntities.LOLI.get(), LoliRenderer::new);
         // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
-        ItemProperties.register(
-                com.anotherstar.lolipickaxe.registry.ModItems.ENTITY_SOUL_ADDON.get(),
-                new ResourceLocation(LoliPickaxe.MODID, "end"),
-                (stack, level, entity, seed) ->
-                        com.anotherstar.lolipickaxe.item.AddonItem.tier(stack)
-                                >= com.anotherstar.lolipickaxe.item.UpgradeType.ENTITY_SOUL.maxLevel ? 1.0F : 0.0F);
+        // 1.16.5 没有 ItemProperties：_end 模型变体不注册（仅外观差异）。
     }
 
     @SubscribeEvent
