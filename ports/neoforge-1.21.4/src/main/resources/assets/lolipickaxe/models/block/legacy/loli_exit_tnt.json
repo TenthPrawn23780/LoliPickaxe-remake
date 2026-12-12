@@ -1,8 +1,0 @@
-{
-	"parent" : "block/cube_bottom_top",
-	"textures" : {
-		"bottom" : "lolipickaxe:blocks/loli_exit_tnt_bottom",
-		"top" : "lolipickaxe:blocks/loli_exit_tnt_top",
-		"side" : "lolipickaxe:blocks/loli_exit_tnt_side"
-	}
-}

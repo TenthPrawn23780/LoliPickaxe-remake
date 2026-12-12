@@ -1,9 +1,0 @@
-pluginManagement {
-    repositories {
-        maven { url = 'https://maven.neoforged.net/releases' }
-        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
-        gradlePluginPortal()
-    }
-}
-
-rootProject.name = 'LoliPickaxe-neoforge-1.21.4'
