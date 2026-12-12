@@ -16,6 +16,9 @@ public class LoliPickaxeClient implements ClientModInitializer {
         EventBus.register(LoliGuardEvents.class);
         ClientEvents.register();
         ClientKeybinds.register();
+        // 客户端收包处理必须在注册 receiver 之前注入，否则 S→C 包会拿到 null。
+        com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
+                com.anotherstar.lolipickaxe.fabric.FabricClientPacketHandlers.INSTANCE);
         ModNetwork.registerClient();
 
         // 客户端兜底：受保护玩家虚拟血量刷新 + 禁死亡界面/动画（主工程 ClientDefenseEvents/ClientGuardEvents）。
