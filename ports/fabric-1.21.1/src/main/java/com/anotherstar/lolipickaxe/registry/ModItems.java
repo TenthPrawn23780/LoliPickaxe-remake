@@ -66,7 +66,8 @@ public class ModItems {
     public static final Reg<Item> LOLI_RECORD = Reg.of(BuiltInRegistries.ITEM, "loli_record",
             new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
                     .component(net.minecraft.core.component.DataComponents.JUKEBOX_PLAYABLE,
-                            new net.minecraft.world.item.JukeboxPlayable(LOLI_SONG)), 1244));
+                            new net.minecraft.world.item.JukeboxPlayable(
+                                    new net.minecraft.world.item.EitherHolder<net.minecraft.world.item.JukeboxSong>(LOLI_SONG), true)), 1244));
     public static final Reg<Item> LOLI_DISPERSAL = Reg.of(BuiltInRegistries.ITEM, "loli_dispersal",
             new LoliDispersalItem(dataProps(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> BUG_ENTITY_CLEAR = Reg.of(BuiltInRegistries.ITEM, "bug_entity_clear",

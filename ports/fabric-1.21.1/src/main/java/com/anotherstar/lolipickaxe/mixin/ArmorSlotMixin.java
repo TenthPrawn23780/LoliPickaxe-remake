@@ -26,7 +26,7 @@ public abstract class ArmorSlotMixin {
         Slot self = (Slot) (Object) this;
         if (self.getItem().isEmpty()) return;
         // 只有带绑定诅咒的物品才需要放行；其余保持原版判定。
-        if (EnchantmentHelper.hasBindingCurse(self.getItem())) {
+        if (self.getItem().getEnchantments().keySet().stream().anyMatch(h -> h.is(net.minecraft.world.item.enchantment.Enchantments.BINDING_CURSE))) {
             cir.setReturnValue(true);
         }
     }
