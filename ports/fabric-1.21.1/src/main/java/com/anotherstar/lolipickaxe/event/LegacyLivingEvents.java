@@ -69,9 +69,7 @@ public final class LegacyLivingEvents {
             if (!settings.counterAttack) return;
             if (player.distanceTo(attacker) > Math.max(1, settings.attackRange)) return;
         } else {
-            // 旧 Fabric 配置还没有 counterAttack 字段；get() 返回 "" 时按主工程默认 true 处理。
-            String configured = com.anotherstar.lolipickaxe.config.LoliConfig.get("counterAttack");
-            if (!configured.isEmpty() && !Boolean.parseBoolean(configured)) return;
+            if (!com.anotherstar.lolipickaxe.config.LoliConfig.counterAttack) return;
             LoliCombat.hitWithLoli(attacker, player, true);
             return;
         }

@@ -1,10 +1,30 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 
-public final class SetSearchPacket {
+public final class SetSearchPacket implements CustomPacketPayload {
+
+    /** 包 id：SetSearchPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<SetSearchPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "set_search"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SetSearchPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SetSearchPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SetSearchPacket decode(RegistryFriendlyByteBuf buf) { return new SetSearchPacket(buf); }
     private String text = "";
 
     public SetSearchPacket() {}

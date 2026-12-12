@@ -1,12 +1,32 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.resources.ResourceLocation;
 
-public final class SpaceFoldingPacket {
+public final class SpaceFoldingPacket implements CustomPacketPayload {
+
+    /** 包 id：SpaceFoldingPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<SpaceFoldingPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "space_folding"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, SpaceFoldingPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), SpaceFoldingPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static SpaceFoldingPacket decode(RegistryFriendlyByteBuf buf) { return new SpaceFoldingPacket(buf); }
     private String dim = "";
     private double x, y, z;
     public SpaceFoldingPacket() {}

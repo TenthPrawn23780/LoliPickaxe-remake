@@ -1,5 +1,10 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
@@ -7,7 +12,22 @@ import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.network.ModNetwork;
 import net.minecraft.world.phys.AABB;
 
-public final class ClearAllLolisPacket {
+public final class ClearAllLolisPacket implements CustomPacketPayload {
+
+    /** 包 id：ClearAllLolisPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<ClearAllLolisPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "clear_all_lolis"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, ClearAllLolisPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), ClearAllLolisPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static ClearAllLolisPacket decode(RegistryFriendlyByteBuf buf) { return new ClearAllLolisPacket(buf); }
     public ClearAllLolisPacket() {}
     public ClearAllLolisPacket(FriendlyByteBuf buf) {}
     public void encode(FriendlyByteBuf buf) {}

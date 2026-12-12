@@ -1,12 +1,32 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import com.anotherstar.lolipickaxe.event.MiningEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 
 
 /** 客户端准星对准液体时请求服务端结算。 */
-public final class MineFluidPacket {
+public final class MineFluidPacket implements CustomPacketPayload {
+
+    /** 包 id：MineFluidPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<MineFluidPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "mine_fluid"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, MineFluidPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), MineFluidPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static MineFluidPacket decode(RegistryFriendlyByteBuf buf) { return new MineFluidPacket(buf); }
 
     private BlockPos pos = BlockPos.ZERO;
 

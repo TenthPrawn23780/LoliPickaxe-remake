@@ -1,16 +1,16 @@
-package com.anotherstar.lolipickaxe.api.forge;
+package com.anotherstar.lolipickaxe.api.neoforge;
 
 import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
-/** 1.20.1 Forge 客户端包处理实现。只在客户端加载，专用服务器不会解析到本类。 */
-public final class ForgeClientPacketHandlers implements ClientPacketHandlers {
+/** NeoForge 客户端包处理实现。只在客户端加载，专用服务器不会解析到本类。 */
+public final class NeoForgeClientPacketHandlers implements ClientPacketHandlers {
 
-    public static final ForgeClientPacketHandlers INSTANCE = new ForgeClientPacketHandlers();
+    public static final NeoForgeClientPacketHandlers INSTANCE = new NeoForgeClientPacketHandlers();
 
-    private ForgeClientPacketHandlers() {}
+    private NeoForgeClientPacketHandlers() {}
 
     private static LoliPickaxeMenu menu(int containerId) {
         Minecraft mc = Minecraft.getInstance();

@@ -5,7 +5,6 @@ import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.event.CommonEvents;
 import com.anotherstar.lolipickaxe.event.LegacyLivingEvents;
 import com.anotherstar.lolipickaxe.event.LegacyMiningEvents;
-import com.anotherstar.lolipickaxe.event.LegacyWorldEvents;
 import com.anotherstar.lolipickaxe.event.LoliAttackEvents;
 import com.anotherstar.lolipickaxe.event.LoliCombat;
 import com.anotherstar.lolipickaxe.event.LoliDefenseEvents;

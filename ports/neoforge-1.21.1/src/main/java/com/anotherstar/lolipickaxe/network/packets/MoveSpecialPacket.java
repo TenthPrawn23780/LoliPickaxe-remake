@@ -1,11 +1,31 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import com.anotherstar.lolipickaxe.menu.LoliPickaxeMenu;
 import net.minecraft.network.FriendlyByteBuf;
 
 
 /** 在储物室内移动特殊条目到另一个空格。 */
-public final class MoveSpecialPacket {
+public final class MoveSpecialPacket implements CustomPacketPayload {
+
+    /** 包 id：MoveSpecialPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<MoveSpecialPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "move_special"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, MoveSpecialPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), MoveSpecialPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static MoveSpecialPacket decode(RegistryFriendlyByteBuf buf) { return new MoveSpecialPacket(buf); }
 
     private int kind;
     private String id = "";

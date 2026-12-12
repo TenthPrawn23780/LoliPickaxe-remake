@@ -1,5 +1,10 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import net.minecraft.network.FriendlyByteBuf;
 import com.anotherstar.lolipickaxe.config.LoliConfig;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
@@ -8,7 +13,22 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 
-public final class KillFacingPacket {
+public final class KillFacingPacket implements CustomPacketPayload {
+
+    /** 包 id：KillFacingPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<KillFacingPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "kill_facing"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, KillFacingPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), KillFacingPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static KillFacingPacket decode(RegistryFriendlyByteBuf buf) { return new KillFacingPacket(buf); }
     public KillFacingPacket() {}
     public KillFacingPacket(FriendlyByteBuf buf) {}
     public void encode(FriendlyByteBuf buf) {}

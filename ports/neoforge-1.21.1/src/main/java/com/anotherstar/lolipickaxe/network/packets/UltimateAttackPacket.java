@@ -1,5 +1,10 @@
 package com.anotherstar.lolipickaxe.network.packets;
 
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import com.anotherstar.lolipickaxe.api.Constants;
 import com.anotherstar.lolipickaxe.combat.LoliCombat;
 import com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
 import net.minecraft.network.FriendlyByteBuf;
@@ -9,7 +14,22 @@ import net.minecraft.world.phys.Vec3;
 
 
 /** 完全体左键：服务端按视线锥体选目标，客户端看不到实体也能攻击。 */
-public final class UltimateAttackPacket {
+public final class UltimateAttackPacket implements CustomPacketPayload {
+
+    /** 包 id：UltimateAttackPacket（见 ports/PACKET-IDS.md）。 */
+    public static final CustomPacketPayload.Type<UltimateAttackPacket> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Constants.MODID, "ultimate_attack"));
+
+    /** 复用原 FriendlyByteBuf 编解码逻辑，字节格式与其它平台完全一致。 */
+    public static final StreamCodec<RegistryFriendlyByteBuf, UltimateAttackPacket> STREAM_CODEC =
+            StreamCodec.of((buf, pkt) -> pkt.encode(buf), UltimateAttackPacket::decode);
+
+    @Override
+    public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {
+        return TYPE;
+    }
+
+    private static UltimateAttackPacket decode(RegistryFriendlyByteBuf buf) { return new UltimateAttackPacket(buf); }
 
     private int entityId = -1;
 
