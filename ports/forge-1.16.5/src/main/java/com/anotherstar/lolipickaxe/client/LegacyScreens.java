@@ -112,7 +112,7 @@ class LegacyLoliConfigScreen extends Screen {
 
         addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             applyValue();
-            onClose();
+            closeScreen();
         }));
 
         refreshControls();
@@ -320,7 +320,7 @@ class LegacySmallLoliConfigScreen extends Screen {
 
         addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             applyValue();
-            onClose();
+            closeScreen();
         }));
 
         refreshControls();
@@ -678,7 +678,7 @@ abstract class LegacyDualListScreen<T> extends Screen {
 
         addButton(new Button(cx - 160, cy + 95, 320, 20, new TranslationTextComponent("gui.done"), b -> {
             apply();
-            onClose();
+            closeScreen();
         }));
     }
 
@@ -960,9 +960,9 @@ class LegacySpaceFoldingScreen extends Screen {
 
         addButton(new Button(barX + 208, buttonY, 92, 20, new TranslationTextComponent("gui.done"), b -> {
             teleport();
-            onClose();
+            closeScreen();
         }));
-        addButton(new Button(barX, buttonY + 26, barW, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
+        addButton(new Button(barX, buttonY + 26, barW, 20, new TranslationTextComponent("gui.back"), b -> closeScreen()));
     }
 
     private static String coordinate(double value) {
@@ -1156,7 +1156,7 @@ class LegacyCardOnlineConfigScreen extends Screen {
         addButton(urlField);
         addButton(new Button(cx - 100, cy + 10, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             ModNetwork.sendCardUrl(urlField.getText());
-            onClose();
+            closeScreen();
         }));
     }
 

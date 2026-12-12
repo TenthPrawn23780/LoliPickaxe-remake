@@ -90,6 +90,6 @@ public final class LoliCards {
     }
 
     public static ResourceLocation texture(String id) {
-        return new ResourceLocation(LoliPickaxe.MODID, "lolicards/" + id + ".png");
+        return new ResourceLocation(LoliPickaxe.MODID, "textures/lolicards/" + id + ".png");
     }
 }

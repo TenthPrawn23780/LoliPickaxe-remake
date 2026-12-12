@@ -210,7 +210,7 @@ public final class LoliCardScreens {
                 stack.getOrCreateTag().putString("picture", id);
             }
             card = LoliCards.byId(id);
-            addButton(new Button(width / 2 - 50, height - 32, 100, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
+            addButton(new Button(width / 2 - 50, height - 32, 100, 20, new TranslationTextComponent("gui.back"), b -> closeScreen()));
         }
 
         @Override
@@ -251,12 +251,12 @@ public final class LoliCardScreens {
         @Override
         public void init() {
             if (cards.isEmpty()) {
-                onClose();
+                closeScreen();
                 return;
             }
             addButton(new Button(width / 2 - 90, height - 32, 30, 20, new StringTextComponent("<"), b -> turn(-1)));
             addButton(new Button(width / 2 + 60, height - 32, 30, 20, new StringTextComponent(">"), b -> turn(1)));
-            addButton(new Button(width / 2 - 24, height - 32, 48, 20, new TranslationTextComponent("gui.back"), b -> onClose()));
+            addButton(new Button(width / 2 - 24, height - 32, 48, 20, new TranslationTextComponent("gui.back"), b -> closeScreen()));
         }
 
         private void turn(int delta) {
