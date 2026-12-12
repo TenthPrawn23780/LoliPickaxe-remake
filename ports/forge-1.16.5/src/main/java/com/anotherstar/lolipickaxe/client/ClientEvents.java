@@ -32,17 +32,31 @@ public final class ClientEvents {
      * 按键注册一起跳过，表现就是「所有快捷键都没反应、打不开任何界面」。</p>
      */
     public static void registerScreens() {
-        // 1.16.5 MCP snapshot 里 ScreenManager 的注册方法没有 MCP 名，
-        // 真实 SRG 名是 func_216911_a（MCP patch 确认：func_216911_a(ContainerType, IScreenFactory)）。
-        // func_216909_a 是 openScreen，不能用于注册。
-        ScreenManager.func_216911_a(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
-        ScreenManager.func_216911_a(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
-        ScreenManager.func_216911_a(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-        ScreenManager.func_216911_a(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
-        RenderingRegistry.registerEntityRenderingHandler(ModEntities.LOLI.get(), LoliRenderer::new);
-        // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
-        // 1.16.5 没有 ItemProperties：_end 模型变体不注册（仅外观差异）。
+        // 按键与按键处理器最先注册。
+        ClientKeybinds.register();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ClientKeybinds.Handler::onClientTick);
+
+        // 每个界面单独 try/catch：某一个注册失败不能拖垮其它界面。
+        // 但失败必须打日志（之前吞掉不报，才一直查不出根因）。
+        reg("loli_pickaxe", () -> ScreenManager.registerFactory(
+                ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new));
+        reg("ultimate_storage", () -> ScreenManager.registerFactory(
+                ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new));
+        reg("loli_blacklist", () -> ScreenManager.registerFactory(
+                ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new));
+        reg("password_workbench", () -> ScreenManager.registerFactory(
+                ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new));
+        reg("loli_renderer", () -> RenderingRegistry.registerEntityRenderingHandler(
+                ModEntities.LOLI.get(), LoliRenderer::new));
     }
 
+    private static void reg(String what, Runnable action) {
+        try {
+            action.run();
+            LoliPickaxe.LOGGER.info("[LoliPickaxe] 注册成功: {}", what);
+        } catch (Throwable t) {
+            LoliPickaxe.LOGGER.error("[LoliPickaxe] 注册失败: " + what, t);
+        }
+    }
 
 }
