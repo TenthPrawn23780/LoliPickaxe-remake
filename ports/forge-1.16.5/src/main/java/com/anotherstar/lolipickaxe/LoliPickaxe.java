@@ -100,8 +100,10 @@ public class LoliPickaxe {
                 com.anotherstar.lolipickaxe.event.AttributeEvents.unlockAttributeCaps();
             }
         });
-        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，{} 种升级类型",
-                LoliConfig.optionCount(), com.anotherstar.lolipickaxe.item.UpgradeType.values().length);
+        LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，{} 种升级类型，版本 {}",
+                LoliConfig.optionCount(), com.anotherstar.lolipickaxe.item.UpgradeType.values().length,
+                net.minecraftforge.fml.ModList.get().getModContainerById(MODID)
+                        .map(c -> c.getModInfo().getVersion().toString()).orElse("unknown"));
     }
 
     /**
