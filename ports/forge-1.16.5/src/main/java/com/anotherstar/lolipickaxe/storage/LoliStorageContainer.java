@@ -18,7 +18,7 @@ public class LoliStorageContainer implements net.minecraft.inventory.IInventory 
     private final BigInteger[] counts = new BigInteger[PagedPickaxeStorage.SLOTS_PER_PAGE];
 
     public LoliStorageContainer() {
-        clearContent();
+        clearAll();
     }
 
     public ItemStack prototype(int slot) {
@@ -98,7 +98,7 @@ public class LoliStorageContainer implements net.minecraft.inventory.IInventory 
 
     @Override
     public ItemStack removeStackFromSlot(int slot) {
-        ItemStack out = getItem(slot);
+        ItemStack out = getStackInSlot(slot);
         if (!out.isEmpty()) {
             prototypes[slot] = ItemStack.EMPTY;
             counts[slot] = BigInteger.ZERO;
@@ -147,12 +147,11 @@ public class LoliStorageContainer implements net.minecraft.inventory.IInventory 
     }
 
     @Override
-    public boolean stillValid(PlayerEntity player) {
+    public boolean isUsableByPlayer(PlayerEntity player) {
         return true;
     }
 
-    @Override
-    public void clearContent() {
+    public void clearAll() {
         java.util.Arrays.fill(prototypes, ItemStack.EMPTY);
         java.util.Arrays.fill(counts, BigInteger.ZERO);
     }

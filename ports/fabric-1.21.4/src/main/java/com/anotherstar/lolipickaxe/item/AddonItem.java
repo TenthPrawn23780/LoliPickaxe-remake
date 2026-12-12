@@ -28,7 +28,10 @@ public class AddonItem extends Item {
 
     /** 档位（1..maxLevel） */
     public static int tier(ItemStack stack) {
-        return Math.max(0, stack.getDamageValue()) + 1;
+        // 1.20.5+ 的 getDamageValue() 会被 getMaxDamage() 钳制，没有耐久的物品恒为 0。
+        // 档位存在 DAMAGE 组件里，必须直接读组件才能拿到真实值。
+        int raw = stack.getOrDefault(net.minecraft.core.component.DataComponents.DAMAGE, 0);
+        return Math.max(0, raw) + 1;
     }
 
     /** 原版 item.loliMaterial.N：0 = 一级。 */
