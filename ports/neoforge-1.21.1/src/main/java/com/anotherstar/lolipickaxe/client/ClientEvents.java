@@ -3,7 +3,6 @@ package com.anotherstar.lolipickaxe.client;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.menu.ModMenus;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
-import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -22,17 +21,24 @@ public final class ClientEvents {
         event.registerLayerDefinition(LoliModel.LAYER, LoliModel::createBodyLayer);
     }
 
+    /** NeoForge 21.1：菜单界面必须在 RegisterMenuScreensEvent（mod 总线）里注册。 */
+    @SubscribeEvent
+    public static void onRegisterScreens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent event) {
+        event.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
+        event.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
+        event.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
+        event.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
+        event.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+    }
+
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             // 6 个 S->C 包的界面同步依赖这个注入点；只在物理客户端安装，服务端保持未注入。
             com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
                     com.anotherstar.lolipickaxe.api.neoforge.NeoForgeClientPacketHandlers.INSTANCE);
-            MenuScreens.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
-            MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
-            MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
-            MenuScreens.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-            MenuScreens.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
+            // NeoForge 21.1：MenuScreens.register 是私有的，改在 RegisterMenuScreensEvent 里注册。
+            // 这些注册移到 ModMenus 的 screen 注册事件（见 NeoForgeClientSetup）。
             EntityRenderers.register(ModEntities.LOLI.get(), LoliRenderer::new);
             // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
             net.minecraft.client.renderer.item.ItemProperties.register(

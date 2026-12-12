@@ -295,8 +295,9 @@ public final class PassiveBonusEvents {
         if (instance == null || instance.getEffect().value().isBeneficial()) return;
         for (ItemStack bag : HeldLoliEvents.findUsablePickaxes(player)) {
             if (hasDebuffImmunity(bag)) {
-                // NeoForge 1.21 移除了 Event.Result 三态，负面效果直接用取消事件拒绝。
-                event.setCanceled(true);
+                // NeoForge 21.1：MobEffectEvent.Applicable 用自有 Result 枚举拒绝。
+                event.setResult(net.neoforged.neoforge.event.entity.living.MobEffectEvent
+                        .Applicable.Result.DO_NOT_APPLY);
                 return;
             }
         }

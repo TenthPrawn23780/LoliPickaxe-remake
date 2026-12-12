@@ -20,9 +20,8 @@ public class ModEntities {
                     .of(com.anotherstar.lolipickaxe.entity.LoliEntity::new, MobCategory.MONSTER)
                     .sized(0.6F, 1.5F)
                     .clientTrackingRange(10)
-                    // NeoForge 1.21.1：build 需要 ResourceKey（Forge 才保留 String 重载）。
-                    .build(ResourceKey.create(Registries.ENTITY_TYPE,
-                            ResourceLocation.fromNamespaceAndPath(Constants.MODID, "loli"))));
+                    // NeoForge 21.1 的 EntityType.Builder.build 仍收 String（与 Forge 一致）。
+                    .build(Constants.MODID + ":loli"));
 
     /** 实体属性注册辅助，供入口 LoliPickaxe 通过 mod 总线注册。 */
     public static final class Attributes {

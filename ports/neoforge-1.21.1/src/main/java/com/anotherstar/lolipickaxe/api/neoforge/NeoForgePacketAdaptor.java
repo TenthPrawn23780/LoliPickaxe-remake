@@ -16,7 +16,8 @@ public final class NeoForgePacketAdaptor {
 
     private NeoForgePacketAdaptor() {}
 
-    public static <T> IPayloadHandler<T> adapt(BiConsumer<T, PacketContext> handler) {
+    public static <T extends net.minecraft.network.protocol.common.custom.CustomPacketPayload>
+            IPayloadHandler<T> adapt(BiConsumer<T, PacketContext> handler) {
         return (payload, context) -> handler.accept(payload, NeoForgePacketContext.of(context));
     }
 }

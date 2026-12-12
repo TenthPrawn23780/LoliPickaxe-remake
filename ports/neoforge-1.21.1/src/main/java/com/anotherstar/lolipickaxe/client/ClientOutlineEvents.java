@@ -55,8 +55,10 @@ public final class ClientOutlineEvents {
         if (!hasOutlinePickaxe(mc)) return;
 
         double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.player.blockInteractionRange());
-        Vec3 eye = mc.player.getEyePosition(event.getPartialTick());
-        Vec3 look = mc.player.getViewVector(event.getPartialTick());
+        // NeoForge 21.1：getPartialTick() 返回 DeltaTracker，要取游戏时间增量。
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 eye = mc.player.getEyePosition(partialTick);
+        Vec3 look = mc.player.getViewVector(partialTick);
         Vec3 end = eye.add(look.scale(reach));
         HitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(
                 eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,

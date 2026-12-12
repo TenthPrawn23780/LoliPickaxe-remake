@@ -24,15 +24,6 @@ public class StorageLinkRecipe implements CraftingRecipe {
 
     @Override public CraftingBookCategory category() { return category; }
 
-    /** 给配方书/JEI 提供可见的无序材料（实际档位仍由 matches 精确校验）。 */
-    @Override
-    public NonNullList<Ingredient> getIngredients() {
-        NonNullList<Ingredient> list = NonNullList.withSize(3, Ingredient.EMPTY);
-        list.set(0, Ingredient.of(UpgradeType.ENTITY_SOUL.item()));
-        list.set(1, Ingredient.of(UpgradeType.QUARTZ.item()));
-        list.set(2, Ingredient.of(UpgradeType.EMERALD.item()));
-        return list;
-    }
 
     @Override
     public boolean matches(CraftingInput inv, Level level) {
@@ -55,8 +46,6 @@ public class StorageLinkRecipe implements CraftingRecipe {
         return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink());
     }
 
-    @Override public boolean canCraftInDimensions(int width, int height) { return width * height >= 3; }
-    @Override public ItemStack getResultItem(HolderLookup.Provider access) { return new ItemStack(com.anotherstar.lolipickaxe.api.LoliRegistryHolder.get().storageLink()); }
     /** 1.21.2+ 新增抽象方法：本配方按 NBT 等级动态匹配，不进入配方书自动放置。 */
     @Override
     public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
