@@ -201,14 +201,13 @@ public class StorageLinkScreen extends ContainerScreen<StorageLinkMenu> {
             int bx = CARDS[i][0];
             int by = CARDS[i][1];
             if (rx < bx || rx > bx + CARD_W || ry < by || ry > by + CARD_H) continue;
-            net.minecraftforge.fml.client.gui.GuiUtils.drawHoveringText(
-                    java.util.Arrays.<net.minecraft.util.text.ITextProperties>asList(
+            this.func_243308_b(matrixStack, java.util.Arrays.<net.minecraft.util.text.ITextComponent>asList(
                     new StringTextComponent(FACE_NAMES[i] + " 面").mergeStyle(TextFormatting.WHITE),
                     new StringTextComponent("模式：" + modeName(container.face(i))).mergeStyle(TextFormatting.GRAY),
                     new StringTextComponent("类型：" + TYPES[container.type(i)]).mergeStyle(TextFormatting.GRAY),
                     new StringTextComponent("相邻方块：" + neighborNames[i]).mergeStyle(TextFormatting.GRAY),
                     new StringTextComponent("左键模式 / 右键类型").mergeStyle(TextFormatting.DARK_GRAY)
-            ), mouseX, mouseY, this.width, this.height, -1, this.font);
+            ), mouseX, mouseY);
             return;
         }
     }
