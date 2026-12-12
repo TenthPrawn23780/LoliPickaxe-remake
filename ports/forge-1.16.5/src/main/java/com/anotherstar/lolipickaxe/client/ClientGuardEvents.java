@@ -29,12 +29,17 @@ public final class ClientGuardEvents {
         return false;
     }
 
+    /**
+     * 1.16.5 没有 {@code ScreenEvent.Opening}（1.20 的名字），对应的是
+     * {@link net.minecraftforge.client.event.GuiOpenEvent}。必须在界面**打开之前**
+     * 把它替换成 null；之前用 InitGuiEvent.Post + displayGuiScreen(null) 是
+     * 「先显示再关」，玩家会看到死亡界面闪一下（表现为储物室等界面被关）。
+     */
     @SubscribeEvent
-    public static void onScreenOpening(net.minecraftforge.client.event.GuiScreenEvent.InitGuiEvent.Post event) {
-        // 1.16.5 没有 ScreenEvent.Opening：初始化后若为死亡界面就立即关闭。
-        if (event.getGui() instanceof net.minecraft.client.gui.screen.DeathScreen
+    public static void onScreenOpening(net.minecraftforge.client.event.GuiOpenEvent event) {
+        if (event.getGui() instanceof DeathScreen
                 && isHolder(net.minecraft.client.Minecraft.getInstance().player)) {
-            net.minecraft.client.Minecraft.getInstance().displayGuiScreen(null);
+            event.setGui(null);
         }
     }
 
