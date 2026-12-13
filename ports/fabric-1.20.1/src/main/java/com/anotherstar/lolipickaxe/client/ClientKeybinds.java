@@ -81,7 +81,14 @@ public final class ClientKeybinds {
     /** 普通萝莉需加载储存室升级（下界之星）才能打开；氪金萝莉始终可以。 */
     private static boolean canOpenStorage(Minecraft mc) {
         if (mc.player == null) return false;
-        ItemStack held = mc.player.getMainHandItem();
+        // 主手或副手任意一边持着可用萝莉，就开它自己的储物室；空手交给专属储物室。
+        if (usable(mc.player.getMainHandItem())) return true;
+        return usable(mc.player.getOffhandItem());
+    }
+
+    /** 主手/副手这把萝莉能不能开储物室（氪金萝莉恒可，普通萝莉需要下界之星升级）。 */
+    private static boolean usable(ItemStack held) {
+        if (held == null || held.isEmpty()) return false;
         if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
         if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
         return com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
