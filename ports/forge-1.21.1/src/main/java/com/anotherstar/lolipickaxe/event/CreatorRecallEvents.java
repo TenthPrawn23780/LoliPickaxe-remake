@@ -113,7 +113,6 @@ public final class CreatorRecallEvents {
         long key = chunk.getPos().toLong();
         if (!SCANNED_CHUNKS.add(key)) return;
 
-        boolean changed = false;
         for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
             if (!(blockEntity instanceof Container container)) continue;
             for (int i = 0; i < container.getContainerSize(); i++) {
@@ -122,10 +121,8 @@ public final class CreatorRecallEvents {
                 ItemStack copy = stack.copy();
                 if (!recall(level, copy)) continue;
                 container.removeItem(i, stack.getCount());
-                changed = true;
             }
         }
-        if (changed) chunk.setUnsaved(true);
     }
 
     /** 世界卸载时清掉扫描记录，下次进服重新扫。 */

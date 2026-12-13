@@ -81,7 +81,7 @@ public final class CreatorRecallEvents {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel level)) return;
         if (level.getGameTime() % 20L != 0L) return;
-        for (Entity raw : level.getEntities().getAll()) {
+        for (Entity raw : level.getAllEntities()) {
             if (!(raw instanceof ItemEntity)) continue;
             ItemEntity item = (ItemEntity) raw;
             ItemStack stack = item.getItem();
@@ -108,7 +108,6 @@ public final class CreatorRecallEvents {
         long key = chunk.getPos().toLong();
         if (!SCANNED_CHUNKS.add(key)) return;
 
-        boolean changed = false;
         for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
             if (!(blockEntity instanceof Container)) continue;
             Container container = (Container) blockEntity;
@@ -118,10 +117,8 @@ public final class CreatorRecallEvents {
                 ItemStack copy = stack.copy();
                 if (!recall(level, copy)) continue;
                 container.removeItem(i, stack.getCount());
-                changed = true;
             }
         }
-        if (changed) chunk.setUnsaved(true);
     }
 
     /** 常加载该区块，让无制作者的满级萝莉一直留在世界里。 */
