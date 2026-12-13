@@ -50,6 +50,13 @@ public final class LoliStoreRepository {
     private static final java.util.Set<String> DIRTY = ConcurrentHashMap.newKeySet();
     /** 同一编号的最小写盘间隔。 */
     private static final long MIN_INTERVAL_MS = 500L;
+    /** 单线程写盘队列：所有磁盘 I/O 都离开主线程。 */
+    private static final java.util.concurrent.ExecutorService IO =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "LoliStore-IO");
+                t.setDaemon(true);
+                return t;
+            });
 
     private LoliStoreRepository() {}
 
@@ -224,7 +231,26 @@ public final class LoliStoreRepository {
         return null;
     }
 
+    /**
+     * 异步写盘。
+     *
+     * <p><b>绝不能在主线程做压缩写文件</b>：储物室 NBT 里每个数量都是最长 1000 位的
+     * BigInteger 字符串，页多时整份数据很大，压缩 + 写两个文件足以让服务器线程停顿数百毫秒，
+     * 表现为「取出物品后立刻卡住、画面正常但逻辑卡死、退出卡在退出界面」。
+     * 这里先拷贝一份快照，交给单线程后台执行，主线程只做一次内存拷贝。</p>
+     */
     private static void write(String id, CompoundTag data) {
+        if (data == null) return;
+        final CompoundTag snapshot = data.copy();
+        try {
+            IO.execute(() -> writeNow(id, snapshot));
+        } catch (Throwable ignored) {
+            writeNow(id, snapshot);
+        }
+    }
+
+    /** 真正落盘（只在后台线程或关闭流程里调用）。 */
+    private static void writeNow(String id, CompoundTag data) {
         if (data == null) return;
         Path main = mainPath(id);
         if (main != null) writeFile(main, data);

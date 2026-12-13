@@ -30,6 +30,9 @@ import java.util.UUID;
  */
 public final class CreatorRecallEvents {
 
+    /** 已经强制加载过的区块，避免每秒重复 setChunkForced（重复加票据会造成卡顿）。 */
+    private static final java.util.Set<Long> FORCED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** 已扫描过的区块，避免重复遍历。 */
     private static final java.util.Set<Long> SCANNED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -124,7 +127,11 @@ public final class CreatorRecallEvents {
     /** 常加载该区块，让无制作者的满级萝莉一直留在世界里。 */
     private static void forceLoad(ServerLevel level, net.minecraft.core.BlockPos pos) {
         try {
-            level.setChunkForced(pos.getX() >> 4, pos.getZ() >> 4, true);
+            int cx = pos.getX() >> 4;
+            int cz = pos.getZ() >> 4;
+            // 同一个区块只强制加载一次：反复 setChunkForced 会不断加票据，直接把服务器拖卡。
+            if (!FORCED_CHUNKS.add((((long) cx) << 32) | (cz & 0xFFFFFFFFL))) return;
+            level.setChunkForced(cx, cz, true);
         } catch (Throwable ignored) {
             // 常加载失败不影响物品本身。
         }
