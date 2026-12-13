@@ -140,7 +140,7 @@ public final class LoliArbiter {
         ItemStack pickaxe = null;
         for (ItemStack candidate : HeldLoliEvents.findPickaxes(player)) {
             if (candidate.isEmpty()) continue;
-            if (exclude != null && !exclude.isEmpty() && ItemStack.isSameItemSameTags(candidate, exclude)) continue;
+            if (exclude != null && !exclude.isEmpty() && ItemStack.isSameItemSameComponents(candidate, exclude)) continue;
             pickaxe = candidate;
             break;
         }
