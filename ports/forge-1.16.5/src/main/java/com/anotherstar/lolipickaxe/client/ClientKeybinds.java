@@ -98,15 +98,18 @@ public final class ClientKeybinds {
             if (enchant) ClientScreens.open(new LegacyEnchantmentScreen());
             if (potion) ClientScreens.open(new LegacyPotionScreen());
         }
-        /** 身上（主手/副手/背包）只要有任意一把萝莉就开它自己的储物室。 */
+        /** 主手/副手任意一边持着萝莉就开它自己的储物室；空手交给专属储物室。 */
         private static boolean canOpenStorage(Minecraft mc) {
             if (mc.player == null) return false;
-            if (mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem) return true;
-            if (mc.player.getHeldItemOffhand().getItem() instanceof SmallLoliPickaxeItem) return true;
-            for (int i = 0; i < mc.player.inventory.getSizeInventory(); i++) {
-                if (mc.player.inventory.getStackInSlot(i).getItem() instanceof SmallLoliPickaxeItem) return true;
-            }
-            return false;
+            return usable(mc.player.getHeldItemMainhand()) || usable(mc.player.getHeldItemOffhand());
+        }
+        /** 主手/副手这把萝莉能不能开储物室（氪金萝莉恒可，普通萝莉需要下界之星升级）。 */
+        private static boolean usable(net.minecraft.item.ItemStack held) {
+            if (held == null || held.isEmpty()) return false;
+            if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
+            if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
+            return LoliPickaxeLevels.get(held,
+                    com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
         }
         private static boolean holdsAnyLoli(Minecraft mc) {
             return mc.player != null && mc.player.getHeldItemMainhand().getItem() instanceof SmallLoliPickaxeItem;
