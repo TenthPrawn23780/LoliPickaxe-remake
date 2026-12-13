@@ -23,6 +23,8 @@ public final class OpenPickaxeMenuPacket {
                 PacketHelper.openLoliStorage(player, held);
                 return;
             }
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn(
+                    "[储物室] 收到开储物室请求，但主手/副手/背包都没找到萝莉镐，退回专属储物室");
             // 没有萝莉时退回专属储物室。
             PacketHelper.openUltimateStorage(player);
         });

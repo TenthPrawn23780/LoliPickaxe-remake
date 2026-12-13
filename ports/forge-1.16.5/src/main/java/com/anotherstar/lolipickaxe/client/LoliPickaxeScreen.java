@@ -95,6 +95,7 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     @Override
     protected void init() {
         super.init();
+        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info("[储物室] 界面 init 成功");
         // 顶部工具栏画在 GUI 上方：小窗口下把 GUI 往下挪一点，避免搜索框跑到屏幕外。
         this.guiTop = Math.max(this.guiTop, TOP_BAR_HEIGHT + 2);
         this.children.clear();

@@ -70,27 +70,6 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, LeftAreaAttackPacket.class, LeftAreaAttackPacket::encode, LeftAreaAttackPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(LeftAreaAttackPacket::handle));
         CHANNEL.registerMessage(i++, ClearAllLolisPacket.class, ClearAllLolisPacket::encode, ClearAllLolisPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(ClearAllLolisPacket::handle));
         CHANNEL.registerMessage(i++, OpenUltimateStoragePacket.class, OpenUltimateStoragePacket::encode, OpenUltimateStoragePacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(OpenUltimateStoragePacket::handle));
-        // 新版储物室（普通 Screen + 快照同步）追加在最后，保证已有包 id 不变。
-        CHANNEL.registerMessage(i++, LoliStorageSyncPacket.class, LoliStorageSyncPacket::encode, LoliStorageSyncPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(LoliStorageSyncPacket::handle));
-        CHANNEL.registerMessage(i++, LoliStorageActionPacket.class, LoliStorageActionPacket::encode, LoliStorageActionPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(LoliStorageActionPacket::handle));
-    }
-
-    /** 把某一页的完整内容推给客户端。 */
-    public static void sendStorageSync(ServerPlayerEntity player, ItemStack pickaxe) {
-        if (player == null || pickaxe == null || pickaxe.isEmpty()) return;
-        int page = com.anotherstar.lolipickaxe.storage.LoliStore.page(pickaxe);
-        com.anotherstar.lolipickaxe.storage.LoliStore.Page data =
-                com.anotherstar.lolipickaxe.storage.LoliStore.readPage(pickaxe, page);
-        // 1.16.5 的 SimpleChannel 没有 sendTo(ServerPlayerEntity, MSG)：
-        // 用 CHANNEL.send(PacketDistributor.PLAYER.with(...), MSG)。
-        CHANNEL.send(net.minecraftforge.fml.network.PacketDistributor.PLAYER.with(() -> player),
-                new LoliStorageSyncPacket(page,
-                        com.anotherstar.lolipickaxe.storage.LoliStore.pageCount(pickaxe), data));
-    }
-
-    /** 客户端发操作到服务端。 */
-    public static void sendStorageAction(int action, int slot, int amount) {
-        CHANNEL.sendToServer(new LoliStorageActionPacket(action, slot, amount));
     }
 
     public static void sendOpenMenu() { CHANNEL.sendToServer(new OpenPickaxeMenuPacket()); }
@@ -270,19 +249,31 @@ public class ModNetwork {
                 new TranslationTextComponent("container.lolipickaxe.ultimate_storage")));
     }
 
-    /**
-     * 打开萝莉储物室。
-     *
-     * <p>不再用 {@code openContainer}：容器要求服务端 windowId 与客户端严格配对，
-     * 任何一次失配都会表现为「界面闪一下就关」。这里直接把当前页推给客户端，
-     * 由客户端自己开一个普通 {@code Screen}。</p>
-     */
     public static void openLoliStorage(ServerPlayerEntity player, ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return;
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        if (stack == null || stack.isEmpty()) {
+            LoliPickaxe.LOGGER.warn("[储物室] 放弃：没有找到萝莉镐");
+            return;
+        }
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) {
+            LoliPickaxe.LOGGER.warn("[储物室] 放弃：手持物品不是萝莉镐 -> {}", stack.getItem());
+            return;
+        }
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
-                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
-        sendStorageSync(player, stack);
+                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) {
+            LoliPickaxe.LOGGER.warn("[储物室] 放弃：普通萝莉没有下界之星升级");
+            return;
+        }
+        // 已经在同一个储物室里就不要再 open：服务端会先关旧容器再开新的，客户端会看到「闪一下」。
+        if (player.openContainer instanceof LoliPickaxeMenu) {
+            LoliPickaxe.LOGGER.info("[储物室] 已在容器中，跳过重复打开");
+            return;
+        }
+        LoliPickaxe.LOGGER.info("[储物室] 服务端 openContainer：{}", stack.getItem());
+        ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
+                : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");
+        player.openContainer(new SimpleNamedContainerProvider(
+                (id, inv, p) -> new LoliPickaxeMenu(id, inv, stack), title));
     }
 
     /** 服务端校验：身上任意一把萝莉带飞行升级即可放行飞行同步。 */
