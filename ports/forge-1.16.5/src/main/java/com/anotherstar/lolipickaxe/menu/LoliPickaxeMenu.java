@@ -249,7 +249,7 @@ public class LoliPickaxeMenu extends Container {
         for (String[] e : fluidEntries) alive.add(StorageSpecial.FLUID + ":" + e[0]);
         // 无限能量格：只有「阶乘集合」达到满级后才存在，否则连占位都不保留。
         boolean energyUnlocked = com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe)
-                >= UpgradeType.FACTORIAL.maxLevel;
+                >= com.anotherstar.lolipickaxe.item.UpgradeType.FACTORIAL.maxLevel;
         if (energyUnlocked) alive.add(StorageSpecial.ENERGY + ":energy");
         for (int i = layout.size() - 1; i >= 0; i--) {
             net.minecraft.nbt.CompoundNBT e = layout.getCompound(i);
