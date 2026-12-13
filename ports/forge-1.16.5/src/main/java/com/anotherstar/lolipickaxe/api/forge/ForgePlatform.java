@@ -52,7 +52,7 @@ public final class ForgePlatform implements Platform {
                     net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer();
             if (server == null) return null;
             // getDataDirectory() 就是存档根目录（saves/<世界>）。
-            return server.func_71238_n().toPath();
+            return server.getDataDirectory().toPath();
         } catch (Throwable ignored) {
             return null;
         }
