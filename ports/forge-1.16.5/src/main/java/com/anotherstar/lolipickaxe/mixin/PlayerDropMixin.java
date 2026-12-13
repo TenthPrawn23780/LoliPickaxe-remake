@@ -22,20 +22,24 @@ public abstract class PlayerDropMixin {
         // 关键点：调用方通常已经先把物品从背包扣掉了（ServerPlayer#drop 先 decrStackSize
         // 再 dropItem），只返回 null 会让物品凭空消失。这里直接把物品放回背包，
         // 放不下就进专属储物室，保证任何情况下都不会丢。
-        if (!LoliArbiter.isLoliItem(stack)) return;
-        LoliArbiter.restoreIfMissing(self, stack);
-        // 关键：客户端在本地也跑过 drop（已经把自己背包里那格清空），而服务端这里又把物品补回去了，
-        // 净变化为 0，detectAndSendChanges 认为「没变化」不会发包 —— 客户端就一直显示空，
-        // 表现为「物品假消失，重新加载才出现」。这里强制把玩家背包整格同步过去。
-        if (self instanceof net.minecraft.entity.player.ServerPlayerEntity) {
-            net.minecraft.entity.player.ServerPlayerEntity sp =
-                    (net.minecraft.entity.player.ServerPlayerEntity) self;
-            for (int i = 0; i < sp.inventory.getSizeInventory(); i++) {
+        // 只拦「防丢弃」生效等级（阶乘集合 >= 5）以上的萝莉镐；其余按正常掉落处理。
+        if (!LoliArbiter.guardsDrop(stack)) return;
+        // 只在服务端回收：客户端本地改背包不会同步，还会和服务端结果打架。
+        if (!self.world.isRemote) {
+            LoliArbiter.recoverDropped(self, stack);
+            // 客户端本地也跑过 drop（已经把自己背包那格清空），服务端补回后净变化为 0，
+            // detectAndSendChanges 认为「没变化」不发包，客户端就一直显示空。
+            // 这里强制把玩家背包整格同步过去。
+            if (self instanceof net.minecraft.entity.player.ServerPlayerEntity) {
+                net.minecraft.entity.player.ServerPlayerEntity sp =
+                        (net.minecraft.entity.player.ServerPlayerEntity) self;
+                for (int i = 0; i < sp.inventory.getSizeInventory(); i++) {
+                    sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
+                            -2, i, sp.inventory.getStackInSlot(i)));
+                }
                 sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
-                        -2, i, sp.inventory.getStackInSlot(i)));
+                        -2, -1, sp.inventory.getItemStack()));
             }
-            sp.connection.sendPacket(new net.minecraft.network.play.server.SSetSlotPacket(
-                    -2, -1, sp.inventory.getItemStack()));
         }
         cir.setReturnValue(null);
     }

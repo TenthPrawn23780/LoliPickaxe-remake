@@ -2,7 +2,6 @@ package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.core.Factorial;
-import com.anotherstar.lolipickaxe.item.UpgradeType;
 import com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem;
 import com.anotherstar.lolipickaxe.storage.UltimateStorage;
 import net.minecraft.nbt.CompoundTag;
@@ -147,26 +146,6 @@ public final class DropGuardEvents {
         ItemEntity entity = event.getEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-
-        // 六级：防丢失，不会被丢出。
-        // 注意：ItemTossEvent 触发时物品已从背包扣除、实体已加入世界；只取消事件会让实体消失，
-        // 必须把这份物品重新放回背包。
-        if (Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) {
-            Player player = event.getPlayer();
-            ItemStack back = stack.copy();
-            event.setCanceled(true);
-            // 拥有六级萝莉即永久解锁专属储物室。
-            UltimateStorage.unlock(player.getUUID());
-            if (player.getInventory().add(back)) return;
-            // 背包满：直接收进专属储物室；储物室也满时才生成受保护的掉落物。
-            if (UltimateStorage.store(player.getUUID(), back)) return;
-            ItemEntity dropped = new ItemEntity(player.level(),
-                    player.getX(), player.getY() + 0.5D, player.getZ(), back);
-            applyProtection(dropped, Factorial.level(back));
-            player.level().addFreshEntity(dropped);
-            if (Factorial.level(back) >= 3) KILL_GUARD.put(dropped, back.copy());
-            return;
-        }
 
         // 只有制作者能捡回；没有制作者时退回归属丢弃者。
         UUID owner = Factorial.creator(stack);

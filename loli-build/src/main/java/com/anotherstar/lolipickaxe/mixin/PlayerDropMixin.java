@@ -1,6 +1,5 @@
 package com.anotherstar.lolipickaxe.mixin;
 
-import com.anotherstar.lolipickaxe.combat.Protection;
 import com.anotherstar.lolipickaxe.combat.LoliArbiter;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,22 +18,24 @@ public abstract class PlayerDropMixin {
         Player self = (Player) (Object) this;
         if (LoliArbiter.allowDrop(self)) return;
         // 只拦「萝莉镐」这一件关键物品；其它物品（升级材料等）允许正常掉落。
-        // 关键点：调用方通常已经先把物品从背包扣掉了（ServerPlayer#drop 先 decrStackSize
-        // 再 dropItem），只返回 null 会让物品凭空消失。这里直接把物品放回背包，
-        // 放不下就进专属储物室，保证任何情况下都不会丢。
-        if (!LoliArbiter.isLoliItem(stack)) return;
-        LoliArbiter.restoreIfMissing(self, stack);
-                // 关键：客户端在本地也跑过 drop（已经把自己背包里那格清空），而服务端这里又把物品补回去了，
-        // 净变化为 0，broadcastChanges 认为「没变化」不会发包 —— 客户端就一直显示空，
-        // 表现为「物品假消失，重新加载才出现」。这里强制把玩家背包整格同步过去。
-        if (self instanceof net.minecraft.server.level.ServerPlayer) {
-            net.minecraft.server.level.ServerPlayer sp = (net.minecraft.server.level.ServerPlayer) self;
-            for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
+        // 调用方通常已经先把物品从背包扣掉了，只返回 null 会让物品凭空消失。
+        // 现在统一存进玩家自己那把萝莉镐的储藏室；没有镐子或储藏室满了才退回背包/专属储物室。
+        if (!LoliArbiter.guardsDrop(stack)) return;
+        // 只在服务端回收：客户端本地改背包不会同步，而且会和服务端的结果打架。
+        // 客户端这边直接取消，随后由服务端的整格同步把真实状态推回来。
+        if (!self.level().isClientSide()) {
+            LoliArbiter.recoverDropped(self, stack);
+            // 客户端本地也跑过 drop（已经把自己背包那格清空），服务端补回后净变化为 0，
+            // broadcastChanges 认为「没变化」不发包，客户端就一直显示空。
+            // 这里强制把玩家背包整格同步过去。
+            if (self instanceof net.minecraft.server.level.ServerPlayer sp) {
+                for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
+                    sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
+                            -2, 0, i, sp.getInventory().getItem(i)));
+                }
                 sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                        -2, 0, i, sp.getInventory().getItem(i)));
+                        -2, 0, -1, sp.containerMenu.getCarried()));
             }
-            sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                    -2, 0, -1, sp.containerMenu.getCarried()));
         }
         cir.setReturnValue(null);
     }
