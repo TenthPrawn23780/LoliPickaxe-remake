@@ -296,6 +296,8 @@ public class ModNetwork {
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        // 首次打开时把玩家 UUID 绑进储物室编号（编号 = 玩家 UID + 100 位随机 + 时间）。
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.ensureId(stack, player.getUUID());
         // 已经在同一个容器里就不要再 openMenu：服务端在「已有容器」时会先
         // closeContainer() 再开新的，客户端会看到「开一次又关一次」。
         if (player.containerMenu instanceof LoliPickaxeMenu) return;

@@ -44,4 +44,16 @@ public final class NeoForgePlatform implements Platform {
     public void warn(String message, Object... args) {
         LoliPickaxe.LOGGER.warn(message, args);
     }
+
+    @Override
+    public Path worldDir() {
+        try {
+            net.minecraft.server.MinecraftServer server =
+                    net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return null;
+            return server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 }

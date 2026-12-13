@@ -34,6 +34,14 @@ public final class PagedPickaxeStorage {
     public static final int MAX_PAGE = 4096;
 
     /** 把任意来源（NBT / 客户端包）的页码钳到安全区间；负数一律视为第 0 页。 */
+    /**
+     * 储物室数据（页 / 当前页 / 特殊格布局）现在存在文件仓库里，物品上只保留编号。
+     * 旧存档的页数据会在首次访问时自动迁移到文件。
+     */
+    private static CompoundTag store(ItemStack pickaxe) {
+        return LoliStoreRepository.load(pickaxe, null);
+    }
+
     public static int clampPage(int page) {
         if (page <= 0) return 0;
         return Math.min(page, MAX_PAGE);
@@ -157,6 +165,7 @@ public final class PagedPickaxeStorage {
         if (items.isEmpty() && page >= list.size()) {
             pages.putInt(TAG_CUR_PAGE, page);
             tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
             com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
             return;
         }
@@ -167,6 +176,7 @@ public final class PagedPickaxeStorage {
         pages.put(TAG_PAGE_LIST, list);
         pages.putInt(TAG_CUR_PAGE, page);
         tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
         // editableTag 是副本，必须写回，否则整页储物数据不会落盘。
         com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
     }
@@ -202,12 +212,10 @@ public final class PagedPickaxeStorage {
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
-        // 读-改-写必须用同一份 tag：分两次取 editableTag 会写到不同副本上，等于没写。
-        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
-        CompoundTag pages = tag.getCompound(TAG_PAGES);
+        CompoundTag pages = store(pickaxe).getCompound(TAG_PAGES);
         pages.putInt(TAG_CUR_PAGE, clampPage(page));
-        tag.put(TAG_PAGES, pages);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
+        store(pickaxe).put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
     }
 
     /**
@@ -243,6 +251,7 @@ public final class PagedPickaxeStorage {
                 list.set(p, pageTag);
                 pages.put(TAG_PAGE_LIST, list);
                 tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
                 // editableTag 是副本：取出后必须写回，否则数量不会减少（等于无限复制）。
                 com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
                 ItemStack out = proto.copy();
@@ -380,6 +389,7 @@ public final class PagedPickaxeStorage {
         }
         pages.put(TAG_PAGE_LIST, list);
         tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
         // editableTag 是副本，必须写回，否则自动收纳的物品不会真正存进萝莉。
         com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, tag);
         return remaining;

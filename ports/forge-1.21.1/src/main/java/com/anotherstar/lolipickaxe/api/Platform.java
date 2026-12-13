@@ -20,6 +20,13 @@ public interface Platform {
     /** 游戏根目录（存档、日志所在）。 */
     Path gameDir();
 
+    /**
+     * 当前存档根目录（{@code saves/<世界名>}）；没有运行中的服务端时返回 {@code null}。
+     *
+     * <p>储物室内容会在该目录下再备份一份，读不到时只影响备份，不影响主目录。</p>
+     */
+    default Path worldDir() { return null; }
+
     /** 是否加载了指定模组（软兼容判定，任何时候都必须可安全调用）。 */
     boolean isModLoaded(String modId);
 

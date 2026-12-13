@@ -1,0 +1,213 @@
+package com.anotherstar.lolipickaxe.storage;
+
+import com.anotherstar.lolipickaxe.api.ItemDataHolder;
+import com.anotherstar.lolipickaxe.api.PlatformHolder;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.item.ItemStack;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.SecureRandom;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 储物室内容的动态文件仓库。
+ *
+ * <p>物品不再存在萝莉镐的 NBT / 数据组件里，物品上只留一个编号 {@link #TAG_ID}。
+ * 真正的页数据、当前页、特殊格布局都在以编号命名的独立文件里：</p>
+ *
+ * <ul>
+ *   <li>主目录：{@code <config>/LoliPickaxe-remake/<编号>.dat}</li>
+ *   <li>备份目录：{@code saves/<世界>/LoliPickaxe-remake/<编号>.dat}</li>
+ *   <li>读取优先主目录，主目录缺失再读备份；从备份读到时回写主目录。</li>
+ *   <li>任何写入都会同时更新两个目录（有世界目录时）。</li>
+ * </ul>
+ *
+ * <p>编号 = 首次加载存储升级的玩家 UUID + 100 位随机串 + 当前时间戳。</p>
+ */
+public final class LoliStoreRepository {
+
+    /** 物品上只保留这一个编号。 */
+    public static final String TAG_ID = "LoliStoreId";
+
+    private static final String DIR_NAME = "LoliPickaxe-remake";
+    private static final int RANDOM_LEN = 100;
+    private static final char[] ALPHABET =
+            "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".toCharArray();
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final String UNKNOWN_OWNER = "00000000000000000000000000000000";
+
+    /** 编号 -> 内存中的页数据（与磁盘保持同步）。 */
+    private static final Map<String, CompoundNBT> CACHE = new ConcurrentHashMap<>();
+
+    private LoliStoreRepository() {}
+
+    /* ---------------- 编号 ---------------- */
+
+    /** 取编号；没有就按「玩家 UUID + 100 位随机 + 时间」生成并写回物品。 */
+    public static String ensureId(ItemStack stack, UUID owner) {
+        if (stack == null || stack.isEmpty()) return null;
+        CompoundNBT tag = ItemDataHolder.get().tag(stack);
+        String existing = tag == null ? null : tag.getString(TAG_ID);
+        if (existing != null && !existing.isEmpty()) return existing;
+
+        String id = newId(owner);
+        CompoundNBT edit = ItemDataHolder.get().editableTag(stack);
+        edit.putString(TAG_ID, id);
+        ItemDataHolder.get().setTag(stack, edit);
+        return id;
+    }
+
+    public static String idOf(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return null;
+        CompoundNBT tag = ItemDataHolder.get().tag(stack);
+        String id = tag == null ? null : tag.getString(TAG_ID);
+        return id == null || id.isEmpty() ? null : id;
+    }
+
+    private static String newId(UUID owner) {
+        StringBuilder sb = new StringBuilder(36 + RANDOM_LEN + 16);
+        sb.append(owner == null ? UNKNOWN_OWNER
+                : owner.toString().replace("-", ""));
+        for (int i = 0; i < RANDOM_LEN; i++) sb.append(ALPHABET[RANDOM.nextInt(ALPHABET.length)]);
+        sb.append(System.currentTimeMillis());
+        return sb.toString();
+    }
+
+    /* ---------------- 读写 ---------------- */
+
+    /**
+     * 取该镐子的页数据（内存缓存）。
+     *
+     * <p>第一次访问时：优先主目录，其次备份目录；两者都没有就返回空标签。
+     * 旧版本把页数据直接存在物品上的，这里会一次性搬到文件里并清掉物品上的旧数据。</p>
+     */
+    public static CompoundNBT load(ItemStack stack, UUID owner) {
+        String id = ensureId(stack, owner);
+        if (id == null) return new CompoundNBT();
+        CompoundNBT cached = CACHE.get(id);
+        if (cached != null) return cached;
+
+        CompoundNBT data = read(id);
+        if (data == null) {
+            // 迁移：旧存档把页数据写在物品上。
+            CompoundNBT itemTag = ItemDataHolder.get().tag(stack);
+            data = itemTag == null ? new CompoundNBT() : itemTag.copy();
+            // 只保留储物室相关的键，其它（等级/制作者/黑名单）仍留在物品上。
+            CompoundNBT migrated = new CompoundNBT();
+            for (String key : new String[] {PagedPickaxeStorage.TAG_PAGES, "LoliSpecialLayout"}) {
+                if (data.contains(key)) migrated.put(key, data.get(key).copy());
+            }
+            data = migrated;
+            if (!data.isEmpty()) write(id, data);
+            stripLegacyKeys(stack);
+        }
+        CACHE.put(id, data);
+        return data;
+    }
+
+    /** 立刻把该镐子对应的页数据写盘（主目录 + 备份目录）。 */
+    public static void flush(ItemStack stack) {
+        String id = idOf(stack);
+        if (id == null) return;
+        CompoundNBT data = CACHE.get(id);
+        if (data != null) write(id, data);
+    }
+
+    /** 写全部缓存（世界保存 / 服务端关闭时调用）。 */
+    public static void flushAll() {
+        for (Map.Entry<String, CompoundNBT> e : CACHE.entrySet()) write(e.getKey(), e.getValue());
+    }
+
+    /** 该编号是否有任何已落盘数据（用于删除镐子时清理）。 */
+    public static boolean exists(String id) {
+        if (id == null || id.isEmpty()) return false;
+        Path main = mainPath(id);
+        if (main != null && Files.isRegularFile(main)) return true;
+        Path backup = backupPath(id);
+        return backup != null && Files.isRegularFile(backup);
+    }
+
+    /* ---------------- 内部 ---------------- */
+
+    private static Path mainPath(String id) {
+        try {
+            return PlatformHolder.get().configDir().resolve(DIR_NAME).resolve(id + ".dat");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Path backupPath(String id) {
+        try {
+            Path world = PlatformHolder.get().worldDir();
+            if (world == null) return null;
+            return world.resolve(DIR_NAME).resolve(id + ".dat");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static CompoundNBT read(String id) {
+        Path main = mainPath(id);
+        if (main != null && Files.isRegularFile(main)) {
+            CompoundNBT tag = readFile(main);
+            if (tag != null) return tag;
+        }
+        Path backup = backupPath(id);
+        if (backup != null && Files.isRegularFile(backup)) {
+            CompoundNBT tag = readFile(backup);
+            // 从备份读到就回填主目录，保证下次直接命中主目录。
+            if (tag != null && main != null) writeFile(main, tag);
+            return tag;
+        }
+        return null;
+    }
+
+    private static void write(String id, CompoundNBT data) {
+        if (data == null) return;
+        Path main = mainPath(id);
+        if (main != null) writeFile(main, data);
+        Path backup = backupPath(id);
+        if (backup != null) writeFile(backup, data);
+    }
+
+    private static CompoundNBT readFile(Path path) {
+        try (InputStream in = Files.newInputStream(path)) {
+            return CompressedStreamTools.readCompressed(in);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void writeFile(Path path, CompoundNBT data) {
+        try {
+            Path parent = path.getParent();
+            if (parent != null) Files.createDirectories(parent);
+            Path temp = path.resolveSibling(path.getFileName() + ".tmp");
+            try (OutputStream out = Files.newOutputStream(temp)) {
+                CompressedStreamTools.writeCompressed(data, out);
+            }
+            Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (Throwable ignored) {
+            // 写盘失败不影响内存中的储物室，下次操作会重试。
+        }
+    }
+
+    /** 物品上不再保留页数据，只留编号。 */
+    private static void stripLegacyKeys(ItemStack stack) {
+        CompoundNBT itemTag = ItemDataHolder.get().tag(stack);
+        if (itemTag == null) return;
+        if (!itemTag.contains(PagedPickaxeStorage.TAG_PAGES)
+                && !itemTag.contains("LoliSpecialLayout")) return;
+        CompoundNBT edit = ItemDataHolder.get().editableTag(stack);
+        edit.remove(PagedPickaxeStorage.TAG_PAGES);
+        edit.remove("LoliSpecialLayout");
+        ItemDataHolder.get().setTag(stack, edit);
+    }
+}

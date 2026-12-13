@@ -44,4 +44,16 @@ public final class ForgePlatform implements Platform {
     public void warn(String message, Object... args) {
         LoliPickaxe.LOGGER.warn(message, args);
     }
+
+    @Override
+    public Path worldDir() {
+        try {
+            net.minecraft.server.MinecraftServer server =
+                    net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer();
+            if (server == null) return null;
+            return server.func_240776_a_(net.minecraft.world.storage.FolderName.field_237245_a_);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 }
