@@ -250,25 +250,12 @@ public class ModNetwork {
     }
 
     public static void openLoliStorage(ServerPlayerEntity player, ItemStack stack) {
-        if (stack == null || stack.isEmpty()) {
-            LoliPickaxe.LOGGER.warn("[储物室] 放弃：没有找到萝莉镐");
-            return;
-        }
-        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) {
-            LoliPickaxe.LOGGER.warn("[储物室] 放弃：手持物品不是萝莉镐 -> {}", stack.getItem());
-            return;
-        }
+        if (stack == null || stack.isEmpty()) return;
+        if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
-                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) {
-            LoliPickaxe.LOGGER.warn("[储物室] 放弃：普通萝莉没有下界之星升级");
-            return;
-        }
+                && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
         // 已经在同一个储物室里就不要再 open：服务端会先关旧容器再开新的，客户端会看到「闪一下」。
-        if (player.openContainer instanceof LoliPickaxeMenu) {
-            LoliPickaxe.LOGGER.info("[储物室] 已在容器中，跳过重复打开");
-            return;
-        }
-        LoliPickaxe.LOGGER.info("[储物室] 服务端 openContainer：{}", stack.getItem());
+        if (player.openContainer instanceof LoliPickaxeMenu) return;
         ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
                 : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");

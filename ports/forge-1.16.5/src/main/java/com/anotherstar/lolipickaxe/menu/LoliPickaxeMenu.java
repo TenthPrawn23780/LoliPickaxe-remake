@@ -94,8 +94,6 @@ public class LoliPickaxeMenu extends Container {
 
     public LoliPickaxeMenu(int windowId, PlayerInventory inventory, ItemStack pickaxe) {
         super(ModMenus.LOLI_PICKAXE.get(), windowId);
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info("[储物室] 菜单构造 id={} 客户端={}",
-                windowId, inventory.player != null && inventory.player.world.isRemote);
         this.viewer = inventory.player;
         this.pickaxe = pickaxe == null ? ItemStack.EMPTY : pickaxe;
         this.page = PagedPickaxeStorage.curPage(this.pickaxe);
