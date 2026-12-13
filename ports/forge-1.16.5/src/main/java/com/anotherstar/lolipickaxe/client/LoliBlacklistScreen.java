@@ -51,11 +51,6 @@ public class LoliBlacklistScreen extends ContainerScreen<LoliBlacklistMenu> {
     }
 
     @Override
-    public void onClose() {
-        closeScreen();
-    }
-
-    @Override
     public boolean isPauseScreen() {
         return false;
     }

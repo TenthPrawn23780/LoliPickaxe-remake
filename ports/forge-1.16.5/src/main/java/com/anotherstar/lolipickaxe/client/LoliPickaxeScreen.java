@@ -43,8 +43,10 @@ import java.util.Map;
  *       单独绘制，因此 1e100 这种数量既不会撑爆 ItemStack，也不会被原版 127 上限截断。</li>
  *   <li>搜索在客户端完成：只把不匹配的物品压暗并拦截点击，不重排容器、不发搜索包，
  *       所以搜索状态下取出/放入依旧是真实数据，不存在「过滤副本写回」的复制/丢失风险。</li>
- *   <li>关闭一律走 {@link #closeScreen()}；{@link #onClose()} 也转调它（1.16.5 的
- *       {@code Screen#onClose} 是空实现，ESC 走的是 {@code closeScreen}）。</li>
+ *   <li>关闭一律走 {@link #closeScreen()}。**不要覆盖 {@code onClose()}**：1.16.5 里
+ *       它对应 {@code Screen#removed()}，每次切换界面都会被 Minecraft 调用；
+ *       在它里面调 {@code closeScreen()} 会形成 closeScreen→setScreen→removed→closeScreen
+ *       的无限递归（StackOverflowError）。ESC 本身走的就是 {@code closeScreen}。</li>
  *   <li>{@link #isPauseScreen()} 返回 false，和原版容器界面一致。</li>
  * </ul>
  */
@@ -176,11 +178,6 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
     public void tick() {
         super.tick();
         syncPageWidgets();
-    }
-
-    @Override
-    public void onClose() {
-        closeScreen();
     }
 
     @Override
