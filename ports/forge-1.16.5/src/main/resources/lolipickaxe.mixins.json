@@ -7,12 +7,10 @@
   "mixins": [
     "EntityLavaMixin",
     "ItemEntityHurtMixin",
-    "LivingEntityHealthMixin",
     "HopperBlockEntityMixin",
     "PlayerDropMixin",
     "EntityRemoveMixin",
     "InventoryGuardMixin",
-    "VirtualHealthMixin",
     "ServerPacketFilterMixin",
     "ServerPlayerDefenseMixin",
     "ServerMovementMixin",
@@ -20,10 +18,7 @@
     "ArmorSlotMixin",
     "PlayerCurseMixin"
   ],
-  "client": [
-    "ClientVirtualStateMixin",
-    "ClientVirtualHealthMixin"
-  ],
+  "client": [],
   "injectors": {
     "defaultRequire": 1
   },

@@ -21,19 +21,15 @@
     "HopperBlockEntityMixin",
     "InventoryGuardMixin",
     "ItemEntityHurtMixin",
-    "LivingEntityHealthMixin",
     "PlayerCurseMixin",
     "PlayerDropMixin",
     "ServerMovementMixin",
     "ServerPacketFilterMixin",
     "ServerPlayerDefenseMixin",
-    "VirtualHealthMixin",
     "EntityEventPacketAccessor"
   ],
   "client": [
-    "client.MinecraftMixin",
-    "ClientVirtualHealthMixin",
-    "ClientVirtualStateMixin"
+    "client.MinecraftMixin"
   ],
   "injectors": {
     "defaultRequire": 1

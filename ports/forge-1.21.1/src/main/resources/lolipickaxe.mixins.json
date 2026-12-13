@@ -5,8 +5,6 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ArmorSlotMixin",
-    "ClientVirtualHealthMixin",
-    "ClientVirtualStateMixin",
     "ContainerHelperMixin",
     "EntityEventPacketAccessor",
     "EntityLavaMixin",
@@ -16,13 +14,11 @@
     "HopperBlockEntityMixin",
     "InventoryGuardMixin",
     "ItemEntityHurtMixin",
-    "LivingEntityHealthMixin",
     "PlayerCurseMixin",
     "PlayerDropMixin",
     "ServerMovementMixin",
     "ServerPacketFilterMixin",
-    "ServerPlayerDefenseMixin",
-    "VirtualHealthMixin"
+    "ServerPlayerDefenseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

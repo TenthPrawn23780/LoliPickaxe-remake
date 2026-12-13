@@ -53,26 +53,6 @@ public final class VirtualEngine {
         return id != null && SERVER_PROTECTED.contains(id);
     }
 
-    /* ---------------- 客户端快照 ---------------- */
-
-    public static void clientRefresh(PlayerEntity player, boolean value) {
-        if (player == null) {
-            localId = null;
-            localProtected = false;
-            return;
-        }
-        localId = player.getUniqueID();
-        localProtected = value;
-    }
-
-    public static boolean clientProtected(Object entity) {
-        if (!localProtected) return false;
-        UUID id = localId;
-        if (!(entity instanceof PlayerEntity)) return false;
-        PlayerEntity player = (PlayerEntity) entity;
-        return id != null && id.equals(player.getUniqueID());
-    }
-
     /* ---------------- 统一读判定 ---------------- */
 
     /** 服务端读层：萝莉实体恒为真，玩家查快照。 */
@@ -92,7 +72,4 @@ public final class VirtualEngine {
         return !SERVER_PROTECTED.isEmpty();
     }
 
-    public static boolean hasLocalProtected() {
-        return localProtected;
-    }
 }
