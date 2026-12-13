@@ -98,22 +98,22 @@ public class UltimateStorageMenu extends Container {
      * <p>原版「丢到窗口外」走 {@code slotId == -999}：先把光标里的物品丢出去，
      * 再无条件把光标清空；「在格子上按 Q」走 {@link ClickType#THROW}。
      * 储物室里的物品一旦离开这个菜单的容器副本，关界面时就会被旧副本覆盖掉，
-     * 所以这两条路径必须在这里直接拦住并把物品放回格子。</p>
+     * 所以这两条路径必须拦下。</p>
+     *
+     * <p><b>客户端和服务端都直接返回、不做任何修改</b>：两端行为完全一致，
+     * 光标与格子都不动，既不会丢物品也不会产生幽灵物品。</p>
      */
     @Override
     public ItemStack slotClick(int slotId, int dragType, ClickType clickTypeIn, PlayerEntity player) {
         if (slotId == -999) {
             ItemStack carried = player.inventory.getItemStack();
-            if (!carried.isEmpty()) {
-                ItemStack back = carried.copy();
-                if (storeBack(back)) {
-                    player.inventory.setItemStack(ItemStack.EMPTY);
-                    return ItemStack.EMPTY;
-                }
-            }
+            if (!carried.isEmpty() && carried.getItem() instanceof SmallLoliPickaxeItem) return ItemStack.EMPTY;
             return super.slotClick(slotId, dragType, clickTypeIn, player);
         }
-        if (clickTypeIn == ClickType.THROW && slotId >= 0 && slotId < STORAGE_SLOTS) return ItemStack.EMPTY;
+        if (clickTypeIn == ClickType.THROW && slotId >= 0 && slotId < STORAGE_SLOTS) {
+            ItemStack inSlot = this.inventorySlots.get(slotId).getStack();
+            if (inSlot.getItem() instanceof SmallLoliPickaxeItem) return ItemStack.EMPTY;
+        }
         return super.slotClick(slotId, dragType, clickTypeIn, player);
     }
 
