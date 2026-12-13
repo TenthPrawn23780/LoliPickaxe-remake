@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.api;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.world.item.ItemStack;
 
 /** 物品数据实现的注入点；默认用 1.20.1 的 NBT 实现。 */
