@@ -150,7 +150,7 @@ public final class CreatorRecallEvents {
         try {
             ChunkPos chunkPos = new ChunkPos(pos);
             // 同一个区块只强制加载一次：反复 forceChunk 会不断加票据，直接把服务器拖卡。
-            if (!FORCED_CHUNKS.add(chunkPos.toLong())) return;
+            if (!FORCED_CHUNKS.add(chunkPos.asLong())) return;
             level.getChunkProvider().forceChunk(chunkPos, true);
         } catch (Throwable ignored) {
             // 常加载失败不影响物品本身。
