@@ -7,6 +7,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -83,6 +84,32 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
             return true;
         }
         return false;
+    }
+
+    /**
+     * 拦截储物室里的丢弃。
+     *
+     * <p>原版「丢到窗口外」走 {@code slotId == -999}：先把光标里的物品丢出去，
+     * 再无条件把光标清空；「在格子上按 Q」走 {@link ClickType#THROW}。
+     * 储物室里的物品一旦离开这个菜单的容器副本，关界面时就会被旧副本覆盖掉，
+     * 所以这两条路径必须在这里直接拦住并把物品放回格子。</p>
+     */
+    @Override
+    public void clicked(int slotId, int button, ClickType clickType, Player player) {
+        if (slotId == -999) {
+            ItemStack carried = this.getCarried();
+            if (!carried.isEmpty()) {
+                ItemStack back = carried.copy();
+                if (storeBack(back)) {
+                    this.setCarried(ItemStack.EMPTY);
+                    return;
+                }
+            }
+            super.clicked(slotId, button, clickType, player);
+            return;
+        }
+        if (clickType == ClickType.THROW && slotId >= 0 && slotId < STORAGE_SLOTS) return;
+        super.clicked(slotId, button, clickType, player);
     }
 
     @Override
