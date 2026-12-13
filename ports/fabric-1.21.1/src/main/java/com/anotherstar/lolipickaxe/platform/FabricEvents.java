@@ -41,6 +41,12 @@ public final class FabricEvents {
             }
         });
 
+        // 服务端生命周期：只为拿到存档目录（储物室备份用）。
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
+                com.anotherstar.lolipickaxe.fabric.FabricPlatform::setServer);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(
+                s -> com.anotherstar.lolipickaxe.fabric.FabricPlatform.setServer(null));
+
         // 实体进入世界
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
                 EventBus.post(new EntityJoinLevelEvent(entity, world)));

@@ -211,9 +211,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         if (moving == null || target != null) return;
         moving.putInt("Page", targetPage);
         moving.putInt("Slot", slot);
-        net.minecraft.nbt.CompoundTag __t = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
-        __t.put("LoliSpecialLayout", layout);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, __t);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
+                .put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.flush(pickaxe);
         broadcastChanges();
         if (player instanceof ServerPlayer sp) {
             ModNetwork.sendSpecials(sp, containerId, buildSpecials());
@@ -295,9 +295,9 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
             out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
                     "", "能量", "∞ FE"));
         }
-        net.minecraft.nbt.CompoundTag __t = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
-        __t.put("LoliSpecialLayout", layout);
-        com.anotherstar.lolipickaxe.api.ItemDataHolder.get().setTag(pickaxe, __t);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
+                .put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.flush(pickaxe);
         return out.toArray(new StorageSpecial[0]);
     }
 
@@ -312,8 +312,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
     }
 
     private net.minecraft.nbt.ListTag layout() {
-        net.minecraft.nbt.CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(pickaxe);
-        return tag.getList("LoliSpecialLayout", 10);
+        return com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
+                .getList("LoliSpecialLayout", 10);
     }
 
     private net.minecraft.nbt.CompoundTag assign(net.minecraft.nbt.ListTag layout, int kind, String id) {

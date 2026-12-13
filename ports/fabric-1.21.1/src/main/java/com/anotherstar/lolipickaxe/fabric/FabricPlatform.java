@@ -22,4 +22,22 @@ public final class FabricPlatform implements Platform {
     }
     @Override public void info(String m, Object... a) { LoliPickaxe.LOGGER.info(m, a); }
     @Override public void warn(String m, Object... a) { LoliPickaxe.LOGGER.warn(m, a); }
+
+    private static volatile net.minecraft.server.MinecraftServer server;
+
+    /** 由 FabricEvents 在服务端启动/停止时维护，供存档目录使用。 */
+    public static void setServer(net.minecraft.server.MinecraftServer value) {
+        server = value;
+    }
+
+    @Override
+    public Path worldDir() {
+        try {
+            net.minecraft.server.MinecraftServer current = server;
+            if (current == null) return null;
+            return current.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 }

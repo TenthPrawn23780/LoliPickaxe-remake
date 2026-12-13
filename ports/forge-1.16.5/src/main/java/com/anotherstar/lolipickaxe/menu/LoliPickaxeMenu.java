@@ -211,7 +211,9 @@ public class LoliPickaxeMenu extends Container {
         if (moving == null || target != null) return;
         moving.putInt("Page", targetPage);
         moving.putInt("Slot", slot);
-        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
+                .put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.flush(pickaxe);
         detectAndSendChanges();
         if (player instanceof ServerPlayerEntity) { ServerPlayerEntity sp = (ServerPlayerEntity) player;
             ModNetwork.sendSpecials(sp, windowId, buildSpecials());
@@ -273,7 +275,9 @@ public class LoliPickaxeMenu extends Container {
                         "", "能量", "∞ FE"));
             }
         }
-        pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
+                .put("LoliSpecialLayout", layout);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.flush(pickaxe);
         return out.toArray(new StorageSpecial[0]);
     }
 
@@ -288,8 +292,8 @@ public class LoliPickaxeMenu extends Container {
     }
 
     private net.minecraft.nbt.ListNBT layout() {
-        net.minecraft.nbt.CompoundNBT tag = pickaxe.getOrCreateTag();
-        return tag.getList("LoliSpecialLayout", 10);
+        return com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
+                .getList("LoliSpecialLayout", 10);
     }
 
     private net.minecraft.nbt.CompoundNBT assign(net.minecraft.nbt.ListNBT layout, int kind, String id) {

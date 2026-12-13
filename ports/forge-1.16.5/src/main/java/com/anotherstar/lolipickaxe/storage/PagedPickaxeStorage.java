@@ -35,6 +35,14 @@ public final class PagedPickaxeStorage {
     public static final int MAX_PAGE = 10000;
 
     /** 把任意来源（NBT / 客户端包）的页码钳到安全区间；负数一律视为第 0 页。 */
+    /**
+     * 储物室数据（页 / 当前页 / 特殊格布局）现在存在文件仓库里，物品上只保留编号。
+     * 旧存档的页数据会在首次访问时自动迁移到文件。
+     */
+    private static CompoundTag store(ItemStack pickaxe) {
+        return LoliStoreRepository.load(pickaxe, null);
+    }
+
     public static int clampPage(int page) {
         if (page <= 0) return 0;
         return Math.min(page, MAX_PAGE);
@@ -45,7 +53,7 @@ public final class PagedPickaxeStorage {
     /** 该页该格是否被特殊条目（液体/气体/热量/能量）保留。 */
     public static boolean isSpecialSlot(ItemStack pickaxe, int page, int slot) {
         if (pickaxe == null) return false;
-        CompoundNBT tag = pickaxe.getTag();
+        CompoundNBT tag = store(pickaxe);
         if (tag == null) return false;
         ListNBT layout = tag.getList("LoliSpecialLayout", 10);
         for (int i = 0; i < layout.size(); i++) {
@@ -61,7 +69,7 @@ public final class PagedPickaxeStorage {
      * 没有占位时返回空集合，查询零分配。
      */
     private static java.util.Set<Long> specialSlotKeys(ItemStack pickaxe) {
-        CompoundNBT tag = pickaxe.getTag();
+        CompoundNBT tag = store(pickaxe);
         if (tag == null) return java.util.Collections.emptySet();
         ListNBT layout = tag.getList("LoliSpecialLayout", 10);
         if (layout.isEmpty()) return java.util.Collections.emptySet();
@@ -90,7 +98,7 @@ public final class PagedPickaxeStorage {
     }
 
     public static CompoundNBT pages(ItemStack pickaxe) {
-        return pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
+        return store(pickaxe).getCompound(TAG_PAGES);
     }
 
     /** 读取大数量；兼容旧的 int/byte 数据。 */
@@ -128,7 +136,7 @@ public final class PagedPickaxeStorage {
 
     public static void loadVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
         container.clearAll();
-        CompoundNBT tag = pickaxe.getTag();
+        CompoundNBT tag = store(pickaxe);
         if (tag == null || !tag.contains(TAG_PAGES)) return;
         if (page < 0 || page > MAX_PAGE) return;
         ListNBT list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
@@ -147,7 +155,7 @@ public final class PagedPickaxeStorage {
     public static void saveVirtual(ItemStack pickaxe, int page, LoliStorageContainer container) {
         // 页码先做服务端钳制：超界页既不写数据也不补齐 PageList（否则会被伪造页码撑爆内存）。
         if (page < 0 || page > MAX_PAGE) return;
-        CompoundNBT tag = pickaxe.getOrCreateTag();
+        CompoundNBT tag = store(pickaxe);
         CompoundNBT pages = tag.getCompound(TAG_PAGES);
         ListNBT list = pages.getList(TAG_PAGE_LIST, 10);
         ListNBT items = new ListNBT();
@@ -163,6 +171,7 @@ public final class PagedPickaxeStorage {
         if (items.isEmpty() && page >= list.size()) {
             pages.putInt(TAG_CUR_PAGE, page);
             tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
             return;
         }
         while (list.size() <= page) list.add(new CompoundNBT());
@@ -172,6 +181,7 @@ public final class PagedPickaxeStorage {
         pages.put(TAG_PAGE_LIST, list);
         pages.putInt(TAG_CUR_PAGE, page);
         tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
     }
 
     /** 氪金萝莉：无限开新页，因此永远比已存在的页多一页。 */
@@ -180,7 +190,7 @@ public final class PagedPickaxeStorage {
     }
 
     private static int existingPageCount(ItemStack pickaxe) {
-        CompoundNBT tag = pickaxe.getTag();
+        CompoundNBT tag = store(pickaxe);
         if (tag == null || !tag.contains(TAG_PAGES)) return 1;
         ListNBT list = tag.getCompound(TAG_PAGES).getList(TAG_PAGE_LIST, 10);
         return Math.max(1, list.size());
@@ -224,15 +234,16 @@ public final class PagedPickaxeStorage {
     }
 
     public static int curPage(ItemStack pickaxe) {
-        CompoundNBT tag = pickaxe.getTag();
+        CompoundNBT tag = store(pickaxe);
         if (tag == null || !tag.contains(TAG_PAGES)) return 0;
         return clampPage(tag.getCompound(TAG_PAGES).getInt(TAG_CUR_PAGE));
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
-        CompoundNBT pages = pickaxe.getOrCreateTag().getCompound(TAG_PAGES);
+        CompoundTag pages = store(pickaxe).getCompound(TAG_PAGES);
         pages.putInt(TAG_CUR_PAGE, clampPage(page));
-        pickaxe.getOrCreateTag().put(TAG_PAGES, pages);
+        store(pickaxe).put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
     }
 
     /**
@@ -241,7 +252,7 @@ public final class PagedPickaxeStorage {
      */
     public static ItemStack extractAny(ItemStack pickaxe, int max) {
         if (max <= 0 || pickaxe == null || pickaxe.isEmpty()) return ItemStack.EMPTY;
-        CompoundNBT tag = pickaxe.getTag();
+        CompoundNBT tag = store(pickaxe);
         if (tag == null || !tag.contains(TAG_PAGES)) return ItemStack.EMPTY;
         CompoundNBT pages = tag.getCompound(TAG_PAGES);
         ListNBT list = pages.getList(TAG_PAGE_LIST, 10);
@@ -268,6 +279,7 @@ public final class PagedPickaxeStorage {
                 list.set(p, pageTag);
                 pages.put(TAG_PAGE_LIST, list);
                 tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
                 ItemStack out = proto.copy();
                 out.setCount(take);
                 return out;
@@ -278,7 +290,7 @@ public final class PagedPickaxeStorage {
 
     /** 自动收纳：真实数量用 BigInteger 叠放；氪金萝莉会自动开新页。 */
     public static java.util.List<ItemStack> insert(ItemStack pickaxe, java.util.List<ItemStack> drops) {
-        CompoundNBT tag = pickaxe.getOrCreateTag();
+        CompoundNBT tag = store(pickaxe);
         CompoundNBT pages = tag.getCompound(TAG_PAGES);
         ListNBT list = pages.getList(TAG_PAGE_LIST, 10);
         boolean unlimited = unlimitedPages(pickaxe);
@@ -404,6 +416,7 @@ public final class PagedPickaxeStorage {
         }
         pages.put(TAG_PAGE_LIST, list);
         tag.put(TAG_PAGES, pages);
+        LoliStoreRepository.flush(pickaxe);
         return remaining;
     }
 }
