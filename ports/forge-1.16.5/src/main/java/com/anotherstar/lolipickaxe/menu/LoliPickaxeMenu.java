@@ -247,7 +247,10 @@ public class LoliPickaxeMenu extends Container {
         //    不清理的话这些格子在 PagedPickaxeStorage.insert 里会永久被当作特殊格跳过，变成死格。
         java.util.Set<String> alive = new java.util.HashSet<>();
         for (String[] e : fluidEntries) alive.add(StorageSpecial.FLUID + ":" + e[0]);
-        alive.add(StorageSpecial.ENERGY + ":energy");
+        // 无限能量格：只有「阶乘集合」达到满级后才存在，否则连占位都不保留。
+        boolean energyUnlocked = com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe)
+                >= UpgradeType.FACTORIAL.maxLevel;
+        if (energyUnlocked) alive.add(StorageSpecial.ENERGY + ":energy");
         for (int i = layout.size() - 1; i >= 0; i--) {
             net.minecraft.nbt.CompoundNBT e = layout.getCompound(i);
             if (!alive.contains(e.getInt("Kind") + ":" + e.getString("Id"))) layout.remove(i);
@@ -263,10 +266,12 @@ public class LoliPickaxeMenu extends Container {
                         e[0], e[1], e[2]));
             }
         }
-        net.minecraft.nbt.CompoundNBT energy = assign(layout, StorageSpecial.ENERGY, "energy");
-        if (energy != null && energy.getInt("Page") == page) {
-            out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
-                    "", "能量", "∞ FE"));
+        if (energyUnlocked) {
+            net.minecraft.nbt.CompoundNBT energy = assign(layout, StorageSpecial.ENERGY, "energy");
+            if (energy != null && energy.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
+                        "", "能量", "∞ FE"));
+            }
         }
         pickaxe.getOrCreateTag().put("LoliSpecialLayout", layout);
         return out.toArray(new StorageSpecial[0]);
@@ -774,7 +779,7 @@ public class LoliPickaxeMenu extends Container {
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
             if (have.signum() > 0 && !ItemStack.areItemsEqualIgnoreDurability(existing, prototype)) continue;
-            BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
+            BigInteger space = PagedPickaxeStorage.stackCap(pickaxe).subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);
             container.setRaw(i, prototype, have.add(move));
