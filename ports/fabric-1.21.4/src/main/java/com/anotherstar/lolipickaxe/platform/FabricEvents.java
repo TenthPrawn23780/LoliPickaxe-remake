@@ -8,6 +8,7 @@ import com.anotherstar.lolipickaxe.bridge.PlayerInteractEvent;
 import com.anotherstar.lolipickaxe.bridge.TickEvent;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -42,6 +43,10 @@ public final class FabricEvents {
         // 实体进入世界
         ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
                 EventBus.post(new EntityJoinLevelEvent(entity, world)));
+
+        // 区块加载：扫描容器里的满级萝莉，交回制作者（对应 Forge 的 ChunkEvent.Load）。
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->
+                com.anotherstar.lolipickaxe.event.CreatorRecallEvents.onChunkLoad(world, chunk));
 
         // 玩家生命周期
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

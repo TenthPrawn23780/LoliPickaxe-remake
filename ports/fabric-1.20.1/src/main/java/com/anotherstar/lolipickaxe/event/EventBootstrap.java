@@ -26,6 +26,7 @@ public final class EventBootstrap {
         EventBus.register(PassiveBonusEvents.class);
         EventBus.register(PlayerGuardEvents.class);
         EventBus.register(DropGuardEvents.class);
+        EventBus.register(CreatorRecallEvents.class);
         EventBus.register(LoliGuardEvents.class);
         EventBus.register(CuriosSlotsEvents.class);
         EventBus.register(InfiniteEnergyEvents.class);
