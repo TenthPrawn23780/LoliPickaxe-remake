@@ -44,6 +44,12 @@ public final class LoliStoreRepository {
 
     /** 编号 -> 内存中的页数据（与磁盘保持同步）。 */
     private static final Map<String, CompoundNBT> CACHE = new ConcurrentHashMap<>();
+    /** 编号 -> 上次真正写盘的时间，用于节流。 */
+    private static final Map<String, Long> LAST_WRITE = new ConcurrentHashMap<>();
+    /** 因节流而尚未写盘的编号。 */
+    private static final java.util.Set<String> DIRTY = ConcurrentHashMap.newKeySet();
+    /** 同一编号的最小写盘间隔。 */
+    private static final long MIN_INTERVAL_MS = 500L;
 
     private LoliStoreRepository() {}
 
@@ -111,12 +117,48 @@ public final class LoliStoreRepository {
         return data;
     }
 
-    /** 立刻把该镐子对应的页数据写盘（主目录 + 备份目录）。 */
+    /**
+     * 把该镐子对应的页数据写盘（主目录 + 备份目录）。
+     *
+     * <p><b>带节流</b>：储物室操作可能被高频调用（链接方块每 tick 取物品、挖掘时连续自动收纳）。
+     * 每次都压缩写两个文件会堵死服务器线程，表现为「画面正常但逻辑卡住、退出卡在退出界面」。
+     * 同一编号在 {@link #MIN_INTERVAL_MS} 内只真正写一次，其余只标脏。</p>
+     */
     public static void flush(ItemStack stack) {
         String id = idOf(stack);
         if (id == null) return;
+        flushId(id);
+        flushDirty();
+    }
+
+    private static void flushId(String id) {
         CompoundNBT data = CACHE.get(id);
-        if (data != null) write(id, data);
+        if (data == null) return;
+        long now = System.currentTimeMillis();
+        Long last = LAST_WRITE.get(id);
+        if (last != null && now - last < MIN_INTERVAL_MS) {
+            DIRTY.add(id);
+            return;
+        }
+        LAST_WRITE.put(id, now);
+        DIRTY.remove(id);
+        write(id, data);
+    }
+
+    /** 补写因节流而暂存的脏数据。 */
+    public static void flushDirty() {
+        if (DIRTY.isEmpty()) return;
+        for (String id : new java.util.ArrayList<>(DIRTY)) {
+            CompoundNBT data = CACHE.get(id);
+            if (data == null) { DIRTY.remove(id); continue; }
+            long now = System.currentTimeMillis();
+            Long last = LAST_WRITE.get(id);
+            // 仍在节流窗口内的不写，避免刚标脏就被立刻写掉、节流失效。
+            if (last != null && now - last < MIN_INTERVAL_MS) continue;
+            DIRTY.remove(id);
+            LAST_WRITE.put(id, now);
+            write(id, data);
+        }
     }
 
     /** 写全部缓存（世界保存 / 服务端关闭时调用）。 */

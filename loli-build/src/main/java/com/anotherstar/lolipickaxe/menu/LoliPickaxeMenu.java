@@ -689,6 +689,8 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         super.removed(player);
         if (!player.level().isClientSide() && !pickaxe.isEmpty() && !isFiltered()) {
             PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
+            // 关界面时把因节流暂存的数据补写掉，保证退出游戏也不丢。
+            com.anotherstar.lolipickaxe.storage.LoliStoreRepository.flushDirty();
         }
     }
 
