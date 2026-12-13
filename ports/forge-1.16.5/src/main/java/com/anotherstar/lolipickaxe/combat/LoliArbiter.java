@@ -121,33 +121,6 @@ public final class LoliArbiter {
     }
 
     /**
-     * 把被拦下的物品存进玩家自己那把萝莉镐的储藏室。
-     * 找镐子时排除 {@code exclude}（正在被丢出的那一把），避免把镐子存进它自己。
-     */
-    public static boolean storeIntoPickaxeStorage(PlayerEntity player, ItemStack stack, ItemStack exclude) {
-        if (player == null || stack == null || stack.isEmpty()) return false;
-        ItemStack pickaxe = null;
-        for (ItemStack candidate : HeldLoliEvents.findPickaxes(player)) {
-            if (candidate.isEmpty()) continue;
-            // 绝不能把物品存进它自己：光标丢出时 carried 里就是这一件。
-            if (candidate == exclude) continue;
-            if (exclude != null && !exclude.isEmpty()
-                    && ItemStack.areItemsEqual(candidate, exclude)
-                    && ItemStack.areItemStackTagsEqual(candidate, exclude)) continue;
-            pickaxe = candidate;
-            break;
-        }
-        if (pickaxe == null || pickaxe.isEmpty()) return false;
-        try {
-            java.util.List<ItemStack> rest = com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage
-                    .insert(pickaxe, java.util.Collections.singletonList(stack.copy()));
-            return rest == null || rest.isEmpty();
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    /**
      * 丢弃被拦下后的回收：直接存进萝莉镐储藏室，失败再退背包、最后专属储物室。
      *
      * <p><b>不做 contains 检查</b>：光标丢到窗口外（{@code slotId == -999}）时，
@@ -158,10 +131,10 @@ public final class LoliArbiter {
     public static boolean recoverDropped(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
         ItemStack back = stack.copy();
-        if (storeIntoPickaxeStorage(player, back, stack)) return true;
+        // 统一进「专属储物室」；存不下才退背包，都失败则返回 false 让调用方放行掉落。
         UltimateStorage.unlock(player.getUniqueID());
-        if (player.inventory.addItemStackToInventory(back)) return true;
-        return UltimateStorage.store(player.getUniqueID(), back);
+        if (UltimateStorage.store(player.getUniqueID(), back)) return true;
+        return player.inventory.addItemStackToInventory(back);
     }
 
     /** 只有原物品确实不在玩家身上时才补回，避免“复制一份掉落”造成复制。 */
