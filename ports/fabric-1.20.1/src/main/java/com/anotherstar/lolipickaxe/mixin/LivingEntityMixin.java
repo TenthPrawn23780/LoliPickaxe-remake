@@ -11,7 +11,6 @@ import com.anotherstar.lolipickaxe.bridge.LivingHealEvent;
 import com.anotherstar.lolipickaxe.bridge.LivingHurtEvent;
 import com.anotherstar.lolipickaxe.bridge.MobEffectEvent;
 import com.anotherstar.lolipickaxe.util.DropCapture;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -86,13 +85,15 @@ public abstract class LivingEntityMixin {
         EventBus.post(new LivingEvent.LivingTickEvent((LivingEntity) (Object) this));
     }
 
+    // 1.20.1 的 dropAllDeathLoot 只有一个 DamageSource 参数；
+    // ServerLevel 参数是 1.21 才加进来的，多写一个参数会让 mixin 描述符不匹配、整个类加载失败。
     @Inject(method = "dropAllDeathLoot", at = @At("HEAD"))
-    private void loli$dropsStart(ServerLevel level, DamageSource source, CallbackInfo ci) {
+    private void loli$dropsStart(DamageSource source, CallbackInfo ci) {
         DropCapture.DROPS.set(new ArrayList<>());
     }
 
     @Inject(method = "dropAllDeathLoot", at = @At("TAIL"))
-    private void loli$dropsEnd(ServerLevel level, DamageSource source, CallbackInfo ci) {
+    private void loli$dropsEnd(DamageSource source, CallbackInfo ci) {
         LivingEntity self = (LivingEntity) (Object) this;
         List<ItemEntity> drops = DropCapture.DROPS.get();
         DropCapture.DROPS.remove();
