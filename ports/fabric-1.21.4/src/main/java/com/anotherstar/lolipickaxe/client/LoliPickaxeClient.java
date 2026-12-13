@@ -20,8 +20,6 @@ public class LoliPickaxeClient implements ClientModInitializer {
         ClientEvents.register();
         ClientKeybinds.register();
         // 源本 client 包的 5 个事件类（Fabric 版以 tick/渲染事件实现）
-        ClientDefenseEvents.register();
-        ClientGuardEvents.register();
         ClientFluidMining.register();
         ClientUltimateAttack.register();
         ClientOutlineEvents.register();

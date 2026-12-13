@@ -22,14 +22,10 @@ public class LoliPickaxeClient implements ClientModInitializer {
         ClientKeybinds.register();
         ModNetwork.registerClient();
 
-        // START 阶段：与 1.20.1 的 TickEvent.ClientTickEvent(START) 一致，只算一次本地防御缓存。
-        ClientTickEvents.START_CLIENT_TICK.register(client -> ClientDefenseEvents.onClientTick());
-
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientKeybinds.onClientTick();
             ClientFlightSync.onClientTick();
             ClientFluidMining.onClientTick();
-            ClientGuardEvents.tick();
         });
 
         // 物体描边：1.21 Fabric 对应 1.20.1 的 RenderLevelStageEvent.AFTER_TRANSLUCENT_BLOCKS。
