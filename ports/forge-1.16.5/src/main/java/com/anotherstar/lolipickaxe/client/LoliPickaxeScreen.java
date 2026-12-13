@@ -184,7 +184,8 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     @Override
     public void onClose() {
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info("[储物室] 界面 onClose/removed 被调用");
+        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.info("[储物室] 界面 onClose/removed 被调用，调用栈：");
+        new Exception("storage-removed").printStackTrace();
         super.onClose();
     }
 
