@@ -49,6 +49,8 @@ public final class LoliCardScreens {
     private static final Set<String> REGISTERED = new HashSet<>();
     private static final Set<String> REMOTE_READY = ConcurrentHashMap.newKeySet();
     private static final Set<String> REMOTE_LOADING = ConcurrentHashMap.newKeySet();
+    /** 下载失败过的 id：不再每帧重试，避免无限开线程拖垮游戏。 */
+    private static final Set<String> REMOTE_FAILED = ConcurrentHashMap.newKeySet();
     private static final Map<String, int[]> REMOTE_SIZE = new ConcurrentHashMap<>();
     /** 远端图片尺寸未知时的默认值；避免每帧 new int[]。 */
     private static final int[] DEFAULT_REMOTE_SIZE = {1024, 1024};
@@ -71,7 +73,7 @@ public final class LoliCardScreens {
     }
 
     private static void requestRemote(String id) {
-        if (REMOTE_READY.contains(id) || !REMOTE_LOADING.add(id)) return;
+        if (REMOTE_READY.contains(id) || REMOTE_FAILED.contains(id) || !REMOTE_LOADING.add(id)) return;
         CompletableFuture.runAsync(() -> {
             try {
                 Path cacheDir = com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
@@ -88,7 +90,7 @@ public final class LoliCardScreens {
                     Files.write(cache, bytes);
                 } else {
                     bytes = download(id);
-                    if (bytes == null) return;
+                    if (bytes == null) { REMOTE_FAILED.add(id); REMOTE_LOADING.remove(id); return; }
                     Files.createDirectories(cacheDir);
                     Files.write(cache, bytes);
                 }
@@ -105,11 +107,13 @@ public final class LoliCardScreens {
                         REMOTE_SIZE.put(id, new int[]{width, height});
                         REMOTE_READY.add(id);
                     } catch (Throwable ignored) {
+                        REMOTE_FAILED.add(id);
                     } finally {
                         REMOTE_LOADING.remove(id);
                     }
                 });
             } catch (Throwable ignored) {
+                REMOTE_FAILED.add(id);
                 REMOTE_LOADING.remove(id);
             }
         });
@@ -117,7 +121,7 @@ public final class LoliCardScreens {
 
     /** 从 GitHub 仓库按需下载大卡图；raw 失败时走加速镜像/ jsDelivr。 */
     private static byte[] download(String id) {
-        String path = "loli-build/src/main/resources/assets/lolipickaxe/lolicards/" + id + ".png";
+        String path = "cardimages/" + id + ".png";
         String repo = "https://raw.githubusercontent.com/TenthPrawn23780/LoliPickaxe-remake/main/";
         String[] urls = {
                 repo + path,
