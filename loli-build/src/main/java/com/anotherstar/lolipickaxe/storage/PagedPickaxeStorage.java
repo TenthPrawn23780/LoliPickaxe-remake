@@ -39,8 +39,17 @@ public final class PagedPickaxeStorage {
      * 旧存档的页数据会在首次访问时自动迁移到文件。
      */
     private static CompoundTag store(ItemStack pickaxe) {
-        return LoliStoreRepository.load(pickaxe, null);
+        // 同一把镐子的连续访问复用同一份数据：load() 会读物品标签（1.21 还要整份 copy），
+        // 逐格逐 tick 调用会非常慢。
+        if (pickaxe == cachedStoreStack && cachedStoreData != null) return cachedStoreData;
+        CompoundTag data = LoliStoreRepository.load(pickaxe, null);
+        cachedStoreStack = pickaxe;
+        cachedStoreData = data;
+        return data;
     }
+
+    private static ItemStack cachedStoreStack;
+    private static CompoundTag cachedStoreData;
 
     public static int clampPage(int page) {
         if (page <= 0) return 0;
@@ -248,7 +257,8 @@ public final class PagedPickaxeStorage {
                 list.set(p, pageTag);
                 pages.put(TAG_PAGE_LIST, list);
                 tag.put(TAG_PAGES, pages);
-        LoliStoreRepository.flush(pickaxe);
+                // 注意：这里在双层循环内，绝不能落盘——extractAny 会被链接方块每 tick 调用。
+                LoliStoreRepository.flush(pickaxe);
                 ItemStack out = proto.copy();
                 out.setCount(take);
                 return out;

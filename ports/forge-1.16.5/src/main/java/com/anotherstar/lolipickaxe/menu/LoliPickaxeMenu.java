@@ -689,6 +689,7 @@ public class LoliPickaxeMenu extends Container {
         super.onContainerClosed(player);
         if (!player.world.isRemote && !pickaxe.isEmpty() && !isFiltered()) {
             PagedPickaxeStorage.saveVirtual(pickaxe, page, container);
+            com.anotherstar.lolipickaxe.storage.LoliStoreRepository.flushDirty();
         }
     }
 
