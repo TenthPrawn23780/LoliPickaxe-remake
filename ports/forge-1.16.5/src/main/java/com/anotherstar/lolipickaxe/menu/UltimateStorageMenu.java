@@ -71,6 +71,26 @@ public class UltimateStorageMenu extends Container {
         if (!player.world.isRemote) UltimateStorage.save(player.getUniqueID(), container);
     }
 
+    /**
+     * 把一件物品放回本菜单自己的空格。
+     *
+     * <p>丢弃拦截必须走这里，不能调 {@code UltimateStorage.store}：本菜单构造时把文件读进
+     * 自己的容器副本，关闭时又用这份副本覆盖整个文件，直接改文件会被旧副本抹掉，
+     * 表现为「丢进去就永久消失」。</p>
+     */
+    public boolean storeBack(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        for (int i = 0; i < STORAGE_SLOTS; i++) {
+            Slot slot = this.inventorySlots.get(i);
+            if (!slot.getStack().isEmpty()) continue;
+            slot.putStack(stack.copy());
+            slot.onSlotChanged();
+            this.detectAndSendChanges();
+            return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean canInteractWith(PlayerEntity player) { return true; }
 
