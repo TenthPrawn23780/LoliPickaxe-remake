@@ -120,10 +120,10 @@ public final class CreatorRecallEvents {
         ServerWorld level = (ServerWorld) event.getWorld();
         if (!(event.getChunk() instanceof Chunk)) return;
         Chunk chunk = (Chunk) event.getChunk();
-        long key = chunk.getPos().toLong();
+        long key = chunk.getPos().asLong();
         if (!SCANNED_CHUNKS.add(key)) return;
 
-        for (TileEntity tileEntity : chunk.getTileEntities().values()) {
+        for (TileEntity tileEntity : chunk.getTileEntityMap().values()) {
             if (!(tileEntity instanceof IInventory)) continue;
             IInventory container = (IInventory) tileEntity;
             for (int i = 0; i < container.getSizeInventory(); i++) {
