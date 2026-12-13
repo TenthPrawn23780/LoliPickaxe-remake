@@ -92,6 +92,20 @@ public final class LoliArbiter {
         return player == null || !isProtected(player);
     }
 
+    /**
+     * 「防丢弃」生效的阶乘集合等级下限。
+     *
+     * <p>阶乘集合的防护档位是 1 防火 / 2 不消失 / 3 防虚空 / 5 防任意伤害；
+     * 只有到 5 级（防任意伤害）才拦下丢弃并转存进储藏室，低于该等级按正常掉落处理。</p>
+     */
+    public static final int DROP_GUARD_LEVEL = 5;
+
+    /** 该物品是否要拦下丢弃并转存进萝莉镐储藏室。 */
+    public static boolean guardsDrop(ItemStack stack) {
+        return isLoliItem(stack)
+                && com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= DROP_GUARD_LEVEL;
+    }
+
     /** 是否本模组的萝莉镐（只有这类物品才做“丢了才补回”）。 */
     public static boolean isLoliItem(ItemStack stack) {
         return stack != null && !stack.isEmpty() && stack.getItem() instanceof SmallLoliPickaxeItem;
@@ -104,6 +118,48 @@ public final class LoliArbiter {
             if (ItemStack.areItemsEqualIgnoreDurability(owned, stack)) return true;
         }
         return false;
+    }
+
+    /**
+     * 把被拦下的物品存进玩家自己那把萝莉镐的储藏室。
+     * 找镐子时排除 {@code exclude}（正在被丢出的那一把），避免把镐子存进它自己。
+     */
+    public static boolean storeIntoPickaxeStorage(PlayerEntity player, ItemStack stack, ItemStack exclude) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
+        ItemStack pickaxe = null;
+        for (ItemStack candidate : HeldLoliEvents.findPickaxes(player)) {
+            if (candidate.isEmpty()) continue;
+            if (exclude != null && !exclude.isEmpty()
+                    && ItemStack.areItemsEqual(candidate, exclude)
+                    && ItemStack.areItemStackTagsEqual(candidate, exclude)) continue;
+            pickaxe = candidate;
+            break;
+        }
+        if (pickaxe == null || pickaxe.isEmpty()) return false;
+        try {
+            java.util.List<ItemStack> rest = com.anotherstar.lolipickaxe.storage.PagedPickaxeStorage
+                    .insert(pickaxe, java.util.Collections.singletonList(stack.copy()));
+            return rest == null || rest.isEmpty();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * 丢弃被拦下后的回收：直接存进萝莉镐储藏室，失败再退背包、最后专属储物室。
+     *
+     * <p><b>不做 contains 检查</b>：光标丢到窗口外（{@code slotId == -999}）时，
+     * 调用方在 {@code player.drop(carried, true)} 之后会无条件把 {@code carried}
+     * 置空，而这一刻物品还挂在光标上。若这里因为「身上已有」而跳过，
+     * 光标随即被清空，物品就凭空消失了。</p>
+     */
+    public static void recoverDropped(PlayerEntity player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return;
+        ItemStack back = stack.copy();
+        if (storeIntoPickaxeStorage(player, back, null)) return;
+        UltimateStorage.unlock(player.getUniqueID());
+        if (player.inventory.addItemStackToInventory(back)) return;
+        UltimateStorage.store(player.getUniqueID(), back);
     }
 
     /** 只有原物品确实不在玩家身上时才补回，避免“复制一份掉落”造成复制。 */
