@@ -46,9 +46,11 @@ public class LoliPickaxeMenu extends Container {
         super(ModMenus.LOLI_PICKAXE.get(), id);
         this.pickaxe = pickaxe;
         this.player = inventory.player;
-        this.page = PagedPickaxeStorage.curPage(pickaxe);
+        // 储物室数据在服务端的文件仓库里；客户端只靠服务端同步。
+        boolean serverSide = !inventory.player.world.isRemote;
+        this.page = serverSide ? PagedPickaxeStorage.curPage(pickaxe) : 0;
         this.container = new LoliStorageContainer();
-        PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        if (serverSide) PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
         this.fluids.bind(pickaxe);
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
@@ -317,7 +319,7 @@ public class LoliPickaxeMenu extends Container {
         LoliStorageContainer real = null;
         if (isFiltered()) {
             real = new LoliStorageContainer();
-            PagedPickaxeStorage.loadVirtual(pickaxe, page, real);
+            if (!player.world.isRemote) PagedPickaxeStorage.loadVirtual(pickaxe, page, real);
         }
         for (int slot = 0; slot < STORAGE_SLOTS; slot++) {
             ItemStack content = real == null ? container.prototype(slot) : real.prototype(slot);

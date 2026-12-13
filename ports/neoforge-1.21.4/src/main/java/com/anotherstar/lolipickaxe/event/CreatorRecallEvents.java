@@ -135,6 +135,8 @@ public final class CreatorRecallEvents {
         try {
             int cx = pos.getX() >> 4;
             int cz = pos.getZ() >> 4;
+            // 同一个区块只强制加载一次：反复 setChunkForced 会不断加票据，直接把服务器拖卡。
+            if (!FORCED_CHUNKS.add((((long) cx) << 32) | (cz & 0xFFFFFFFFL))) return;
             level.setChunkForced(cx, cz, true);
         } catch (Throwable ignored) {
             // 常加载失败不影响物品本身。

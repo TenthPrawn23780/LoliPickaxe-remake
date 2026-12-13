@@ -37,6 +37,9 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class CreatorRecallEvents {
 
+    /** 已经强制加载过的区块，避免每秒重复调用 forceChunk（重复加票据会造成卡顿）。 */
+    private static final java.util.Set<Long> FORCED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** 已扫描过的区块，避免重复遍历。 */
     private static final java.util.Set<Long> SCANNED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
@@ -146,6 +149,8 @@ public final class CreatorRecallEvents {
     private static void forceLoad(ServerWorld level, BlockPos pos) {
         try {
             ChunkPos chunkPos = new ChunkPos(pos);
+            // 同一个区块只强制加载一次：反复 forceChunk 会不断加票据，直接把服务器拖卡。
+            if (!FORCED_CHUNKS.add(chunkPos.toLong())) return;
             level.getChunkProvider().forceChunk(chunkPos, true);
         } catch (Throwable ignored) {
             // 常加载失败不影响物品本身。
