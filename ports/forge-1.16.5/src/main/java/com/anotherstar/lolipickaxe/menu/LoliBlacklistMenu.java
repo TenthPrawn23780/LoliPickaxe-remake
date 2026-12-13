@@ -88,8 +88,10 @@ public class LoliBlacklistMenu extends Container {
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = container.getStackInSlot(i);
             if (stack.isEmpty()) continue;
+            ResourceLocation id = Registry.ITEM.getKey(stack.getItem());
+            if (id == null) continue;
             CompoundNBT entry = new CompoundNBT();
-            entry.putString(TAG_NAME, Registry.ITEM.getKey(stack.getItem()).toString());
+            entry.putString(TAG_NAME, id.toString());
             entry.put(TAG_ITEM, com.anotherstar.lolipickaxe.core.StackCounts.withCount(stack, 1).write(new CompoundNBT()));
             list.add(entry);
         }
