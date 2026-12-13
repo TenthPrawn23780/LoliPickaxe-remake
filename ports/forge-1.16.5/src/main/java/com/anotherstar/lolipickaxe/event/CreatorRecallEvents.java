@@ -68,7 +68,8 @@ public final class CreatorRecallEvents {
     /** 掉落物进入世界：满级且制作者在线就立刻收回，否则原地固定并常加载区块。 */
     @SubscribeEvent
     public static void onItemJoin(EntityJoinWorldEvent event) {
-        if (!(event.getEntity() instanceof ItemEntity entity)) return;
+        if (!(event.getEntity() instanceof ItemEntity)) return;
+        ItemEntity entity = (ItemEntity) event.getEntity();
         if (!(entity.world instanceof ServerWorld)) return;
         ServerWorld level = (ServerWorld) entity.world;
         ItemStack stack = entity.getItem();
@@ -122,7 +123,6 @@ public final class CreatorRecallEvents {
         long key = chunk.getPos().toLong();
         if (!SCANNED_CHUNKS.add(key)) return;
 
-        boolean changed = false;
         for (TileEntity tileEntity : chunk.getTileEntities().values()) {
             if (!(tileEntity instanceof IInventory)) continue;
             IInventory container = (IInventory) tileEntity;
@@ -132,10 +132,8 @@ public final class CreatorRecallEvents {
                 ItemStack copy = stack.copy();
                 if (!recall(level, copy)) continue;
                 container.removeStackFromSlot(i);
-                changed = true;
             }
         }
-        if (changed) chunk.setModified(true);
     }
 
     /** 世界卸载时清掉扫描记录，下次进服重新扫。 */
