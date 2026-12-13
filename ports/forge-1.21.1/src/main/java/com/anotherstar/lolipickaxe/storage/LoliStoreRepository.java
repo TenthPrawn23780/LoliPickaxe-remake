@@ -65,20 +65,11 @@ public final class LoliStoreRepository {
     /** 取编号；没有就按「玩家 UUID + 100 位随机 + 时间」生成并写回物品。 */
     public static String ensureId(ItemStack stack, UUID owner) {
         if (stack == null || stack.isEmpty()) return null;
-        CompoundTag tag = ItemDataHolder.get().tag(stack);
-        String existing = tag == null ? null : tag.getString(TAG_ID);
-        if (existing != null && !existing.isEmpty()) {
-            // 之前可能在没有玩家信息时生成过（UUID 段全是 0）。
-            // 现在拿到真实玩家、且该编号还没落盘，就按玩家 UUID 重新生成。
-            if (owner != null && existing.startsWith(UNKNOWN_OWNER) && !exists(existing)) {
-                String rebound = newId(owner);
-                CompoundTag edit = ItemDataHolder.get().editableTag(stack);
-                edit.putString(TAG_ID, rebound);
-                ItemDataHolder.get().setTag(stack, edit);
-                return rebound;
-            }
-            return existing;
-        }
+        String existing = idOf(stack);
+        if (existing != null) return existing;
+        // 没有玩家信息就不生成：否则会造出一个「无法归属」的编号，
+        // 之后每次拿到真实玩家又要重绑，等于每次开界面都换新编号（脏数据越积越多、写盘越来越慢）。
+        if (owner == null) return null;
 
         String id = newId(owner);
         CompoundTag edit = ItemDataHolder.get().editableTag(stack);
@@ -113,6 +104,7 @@ public final class LoliStoreRepository {
      */
     public static CompoundTag load(ItemStack stack, UUID owner) {
         String id = ensureId(stack, owner);
+        // 还没有编号（玩家从没打开过储物室）：返回空标签，不碰磁盘。
         if (id == null) return new CompoundTag();
         CompoundTag cached = CACHE.get(id);
         if (cached != null) return cached;
@@ -147,8 +139,9 @@ public final class LoliStoreRepository {
     public static void flush(ItemStack stack) {
         String id = idOf(stack);
         if (id == null) return;
+        // 只写自己这一份：flushDirty() 会把所有脏编号都写一遍，
+        // 一旦脏集合变大就会越写越慢（关界面时才统一补写）。
         flushId(id);
-        flushDirty();
     }
 
     private static void flushId(String id) {

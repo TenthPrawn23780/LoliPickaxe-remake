@@ -102,6 +102,7 @@ public final class LoliStoreRepository {
      */
     public static CompoundNBT load(ItemStack stack, UUID owner) {
         String id = ensureId(stack, owner);
+        // 还没有编号（玩家从没打开过储物室）：返回空标签，不碰磁盘。
         if (id == null) return new CompoundNBT();
         CompoundNBT cached = CACHE.get(id);
         if (cached != null) return cached;
@@ -134,8 +135,9 @@ public final class LoliStoreRepository {
     public static void flush(ItemStack stack) {
         String id = idOf(stack);
         if (id == null) return;
+        // 只写自己这一份：flushDirty() 会把所有脏编号都写一遍，
+        // 一旦脏集合变大就会越写越慢（关界面时才统一补写）。
         flushId(id);
-        flushDirty();
     }
 
     private static void flushId(String id) {
