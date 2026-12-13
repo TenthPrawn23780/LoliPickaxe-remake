@@ -38,6 +38,9 @@ public final class CreatorRecallEvents {
     /** 召回失败过的区块，避免每 tick 重复扫描。 */
     private static final java.util.Set<Long> SCANNED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** 已经强制加载过的区块，避免每秒重复 setChunkForced（重复加票据会造成卡顿）。 */
+    private static final java.util.Set<Long> FORCED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private CreatorRecallEvents() {}
 
     /** 该物品是否属于「满级阶乘集合」召回对象。 */
