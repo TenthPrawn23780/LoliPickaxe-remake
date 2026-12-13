@@ -39,7 +39,7 @@ public final class PagedPickaxeStorage {
      * 储物室数据（页 / 当前页 / 特殊格布局）现在存在文件仓库里，物品上只保留编号。
      * 旧存档的页数据会在首次访问时自动迁移到文件。
      */
-    private static CompoundTag store(ItemStack pickaxe) {
+    private static CompoundNBT store(ItemStack pickaxe) {
         return LoliStoreRepository.load(pickaxe, null);
     }
 
@@ -240,7 +240,7 @@ public final class PagedPickaxeStorage {
     }
 
     public static void setCurPage(ItemStack pickaxe, int page) {
-        CompoundTag pages = store(pickaxe).getCompound(TAG_PAGES);
+        CompoundNBT pages = store(pickaxe).getCompound(TAG_PAGES);
         pages.putInt(TAG_CUR_PAGE, clampPage(page));
         store(pickaxe).put(TAG_PAGES, pages);
         LoliStoreRepository.flush(pickaxe);
