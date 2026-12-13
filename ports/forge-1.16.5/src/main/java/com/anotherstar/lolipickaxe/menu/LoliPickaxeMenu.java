@@ -774,7 +774,7 @@ public class LoliPickaxeMenu extends Container {
             BigInteger have = container.count(i);
             ItemStack existing = container.prototype(i);
             if (have.signum() > 0 && !ItemStack.areItemsEqualIgnoreDurability(existing, prototype)) continue;
-            BigInteger space = PagedPickaxeStorage.stackCap(pickaxe).subtract(have);
+            BigInteger space = PagedPickaxeStorage.MAX_COUNT.subtract(have);
             if (space.signum() <= 0) continue;
             BigInteger move = remaining.min(space);
             container.setRaw(i, prototype, have.add(move));
