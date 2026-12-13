@@ -190,7 +190,7 @@ public final class LoliStoreRepository {
 
     private static CompoundTag readFile(Path path) {
         try (InputStream in = Files.newInputStream(path)) {
-            return NbtIo.readCompressed(in);
+            return NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
         } catch (Throwable ignored) {
             return null;
         }
