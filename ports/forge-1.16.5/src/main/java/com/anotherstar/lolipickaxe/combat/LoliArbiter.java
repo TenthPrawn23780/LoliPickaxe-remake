@@ -131,7 +131,14 @@ public final class LoliArbiter {
     public static boolean recoverDropped(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
         ItemStack back = stack.copy();
-        // 统一进「专属储物室」；存不下才退背包，都失败则返回 false 让调用方放行掉落。
+        // 正开着专属储物室：必须放回菜单自己的格子。
+        // 直接写文件会在关界面时被菜单的旧副本覆盖，物品就永久消失了。
+        if (player.openContainer instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) {
+            com.anotherstar.lolipickaxe.menu.UltimateStorageMenu menu =
+                    (com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) player.openContainer;
+            if (menu.storeBack(back)) return true;
+        }
+        // 否则进「专属储物室」；存不下才退背包，都失败则返回 false 让调用方放行掉落。
         UltimateStorage.unlock(player.getUniqueID());
         if (UltimateStorage.store(player.getUniqueID(), back)) return true;
         return player.inventory.addItemStackToInventory(back);
@@ -142,8 +149,14 @@ public final class LoliArbiter {
         if (player == null || stack == null || stack.isEmpty()) return;
         if (contains(player, stack)) return;
         ItemStack back = stack.copy();
+        // 正开着专属储物室时放回菜单格子，否则会被关界面时的旧副本覆盖。
+        if (player.openContainer instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) {
+            com.anotherstar.lolipickaxe.menu.UltimateStorageMenu menu =
+                    (com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) player.openContainer;
+            if (menu.storeBack(back)) return;
+        }
         UltimateStorage.unlock(player.getUniqueID());
-        if (player.inventory.addItemStackToInventory(back)) return;
-        UltimateStorage.store(player.getUniqueID(), back);
+        if (UltimateStorage.store(player.getUniqueID(), back)) return;
+        player.inventory.addItemStackToInventory(back);
     }
 }
