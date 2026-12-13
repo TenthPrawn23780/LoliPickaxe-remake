@@ -129,6 +129,8 @@ public final class LoliArbiter {
         ItemStack pickaxe = null;
         for (ItemStack candidate : HeldLoliEvents.findPickaxes(player)) {
             if (candidate.isEmpty()) continue;
+            // 绝不能把物品存进它自己：光标丢出时 carried 里就是这一件。
+            if (candidate == exclude) continue;
             if (exclude != null && !exclude.isEmpty()
                     && ItemStack.areItemsEqual(candidate, exclude)
                     && ItemStack.areItemStackTagsEqual(candidate, exclude)) continue;
@@ -153,13 +155,13 @@ public final class LoliArbiter {
      * 置空，而这一刻物品还挂在光标上。若这里因为「身上已有」而跳过，
      * 光标随即被清空，物品就凭空消失了。</p>
      */
-    public static void recoverDropped(PlayerEntity player, ItemStack stack) {
-        if (player == null || stack == null || stack.isEmpty()) return;
+    public static boolean recoverDropped(PlayerEntity player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
         ItemStack back = stack.copy();
-        if (storeIntoPickaxeStorage(player, back, null)) return;
+        if (storeIntoPickaxeStorage(player, back, stack)) return true;
         UltimateStorage.unlock(player.getUniqueID());
-        if (player.inventory.addItemStackToInventory(back)) return;
-        UltimateStorage.store(player.getUniqueID(), back);
+        if (player.inventory.addItemStackToInventory(back)) return true;
+        return UltimateStorage.store(player.getUniqueID(), back);
     }
 
     /** 只有原物品确实不在玩家身上时才补回，避免“复制一份掉落”造成复制。 */

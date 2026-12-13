@@ -140,6 +140,8 @@ public final class LoliArbiter {
         ItemStack pickaxe = null;
         for (ItemStack candidate : HeldLoliEvents.findPickaxes(player)) {
             if (candidate.isEmpty()) continue;
+            // 绝不能把物品存进它自己：光标丢出时 carried 里就是这一件。
+            if (candidate == exclude) continue;
             if (exclude != null && !exclude.isEmpty() && ItemStack.isSameItemSameComponents(candidate, exclude)) continue;
             pickaxe = candidate;
             break;
@@ -162,13 +164,13 @@ public final class LoliArbiter {
      * 置空，而这一刻物品还挂在光标上。若这里因为「身上已有」而跳过，
      * 光标随即被清空，物品就凭空消失了。</p>
      */
-    public static void recoverDropped(Player player, ItemStack stack) {
-        if (player == null || stack == null || stack.isEmpty()) return;
+    public static boolean recoverDropped(Player player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
         ItemStack back = stack.copy();
-        if (storeIntoPickaxeStorage(player, back, null)) return;
+        if (storeIntoPickaxeStorage(player, back, stack)) return true;
         UltimateStorage.unlock(player.getUUID());
-        if (player.getInventory().add(back)) return;
-        UltimateStorage.store(player.getUUID(), back);
+        if (player.getInventory().add(back)) return true;
+        return UltimateStorage.store(player.getUUID(), back);
     }
 
     /**
@@ -181,7 +183,7 @@ public final class LoliArbiter {
         if (player == null || stack == null || stack.isEmpty()) return;
         if (contains(player, stack)) return;
         ItemStack back = stack.copy();
-        if (storeIntoPickaxeStorage(player, back, null)) return;
+        if (storeIntoPickaxeStorage(player, back, stack)) return;
         UltimateStorage.unlock(player.getUUID());
         if (player.getInventory().add(back)) return;
         UltimateStorage.store(player.getUUID(), back);
