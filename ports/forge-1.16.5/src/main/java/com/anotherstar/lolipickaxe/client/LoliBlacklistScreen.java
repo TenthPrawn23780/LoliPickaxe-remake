@@ -54,4 +54,16 @@ public class LoliBlacklistScreen extends ContainerScreen<LoliBlacklistMenu> {
     public boolean isPauseScreen() {
         return false;
     }
+
+    /**
+     * 不调用 {@code super.tick()}。
+     *
+     * <p>{@code ContainerScreen.tick()} 的全部内容就是「调父类 tick + 玩家死亡/被移除时
+     * {@code player.closeContainer()}」。父类 {@code Screen.tick()} 本身是空的，
+     * 而本模组刻意让受保护玩家在客户端被判定为「已死亡」，
+     * 一旦调用 super 就会每 tick 关掉这个界面（表现为打开后立刻消失）。</p>
+     */
+    @Override
+    public void tick() {
+    }
 }

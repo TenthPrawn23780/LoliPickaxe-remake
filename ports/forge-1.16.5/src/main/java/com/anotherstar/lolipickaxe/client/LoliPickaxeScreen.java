@@ -176,7 +176,9 @@ public class LoliPickaxeScreen extends ContainerScreen<LoliPickaxeMenu> {
 
     @Override
     public void tick() {
-        super.tick();
+        // 刻意不调用 super.tick()：ContainerScreen.tick() 会在 isAlive()==false 时
+        // 调用 player.closeContainer()，而受保护玩家在客户端被判定为「已死亡」（刻意的设计），
+        // 会导致储物室每 tick 被关掉。Screen.tick() 本身是空的。
         syncPageWidgets();
     }
 
