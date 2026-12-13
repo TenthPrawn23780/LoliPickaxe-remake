@@ -83,8 +83,8 @@ public class UltimateStorageMenu extends AbstractContainerMenu {
         for (int i = 0; i < STORAGE_SLOTS; i++) {
             net.minecraft.world.inventory.Slot slot = this.slots.get(i);
             if (!slot.getItem().isEmpty()) continue;
+            // Slot#set 内部已经调用 container.setChanged()，这里只需要把变化推给客户端。
             slot.set(stack.copy());
-            this.setChanged();
             this.broadcastChanges();
             return true;
         }
