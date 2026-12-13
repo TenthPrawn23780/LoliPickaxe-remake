@@ -3,7 +3,7 @@ package com.anotherstar.lolipickaxe.storage;
 import com.anotherstar.lolipickaxe.api.ItemDataHolder;
 import com.anotherstar.lolipickaxe.api.PlatformHolder;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.item.ItemStack;
 
 import java.io.InputStream;
@@ -190,7 +190,7 @@ public final class LoliStoreRepository {
 
     private static CompoundTag readFile(Path path) {
         try (InputStream in = Files.newInputStream(path)) {
-            return CompressedStreamTools.readCompressed(in);
+            return NbtIo.readCompressed(in);
         } catch (Throwable ignored) {
             return null;
         }
@@ -202,7 +202,7 @@ public final class LoliStoreRepository {
             if (parent != null) Files.createDirectories(parent);
             Path temp = path.resolveSibling(path.getFileName() + ".tmp");
             try (OutputStream out = Files.newOutputStream(temp)) {
-                CompressedStreamTools.writeCompressed(data, out);
+                NbtIo.writeCompressed(data, out);
             }
             Files.move(temp, path, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         } catch (Throwable ignored) {
