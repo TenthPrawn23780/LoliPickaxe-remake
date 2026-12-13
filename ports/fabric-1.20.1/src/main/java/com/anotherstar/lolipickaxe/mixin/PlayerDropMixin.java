@@ -30,7 +30,8 @@ public abstract class PlayerDropMixin {
         // 只在服务端回收：客户端本地改背包不会同步，还会和服务端结果打架。
         // 客户端这边直接取消，随后由服务端的整格同步把真实状态推回来。
         if (!self.level().isClientSide()) {
-            LoliArbiter.recoverDropped(self, stack);
+            // 三处都存不下时不要取消丢弃，让它正常掉出来——宁可掉在地上也不能凭空消失。
+            if (!LoliArbiter.recoverDropped(self, stack)) return;
             // 客户端本地也跑过 drop（已经把自己背包那格清空），服务端补回后净变化为 0，
             // broadcastChanges 认为「没变化」不发包，客户端就一直显示空。
             // 这里强制把玩家背包整格同步过去。
