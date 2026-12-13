@@ -180,16 +180,43 @@ public final class PagedPickaxeStorage {
         return Math.max(1, list.size());
     }
 
-    /** 当前可翻页数量：普通萝莉由 LoliBackpackPage 决定；氪金/阶乘集合按需无限开页。 */
+    /**
+     * 单格堆叠上限：由「阶乘集合」增幅后的值（{@code Factorial.stackLimit}）。
+     * 未安装阶乘集合时就是配置里的基础值。
+     */
+    public static BigInteger stackCap(ItemStack pickaxe) {
+        try {
+            double value = com.anotherstar.lolipickaxe.core.Factorial.stackLimit(pickaxe);
+            if (value > 0.0D && !Double.isInfinite(value) && !Double.isNaN(value)) {
+                BigInteger cap = java.math.BigDecimal.valueOf(value).toBigInteger();
+                if (cap.signum() > 0) return cap.min(MAX_COUNT);
+            }
+        } catch (Throwable ignored) {
+            // 读不到就用绝对上限兜底，绝不让存储失败。
+        }
+        return MAX_COUNT;
+    }
+
+    /**
+     * 当前可翻页数量。
+     *
+     * <p>氪金萝莉按需无限开页；普通萝莉的页数 = 下界之星升级给的基数
+     * （{@code LoliBackpackPage = 2 << lv}）再叠加阶乘集合增幅，
+     * 即 {@code Factorial.pages}。阶乘集合等级为 0 时它等于未增幅的基数。</p>
+     */
     public static int pageCount(ItemStack pickaxe) {
         if (isLoliPickaxe(pickaxe)) return existingPageCount(pickaxe) + 1;
-        // 阶乘集合：仅在已安装储存室升级（下界之星）时才把逻辑页数视为无限。
         int star = LoliPickaxeLevels.get(pickaxe, UpgradeType.NETHER_STAR);
-        if (star > 0 && com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe) > 0) {
-            return LOGICAL_UNLIMITED;
+        if (star <= 0) return 2;
+        double pages;
+        try {
+            pages = com.anotherstar.lolipickaxe.core.Factorial.pages(pickaxe);
+        } catch (Throwable ignored) {
+            pages = LoliValues.backpackPage(star);
         }
-        // 原版 getTransformValue：LoliBackpackPage = 2 << lv，即 2/4/8/16/32 页。
-        return star <= 0 ? 2 : Math.max(2, LoliValues.backpackPage(star));
+        if (!(pages > 0.0D)) return 2;
+        if (pages >= LOGICAL_UNLIMITED) return LOGICAL_UNLIMITED;
+        return Math.max(2, (int) pages);
     }
 
     public static int curPage(ItemStack pickaxe) {
@@ -265,6 +292,7 @@ public final class PagedPickaxeStorage {
         // 记录真正改动过的页；收尾时只重新序列化这些页，没动过的页原样留在 NBT 里，避免整包重写。
         java.util.BitSet dirtyPages = new java.util.BitSet();
 
+        BigInteger cap = stackCap(pickaxe);
         java.util.List<ItemStack[]> protos = new java.util.ArrayList<>(pageCount);
         java.util.List<BigInteger[]> counts = new java.util.ArrayList<>(pageCount);
         for (int p = 0; p < pageCount; p++) {
@@ -302,7 +330,7 @@ public final class PagedPickaxeStorage {
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
                     if (specialSlots.contains(slotKey(p, i))) continue;
                     if (slotProtos[i].isEmpty() || !ItemStack.areItemsEqualIgnoreDurability(slotProtos[i], proto)) continue;
-                    BigInteger space = MAX_COUNT.subtract(slotCounts[i]);
+                    BigInteger space = cap.subtract(slotCounts[i]);
                     if (space.signum() <= 0) continue;
                     BigInteger move = left.min(space);
                     slotCounts[i] = slotCounts[i].add(move);
@@ -318,7 +346,7 @@ public final class PagedPickaxeStorage {
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
                     if (specialSlots.contains(slotKey(p, i))) continue;
                     if (!slotProtos[i].isEmpty()) continue;
-                    BigInteger move = left.min(MAX_COUNT);
+                    BigInteger move = left.min(cap);
                     slotProtos[i] = proto.copy();
                     slotCounts[i] = move;
                     left = left.subtract(move);
@@ -335,7 +363,7 @@ public final class PagedPickaxeStorage {
                 java.util.Arrays.fill(slotCounts, BigInteger.ZERO);
                 for (int i = 0; i < SLOTS_PER_PAGE && left.signum() > 0; i++) {
                     if (specialSlots.contains(slotKey(newPage, i))) continue;
-                    BigInteger move = left.min(MAX_COUNT);
+                    BigInteger move = left.min(cap);
                     slotProtos[i] = proto.copy();
                     slotCounts[i] = move;
                     left = left.subtract(move);
