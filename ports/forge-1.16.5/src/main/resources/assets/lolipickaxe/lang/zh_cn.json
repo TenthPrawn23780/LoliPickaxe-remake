@@ -337,7 +337,5 @@
   "tooltip.lolipickaxe.fail_respond_tnt": "右键点燃；爆炸不破坏方块",
   "enchantment.lolipickaxe.auto_furnace": "自动熔炼",
   "death.attack.loli_area": "%1$s被%2$s用氪金萝莉的范围攻击抹杀了",
-  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了",
-  "gui.lolipickaxe.store_offhand": "存入副手",
-  "gui.lolipickaxe.store_inventory": "整包存入"
+  "death.attack.loli_kill": "%1$s被%2$s用氪金萝莉彻底抹除了"
 }
