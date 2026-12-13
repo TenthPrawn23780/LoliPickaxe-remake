@@ -51,7 +51,11 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         boolean serverSide = !inventory.player.level().isClientSide();
         this.page = serverSide ? PagedPickaxeStorage.curPage(pickaxe) : 0;
         this.container = new LoliStorageContainer();
-        if (serverSide) PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        if (serverSide) {
+            // 编号必须在有玩家时生成（取第一个打开储物室的人），之后再也不会变。
+            com.anotherstar.lolipickaxe.storage.LoliStoreRepository.ensureId(pickaxe, player.getUUID());
+            PagedPickaxeStorage.loadVirtual(pickaxe, page, container);
+        }
         this.fluids.bind(pickaxe);
 
         for (int i = 0; i < STORAGE_SLOTS; i++) {
