@@ -254,6 +254,8 @@ public class ModNetwork {
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
         if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
                 && LoliPickaxeLevels.get(stack, UpgradeType.NETHER_STAR) <= 0) return;
+        // 已经在同一个储物室里就不要再 open：服务端会先关旧容器再开新的，客户端会看到「闪一下」。
+        if (player.openContainer instanceof LoliPickaxeMenu) return;
         ITextComponent title = stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
                 ? new TranslationTextComponent("container.lolipickaxe.loli_pickaxe")
                 : new TranslationTextComponent("container.lolipickaxe.small_loli_pickaxe");
