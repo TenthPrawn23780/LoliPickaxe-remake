@@ -101,7 +101,9 @@ public class LoliPickaxeMenu extends Container {
                 int next = PagedPickaxeStorage.clampPage(value);
                 if (next == page) return;
                 page = next;
-                syncedCounts = null;
+                // 不要清空真实数量：清掉后客户端会回退到容器显示值（被钳到 127），
+                // 在服务端新数量包到达前会一直显示 127。
+                // 服务端切页会立刻重发全量数量包覆盖。
             }
         });
         if (!inventory.player.world.isRemote) {
@@ -377,7 +379,7 @@ public class LoliPickaxeMenu extends Container {
         this.page = target;
         // 有搜索词时按新页重建过滤后的显示副本，否则会出现「界面还是过滤态、内容却是整页」的错位。
         applyFilter();
-        syncedCounts = null;
+        // 保留旧的真实数量，等服务端全量包覆盖；清空会回退到 127。
         lastSentCounts = null;
         lastFluidSignature = null;
         lastSpecialMap = null;
@@ -438,7 +440,7 @@ public class LoliPickaxeMenu extends Container {
         if (search.isEmpty() && !next.isEmpty()) savePage();
         search = next;
         applyFilter();
-        syncedCounts = null;
+        // 保留旧的真实数量，等服务端全量包覆盖；清空会回退到 127。
         lastSentCounts = null;
         lastFluidSignature = null;
         lastSpecialMap = null;
