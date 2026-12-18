@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "Y": {
-      "item": "minecraft:netherite_block"
-    }
+    "X": "minecraft:netherite_ingot",
+    "Y": "minecraft:netherite_block"
   }
 }
