@@ -87,10 +87,14 @@ public class UltimateStorageScreen extends AbstractContainerScreen<UltimateStora
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // 与 1.20.1 源本一致：背景只画半透明渐变底，不做 1.21 的世界模糊；面板贴图仍由 renderBg 绘制。
+        graphics.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        this.renderBg(graphics, partialTick, mouseX, mouseY);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
-        // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
-        graphics.fill(0, 0, width, height, 0xC0101010);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderSearchMask(graphics);
         // 1.20.1 的 AbstractContainerScreen 不会自动绘制物品提示，必须显式调用。

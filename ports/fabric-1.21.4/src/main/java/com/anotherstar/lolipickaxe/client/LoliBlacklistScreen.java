@@ -27,9 +27,14 @@ public class LoliBlacklistScreen extends AbstractContainerScreen<LoliBlacklistMe
     }
 
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        // 与 1.20.1 源本一致：背景只画半透明渐变底，不做 1.21 的世界模糊；面板贴图仍由 renderBg 绘制。
+        graphics.fillGradient(0, 0, this.width, this.height, 0xC0101010, 0xD0101010);
+        this.renderBg(graphics, partialTick, mouseX, mouseY);
+    }
+
+    @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
-        graphics.fill(0, 0, width, height, 0xC0101010);
         super.render(graphics, mouseX, mouseY, partialTick);
         this.renderTooltip(graphics, mouseX, mouseY);
     }

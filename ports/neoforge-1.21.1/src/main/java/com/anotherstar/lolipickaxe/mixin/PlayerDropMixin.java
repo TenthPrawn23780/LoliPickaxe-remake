@@ -31,12 +31,9 @@ public abstract class PlayerDropMixin {
             // broadcastChanges 认为「没变化」不发包，客户端就一直显示空。
             // 这里强制把玩家背包整格同步过去。
             if (self instanceof net.minecraft.server.level.ServerPlayer sp) {
-                for (int i = 0; i < sp.getInventory().getContainerSize(); i++) {
-                    sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                            -2, 0, i, sp.getInventory().getItem(i)));
-                }
-                sp.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(
-                        -2, 0, -1, sp.containerMenu.getCarried()));
+                // 直接让原版同步整份背包与光标：手写 -2/-1 容器号包在 1.21.1 会把 -1 当作背包格
+                // 触发客户端 ArrayIndexOutOfBounds（网络协议错误退出），1.21.4 已不再支持 -2 容器号。
+                sp.inventoryMenu.broadcastFullState();
             }
         }
         cir.setReturnValue(null);

@@ -211,11 +211,16 @@ public final class LoliCardScreens {
                     .bounds(width / 2 - 50, height - 32, 100, 20).build());
         }
 
-        @Override
+            /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
             // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
-            graphics.fill(0, 0, width, height, 0xC0101010);
+            graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
             graphics.fill(0, 0, width, height, 0xCC000000);
             drawFit(graphics, id, width, height, 1.0F, 0, 0);
             graphics.drawCenteredString(font, card.display(), width / 2, 12, 0xFFFFFFFF);
@@ -302,11 +307,16 @@ public final class LoliCardScreens {
             return super.mouseReleased(mouseX, mouseY, button);
         }
 
-        @Override
+            /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             // 背景只画半透明纯色底：1.21.1 的 Screen#renderBackground 会走模糊管线，
             // 内容层（文字/列表/贴图）会被一起糊掉，这里显式 fill 保证内容清晰。
-            graphics.fill(0, 0, width, height, 0xC0101010);
+            graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
             graphics.fill(0, 0, width, height, 0xCC000000);
             if (cards.isEmpty()) return;
             LoliCards.Card card = cards.get(index);

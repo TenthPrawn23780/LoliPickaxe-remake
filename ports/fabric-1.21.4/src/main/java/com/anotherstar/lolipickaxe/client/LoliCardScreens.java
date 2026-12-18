@@ -212,10 +212,15 @@ public final class LoliCardScreens {
                     .bounds(width / 2 - 50, height - 32, 100, 20).build());
         }
 
-        @Override
+            /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
             graphics.fill(0, 0, width, height, 0xCC000000);
             drawFit(graphics, id, width, height, 1.0F, 0, 0);
             graphics.drawCenteredString(font, card.display(), width / 2, 12, 0xFFFFFFFF);
@@ -302,10 +307,15 @@ public final class LoliCardScreens {
             return super.mouseReleased(mouseX, mouseY, button);
         }
 
-        @Override
+            /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
             graphics.fill(0, 0, width, height, 0xCC000000);
             if (cards.isEmpty()) return;
             LoliCards.Card card = cards.get(index);
