@@ -2,13 +2,6 @@ name: neoforge1211-build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'ports/neoforge-1.21.1/**'
-      - '.github/workflows/neoforge1211-build.yml'
-
 permissions:
   contents: read
 
