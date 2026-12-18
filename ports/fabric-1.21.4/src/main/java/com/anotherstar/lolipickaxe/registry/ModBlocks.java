@@ -46,8 +46,14 @@ public class ModBlocks {
 
     private static Reg<Block> register(String name, Block block, String tooltipKey) {
         Reg<Block> reg = Reg.of(BuiltInRegistries.BLOCK, name, block);
+        // 1.21.4 的 Item 构造器要求 Properties 已经设置注册 id，否则抛 "Item id not set"。
+        Item.Properties props = new Item.Properties().setId(
+                net.minecraft.resources.ResourceKey.create(
+                        net.minecraft.core.registries.Registries.ITEM,
+                        net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                                com.anotherstar.lolipickaxe.LoliPickaxe.MODID, name)));
         Reg.of(BuiltInRegistries.ITEM, name,
-                new LegacyBlockItem(reg.get(), new Item.Properties(), new LegacyBlockItem.Tooltip(tooltipKey)));
+                new LegacyBlockItem(reg.get(), props, new LegacyBlockItem.Tooltip(tooltipKey)));
         return reg;
     }
 
