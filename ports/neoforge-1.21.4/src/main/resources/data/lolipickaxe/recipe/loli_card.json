@@ -6,17 +6,9 @@
     "id": "lolipickaxe:loli_card"
   },
   "ingredients": [
-    {
-      "item": "minecraft:paper"
-    },
-    {
-      "item": "minecraft:paper"
-    },
-    {
-      "item": "minecraft:ink_sac"
-    },
-    {
-      "item": "minecraft:lapis_lazuli"
-    }
+    "minecraft:paper",
+    "minecraft:paper",
+    "minecraft:ink_sac",
+    "minecraft:lapis_lazuli"
   ]
 }
