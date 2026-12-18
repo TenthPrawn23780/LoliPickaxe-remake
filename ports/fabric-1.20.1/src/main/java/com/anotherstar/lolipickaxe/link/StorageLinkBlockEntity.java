@@ -166,6 +166,9 @@ public class StorageLinkBlockEntity extends BlockEntity {
             CompoundTag tag = stack.getTag();
             if (tag != null && tag.hasUUID(StorageLinkBlock.TAG_LINK_ID)
                     && linkId.equals(tag.getUUID(StorageLinkBlock.TAG_LINK_ID))) {
+                // 链接方块直接用文件仓库读写储物室；萝莉还没编号时先补上，
+                // 否则 PagedPickaxeStorage 读不到任何页，表现就是「链接方块不能用」。
+                com.anotherstar.lolipickaxe.storage.LoliStoreRepository.ensureId(stack, owner);
                 return stack;
             }
         }
@@ -304,15 +307,25 @@ public class StorageLinkBlockEntity extends BlockEntity {
     private static void pullFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,
                                   Direction direction, ItemStack loli, int count) {
         var bridge = com.anotherstar.lolipickaxe.api.LinkTransferHolder.get();
-        var stored = LoliFluidStorage.extractAny(loli, count);
-        if (stored.isEmpty()) return;
-        String id = net.minecraft.core.registries.BuiltInRegistries.FLUID
-                .getKey(stored.getFluid()).toString();
-        long moved = bridge.extractFluid(neighbor, direction.getOpposite(), id, stored.getAmount());
-        if (moved > 0) {
-            LoliFluidStorage.insert(loli, new FluidStack(stored.getFluid(), (int) Math.min(moved, Integer.MAX_VALUE)),
-                    java.math.BigInteger.valueOf(moved));
+        // 输入端口：从相邻方块抽取一种液体，存入储物室。
+        String[] pulled = bridge.extractAnyFluid(neighbor, direction.getOpposite(), count);
+        if (pulled == null || pulled.length < 2) return;
+        net.minecraft.world.level.material.Fluid fluid =
+                LoliFluidStorage.byKey(pulled[0]);
+        if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return;
+        int amount;
+        try {
+            amount = Integer.parseInt(pulled[1]);
+        } catch (NumberFormatException e) {
+            return;
         }
+        if (amount <= 0) return;
+        java.math.BigInteger inserted = LoliFluidStorage.insert(loli,
+                new FluidStack(fluid, amount), java.math.BigInteger.valueOf(amount));
+        int moved = inserted == null ? 0 : inserted.min(java.math.BigInteger.valueOf(amount)).intValue();
+        // 储物室放不下的部分退回相邻方块，避免凭空消失。
+        int rest = amount - moved;
+        if (rest > 0) bridge.insertFluid(neighbor, direction.getOpposite(), pulled[0], rest);
     }
 
     private static void pushFluid(ServerLevel level, BlockPos pos, net.minecraft.world.level.block.entity.BlockEntity neighbor,

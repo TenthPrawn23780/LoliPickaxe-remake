@@ -551,8 +551,10 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                 net.neoforged.neoforge.fluids.FluidStack content = itemHandler.getFluidInTank(0);
                 boolean emptyContainer = content.isEmpty();
                 int needed = emptyContainer ? itemHandler.getTankCapacity(0) : content.getAmount();
-                if (!emptyContainer && needed > handler.storedAmount()) return;
-                if (emptyContainer && needed > handler.space()) return;
+                // 手持空容器：要从储物室取液 → 需要储量足够；
+                // 手持满容器：要往储物室倒液 → 需要剩余空间足够。
+                if (emptyContainer && needed > handler.storedAmount()) return;
+                if (!emptyContainer && needed > handler.space()) return;
 
                 ItemStack produced = ItemStack.EMPTY;
                 if (!emptyContainer) {

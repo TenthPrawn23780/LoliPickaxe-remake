@@ -29,6 +29,8 @@ public final class UltimateStorage {
     /** 缓存每个玩家储物室里是否存在「氪金萝莉 / 满级普通萝莉」，写入时更新，读取时命中缓存避免反复读盘。 */
     private static final java.util.Map<UUID, Boolean> ULTIMATE_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Map<UUID, Boolean> PROTECTED_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
+    /** 储物室里是否有「阶乘 ≥3 或氪金萝莉」：这些持有者不会被实体萝莉攻击。 */
+    private static final java.util.Map<UUID, Boolean> ATTACK_EXEMPT_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 
     private UltimateStorage() {}
 
@@ -40,6 +42,28 @@ public final class UltimateStorage {
     /** 储物室中是否有氪金萝莉或「勇气之霎」满级普通萝莉。 */
     public static boolean hasProtectedLoli(UUID id) {
         return cached(id, PROTECTED_CACHE, false);
+    }
+
+    /** 储物室里是否有能豁免实体萝莉攻击的萝莉（阶乘 ≥3 或氪金萝莉）。 */
+    public static boolean hasAttackExemptLoli(UUID id) {
+        if (id == null) return false;
+        Boolean value = ATTACK_EXEMPT_CACHE.get(id);
+        if (value != null) return value;
+        SimpleContainer container = new SimpleContainer(SLOTS);
+        load(id, container);
+        boolean has = scanAttackExempt(container, id);
+        ATTACK_EXEMPT_CACHE.put(id, has);
+        return has;
+    }
+
+    private static boolean scanAttackExempt(SimpleContainer container, UUID holder) {
+        for (int i = 0; i < SLOTS; i++) {
+            ItemStack stack = container.getItem(i);
+            if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
+            if (!usableBy(stack, holder)) continue;
+            if (stack.getItem() instanceof LoliPickaxeItem || Factorial.level(stack) >= 3) return true;
+        }
+        return false;
     }
 
     private static boolean cached(UUID id, java.util.Map<UUID, Boolean> cache, boolean onlyUltimate) {
@@ -173,6 +197,7 @@ public final class UltimateStorage {
         // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
         ULTIMATE_CACHE.put(id, scan(container, true, id));
         PROTECTED_CACHE.put(id, scan(container, false, id));
+        ATTACK_EXEMPT_CACHE.put(id, scanAttackExempt(container, id));
         try {
             Files.createDirectories(dir());
             CompoundNBT root = new CompoundNBT();

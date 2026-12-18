@@ -60,10 +60,26 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
         LazyOptional<IFluidHandler> holder = neighbor.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side);
         IFluidHandler handler = holder.orElse(null);
         if (handler == null) return 0L;
-        FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
+        Fluid fluid = LoliFluidStorage.byKey(fluidId);
+        if (fluid == net.minecraft.fluid.Fluids.EMPTY) return 0L;
+        FluidStack simulated = handler.drain(new FluidStack(fluid, count), IFluidHandler.FluidAction.SIMULATE);
         if (simulated.isEmpty()) return 0L;
         FluidStack drained = handler.drain(simulated.copy(), IFluidHandler.FluidAction.EXECUTE);
         return drained == null ? 0L : drained.getAmount();
+    }
+
+    @Override
+    public String[] extractAnyFluid(TileEntity neighbor, Direction side, int count) {
+        LazyOptional<IFluidHandler> holder = neighbor.getCapability(CapabilityFluidHandler.FLUID_HANDLER_CAPABILITY, side);
+        IFluidHandler handler = holder.orElse(null);
+        if (handler == null) return null;
+        FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
+        if (simulated.isEmpty()) return null;
+        String id = net.minecraft.util.registry.Registry.FLUID
+                .getKey(simulated.getFluid()).toString();
+        FluidStack drained = handler.drain(simulated.copy(), IFluidHandler.FluidAction.EXECUTE);
+        if (drained == null || drained.isEmpty()) return null;
+        return new String[] {id, String.valueOf(drained.getAmount())};
     }
 
     @Override

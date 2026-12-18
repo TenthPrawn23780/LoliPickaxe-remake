@@ -91,6 +91,29 @@ public final class FabricLinkTransferBridge implements LinkTransferBridge {
     }
 
     @Override
+    public String[] extractAnyFluid(BlockEntity neighbor, Direction side, int count) {
+        if (neighbor == null || neighbor.getLevel() == null || count <= 0) return null;
+        Storage<FluidVariant> storage = FluidStorage.SIDED.find(
+                neighbor.getLevel(), neighbor.getBlockPos(), side);
+        if (storage == null) return null;
+        for (StorageView<FluidVariant> view : storage) {
+            if (view.isResourceBlank() || view.getAmount() <= 0) continue;
+            FluidVariant variant = view.getResource();
+            long max = Math.min(count, view.getAmount());
+            try (Transaction transaction = Transaction.openOuter()) {
+                long moved = storage.extract(variant, max, transaction);
+                if (moved > 0) {
+                    transaction.commit();
+                    String id = BuiltInRegistries.FLUID
+                            .getKey(variant.getFluid()).toString();
+                    return new String[] {id, String.valueOf(moved)};
+                }
+            }
+        }
+        return null;
+    }
+
+    @Override
     public int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount) {
         if (neighbor == null || neighbor.getLevel() == null || amount <= 0) return 0;
         Fluid fluid = fluidById(fluidId);

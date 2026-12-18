@@ -45,11 +45,29 @@ public final class ForgeLinkTransferBridge implements LinkTransferBridge {
     public long extractFluid(BlockEntity neighbor, Direction side, String fluidId, int count) {
         var holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
         return holder.map(handler -> {
-            FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
+            net.minecraft.world.level.material.Fluid fluid =
+                    LoliFluidStorage.byKey(fluidId);
+            if (fluid == net.minecraft.world.level.material.Fluids.EMPTY) return 0L;
+            // 按指定液体抽取：drain(int) 在多罐容器里可能抽到别的液体，导致以 A 换 B。
+            FluidStack simulated = handler.drain(new FluidStack(fluid, count), IFluidHandler.FluidAction.SIMULATE);
             if (simulated.isEmpty()) return 0L;
             FluidStack drained = handler.drain(simulated.copy(), IFluidHandler.FluidAction.EXECUTE);
             return drained == null ? 0L : drained.getAmount();
         }).orElse(0L);
+    }
+
+    @Override
+    public String[] extractAnyFluid(BlockEntity neighbor, Direction side, int count) {
+        var holder = neighbor.getCapability(ForgeCapabilities.FLUID_HANDLER, side);
+        return holder.map(handler -> {
+            FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
+            if (simulated.isEmpty()) return null;
+            String id = net.minecraft.core.registries.BuiltInRegistries.FLUID
+                    .getKey(simulated.getFluid()).toString();
+            FluidStack drained = handler.drain(simulated.copy(), IFluidHandler.FluidAction.EXECUTE);
+            if (drained == null || drained.isEmpty()) return null;
+            return new String[] {id, String.valueOf(drained.getAmount())};
+        }).orElse(null);
     }
 
     @Override
