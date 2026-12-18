@@ -279,6 +279,40 @@ def main(port):
             else:
                 print('  ✅ 配方 ingredient 格式正确')
 
+        # 1.21.4 的自定义配方（special recipe）必须继承 CustomRecipe，且 JSON 必须带 category 字段。
+        # 1.21.4 移除了 SimpleCraftingRecipeSerializer，改用 CustomRecipe.Serializer；
+        # 只 implements CraftingRecipe + JSON 缺 category 会让配方全部失效（材料只有一级、无法升级、无法合成氪金萝莉）。
+        if '1.21.4' in port:
+            mr = pkg + 'recipe/ModRecipes.java'
+            if os.path.exists(mr):
+                s = open(mr).read()
+                bad_cls = []
+                for cls in ('SmallLoliUpgradeRecipe', 'LoliPickaxeUpgradeRecipe', 'SuperpositionRecipe'):
+                    if not re.search(r'class\s+' + cls + r'\s+extends\s+CustomRecipe', s):
+                        bad_cls.append(cls)
+                if bad_cls:
+                    print('  ❌ 1.21.4 自定义配方未继承 CustomRecipe:', bad_cls)
+                    ok = False
+                else:
+                    print('  ✅ 1.21.4 自定义配方继承 CustomRecipe')
+            rd = None
+            for cand in ('data/lolipickaxe/recipe', 'data/lolipickaxe/recipes'):
+                if os.path.isdir(port + '/src/main/resources/' + cand):
+                    rd = port + '/src/main/resources/' + cand
+                    break
+            if rd:
+                import json as _json2
+                no_cat = []
+                for f in ('small_loli_pickaxe_up', 'loli_pickaxe', 'loli_superposition', 'storage_link'):
+                    p = os.path.join(rd, f + '.json')
+                    if os.path.exists(p) and 'category' not in _json2.load(open(p)):
+                        no_cat.append(f)
+                if no_cat:
+                    print('  ❌ 1.21.4 自定义配方 JSON 缺少 category:', no_cat)
+                    ok = False
+                else:
+                    print('  ✅ 1.21.4 自定义配方 JSON 带 category')
+
         # 所有界面都必须覆盖 renderBackground，避免 1.21 默认实现的模糊/遮罩盖住内容
         missing_bg = []
         client_dir = pkg + 'client'
