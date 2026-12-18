@@ -89,8 +89,9 @@ public class ModItems {
      * AddonItem 在自己的构造器里决定 Properties，所以这里忽略传入的 Properties。
      */
     private static DeferredItem<Item> addon(UpgradeType type) {
-        return ITEMS.registerItem(type.itemName, props -> new com.anotherstar.lolipickaxe.item.AddonItem(type),
-                new Item.Properties());
+        return ITEMS.registerItem(type.itemName,
+                props -> new com.anotherstar.lolipickaxe.item.AddonItem(type, props),
+                new Item.Properties().stacksTo(64));
     }
 
     private ModItems() {}
