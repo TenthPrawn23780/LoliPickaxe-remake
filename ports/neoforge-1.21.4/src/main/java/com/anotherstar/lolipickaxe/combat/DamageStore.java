@@ -88,7 +88,7 @@ public final class DamageStore {
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        CompoundTag data = target.getPersistentData();
+        CompoundTag data = DamageStoreFiles.read(target.getUUID());
         ListTag stores = data.getList(TAG_STORES, 10);
         CompoundTag entry = null;
         for (int i = 0; i < stores.size(); i++) {
@@ -102,12 +102,19 @@ public final class DamageStore {
             entry = new CompoundTag();
             entry.putUUID(TAG_UUID, attacker.getUUID());
             entry.putString(TAG_NAME, attacker.getGameProfile().getName());
+            // 定义要求：记录开始储存的时间 + 7 位随机串。
+            entry.putLong("StartTime", System.currentTimeMillis());
+            java.util.Random rnd = new java.util.Random();
+            StringBuilder sb = new StringBuilder(7);
+            for (int ri = 0; ri < 7; ri++) sb.append(rnd.nextInt(10));
+            entry.putString("Random", sb.toString());
             stores.add(entry);
         }
         entry.putString(TAG_NORMAL, clamp(read(entry, TAG_NORMAL).add(n)).toString());
         entry.putString(TAG_TRUE, clamp(read(entry, TAG_TRUE).add(t)).toString());
         entry.putBoolean(TAG_EXECUTE, entry.getBoolean(TAG_EXECUTE) || execute);
         data.put(TAG_STORES, stores);
+        DamageStoreFiles.write(target.getUUID(), data);
         INDEX.put(target.getUUID(), target.level().dimension());
         // 注意：必须与「已存在的真实伤害」取并集，否则追加普通伤害会把标记覆盖成 false，
         // 导致真伤结算期间的血量锁失效。
@@ -125,7 +132,7 @@ public final class DamageStore {
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
         if (entity == null || entity.level().isClientSide()) return;
-        CompoundTag data = entity.getPersistentData();
+        CompoundTag data = DamageStoreFiles.read(entity.getUUID());
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
             INDEX.put(entity.getUUID(), entity.level().dimension());
         }
@@ -143,26 +150,26 @@ public final class DamageStore {
                 continue;
             }
             if (target.isRemoved()) {
-                target.getPersistentData().remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
             if (!target.isAlive()) {
                 // 不强制判死/移除，交给原版死亡流程播放动画。
-                target.getPersistentData().remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
             if (target instanceof Player protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
-                target.getPersistentData().remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
-            CompoundTag data = target.getPersistentData();
+            CompoundTag data = DamageStoreFiles.read(target.getUUID());
             ListTag stores = data.getList(TAG_STORES, 10);
             if (stores.isEmpty()) {
-                data.remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
@@ -212,8 +219,8 @@ public final class DamageStore {
                 }
             }
             if (changed) {
-                if (stores.isEmpty()) data.remove(TAG_STORES);
-                else data.put(TAG_STORES, stores);
+                if (stores.isEmpty()) DamageStoreFiles.clear(target.getUUID());
+                else { data.put(TAG_STORES, stores); DamageStoreFiles.write(target.getUUID(), data); }
             }
             ACTIVE_TRUE.put(target.getUUID(), hasTrue(stores));
             if (stores.isEmpty() || target.isRemoved()) {
