@@ -7,12 +7,8 @@
     "XXX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:leather"
-    },
-    "Y": {
-      "item": "minecraft:diamond"
-    }
+    "X": "minecraft:leather",
+    "Y": "minecraft:diamond"
   },
   "result": {
     "count": 1,
