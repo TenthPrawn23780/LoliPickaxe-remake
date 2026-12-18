@@ -146,7 +146,11 @@ public final class DamageStore {
             ServerLevel level = server.getLevel(indexed.getValue());
             Entity entity = level == null ? null : level.getEntity(indexed.getKey());
             if (!(entity instanceof LivingEntity target)) {
-                // 区块未加载：保留索引和 NBT，等实体重新加载。
+                // 找不到实体 → 删除关于它的储存伤害。
+                // 玩家死亡导致找不到不算：玩家还在线时保留，等重生后继续结算。
+                if (server.getPlayerList().getPlayer(indexed.getKey()) != null) continue;
+                DamageStoreFiles.clear(indexed.getKey());
+                iterator.remove();
                 continue;
             }
             if (target.isRemoved()) {

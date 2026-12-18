@@ -88,7 +88,7 @@ public final class DamageStore {
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        CompoundTag data = com.anotherstar.lolipickaxe.util.Compat.persistentData(target);
+        CompoundTag data = DamageStoreFiles.read(target.getUUID());
         ListTag stores = data.getList(TAG_STORES, 10);
         CompoundTag entry = null;
         for (int i = 0; i < stores.size(); i++) {
@@ -132,7 +132,7 @@ public final class DamageStore {
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
         if (entity == null || entity.level().isClientSide()) return;
-        CompoundTag data = com.anotherstar.lolipickaxe.util.Compat.persistentData(entity);
+        CompoundTag data = DamageStoreFiles.read(entity.getUUID());
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
             INDEX.put(entity.getUUID(), entity.level().dimension());
         }
@@ -146,27 +146,31 @@ public final class DamageStore {
             ServerLevel level = server.getLevel(indexed.getValue());
             Entity entity = level == null ? null : level.getEntity(indexed.getKey());
             if (!(entity instanceof LivingEntity target)) {
-                // 区块未加载：保留索引和 NBT，等实体重新加载。
+                // 找不到实体 → 删除关于它的储存伤害。
+                // 玩家死亡导致找不到不算：玩家还在线时保留，等重生后继续结算。
+                if (server.getPlayerList().getPlayer(indexed.getKey()) != null) continue;
+                DamageStoreFiles.clear(indexed.getKey());
+                iterator.remove();
                 continue;
             }
             if (target.isRemoved()) {
-                com.anotherstar.lolipickaxe.util.Compat.persistentData(target).remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
             if (!target.isAlive()) {
                 // 不强制判死/移除，交给原版死亡流程播放动画。
-                com.anotherstar.lolipickaxe.util.Compat.persistentData(target).remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
             if (target instanceof Player protectedPlayer && Protection.isProtectedExact(protectedPlayer)) {
-                com.anotherstar.lolipickaxe.util.Compat.persistentData(target).remove(TAG_STORES);
+                DamageStoreFiles.clear(target.getUUID());
                 iterator.remove();
                 continue;
             }
-            CompoundTag data = com.anotherstar.lolipickaxe.util.Compat.persistentData(target);
+            CompoundTag data = DamageStoreFiles.read(target.getUUID());
             ListTag stores = data.getList(TAG_STORES, 10);
             if (stores.isEmpty()) {
                 DamageStoreFiles.clear(target.getUUID());
