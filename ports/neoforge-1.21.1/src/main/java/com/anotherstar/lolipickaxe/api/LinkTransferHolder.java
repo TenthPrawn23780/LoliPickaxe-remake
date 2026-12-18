@@ -13,7 +13,7 @@ public final class LinkTransferHolder {
 
     public static void install(LinkTransferBridge bridge) { instance = bridge; }
 
-    public static LinkTransferBridge get() { return instance; }
+    public static LinkTransferBridge get() { LinkTransferBridge current = instance; return current != null ? current : NOOP; }
 
     public static final LinkTransferBridge NOOP = new LinkTransferBridge() {
         @Override public ItemStack extractItems(BlockEntity n, Direction s, int c) { return ItemStack.EMPTY; }

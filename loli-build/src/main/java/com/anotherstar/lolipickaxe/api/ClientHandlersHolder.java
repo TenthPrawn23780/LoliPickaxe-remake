@@ -12,7 +12,8 @@ public final class ClientHandlersHolder {
     }
 
     public static ClientPacketHandlers get() {
-        return instance;
+        ClientPacketHandlers current = instance;
+        return current != null ? current : NOOP;
     }
 
     /** 未注入时安全空操作。 */
