@@ -28,11 +28,22 @@ public class ModItems {
         return props.component(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
     }
 
+    /**
+     * 1.21.4 的 Item 构造器要求 Item.Properties 已经设置注册 id（否则抛 "Item id not set"）。
+     * Fabric 的 Reg.of 是「先构造后注册」，所以必须在 new XxxItem(...) 之前就把 id 设好。
+     */
+    private static Item.Properties itemProps(String name, Item.Properties props) {
+        return props.setId(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.ITEM,
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(
+                        com.anotherstar.lolipickaxe.LoliPickaxe.MODID, name)));
+    }
+
     public static final Reg<Item> LOLI_PICKAXE = Reg.of(BuiltInRegistries.ITEM, "loli_pickaxe",
-            new LoliPickaxeItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant())));
+            new LoliPickaxeItem(dataProps(itemProps("loli_pickaxe", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()))));
 
     public static final Reg<Item> SMALL_LOLI_PICKAXE = Reg.of(BuiltInRegistries.ITEM, "small_loli_pickaxe",
-            new SmallLoliPickaxeItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant())));
+            new SmallLoliPickaxeItem(dataProps(itemProps("small_loli_pickaxe", new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()))));
 
     public static final Reg<Item> COAL_ADDON = addon(UpgradeType.COAL);
     public static final Reg<Item> IRON_ADDON = addon(UpgradeType.IRON);
@@ -51,27 +62,28 @@ public class ModItems {
     public static final Reg<Item> FACTORIAL_ADDON = addon(UpgradeType.FACTORIAL);
 
     public static final Reg<Item> LOLI_CARD = Reg.of(BuiltInRegistries.ITEM, "loli_card",
-            new LoliCardItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
+            new LoliCardItem(dataProps(itemProps("loli_card", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)))));
     public static final Reg<Item> LOLI_CARD_ALBUM = Reg.of(BuiltInRegistries.ITEM, "loli_card_album",
-            new LoliCardAlbumItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
+            new LoliCardAlbumItem(dataProps(itemProps("loli_card_album", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)))));
     public static final Reg<Item> LOLI_CARD_ONLINE = Reg.of(BuiltInRegistries.ITEM, "loli_card_online",
-            new OnlineCardItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
+            new OnlineCardItem(dataProps(itemProps("loli_card_online", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)))));
     public static final Reg<Item> LOLI_RECORD = Reg.of(BuiltInRegistries.ITEM, "loli_record",
-            new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 1244));
+            new LoliRecordItem(15, ModSounds.LOLI_RECORD.get(), itemProps("loli_record", new Item.Properties().stacksTo(1).rarity(Rarity.RARE)), 1244));
     public static final Reg<Item> LOLI_DISPERSAL = Reg.of(BuiltInRegistries.ITEM, "loli_dispersal",
-            new LoliDispersalItem(dataProps(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))));
+            new LoliDispersalItem(dataProps(itemProps("loli_dispersal", new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)))));
     public static final Reg<Item> BUG_ENTITY_CLEAR = Reg.of(BuiltInRegistries.ITEM, "bug_entity_clear",
-            new BugEntityClearItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
+            new BugEntityClearItem(dataProps(itemProps("bug_entity_clear", new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)))));
     public static final Reg<Item> MAGIC_KEY = Reg.of(BuiltInRegistries.ITEM, "magic_key",
-            new Item(new Item.Properties().stacksTo(1)));
+            new Item(itemProps("magic_key", new Item.Properties().stacksTo(1))));
 
     public static final Reg<Item> LOLI_SPAWN_EGG = Reg.of(BuiltInRegistries.ITEM, "loli_spawn_egg",
             // 1.21.4：SpawnEggItem 构造函数移除颜色参数，改为实体类型自带/组件。
             new net.minecraft.world.item.SpawnEggItem(ModEntities.LOLI.get(),
-                    new Item.Properties()));
+                    itemProps("loli_spawn_egg", new Item.Properties())));
 
     private static Reg<Item> addon(UpgradeType type) {
-        return Reg.of(BuiltInRegistries.ITEM, type.itemName, new AddonItem(type));
+        return Reg.of(BuiltInRegistries.ITEM, type.itemName,
+                new AddonItem(type, itemProps(type.itemName, new Item.Properties().stacksTo(64))));
     }
 
     public static void bootstrap() {}
