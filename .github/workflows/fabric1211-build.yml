@@ -2,13 +2,6 @@ name: fabric1211-build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'ports/fabric-1.21.1/**'
-      - '.github/workflows/fabric1211-build.yml'
-
 permissions:
   contents: read
 
