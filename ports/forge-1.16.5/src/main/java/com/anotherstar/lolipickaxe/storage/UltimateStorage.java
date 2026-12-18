@@ -49,14 +49,14 @@ public final class UltimateStorage {
         if (id == null) return false;
         Boolean value = ATTACK_EXEMPT_CACHE.get(id);
         if (value != null) return value;
-        SimpleContainer container = new SimpleContainer(SLOTS);
+        Inventory container = new Inventory(SLOTS);
         load(id, container);
         boolean has = scanAttackExempt(container, id);
         ATTACK_EXEMPT_CACHE.put(id, has);
         return has;
     }
 
-    private static boolean scanAttackExempt(SimpleContainer container, UUID holder) {
+    private static boolean scanAttackExempt(Inventory container, UUID holder) {
         for (int i = 0; i < SLOTS; i++) {
             ItemStack stack = container.getItem(i);
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;

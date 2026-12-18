@@ -19,6 +19,7 @@ public final class LinkTransferHolder {
         @Override public ItemStack extractItems(BlockEntity n, Direction s, int c) { return ItemStack.EMPTY; }
         @Override public ItemStack insertItem(BlockEntity n, Direction s, ItemStack stack) { return stack; }
         @Override public long extractFluid(BlockEntity n, Direction s, String f, int c) { return 0L; }
+        @Override public String[] extractAnyFluid(BlockEntity n, Direction s, int c) { return null; }
         @Override public int insertFluid(BlockEntity n, Direction s, String f, int a) { return 0; }
         @Override public boolean receiveEnergy(BlockEntity n, Direction s, int a) { return false; }
     };
