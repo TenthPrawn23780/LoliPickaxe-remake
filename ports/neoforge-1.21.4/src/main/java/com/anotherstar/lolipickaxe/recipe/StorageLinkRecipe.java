@@ -7,21 +7,17 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
-import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 /** 无序合成：二级生物灵魂 + 一级范围攻击 + 一级范围挖掘 → 储物室链接方块。 */
-public class StorageLinkRecipe implements CraftingRecipe {
-
-    private final CraftingBookCategory category;
+public class StorageLinkRecipe extends CustomRecipe {
 
     public StorageLinkRecipe(CraftingBookCategory category) {
-        this.category = category;
+        super(category);
     }
-
-    @Override public CraftingBookCategory category() { return category; }
 
     @Override
     public boolean matches(CraftingInput inv, Level level) {
@@ -50,7 +46,7 @@ public class StorageLinkRecipe implements CraftingRecipe {
         return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
     }
 
-    @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
+    @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return ModRecipes.STORAGE_LINK.get(); }
     @Override public NonNullList<ItemStack> getRemainingItems(CraftingInput inv) {
         return NonNullList.withSize(inv.size(), ItemStack.EMPTY);
     }
