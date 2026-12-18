@@ -2,13 +2,6 @@ name: forge1165-build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'ports/forge-1.16.5/**'
-      - '.github/workflows/forge1165-build.yml'
-
 permissions:
   contents: read
 

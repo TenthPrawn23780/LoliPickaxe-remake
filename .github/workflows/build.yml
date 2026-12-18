@@ -2,14 +2,6 @@ name: forge1201-build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'loli-build/**'
-      - 'tools/**'
-      - '.github/workflows/build.yml'
-
 permissions:
   contents: read
 
