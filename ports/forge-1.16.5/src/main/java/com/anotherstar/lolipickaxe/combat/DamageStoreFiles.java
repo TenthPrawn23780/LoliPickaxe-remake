@@ -45,6 +45,8 @@ public final class DamageStoreFiles {
 
     public static void write(UUID target, CompoundNBT data) {
         if (target == null || data == null) return;
+        // 文件内容要求包含被攻击者的 UUID（其余字段在条目里：开始时间、随机串、攻击者 UUID、数值）。
+        data.putUniqueId("TargetUUID", target);
         CACHE.put(target, data);
         DIRTY.add(target);
         flush(target);
