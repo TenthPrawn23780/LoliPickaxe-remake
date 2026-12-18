@@ -9,8 +9,6 @@
     "X"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:nether_star"
-    }
+    "X": "minecraft:nether_star"
   }
 }
