@@ -6,17 +6,9 @@
     "id": "lolipickaxe:loli_card_album"
   },
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "item": "minecraft:leather"
-    },
-    {
-      "item": "minecraft:leather"
-    },
-    {
-      "item": "lolipickaxe:loli_card"
-    }
+    "minecraft:book",
+    "minecraft:leather",
+    "minecraft:leather",
+    "lolipickaxe:loli_card"
   ]
 }
