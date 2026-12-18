@@ -232,6 +232,27 @@ def main(port):
                         ok = False
                     else:
                         print('  ✅ ToolMaterial 附魔值为正数')
+        # 1.21.4 的 Item 构造器要求 Properties 已 setId，且 AddonItem 不能自建无 id 的 Properties
+        if '1.21.4' in port:
+            ai = pkg + 'item/AddonItem.java'
+            if os.path.exists(ai):
+                s = open(ai).read()
+                if 'super(new Item.Properties()' in s or 'AddonItem(UpgradeType type, Item.Properties props)' not in s:
+                    print('  ❌ 1.21.4 的 AddonItem 未接收已 setId 的 Properties（会触发 Item id not set）')
+                    ok = False
+                else:
+                    print('  ✅ AddonItem 使用外部传入的 Properties')
+            if 'fabric-1.21.4' in port:
+                mi = pkg + 'registry/ModItems.java'
+                if os.path.exists(mi):
+                    s = open(mi).read()
+                    mb = pkg + 'registry/ModBlocks.java'
+                    sb = open(mb).read() if os.path.exists(mb) else ''
+                    if 'setId(' not in s or 'setId(' not in sb:
+                        print('  ❌ Fabric 1.21.4 的 ModItems/ModBlocks 未给 Item.Properties 设置注册 id（会触发 Item id not set）')
+                        ok = False
+                    else:
+                        print('  ✅ Fabric 1.21.4 物品已设置注册 id')
         # 所有界面都必须覆盖 renderBackground，避免 1.21 默认实现的模糊/遮罩盖住内容
         missing_bg = []
         client_dir = pkg + 'client'
