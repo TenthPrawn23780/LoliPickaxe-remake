@@ -218,6 +218,20 @@ def main(port):
                 ok = False
             else:
                 print('  ✅ 丢出回收使用原版整份状态同步')
+        # 1.21.4 的 ToolMaterial 附魔值必须为正（Enchantable 组件不接受 0）
+        if '1.21.4' in port:
+            lt = pkg + 'item/LoliTier.java'
+            if os.path.exists(lt):
+                s = open(lt).read()
+                m = re.search(r'new\s+ToolMaterial\s*\(([^;]*?)\)\s*;', s, re.S)
+                if m:
+                    args = [a.strip() for a in m.group(1).split(',')]
+                    # 第 5 个参数是 enchantmentValue
+                    if len(args) >= 5 and re.fullmatch(r'0+', args[4]):
+                        print('  ❌ LoliTier 的 ToolMaterial 附魔值为 0（1.21.4 Enchantable 要求正数，会启动崩溃）')
+                        ok = False
+                    else:
+                        print('  ✅ ToolMaterial 附魔值为正数')
         # 所有界面都必须覆盖 renderBackground，避免 1.21 默认实现的模糊/遮罩盖住内容
         missing_bg = []
         client_dir = pkg + 'client'
