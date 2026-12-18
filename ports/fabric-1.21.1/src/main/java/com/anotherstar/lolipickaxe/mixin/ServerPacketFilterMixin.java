@@ -4,12 +4,14 @@ import com.anotherstar.lolipickaxe.combat.VirtualEngine;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>过滤逻辑运行在网络线程，因此只读 {@link VirtualEngine} 的布尔快照，
  * 不访问背包、饰品、实体列表或任何可能加锁的对象。</p>
  */
-@Mixin(ServerGamePacketListenerImpl.class)
+@Mixin(ServerCommonPacketListenerImpl.class)
 public abstract class ServerPacketFilterMixin {
 
 
@@ -32,10 +34,10 @@ public abstract class ServerPacketFilterMixin {
      * 只在受保护玩家的包过滤路径调用，不是每 tick 热路径。
      */
     private static java.lang.reflect.Field connectionField;
-    private Connection connectionOf(ServerGamePacketListenerImpl self) {
+    private Connection connectionOf(ServerCommonPacketListenerImpl self) {
         if (connectionField == null) {
             try {
-                for (java.lang.reflect.Field f : ServerGamePacketListenerImpl.class.getDeclaredFields()) {
+                for (java.lang.reflect.Field f : ServerCommonPacketListenerImpl.class.getDeclaredFields()) {
                     if (f.getType() == Connection.class) {
                         f.setAccessible(true);
                         connectionField = f;
@@ -49,13 +51,14 @@ public abstract class ServerPacketFilterMixin {
         catch (IllegalAccessException e) { return null; }
     }
 
-    // 1.21.1 的 send(Packet) 返回 void（在父类 ServerCommonPacketListenerImpl 里），
-    // 之前误写成 Z（返回 boolean），描述符对不上会让 Mixin 注入失败、游戏直接崩溃。
-    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;)V",
+    // 1.21.x 的 send/connection 声明在父类 ServerCommonPacketListenerImpl，
+    // 必须注入父类（注入子类 ServerGamePacketListenerImpl 会找不到目标直接崩溃）。
+    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V",
             at = @At("HEAD"), cancellable = true)
-    private void loli$filterPacket(Packet<?> packet, CallbackInfo ci) {
-        ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
-        ServerPlayer receiver = self.player;
+    private void loli$filterPacket(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
+        ServerCommonPacketListenerImpl self = (ServerCommonPacketListenerImpl) (Object) this;
+        if (!(self instanceof ServerGamePacketListenerImpl game)) return;
+        ServerPlayer receiver = game.player;
         if (receiver == null) return;
         // 先做 O(1) 的受保护判定；普通玩家的每个出站包都不再走反射取 connection。
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;

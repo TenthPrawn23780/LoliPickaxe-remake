@@ -2,15 +2,6 @@ name: fabric-build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'ports/fabric-1.20.1/**'
-      - 'ports/shared-sources.txt'
-      - 'ports/shared.gradle'
-      - '.github/workflows/fabric-build.yml'
-
 permissions:
   contents: read
 

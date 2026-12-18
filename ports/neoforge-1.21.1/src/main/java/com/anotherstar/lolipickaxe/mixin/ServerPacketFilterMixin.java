@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerCommonPacketListenerImpl;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,7 +26,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>过滤逻辑运行在网络线程，因此只读 {@link VirtualEngine} 的布尔快照，
  * 不访问背包、饰品、实体列表或任何可能加锁的对象。</p>
  */
-@Mixin(ServerGamePacketListenerImpl.class)
+@Mixin(ServerCommonPacketListenerImpl.class)
 public abstract class ServerPacketFilterMixin {
 
     @Shadow @Final private Connection connection;
@@ -33,8 +34,11 @@ public abstract class ServerPacketFilterMixin {
     @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;)V",
             at = @At("HEAD"), cancellable = true)
     private void loli$filterPacket(Packet<?> packet, PacketSendListener listener, CallbackInfo ci) {
-        ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
-        ServerPlayer receiver = self.player;
+        // 1.21.x 的 send/connection 声明在父类 ServerCommonPacketListenerImpl，
+        // 必须注入父类（注入子类 ServerGamePacketListenerImpl 会找不到目标直接崩溃）。
+        ServerCommonPacketListenerImpl self = (ServerCommonPacketListenerImpl) (Object) this;
+        if (!(self instanceof ServerGamePacketListenerImpl game)) return;
+        ServerPlayer receiver = game.player;
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
 
