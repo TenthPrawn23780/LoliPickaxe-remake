@@ -2,13 +2,6 @@ name: forge1211-build
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - 'ports/forge-1.21.1/**'
-      - '.github/workflows/forge1211-build.yml'
-
 permissions:
   contents: read
 
