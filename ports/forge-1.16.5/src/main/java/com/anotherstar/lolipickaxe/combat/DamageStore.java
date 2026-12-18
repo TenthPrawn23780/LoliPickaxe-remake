@@ -89,7 +89,7 @@ public final class DamageStore {
         }
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        CompoundNBT data = DamageStoreFiles.read(target.getUUID());
+        CompoundNBT data = DamageStoreFiles.read(target.getUniqueID());
         ListNBT stores = data.getList(TAG_STORES, 10);
         CompoundNBT entry = null;
         for (int i = 0; i < stores.size(); i++) {
@@ -126,7 +126,7 @@ public final class DamageStore {
     /** 实体加入/区块加载时恢复索引。 */
     public static void register(LivingEntity entity) {
         if (entity == null || entity.world.isRemote) return;
-        CompoundNBT data = DamageStoreFiles.read(entity.getUUID());
+        CompoundNBT data = DamageStoreFiles.read(entity.getUniqueID());
         if (data.contains(TAG_STORES) && !data.getList(TAG_STORES, 10).isEmpty()) {
             INDEX.put(entity.getUniqueID(), entity.world.getDimensionKey());
         }
@@ -145,27 +145,27 @@ public final class DamageStore {
             }
             LivingEntity target = (LivingEntity) entity;
             if (target.removed) {
-                DamageStoreFiles.clear(target.getUUID());
+                DamageStoreFiles.clear(target.getUniqueID());
                 iterator.remove();
                 continue;
             }
             if (!target.isAlive()) {
                 // 不强制判死/移除，交给原版死亡流程播放动画。
-                DamageStoreFiles.clear(target.getUUID());
+                DamageStoreFiles.clear(target.getUniqueID());
                 iterator.remove();
                 continue;
             }
             // 目标已经处于绝对防御：清掉历史储存，避免“先被写入、后拿到萝莉”继续结算。
             PlayerEntity protectedPlayer = target instanceof PlayerEntity ? (PlayerEntity) target : null;
             if (protectedPlayer != null && Protection.isProtectedExact(protectedPlayer)) {
-                DamageStoreFiles.clear(target.getUUID());
+                DamageStoreFiles.clear(target.getUniqueID());
                 iterator.remove();
                 continue;
             }
-            CompoundNBT data = DamageStoreFiles.read(target.getUUID());
+            CompoundNBT data = DamageStoreFiles.read(target.getUniqueID());
             ListNBT stores = data.getList(TAG_STORES, 10);
             if (stores.isEmpty()) {
-                DamageStoreFiles.clear(target.getUUID());
+                DamageStoreFiles.clear(target.getUniqueID());
                 iterator.remove();
                 continue;
             }
@@ -215,8 +215,8 @@ public final class DamageStore {
                 }
             }
             if (changed) {
-                if (stores.isEmpty()) DamageStoreFiles.clear(target.getUUID());
-                else { data.put(TAG_STORES, stores); DamageStoreFiles.write(target.getUUID(), data); }
+                if (stores.isEmpty()) DamageStoreFiles.clear(target.getUniqueID());
+                else { data.put(TAG_STORES, stores); DamageStoreFiles.write(target.getUniqueID(), data); }
             }
             ACTIVE_TRUE.put(target.getUniqueID(), hasTrue(stores));
             if (stores.isEmpty() || target.removed) {
