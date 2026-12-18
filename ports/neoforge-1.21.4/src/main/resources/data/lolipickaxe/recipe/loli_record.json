@@ -6,17 +6,9 @@
     "id": "lolipickaxe:loli_record"
   },
   "ingredients": [
-    {
-      "item": "minecraft:music_disc_13"
-    },
-    {
-      "item": "minecraft:diamond"
-    },
-    {
-      "item": "minecraft:glowstone_dust"
-    },
-    {
-      "item": "minecraft:amethyst_shard"
-    }
+    "minecraft:music_disc_13",
+    "minecraft:diamond",
+    "minecraft:glowstone_dust",
+    "minecraft:amethyst_shard"
   ]
 }
