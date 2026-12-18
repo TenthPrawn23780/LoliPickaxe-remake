@@ -48,14 +48,11 @@ public class ModRecipes {
     private ModRecipes() {}
 
     /** 普通萝莉逐级升级。 */
-    public static class SmallLoliUpgradeRecipe implements CraftingRecipe {
-        private final CraftingBookCategory category;
+    public static class SmallLoliUpgradeRecipe extends CustomRecipe {
 
         public SmallLoliUpgradeRecipe(CraftingBookCategory category) {
-            this.category = category;
+            super(category);
         }
-
-        @Override public CraftingBookCategory category() { return category; }
 
         @Override
         public boolean matches(CraftingInput inv, Level level) {
@@ -117,20 +114,16 @@ public class ModRecipes {
             }
             return ItemStack.EMPTY;
         }
-        @Override public boolean isSpecial() { return true; }
         @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
+        @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return ModRecipes.SMALL_UPGRADE.get(); }
     }
 
     /** 普通萝莉（13 项全满）+ 满档生物灵魂 → 氪金萝莉。 */
-    public static class LoliPickaxeUpgradeRecipe implements CraftingRecipe {
-        private final CraftingBookCategory category;
+    public static class LoliPickaxeUpgradeRecipe extends CustomRecipe {
 
         public LoliPickaxeUpgradeRecipe(CraftingBookCategory category) {
-            this.category = category;
+            super(category);
         }
-
-        @Override public CraftingBookCategory category() { return category; }
 
         @Override
         public boolean matches(CraftingInput inv, Level level) {
@@ -178,20 +171,16 @@ public class ModRecipes {
             }
             return result;
         }
-        @Override public boolean isSpecial() { return true; }
         @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
+        @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return ModRecipes.LOLI_UPGRADE.get(); }
     }
 
     /** 叠合：9 合 1 升档；单放 1 个高档 → 9 个低档。 */
-    public static class SuperpositionRecipe implements CraftingRecipe {
-        private final CraftingBookCategory category;
+    public static class SuperpositionRecipe extends CustomRecipe {
 
         public SuperpositionRecipe(CraftingBookCategory category) {
-            this.category = category;
+            super(category);
         }
-
-        @Override public CraftingBookCategory category() { return category; }
 
         @Override
         public boolean matches(CraftingInput inv, Level level) {
@@ -228,9 +217,8 @@ public class ModRecipes {
             out.setCount(9);
             return out;
         }
-        @Override public boolean isSpecial() { return true; }
         @Override public PlacementInfo placementInfo() { return PlacementInfo.NOT_PLACEABLE; }
-        @Override public RecipeSerializer<? extends CraftingRecipe> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
+        @Override public RecipeSerializer<? extends CustomRecipe> getSerializer() { return ModRecipes.SUPERPOSITION.get(); }
     }
 
     /** 便于其它类判断物品是否为氪金萝莉。 */
