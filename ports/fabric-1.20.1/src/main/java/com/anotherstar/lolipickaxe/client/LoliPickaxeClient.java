@@ -31,8 +31,12 @@ public class LoliPickaxeClient implements ClientModInitializer {
             ClientFlightSync.onClientTick();
         });
 
-        // 客户端侧的掉落物保护同样需要知道实体进入世界。
-        ClientEntityEvents.ENTITY_LOAD.register((entity, world) ->
-                EventBus.post(new EntityJoinLevelEvent(entity, world)));
+        // 客户端侧的掉落物保护同样需要知道实体进入世界；只有萝莉掉落物需要，避免进图时给每个实体发事件。
+        ClientEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof net.minecraft.world.entity.item.ItemEntity item
+                    && item.getItem().getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) {
+                EventBus.post(new EntityJoinLevelEvent(entity, world));
+            }
+        });
     }
 }

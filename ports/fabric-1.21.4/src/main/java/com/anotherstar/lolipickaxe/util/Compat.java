@@ -30,15 +30,37 @@ public final class Compat {
         }
     }
 
+    /** 缓存 getPersistentData 的查找结果：不存在时记 null，避免每 tick 都做一次 getMethod。 */
+    private static volatile Method persistentDataMethod;
+    private static volatile boolean persistentDataChecked;
+
+    private static Method persistentDataMethod() {
+        if (!persistentDataChecked) {
+            synchronized (Compat.class) {
+                if (!persistentDataChecked) {
+                    try {
+                        persistentDataMethod = net.minecraft.world.entity.Entity.class.getMethod("getPersistentData");
+                    } catch (Throwable ignored) {
+                        persistentDataMethod = null;
+                    }
+                    persistentDataChecked = true;
+                }
+            }
+        }
+        return persistentDataMethod;
+    }
+
     /** 玩家持久 NBT（Forge 有；Fabric 用按 UUID 的静态表，语义一致）。 */
     public static CompoundTag persistentData(net.minecraft.world.entity.Entity player) {
         if (player == null) return new CompoundTag();
-        try {
-            Method method = player.getClass().getMethod("getPersistentData");
-            Object value = method.invoke(player);
-            if (value instanceof CompoundTag tag) return tag;
-        } catch (Throwable ignored) {
-            // Fabric：回退到静态表。
+        Method method = persistentDataMethod();
+        if (method != null) {
+            try {
+                Object value = method.invoke(player);
+                if (value instanceof CompoundTag tag) return tag;
+            } catch (Throwable ignored) {
+                // Fabric：回退到静态表。
+            }
         }
         return PERSISTENT_FALLBACK.computeIfAbsent(player.getUUID(), id -> new CompoundTag());
     }

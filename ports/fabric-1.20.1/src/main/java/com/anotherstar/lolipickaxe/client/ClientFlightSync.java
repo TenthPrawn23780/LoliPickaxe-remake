@@ -19,6 +19,7 @@ public final class ClientFlightSync {
     private static boolean desiredFlying;
     private static boolean jumpWasDown;
     private static long lastJumpPress;
+    private static boolean lastSentFlying;
 
     private ClientFlightSync() {}
 
@@ -51,7 +52,11 @@ public final class ClientFlightSync {
 
         abilities.mayfly = true;
         abilities.flying = desiredFlying;
-        ModNetwork.sendFlightSync(desiredFlying);
+        // 不需要每 tick 发包：状态变化时立刻发，否则每 20 tick 补一次，避免持续占用网络/服务端。
+        if (desiredFlying != lastSentFlying || (mc.player.tickCount % 20) == 0) {
+            lastSentFlying = desiredFlying;
+            ModNetwork.sendFlightSync(desiredFlying);
+        }
     }
 
     private static boolean hasFlightUpgrade(net.minecraft.world.entity.player.Player player) {
