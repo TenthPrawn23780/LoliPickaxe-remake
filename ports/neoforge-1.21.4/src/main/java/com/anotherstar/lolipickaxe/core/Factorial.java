@@ -129,10 +129,18 @@ public final class Factorial {
      * 真实伤害：取「当前档位加成后的完整攻击力」，无视护甲 / 附魔 / 抗性，
      * 与普通近战伤害叠加，因此总输出相当于翻倍（强化后远强于旧版的 25%）。
      */
+    /**
+     * 真实伤害 = （当前阶乘集合等级 - 1）时的加成普通伤害 × 1/4。
+     *
+     * <p>例：阶乘 2 级时，取 1 级对应的普通伤害再除以 4。
+     * 1 级（等级-1 = 0）时普通伤害为基础值，同样除以 4。</p>
+     */
     public static BigDecimal trueDamageBig(ItemStack s) {
         int lv = level(s);
         if (lv <= 0) return BigDecimal.ZERO;
-        BigDecimal value = attackBig(s).multiply(TWO, CONTEXT);
+        BigDecimal base = BigDecimal.valueOf(baseAttack(s));
+        BigDecimal boosted = applyBig(base, lv - 1);
+        BigDecimal value = boosted.divide(BigDecimal.valueOf(4L), CONTEXT);
         return value.compareTo(MAX_BIG) > 0 ? MAX_BIG : value;
     }
 
