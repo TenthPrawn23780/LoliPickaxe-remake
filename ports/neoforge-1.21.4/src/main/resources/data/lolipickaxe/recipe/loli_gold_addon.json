@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:gold_ingot"
-    },
-    "Y": {
-      "item": "minecraft:gold_block"
-    }
+    "X": "minecraft:gold_ingot",
+    "Y": "minecraft:gold_block"
   }
 }
