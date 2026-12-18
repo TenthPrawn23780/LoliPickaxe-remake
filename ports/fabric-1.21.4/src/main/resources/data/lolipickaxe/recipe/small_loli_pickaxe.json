@@ -11,17 +11,9 @@
     " # "
   ],
   "key": {
-    "A": {
-      "item": "minecraft:iron_axe"
-    },
-    "B": {
-      "item": "minecraft:iron_pickaxe"
-    },
-    "C": {
-      "item": "minecraft:iron_shovel"
-    },
-    "#": {
-      "item": "minecraft:iron_ingot"
-    }
+    "A": "minecraft:iron_axe",
+    "B": "minecraft:iron_pickaxe",
+    "C": "minecraft:iron_shovel",
+    "#": "minecraft:iron_ingot"
   }
 }
