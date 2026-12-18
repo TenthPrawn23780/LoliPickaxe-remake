@@ -11,14 +11,8 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:nether_star"
-    },
-    "Y": {
-      "item": "lolipickaxe:loli_entity_soul_addon"
-    },
-    "Z": {
-      "item": "minecraft:elytra"
-    }
+    "X": "minecraft:nether_star",
+    "Y": "lolipickaxe:loli_entity_soul_addon",
+    "Z": "minecraft:elytra"
   }
 }
