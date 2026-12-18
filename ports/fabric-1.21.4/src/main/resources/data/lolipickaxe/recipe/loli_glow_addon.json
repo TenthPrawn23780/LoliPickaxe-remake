@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:glowstone_dust"
-    },
-    "Y": {
-      "item": "minecraft:glowstone"
-    }
+    "X": "minecraft:glowstone_dust",
+    "Y": "minecraft:glowstone"
   }
 }
