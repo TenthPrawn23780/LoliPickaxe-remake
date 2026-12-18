@@ -10,11 +10,7 @@
     "Y"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:emerald"
-    },
-    "Y": {
-      "item": "minecraft:emerald_block"
-    }
+    "X": "minecraft:emerald",
+    "Y": "minecraft:emerald_block"
   }
 }
