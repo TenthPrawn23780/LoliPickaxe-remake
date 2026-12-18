@@ -27,6 +27,9 @@ public final class DamageStoreFiles {
     private static final String DIR = "overflow_damage";
     private static final Map<UUID, CompoundTag> CACHE = new ConcurrentHashMap<>();
     private static final java.util.Set<UUID> DIRTY = ConcurrentHashMap.newKeySet();
+    /** 磁盘上确实存在伤害文件的 UUID；首次访问时扫一次目录建索引，避免给每个实体都做一次磁盘 stat。 */
+    private static final java.util.Set<UUID> KNOWN_FILES = ConcurrentHashMap.newKeySet();
+    private static volatile boolean scanned;
     private static final java.util.concurrent.ExecutorService IO =
             java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
                 Thread t = new Thread(r, "LoliDamage-IO");
@@ -40,9 +43,48 @@ public final class DamageStoreFiles {
         if (target == null) return new CompoundTag();
         CompoundTag cached = CACHE.get(target);
         if (cached != null) return cached;
+        // 没有文件就返回空标签，不缓存、不碰磁盘：
+        // 实体加载时每个生物都会查一次，逐实体 stat 在手机存储上会直接把进图卡死。
+        if (!KNOWN_FILES.contains(target)) {
+            ensureScanned();
+            if (!KNOWN_FILES.contains(target)) return new CompoundTag();
+        }
         CompoundTag loaded = readFile(target);
+        if (loaded.isEmpty()) {
+            KNOWN_FILES.remove(target);
+            return loaded;
+        }
         CACHE.put(target, loaded);
         return loaded;
+    }
+
+    private static void ensureScanned() {
+        if (scanned) return;
+        synchronized (DamageStoreFiles.class) {
+            if (scanned) return;
+            scanned = true;
+            Path d = dirPath();
+            if (d == null || !Files.isDirectory(d)) return;
+            try (java.util.stream.Stream<Path> stream = Files.list(d)) {
+                stream.forEach(p -> {
+                    String name = p.getFileName().toString();
+                    if (!name.endsWith(".dat")) return;
+                    try {
+                        KNOWN_FILES.add(UUID.fromString(name.substring(0, name.length() - 4)));
+                    } catch (Throwable ignored) {
+                    }
+                });
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static Path dirPath() {
+        try {
+            return PlatformHolder.get().configDir().resolve("LoliPickaxe-remake").resolve(DIR);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     public static void write(UUID target, CompoundTag data) {
@@ -50,6 +92,7 @@ public final class DamageStoreFiles {
         // 文件内容要求包含被攻击者的 UUID（其余字段在条目里：开始时间、随机串、攻击者 UUID、数值）。
         data.putUUID("TargetUUID", target);
         CACHE.put(target, data);
+        KNOWN_FILES.add(target);
         DIRTY.add(target);
         flush(target);
     }
@@ -58,6 +101,7 @@ public final class DamageStoreFiles {
         if (target == null) return;
         CACHE.remove(target);
         DIRTY.remove(target);
+        KNOWN_FILES.remove(target);
         try {
             IO.execute(() -> {
                 Path p = path(target);
@@ -85,12 +129,8 @@ public final class DamageStoreFiles {
     }
 
     private static Path path(UUID target) {
-        try {
-            return PlatformHolder.get().configDir()
-                    .resolve("LoliPickaxe-remake").resolve(DIR).resolve(target + ".dat");
-        } catch (Throwable ignored) {
-            return null;
-        }
+        Path d = dirPath();
+        return d == null ? null : d.resolve(target + ".dat");
     }
 
     private static CompoundTag readFile(UUID target) {

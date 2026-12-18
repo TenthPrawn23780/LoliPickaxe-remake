@@ -15,7 +15,11 @@ public abstract class ItemEntityMixin {
 
     @Inject(method = "playerTouch", at = @At("HEAD"), cancellable = true)
     private void loli$pickup(Player player, CallbackInfo ci) {
-        EntityItemPickupEvent event = new EntityItemPickupEvent(player, (ItemEntity) (Object) this);
+        ItemEntity self = (ItemEntity) (Object) this;
+        // 只有萝莉物品才需要走拾取事件；playerTouch 每 tick 会对每个靠近玩家的掉落物调用，
+        // 给普通物品发事件在手机端开销很大。
+        if (!(self.getItem().getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        EntityItemPickupEvent event = new EntityItemPickupEvent(player, self);
         EventBus.post(event);
         if (event.isCanceled()) ci.cancel();
     }

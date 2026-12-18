@@ -47,9 +47,15 @@ public final class FabricEvents {
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(
                 s -> com.anotherstar.lolipickaxe.fabric.FabricPlatform.setServer(null));
 
-        // 实体进入世界
-        ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
-                EventBus.post(new EntityJoinLevelEvent(entity, world)));
+        // 实体进入世界：只有活体（伤害/萝莉注册）与萝莉掉落物（掉落保护/召回）需要事件，
+        // 箭、经验球等普通实体不再触发反射事件分发，避免进图时卡顿。
+        ServerEntityEvents.ENTITY_LOAD.register((entity, world) -> {
+            if (entity instanceof net.minecraft.world.entity.LivingEntity
+                    || (entity instanceof net.minecraft.world.entity.item.ItemEntity item
+                        && item.getItem().getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) {
+                EventBus.post(new EntityJoinLevelEvent(entity, world));
+            }
+        });
 
         // 区块加载：扫描容器里的满级萝莉，交回制作者（对应 Forge 的 ChunkEvent.Load）。
         ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->

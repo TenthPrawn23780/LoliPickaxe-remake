@@ -57,9 +57,10 @@ public abstract class ServerPacketFilterMixin {
         ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
         ServerPlayer receiver = self.player;
         if (receiver == null) return;
+        // 先做 O(1) 的受保护判定；普通玩家的每个出站包都不再走反射取 connection。
+        if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
         Connection connection = connectionOf(self);
         if (connection == null) return;
-        if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
 
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
