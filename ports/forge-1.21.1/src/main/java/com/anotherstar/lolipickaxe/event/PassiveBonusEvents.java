@@ -149,6 +149,8 @@ public final class PassiveBonusEvents {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         refreshFlight(event.getEntity());
+        // 玩家重新进入游戏：删除该玩家被储存的溢出伤害。
+        com.anotherstar.lolipickaxe.combat.DamageStoreFiles.clear(event.getEntity().getUUID());
     }
 
     @SubscribeEvent

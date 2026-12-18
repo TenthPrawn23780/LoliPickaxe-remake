@@ -40,6 +40,7 @@ public final class CommonEvents {
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
             AbsoluteAttackTickEvent.onServerTick(server);
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
+            com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);
             for (var level : server.getAllLevels()) {
                 com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
                 if (level.getGameTime() % 200 == 0) {
@@ -48,6 +49,7 @@ public final class CommonEvents {
             }
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.loadAll();
             for (var level : server.getAllLevels()) {
                 for (var entity : level.getAllEntities()) {
                     if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
@@ -64,6 +66,9 @@ public final class CommonEvents {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
+        }
+        if (event.getEntity() instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
+            com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.register(loli);
         }
     }
 

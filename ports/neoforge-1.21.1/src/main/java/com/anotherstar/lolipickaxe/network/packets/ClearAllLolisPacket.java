@@ -51,6 +51,8 @@ public final class ClearAllLolisPacket implements CustomPacketPayload {
                     removed++;
                 }
             }
+            // 萝莉退散：删除所有实体萝莉的配置文件（否则下次加载会按配置重新生成）。
+            com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.clearAll();
             LoliConfig.clearAllLolis = false;
             player.displayClientMessage(Component.translatable("message.lolipickaxe.clear_all_lolis", removed), false);
         });

@@ -46,6 +46,7 @@ public final class CommonEvents {
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
+        com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);
         for (ServerWorld level : server.getWorlds()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
             // 低频清理已卸载实体的伤害储存索引，避免长期运行后无限增长。
@@ -62,11 +63,16 @@ public final class CommonEvents {
         if (event.getEntity() instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) event.getEntity();
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
+        if (event.getEntity() instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
+            com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.register(
+                    (com.anotherstar.lolipickaxe.entity.LoliEntity) event.getEntity());
+        }
     }
 
     /** 服务器启动时扫描已加载实体，恢复上次存档里的伤害储存索引。 */
     @SubscribeEvent
     public static void onServerStarted(net.minecraftforge.fml.event.server.FMLServerStartedEvent event) {
+        com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.loadAll();
         for (ServerWorld level : net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer().getWorlds()) {
             for (Entity entity : level.getEntitiesIteratable()) {
                 if (entity instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) entity;

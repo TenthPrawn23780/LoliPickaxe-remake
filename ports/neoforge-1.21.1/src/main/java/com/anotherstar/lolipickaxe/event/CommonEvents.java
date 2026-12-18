@@ -42,6 +42,7 @@ public final class CommonEvents {
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
+        com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);
         for (var level : server.getAllLevels()) {
             com.anotherstar.lolipickaxe.block.SafeEffectTntBlock.FuseEvents.tick(level);
             // 低频清理已卸载实体的伤害储存索引，避免长期运行后无限增长。
@@ -57,6 +58,10 @@ public final class CommonEvents {
         if (event.getLevel().isClientSide()) return;
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
+        }
+        // 实体萝莉：登记配置文件（生成时即建，避免生物蛋生成被误删）。
+        if (event.getEntity() instanceof com.anotherstar.lolipickaxe.entity.LoliEntity loli) {
+            com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.register(loli);
         }
     }
 
