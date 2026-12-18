@@ -24,7 +24,6 @@ public class LoliEntity extends Monster implements DispersibleLoli {
     /** 防止外部模组连续移除导致同一位置瞬间刷出大量萝莉。 */
     private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<>();
 
-    private boolean respawned;
 
     public LoliEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -81,45 +80,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         com.anotherstar.lolipickaxe.combat.Execution.reviveFields(this);
     }
 
-    /** /kill 等直接 KILLED 移除也视为死亡，同样补生成。 */
-    @Override
-    public void remove(Entity.RemovalReason reason) {
-        boolean respawn = reason == Entity.RemovalReason.KILLED
-                && !this.level().isClientSide() && !this.respawned;
-        super.remove(reason);
-        if (respawn) this.spawnReplacement();
-    }
-
-    private void spawnReplacement() {
-        if (this.respawned) return;
-        this.respawned = true;
-        if (!(this.level() instanceof ServerLevel level)) return;
-        long key = this.blockPosition().asLong();
-        long now = level.getGameTime();
-        Long last = LAST_REPLACEMENT.get(key);
-        if (last != null && now - last < 20L) return;
-        LAST_REPLACEMENT.put(key, now);
-        double x = this.getX();
-        double y = this.getY();
-        double z = this.getZ();
-        float yRot = this.getYRot();
-        float xRot = this.getXRot();
-        // 延后一 tick 生成，避免在实体遍历/移除过程中直接改动实体列表。
-        level.getServer().execute(() -> {
-            if (level.isClientSide()) return;
-            var rebornType = com.anotherstar.lolipickaxe.api.LoliRegistryHolder.entityOrNull();
-            if (rebornType == null) return;
-            @SuppressWarnings("unchecked")
-            LoliEntity reborn = ((net.minecraft.world.entity.EntityType<LoliEntity>) rebornType).create(level);
-            if (reborn == null) return;
-            reborn.moveTo(x, y, z, yRot, xRot);
-            reborn.setYHeadRot(yRot);
-            reborn.setPersistenceRequired();
-            level.addFreshEntity(reborn);
-        });
-    }
-
-    /** 近战等同氪金萝莉：命中直接由服务端判定死亡。 */
+/** 近战等同氪金萝莉：命中直接由服务端判定死亡。 */
     @Override
     public boolean doHurtTarget(Entity target) {
         if (target instanceof LivingEntity living) {
@@ -135,7 +96,11 @@ public class LoliEntity extends Monster implements DispersibleLoli {
 
     @Override
     public boolean disperse(Level level, Player player, ItemStack stack) {
-        if (!level.isClientSide()) this.discard();
+        if (!level.isClientSide()) {
+            // 萝莉退散：删除对应萝莉的配置文件，实体由配置检查统一回收。
+            LoliEntityRegistry.unregister(this.getUUID());
+            this.discard();
+        }
         return true;
     }
 

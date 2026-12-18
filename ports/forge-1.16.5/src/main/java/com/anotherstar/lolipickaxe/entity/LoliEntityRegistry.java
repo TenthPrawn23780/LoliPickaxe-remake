@@ -1,12 +1,10 @@
 package com.anotherstar.lolipickaxe.entity;
 
-import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.api.PlatformHolder;
 import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.nbt.NbtIo;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.server.ServerWorld;
-import net.minecraft.world.entity.Entity;
+import net.minecraft.entity.Entity;
 
 
 import java.io.InputStream;
@@ -52,7 +50,7 @@ public final class LoliEntityRegistry {
 
     /** 生成时立刻写配置（必须在实体加入世界之前/同时完成）。 */
     public static void register(LoliEntity entity) {
-        if (entity == null || entity.level() == null || entity.level().isClientSide()) return;
+        if (entity == null || entity.world == null || entity.world.isRemote) return;
         UUID id = entity.getUniqueID();
         CompoundNBT data = CACHE.get(id);
         if (data == null) {
@@ -92,7 +90,7 @@ public final class LoliEntityRegistry {
 
     /** 实体加载时调用：更新记录的位置/状态。 */
     public static void touch(LoliEntity entity) {
-        if (entity == null || entity.level() == null || entity.level().isClientSide()) return;
+        if (entity == null || entity.world == null || entity.world.isRemote) return;
         CompoundNBT data = CACHE.get(entity.getUniqueID());
         if (data == null) {
             // 旧存档里已有实体但没有配置：补建，避免误删。
@@ -112,14 +110,12 @@ public final class LoliEntityRegistry {
         CompoundNBT saved = new CompoundNBT();
         entity.writeWithoutTypeId(saved);
         data.put("State", saved);
-    }
-
-    /** 每 20 tick 调用：把脏数据写盘，并重建丢失的实体萝莉。 */
+    }    /** 每 20 tick 调用：写盘、按配置重建丢失的实体、删除没有配置的多余实体。 */
     public static void tick(MinecraftServer server) {
         if (server == null) return;
         if (server.getTickCounter() % 20 != 0) return;
         flush();
-        // 重建丢失的实体
+        // 1) 有配置但实体不在（且所在区块已加载）→ 在记录位置重建。
         for (UUID id : new java.util.ArrayList<>(CACHE.keySet())) {
             CompoundNBT data = CACHE.get(id);
             if (data == null) continue;
@@ -131,7 +127,20 @@ public final class LoliEntityRegistry {
             if (level == null) continue;
             Entity existing = level.getEntityByUuid(id);
             if (existing != null) continue;
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(
+                    (int) Math.floor(data.getDouble("X")),
+                    (int) Math.floor(data.getDouble("Y")),
+                    (int) Math.floor(data.getDouble("Z")));
+            // 区块没加载时实体只是“还在存档里”，不能当成丢失而重复生成。
+            if (!level.isBlockLoaded(pos)) continue;
             spawnFrom(level, data);
+        }
+        // 2) 有实体却没有配置 → 删除该实体萝莉（请出/退散删配置后即走这条）。
+        for (ServerWorld level : server.getAllLevels()) {
+            for (Entity entity : level.getEntitiesIteratable()) {
+                if (!(entity instanceof LoliEntity)) continue;
+                if (!CACHE.containsKey(entity.getUniqueID())) entity.remove();
+            }
         }
     }
 
@@ -141,7 +150,7 @@ public final class LoliEntityRegistry {
             LoliEntity entity = com.anotherstar.lolipickaxe.registry.ModEntities.LOLI.get().create(level);
             if (entity == null) return;
             entity.load(state);
-            entity.setUUID(data.getUniqueId("UUID"));
+            entity.setUniqueId(data.getUniqueId("UUID"));
             entity.moveTo(data.getDouble("X"), data.getDouble("Y"), data.getDouble("Z"), entity.getYRot(), entity.getXRot());
             level.addEntity(entity);
         } catch (Throwable ignored) {}

@@ -112,14 +112,12 @@ public final class LoliEntityRegistry {
         CompoundTag saved = new CompoundTag();
         entity.saveWithoutId(saved);
         data.put("State", saved);
-    }
-
-    /** 每 20 tick 调用：把脏数据写盘，并重建丢失的实体萝莉。 */
+    }    /** 每 20 tick 调用：写盘、按配置重建丢失的实体、删除没有配置的多余实体。 */
     public static void tick(MinecraftServer server) {
         if (server == null) return;
         if (server.getTickCount() % 20 != 0) return;
         flush();
-        // 重建丢失的实体
+        // 1) 有配置但实体不在（且所在区块已加载）→ 在记录位置重建。
         for (UUID id : new java.util.ArrayList<>(CACHE.keySet())) {
             CompoundTag data = CACHE.get(id);
             if (data == null) continue;
@@ -131,7 +129,20 @@ public final class LoliEntityRegistry {
             if (level == null) continue;
             Entity existing = level.getEntity(id);
             if (existing != null) continue;
+            net.minecraft.core.BlockPos pos = new net.minecraft.core.BlockPos(
+                    (int) Math.floor(data.getDouble("X")),
+                    (int) Math.floor(data.getDouble("Y")),
+                    (int) Math.floor(data.getDouble("Z")));
+            // 区块没加载时实体只是“还在存档里”，不能当成丢失而重复生成。
+            if (!level.isLoaded(pos)) continue;
             spawnFrom(level, data);
+        }
+        // 2) 有实体却没有配置 → 删除该实体萝莉（请出/退散删配置后即走这条）。
+        for (ServerLevel level : server.getAllLevels()) {
+            for (Entity entity : level.getAllEntities()) {
+                if (!(entity instanceof LoliEntity)) continue;
+                if (!CACHE.containsKey(entity.getUUID())) entity.discard();
+            }
         }
     }
 
@@ -171,7 +182,7 @@ public final class LoliEntityRegistry {
         try (java.util.stream.Stream<Path> s = Files.list(d)) {
             s.filter(p -> p.getFileName().toString().endsWith(".dat")).forEach(p -> {
                 try (InputStream in = Files.newInputStream(p)) {
-                    CompoundTag tag = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+                    CompoundTag tag = NbtIo.readCompressed(in);
                     if (tag != null && tag.hasUUID("UUID")) CACHE.put(tag.getUUID("UUID"), tag);
                 } catch (Throwable ignored) {}
             });
