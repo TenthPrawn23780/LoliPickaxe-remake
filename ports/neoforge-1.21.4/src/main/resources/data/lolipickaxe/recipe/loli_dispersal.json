@@ -6,17 +6,9 @@
     "id": "lolipickaxe:loli_dispersal"
   },
   "ingredients": [
-    {
-      "item": "minecraft:ender_pearl"
-    },
-    {
-      "item": "minecraft:slime_ball"
-    },
-    {
-      "item": "minecraft:sugar"
-    },
-    {
-      "item": "minecraft:gunpowder"
-    }
+    "minecraft:ender_pearl",
+    "minecraft:slime_ball",
+    "minecraft:sugar",
+    "minecraft:gunpowder"
   ]
 }
