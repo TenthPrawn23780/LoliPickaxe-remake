@@ -58,7 +58,7 @@ public final class UltimateStorage {
 
     private static boolean scanAttackExempt(Inventory container, UUID holder) {
         for (int i = 0; i < SLOTS; i++) {
-            ItemStack stack = container.getItem(i);
+            ItemStack stack = container.getStackInSlot(i);
             if (stack.isEmpty() || !(stack.getItem() instanceof SmallLoliPickaxeItem)) continue;
             if (!usableBy(stack, holder)) continue;
             if (stack.getItem() instanceof LoliPickaxeItem || Factorial.level(stack) >= 3) return true;
