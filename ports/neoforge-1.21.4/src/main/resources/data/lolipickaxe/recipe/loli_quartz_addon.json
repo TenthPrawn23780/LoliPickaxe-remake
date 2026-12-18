@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:quartz"
-    },
-    "Y": {
-      "item": "minecraft:quartz_block"
-    }
+    "X": "minecraft:quartz",
+    "Y": "minecraft:quartz_block"
   }
 }
