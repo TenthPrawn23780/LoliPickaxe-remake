@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:blaze_rod"
-    },
-    "Y": {
-      "item": "minecraft:lava_bucket"
-    }
+    "X": "minecraft:blaze_rod",
+    "Y": "minecraft:lava_bucket"
   }
 }
