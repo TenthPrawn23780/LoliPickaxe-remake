@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:lapis_lazuli"
-    },
-    "Y": {
-      "item": "minecraft:lapis_block"
-    }
+    "X": "minecraft:lapis_lazuli",
+    "Y": "minecraft:lapis_block"
   }
 }
