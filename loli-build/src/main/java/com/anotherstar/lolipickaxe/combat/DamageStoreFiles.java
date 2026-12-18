@@ -95,7 +95,7 @@ public final class DamageStoreFiles {
         Path p = path(target);
         if (p == null || !Files.isRegularFile(p)) return new CompoundTag();
         try (InputStream in = Files.newInputStream(p)) {
-            CompoundTag tag = NbtIo.readCompressed(in, net.minecraft.nbt.NbtAccounter.unlimitedHeap());
+            CompoundTag tag = NbtIo.readCompressed(in);
             return tag == null ? new CompoundTag() : tag;
         } catch (Throwable ignored) {
             return new CompoundTag();

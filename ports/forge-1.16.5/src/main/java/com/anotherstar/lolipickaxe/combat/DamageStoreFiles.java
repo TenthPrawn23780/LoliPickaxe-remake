@@ -2,8 +2,6 @@ package com.anotherstar.lolipickaxe.combat;
 
 import com.anotherstar.lolipickaxe.api.PlatformHolder;
 import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtIo;
 
 import java.io.InputStream;
 import java.io.OutputStream;
