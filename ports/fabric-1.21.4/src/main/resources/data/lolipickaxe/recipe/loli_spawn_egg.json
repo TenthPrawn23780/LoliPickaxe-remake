@@ -6,14 +6,8 @@
     "id": "lolipickaxe:loli_spawn_egg"
   },
   "ingredients": [
-    {
-      "item": "minecraft:egg"
-    },
-    {
-      "item": "minecraft:diamond"
-    },
-    {
-      "item": "minecraft:nether_star"
-    }
+    "minecraft:egg",
+    "minecraft:diamond",
+    "minecraft:nether_star"
   ]
 }
