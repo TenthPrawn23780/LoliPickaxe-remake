@@ -34,7 +34,7 @@ public final class DamageStore {
     private static final String TAG_TRUE = "True";
     private static final String TAG_EXECUTE = "Execute";
 
-    public static final BigDecimal PER_TICK = BigDecimal.TEN.pow(307);
+    public static final BigDecimal PER_TICK = BigDecimal.TEN.pow(305);
     /** 超过这个数值才进入 NBT 储存；以下直接结算。 */
     public static final BigDecimal STORE_THRESHOLD = BigDecimal.TEN.pow(305);
     public static final BigDecimal MAX = Factorial.MAX_BIG;
