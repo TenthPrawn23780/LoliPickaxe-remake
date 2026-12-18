@@ -65,6 +65,8 @@ public final class LoliConfig {
     @Option(name = "clearAllLolis", type = Type.BOOLEAN, category = "feature") public static boolean clearAllLolis = false;
     /** 是否允许通过祭坛召唤实体萝莉：默认关闭，仅可在配置文件里修改（不出现在配置界面）。 */
     @Option(name = "altarSummonEnabled", type = Type.BOOLEAN, category = "feature") public static boolean altarSummonEnabled = false;
+    /** 实体萝莉是否会进行攻击行为（可在配置文件里关闭）。 */
+    @Option(name = "loliEntityAttack", type = Type.BOOLEAN, category = "feature") public static boolean loliEntityAttack = true;
 
     /* ---- 等价交换数值（本版本无外部联动，仅为原版 54 项配置保留） ----
      * 默认故意设为 0：防止误操作丢失武器。 */
@@ -105,9 +107,14 @@ public final class LoliConfig {
             JsonObject json = GSON.fromJson(new String(Files.readAllBytes(path),
                     java.nio.charset.StandardCharsets.UTF_8), JsonObject.class);
             if (json == null) return;
+            boolean missing = false;
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
-                if (!json.has(f.getName())) continue;
+                if (!json.has(f.getName())) {
+                    // 新版本新增的配置项：补写进配置文件，方便直接编辑。
+                    missing = true;
+                    continue;
+                }
                 // 单项写坏（类型不对、溢出、非法数字）只跳过这一项，其它配置照常读取。
                 try {
                     readField(f, json.get(f.getName()));
@@ -115,6 +122,7 @@ public final class LoliConfig {
                     LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置项 {} 读取失败，保留默认值", f.getName(), e);
                 }
             }
+            if (missing) save();
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 配置读取失败，使用默认值", e);
         }

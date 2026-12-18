@@ -78,6 +78,8 @@ public class StorageLinkBlock extends BaseEntityBlock {
             UUID id = UUID.randomUUID();
             CompoundTag tag = held.getOrCreateTag();
             tag.putUUID(TAG_LINK_ID, id);
+            // 绑定后链接方块会直接用文件仓库读写储物室，这里先保证编号存在。
+            com.anotherstar.lolipickaxe.storage.LoliStoreRepository.ensureId(held, player.getUUID());
             link.bind(player.getUUID(), id, player.getGameProfile().getName(), held.getHoverName().getString());
             player.displayClientMessage(Component.translatable("message.lolipickaxe.link_bound",
                     held.getHoverName()), true);

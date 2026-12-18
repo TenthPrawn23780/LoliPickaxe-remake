@@ -61,10 +61,14 @@ public final class Protection {
     public static boolean isLoliAttackExempt(LivingEntity entity) {
         if (entity instanceof LoliEntity) return true;
         if (entity instanceof PlayerEntity) { PlayerEntity player = (PlayerEntity) entity;
+            // 拥有「氪金萝莉/普通萝莉储藏室」的玩家，即使里面是空的，也不会被实体萝莉攻击（源本语义）。
+            if (com.anotherstar.lolipickaxe.storage.UltimateStorage.isUnlocked(player.getUniqueID())) return true;
             // 阶乘集合 3 级及以上持有者不会被实体萝莉攻击。
             for (ItemStack stack : HeldLoliEvents.findUsablePickaxes(player)) {
                 if (Factorial.level(stack) >= 3) return true;
             }
+            // 已收纳进专属储物室的萝莉同样视为持有，持有者不会被实体萝莉攻击。
+            if (com.anotherstar.lolipickaxe.storage.UltimateStorage.hasAttackExemptLoli(player.getUniqueID())) return true;
             return false;
         }
         return false;

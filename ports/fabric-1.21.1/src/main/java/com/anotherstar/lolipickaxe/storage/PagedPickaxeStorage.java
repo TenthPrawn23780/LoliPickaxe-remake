@@ -41,15 +41,22 @@ public final class PagedPickaxeStorage {
     private static CompoundTag store(ItemStack pickaxe) {
         // 同一把镐子的连续访问复用同一份数据：load() 会读物品标签（1.21 还要整份 copy），
         // 逐格逐 tick 调用会非常慢。
-        if (pickaxe == cachedStoreStack && cachedStoreData != null) return cachedStoreData;
+        // 缓存必须按编号校验：物品刚拿到编号（或编号被改）时不能继续用旧的空数据。
+        String id = LoliStoreRepository.idOf(pickaxe);
+        if (pickaxe == cachedStoreStack && cachedStoreData != null
+                && java.util.Objects.equals(id, cachedStoreId)) {
+            return cachedStoreData;
+        }
         CompoundTag data = LoliStoreRepository.load(pickaxe, null);
         cachedStoreStack = pickaxe;
         cachedStoreData = data;
+        cachedStoreId = id;
         return data;
     }
 
     private static ItemStack cachedStoreStack;
     private static CompoundTag cachedStoreData;
+    private static String cachedStoreId;
 
     public static int clampPage(int page) {
         if (page <= 0) return 0;

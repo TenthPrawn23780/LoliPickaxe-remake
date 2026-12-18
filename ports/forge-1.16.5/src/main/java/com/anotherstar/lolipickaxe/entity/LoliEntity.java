@@ -96,6 +96,8 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
     /** 近战等同氪金萝莉：命中直接由服务端判定死亡。 */
     @Override
     public boolean attackEntityAsMob(Entity target) {
+        // 配置：实体萝莉是否进行攻击行为。
+        if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliEntityAttack) return false;
         if (target instanceof LivingEntity) {
             LivingEntity living = (LivingEntity) target;
             LoliCombat.forceKill(living, DamageSource.causeMobDamage(this));
@@ -135,6 +137,8 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
 
         @Override
         public boolean shouldExecute() {
+            // 配置：实体萝莉是否进行攻击行为。
+            if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliEntityAttack) return false;
             if (this.cooldown > 0) {
                 this.cooldown--;
                 return false;

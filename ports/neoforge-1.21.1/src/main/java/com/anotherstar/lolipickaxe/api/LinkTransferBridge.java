@@ -24,6 +24,12 @@ public interface LinkTransferBridge {
     /** 从邻居容器抽取指定液体，返回实际抽到的数量（0 表示不支持）。 */
     long extractFluid(BlockEntity neighbor, Direction side, String fluidId, int count);
 
+    /**
+     * 从邻居容器抽取一种液体（不限定种类），返回 {液体注册名, 数量}；
+     * 没有可抽取的液体返回 null。用于「输入端口」把邻居的液体存进储物室。
+     */
+    String[] extractAnyFluid(BlockEntity neighbor, Direction side, int count);
+
     /** 向邻居容器插入液体，返回实际接收量。 */
     int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount);
 

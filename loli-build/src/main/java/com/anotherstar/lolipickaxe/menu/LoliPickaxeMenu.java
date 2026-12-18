@@ -559,8 +559,10 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                     needed = itemHandler.getTankCapacity(0);
                 }
             }
-            if (!emptyContainer && needed > handler.storedAmount()) return;
-            if (emptyContainer && needed > handler.space()) return;
+            // 手持空容器：要从储物室取液 → 需要储量足够；
+            // 手持满容器：要往储物室倒液 → 需要剩余空间足够。
+            if (emptyContainer && needed > handler.storedAmount()) return;
+            if (!emptyContainer && needed > handler.space()) return;
 
             FluidActionResult result = FluidUtil.tryEmptyContainer(
                     carried, handler, handler.getTankCapacity(0), player, true);

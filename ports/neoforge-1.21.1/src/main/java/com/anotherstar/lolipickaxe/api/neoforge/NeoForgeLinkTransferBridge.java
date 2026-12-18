@@ -79,6 +79,19 @@ public final class NeoForgeLinkTransferBridge implements LinkTransferBridge {
     }
 
     @Override
+    public String[] extractAnyFluid(BlockEntity neighbor, Direction side, int count) {
+        IFluidHandler handler = fluids(neighbor, side);
+        if (handler == null) return null;
+        FluidStack simulated = handler.drain(count, IFluidHandler.FluidAction.SIMULATE);
+        if (simulated.isEmpty()) return null;
+        String id = net.minecraft.core.registries.BuiltInRegistries.FLUID
+                .getKey(simulated.getFluid()).toString();
+        FluidStack drained = handler.drain(simulated.copy(), IFluidHandler.FluidAction.EXECUTE);
+        if (drained == null || drained.isEmpty()) return null;
+        return new String[] {id, String.valueOf(drained.getAmount())};
+    }
+
+    @Override
     public int insertFluid(BlockEntity neighbor, Direction side, String fluidId, int amount) {
         IFluidHandler handler = fluids(neighbor, side);
         if (handler == null) return 0;
