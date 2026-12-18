@@ -1,5 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
+import com.anotherstar.lolipickaxe.util.DropCapture;
+
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;

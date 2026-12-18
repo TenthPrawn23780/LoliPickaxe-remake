@@ -188,11 +188,16 @@ class LegacyLoliConfigScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+        /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 1.21 的 renderBackground 会对世界做模糊，导致界面内容发虚；
         // 这里改用纯色半透明底，保证文字/贴图清晰（按钮由控件自行绘制）。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
@@ -403,11 +408,16 @@ class LegacySmallLoliConfigScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+        /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 1.21 的 renderBackground 会对世界做模糊，导致界面内容发虚；
         // 这里改用纯色半透明底，保证文字/贴图清晰（按钮由控件自行绘制）。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
         int x = (width - 220) / 2;
         int y = (height - 140) / 2;
         graphics.blit(RenderType::guiTextured, LegacyTextures.CONFIG, x, y, 0.0F, 0.0F, 220, 120, 256, 256);
@@ -687,11 +697,16 @@ abstract class LegacyDualListScreen<T> extends Screen {
         return handled || super.mouseReleased(mouseX, mouseY, button);
     }
 
+        /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 1.21 的 renderBackground 会对世界做模糊，导致界面内容发虚；
         // 这里改用纯色半透明底，保证文字/贴图清晰（按钮由控件自行绘制）。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
         if (allList != null) {
             allList.render(graphics, font, mouseX, mouseY);
             selectedList.render(graphics, font, mouseX, mouseY);
@@ -1045,11 +1060,16 @@ class LegacySpaceFoldingScreen extends Screen {
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
+        /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 1.21 的 renderBackground 会对世界做模糊，导致界面内容发虚；
         // 这里改用纯色半透明底，保证文字/贴图清晰（按钮由控件自行绘制）。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
         int cx = width / 2;
         int cy = height / 2;
         // 不透明底板，避免世界与下层文字透出来和输入框/列表文字互相覆盖。
@@ -1138,11 +1158,16 @@ class LegacyCardOnlineConfigScreen extends Screen {
         }).bounds(cx - 100, cy + 10, 200, 20).build());
     }
 
+        /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
     @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    }
+
+@Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 1.21 的 renderBackground 会对世界做模糊，导致界面内容发虚；
         // 这里改用纯色半透明底，保证文字/贴图清晰（按钮由控件自行绘制）。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
         graphics.blit(RenderType::guiTextured, LegacyTextures.CARD_ONLINE_CONFIG, (width - 220) / 2, (height - 100) / 2, 0.0F, 0.0F, 220, 90, 256, 256);
         super.render(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, TITLE, width / 2, height / 2 - 40, 0xFFFFFFFF);

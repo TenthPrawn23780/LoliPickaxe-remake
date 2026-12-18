@@ -1,5 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin;
 
+import com.anotherstar.lolipickaxe.util.DropCapture;
+
 import com.anotherstar.lolipickaxe.bridge.Event;
 import com.anotherstar.lolipickaxe.bridge.EventBus;
 import com.anotherstar.lolipickaxe.bridge.LivingAttackEvent;

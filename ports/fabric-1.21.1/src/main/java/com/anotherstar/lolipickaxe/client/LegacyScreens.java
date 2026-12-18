@@ -57,10 +57,9 @@ abstract class LegacyScreen extends Screen {
 
     protected LegacyScreen(Component title) { super(title); }
 
-    /** 纯色半透明底，绝不调用会触发模糊的原版 renderBackground。 */
+    /** 背景由 render() 里统一绘制；覆盖掉原版实现，避免 1.21 的世界模糊/暗色遮罩盖住内容。 */
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        graphics.fill(0, 0, this.width, this.height, 0xB0101010);
     }
 
     /** 内容层：底板之后、原版控件之前。 */
@@ -72,7 +71,7 @@ abstract class LegacyScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         // 1.21 的 renderBackground 会模糊世界，改用纯色底保证内容清晰。
-        graphics.fill(0, 0, width, height, 0xC0101010);
+        graphics.fillGradient(0, 0, width, height, 0xC0101010, 0xD0101010);
         renderContent(graphics, mouseX, mouseY, partialTick);
         // 1.21 的 Screen.renderables 是私有的，改为调用 super.render 绘制控件。
         super.render(graphics, mouseX, mouseY, partialTick);

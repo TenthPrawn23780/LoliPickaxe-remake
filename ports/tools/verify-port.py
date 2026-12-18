@@ -177,6 +177,74 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 6. 防回归检查（1.21.x 平台）
+    if '1.21.' in port:
+        print('\n[6] 防回归检查')
+        import json as _json
+        mixin_dir = pkg + 'mixin'
+        cfg_path = port + '/src/main/resources/lolipickaxe.mixins.json'
+        listed = set()
+        if os.path.exists(cfg_path):
+            cfg = _json.load(open(cfg_path))
+            for k in ('mixins', 'client', 'server'):
+                listed |= set(cfg.get(k, []))
+        extra_mixin = []
+        for dp, _, fs in os.walk(mixin_dir):
+            for f in fs:
+                if not f.endswith('.java'): continue
+                rel = os.path.relpath(os.path.join(dp, f), mixin_dir)[:-5].replace(os.sep, '.')
+                if rel not in listed:
+                    extra_mixin.append(rel)
+        if extra_mixin:
+            print('  ❌ mixin 包内有未列入配置的类（会触发 IllegalClassLoadError）:', sorted(extra_mixin))
+            ok = False
+        else:
+            print('  ✅ mixin 包内类全部已列入配置')
+        # 储物数据必须走文件仓库，不能从物品 NBT 直接读写
+        pgs = pkg + 'storage/PagedPickaxeStorage.java'
+        if os.path.exists(pgs):
+            s = open(pgs).read()
+            if 'ItemDataHolder.get().tag(pickaxe)' in s or 'ItemDataHolder.get().editableTag(pickaxe)' in s:
+                print('  ❌ PagedPickaxeStorage 仍在直接读写物品 NBT（储物数据应走 store(pickaxe) 文件仓库）')
+                ok = False
+            else:
+                print('  ✅ 储物数据统一走文件仓库')
+        # 丢出回收不能手写 -2/-1 容器号包（1.21.1 会把 -1 当背包格导致客户端越界退出）
+        pdm = pkg + 'mixin/PlayerDropMixin.java'
+        if os.path.exists(pdm):
+            s = open(pdm).read()
+            if 'ClientboundContainerSetSlotPacket' in s and 'broadcastFullState' not in s:
+                print('  ❌ PlayerDropMixin 仍手写容器包，未使用 broadcastFullState()')
+                ok = False
+            else:
+                print('  ✅ 丢出回收使用原版整份状态同步')
+        # 所有界面都必须覆盖 renderBackground，避免 1.21 默认实现的模糊/遮罩盖住内容
+        missing_bg = []
+        client_dir = pkg + 'client'
+        for dp, _, fs in os.walk(client_dir):
+            for f in fs:
+                if not f.endswith('.java'): continue
+                s = open(os.path.join(dp, f)).read()
+                if re.search(r'class\s+\w+.*extends\s+(Screen|AbstractContainerScreen|LegacyScreen|LegacyDualListScreen)\b', s):
+                    # 每个类单独检查（简化：同一文件里每个 Screen 子类都应有 renderBackground）
+                    classes = re.findall(r'class\s+(\w+)[^{]*extends\s+(?:Screen|AbstractContainerScreen|LegacyScreen|LegacyDualListScreen)[^{]*\{', s)
+                    for cname in classes:
+                        # 取该类到下一个 class 之间的代码
+                        m = re.search(r'class\s+' + re.escape(cname) + r'[^{]*\{(.*?)(?=\n\s*(?:public\s+|private\s+|static\s+|abstract\s+)?class\s+|\Z)', s, re.S)
+                        body = m.group(1) if m else ''
+                        if 'renderBackground(' not in body and cname not in ('LockedScreen',):
+                            # 若父类已覆盖（LegacyScreen / LegacyDualListScreen），可继承
+                            parent = re.search(r'class\s+' + re.escape(cname) + r'[^{]*extends\s+(\w+)', s)
+                            pname = parent.group(1) if parent else ''
+                            if pname in ('LegacyScreen', 'LegacyDualListScreen'):
+                                continue
+                            missing_bg.append(f + ':' + cname)
+        if missing_bg:
+            print('  ❌ 未覆盖 renderBackground 的界面:', missing_bg)
+            ok = False
+        else:
+            print('  ✅ 所有界面均覆盖 renderBackground')
+
     print('\n' + ('=' * 40))
     print('结论:', '✅ 通过' if ok else '❌ 未通过，需同步')
     return 0 if ok else 1
