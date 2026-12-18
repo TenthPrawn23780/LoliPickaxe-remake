@@ -19,8 +19,9 @@ public class AddonItem extends Item {
 
     private final UpgradeType type;
 
-    public AddonItem(UpgradeType type) {
-        super(new Item.Properties().stacksTo(64));
+    /** 1.21.4：注册时由 ModItems 传入已 setId 的 Properties（构造器要求 Item id 已设置）。 */
+    public AddonItem(UpgradeType type, Item.Properties props) {
+        super(props);
         this.type = type;
     }
 
