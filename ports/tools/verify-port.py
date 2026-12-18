@@ -253,6 +253,32 @@ def main(port):
                         ok = False
                     else:
                         print('  ✅ Fabric 1.21.4 物品已设置注册 id')
+        # 1.21.4 的配方 ingredient 必须是字符串 id / #tag，1.21.1 及以下必须是 {"item":...} 对象。
+        # 用错格式会让所有配方解析失败、一个都不显示（严重 bug）。
+        import json as _json
+        recipe_dir = None
+        for cand in ('data/lolipickaxe/recipe', 'data/lolipickaxe/recipes'):
+            if os.path.isdir(port + '/src/main/resources/' + cand):
+                recipe_dir = port + '/src/main/resources/' + cand
+                break
+        if recipe_dir:
+            bad_fmt = []
+            for f in os.listdir(recipe_dir):
+                if not f.endswith('.json'): continue
+                j = _json.load(open(os.path.join(recipe_dir, f)))
+                for v in list((j.get('key') or {}).values()) + list(j.get('ingredients') or []):
+                    if '1.21.4' in port:
+                        # 1.21.4：字符串格式
+                        if isinstance(v, dict): bad_fmt.append(f)
+                    else:
+                        # 1.21.1 及以下 / 1.20.x / 1.16.5：对象格式
+                        if isinstance(v, str): bad_fmt.append(f)
+            if bad_fmt:
+                print('  ❌ 配方 ingredient 格式错误（1.21.4 须字符串，其余须对象）:', sorted(set(bad_fmt)))
+                ok = False
+            else:
+                print('  ✅ 配方 ingredient 格式正确')
+
         # 所有界面都必须覆盖 renderBackground，避免 1.21 默认实现的模糊/遮罩盖住内容
         missing_bg = []
         client_dir = pkg + 'client'
