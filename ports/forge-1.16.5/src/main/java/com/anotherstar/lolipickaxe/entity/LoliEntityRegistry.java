@@ -104,9 +104,9 @@ public final class LoliEntityRegistry {
     private static void snapshot(LoliEntity entity, CompoundNBT data) {
         data.putUniqueId("UUID", entity.getUniqueID());
         data.putString("Dimension", entity.world.getDimensionKey().getLocation().toString());
-        data.putDouble("X", entity.getX());
-        data.putDouble("Y", entity.getY());
-        data.putDouble("Z", entity.getZ());
+        data.putDouble("X", entity.getPosX());
+        data.putDouble("Y", entity.getPosY());
+        data.putDouble("Z", entity.getPosZ());
         CompoundNBT saved = new CompoundNBT();
         entity.writeWithoutTypeId(saved);
         data.put("State", saved);
@@ -121,7 +121,7 @@ public final class LoliEntityRegistry {
             if (data == null) continue;
             String dim = data.getString("Dimension");
             ServerWorld level = null;
-            for (ServerWorld l : server.getAllLevels()) {
+            for (ServerWorld l : server.getWorlds()) {
                 if (l.getDimensionKey().getLocation().toString().equals(dim)) { level = l; break; }
             }
             if (level == null) continue;
@@ -136,7 +136,7 @@ public final class LoliEntityRegistry {
             spawnFrom(level, data);
         }
         // 2) 有实体却没有配置 → 删除该实体萝莉（请出/退散删配置后即走这条）。
-        for (ServerWorld level : server.getAllLevels()) {
+        for (ServerWorld level : server.getWorlds()) {
             for (Entity entity : level.getEntitiesIteratable()) {
                 if (!(entity instanceof LoliEntity)) continue;
                 if (!CACHE.containsKey(entity.getUniqueID())) entity.remove();
@@ -149,9 +149,9 @@ public final class LoliEntityRegistry {
             CompoundNBT state = data.getCompound("State");
             LoliEntity entity = com.anotherstar.lolipickaxe.registry.ModEntities.LOLI.get().create(level);
             if (entity == null) return;
-            entity.load(state);
+            entity.read(state);
             entity.setUniqueId(data.getUniqueId("UUID"));
-            entity.moveTo(data.getDouble("X"), data.getDouble("Y"), data.getDouble("Z"), entity.getYRot(), entity.getXRot());
+            entity.setLocationAndAngles(data.getDouble("X"), data.getDouble("Y"), data.getDouble("Z"), entity.rotationYaw, entity.rotationPitch);
             level.addEntity(entity);
         } catch (Throwable ignored) {}
     }
