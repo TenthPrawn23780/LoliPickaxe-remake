@@ -11,11 +11,7 @@
     "XYX"
   ],
   "key": {
-    "X": {
-      "item": "minecraft:redstone"
-    },
-    "Y": {
-      "item": "minecraft:redstone_block"
-    }
+    "X": "minecraft:redstone",
+    "Y": "minecraft:redstone_block"
   }
 }
