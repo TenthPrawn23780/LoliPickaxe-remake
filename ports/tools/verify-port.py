@@ -177,6 +177,23 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 5. 防回归：叠合配方必须按格子判定（每格一个材料即可），不检测堆叠数量
+    print('\n[5] 叠合配方按格子判定')
+    mr = pkg + 'recipe/ModRecipes.java'
+    if os.path.exists(mr):
+        ms = open(mr).read()
+        # 定位 SuperpositionRecipe 的 scan 方法区域
+        si = ms.find('SuperpositionRecipe')
+        seg = ms[si:] if si >= 0 else ''
+        has3x3 = ('width() == 3 && inv.height() == 3' in seg) or ('getWidth() == 3 && inv.getHeight() == 3' in seg)
+        if '按格子判定' not in seg or 'count += s.getCount()' in seg or not has3x3:
+            print('  ❌ 叠合配方必须按格子判定、不检测数量、且限定 3×3 工作台')
+            ok = False
+        else:
+            print('  ✅ 叠合配方按格子判定、不检测数量、限定 3×3')
+    else:
+        print('  ⚠️ 无 ModRecipes.java，跳过')
+
     # 6. 防回归检查（1.21.x 平台）
     if '1.21.' in port:
         print('\n[6] 防回归检查')
