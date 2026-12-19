@@ -177,6 +177,21 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 3.6 防回归：完全体攻击强制掉落 + 跳过死亡动画
+    print('\n[3.6] 完全体强制掉落')
+    aa = pkg + 'combat/AbsoluteAttack.java'
+    fl = pkg + 'combat/ForcedLootDrop.java'
+    if os.path.exists(aa) and os.path.exists(fl):
+        aas = open(aa).read(); fls = open(fl).read()
+        if 'ForcedLootDrop' not in aas or 'dropAllDeathLoot' not in fls or 'forceDeathFields' not in aas:
+            print('  ❌ 完全体攻击未挂钩强制掉落/跳过死亡动画')
+            ok = False
+        else:
+            print('  ✅ 完全体攻击强制掉落（含抢夺）+ 跳过死亡动画')
+    else:
+        print('  ❌ 缺少 ForcedLootDrop 工具类')
+        ok = False
+
     # 3.7 防回归：syncFortune 必须捕获异常，避免中断 onPlayerTick 导致 buff 不续期
     print('\n[3.7] syncFortune 异常保护')
     af = pkg + 'event/AttributeEvents.java'
