@@ -34,6 +34,8 @@ public final class LoliPickaxeLevels {
 
     public static boolean has(ItemStack stack, UpgradeType type) {
         if (stack == null || stack.isEmpty() || type == null) return false;
+        // 与 get() 语义一致：氪金萝莉视为已装全部升级，避免「get 满级但 has false」的误判。
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
         CompoundNBT tag = stack.getTag();
         return tag != null && tag.contains(key(type));
     }
