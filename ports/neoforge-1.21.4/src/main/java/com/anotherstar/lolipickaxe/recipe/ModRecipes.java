@@ -80,10 +80,11 @@ public class ModRecipes {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (s.getItem().getClass() == SmallLoliPickaxeItem.class) {
-                    if (!pick.isEmpty() || s.getCount() != 1) return null;
+                    if (!pick.isEmpty()) return null;
                     pick = s;
                 } else if (s.getItem() instanceof AddonItem addon) {
-                    if (s.getCount() != 1) return null;
+                    // 1.21.4 工作台会把相同材料自动叠成一堆（count>1）；
+                    // 只要该类型的材料存在即可识别，不再要求每格恰好 1 个。
                     if (ups.containsKey(addon.type())) return null;
                     ups.put(addon.type(), 1);
                 } else {
@@ -197,10 +198,10 @@ public class ModRecipes {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (!(s.getItem() instanceof AddonItem a)) return null;
-                if (s.getCount() != 1) return null;
                 if (type == null) { type = a.type(); tier = AddonItem.tier(s); }
                 else if (type != a.type() || tier != AddonItem.tier(s)) return null;
-                count++;
+                // 1.21.4 相同材料会叠成一堆，按实际数量累加而不是按格子数。
+                count += s.getCount();
             }
             if (type == null) return null;
             if (count == 9 && tier < type.maxLevel) return new int[]{type.ordinal(), tier + 1};
