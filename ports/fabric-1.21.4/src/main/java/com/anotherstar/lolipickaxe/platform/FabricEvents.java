@@ -8,7 +8,6 @@ import com.anotherstar.lolipickaxe.bridge.PlayerInteractEvent;
 import com.anotherstar.lolipickaxe.bridge.TickEvent;
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerChunkEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -40,9 +39,13 @@ public final class FabricEvents {
             }
         });
 
-        // 服务端生命周期：只为拿到存档目录（储物室备份用）。
-        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(
-                com.anotherstar.lolipickaxe.fabric.FabricPlatform::setServer);
+        // 服务端生命周期：拿到存档目录，以及包含数据包附魔注册表的完整 RegistryAccess。
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            com.anotherstar.lolipickaxe.fabric.FabricPlatform.setServer(server);
+            com.anotherstar.lolipickaxe.api.Registries121.set(server.registryAccess());
+        });
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(server ->
+                com.anotherstar.lolipickaxe.api.Registries121.set(server.registryAccess()));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(
                 s -> com.anotherstar.lolipickaxe.fabric.FabricPlatform.setServer(null));
 
@@ -62,10 +65,6 @@ public final class FabricEvents {
                 }
             }
         });
-
-        // 区块加载：扫描容器里的满级萝莉，交回制作者（对应 Forge 的 ChunkEvent.Load）。
-        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->
-                com.anotherstar.lolipickaxe.event.CreatorRecallEvents.onChunkLoad(world, chunk));
 
         // 玩家生命周期
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->

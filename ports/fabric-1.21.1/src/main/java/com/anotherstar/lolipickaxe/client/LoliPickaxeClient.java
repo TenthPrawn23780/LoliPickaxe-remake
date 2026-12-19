@@ -23,6 +23,9 @@ public class LoliPickaxeClient implements ClientModInitializer {
         ModNetwork.registerClient();
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.level != null) {
+                com.anotherstar.lolipickaxe.api.Registries121.set(client.level.registryAccess());
+            }
             ClientKeybinds.onClientTick();
             ClientFlightSync.onClientTick();
             ClientFluidMining.onClientTick();

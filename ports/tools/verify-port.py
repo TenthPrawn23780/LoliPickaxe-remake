@@ -253,7 +253,9 @@ def main(port):
         # 只有 fabric 平台用 ServerChunkEvents.CHUNK_LOAD 同步回调，必须延迟队列；
         # Forge/NeoForge 用原生 ChunkEvent.Load，语义安全，不检查。
         is_fabric = 'fabric-' in port
-        if is_fabric:
+        if 'onChunkLoad' not in crs and 'PENDING_CHUNKS' not in crs and 'SCANNED_CHUNKS' not in crs:
+            print('  ✅ 容器检测已彻底移除（区块加载不再扫描方块实体）')
+        elif is_fabric:
             idx = crs.find('public static void onChunkLoad')
             seg = crs[idx:idx+400] if idx >= 0 else ''
             if 'getBlockEntities()' in seg or 'PENDING_CHUNKS' not in crs:
@@ -678,6 +680,57 @@ def main(port):
         ok = False
     else:
         print('  ✅ 无限能量格/能力与瞬间挖掘门槛检查通过')
+
+    # 8 指定平台修复：1.21.1/1.21.4 Fabric 附魔注册表存盘与掉落物补回；1.16.5 删除容器检测
+    print('\n[8] 指定平台修复：注册表存盘 / 掉落物补回 / 删除容器检测')
+    bad8 = []
+    port_n = port.rstrip('/')
+    if port_n in ('ports/fabric-1.21.1', 'ports/fabric-1.21.4'):
+        reg = pkg + 'api/Registries121.java'
+        regs = open(reg).read() if os.path.exists(reg) else ''
+        if 'volatile' not in regs or 'public static void set(' not in regs:
+            bad8.append('Registries121 未改为动态注册表访问')
+        fe = pkg + 'platform/FabricEvents.java'
+        fes = open(fe).read() if os.path.exists(fe) else ''
+        if 'Registries121.set(server.registryAccess())' not in fes:
+            bad8.append('服务端未注入完整注册表（附魔存盘会失败）')
+        us = pkg + 'storage/UltimateStorage.java'
+        uss = open(us).read() if os.path.exists(us) else ''
+        if 'public static boolean save(' not in uss or 'if (!save(id, container))' not in uss:
+            bad8.append('UltimateStorage 保存失败仍谎报成功（会丢物品）')
+        dg = pkg + 'event/DropGuardEvents.java'
+        dgs = open(dg).read() if os.path.exists(dg) else ''
+        la = pkg + 'combat/LoliArbiter.java'
+        las = open(la).read() if os.path.exists(la) else ''
+        if 'restoreDropped' not in dgs or 'restoreDropped' not in las:
+            bad8.append('掉落物补回仍因 contains 检查删掉同款地上的萝莉')
+    if port_n in ('ports/fabric-1.21.1', 'ports/fabric-1.21.4', 'ports/forge-1.16.5'):
+        cr = pkg + 'event/CreatorRecallEvents.java'
+        crs = open(cr).read() if os.path.exists(cr) else ''
+        for token in ('onChunkLoad', 'scanPendingChunks', 'SCANNED_CHUNKS', 'PENDING_CHUNKS'):
+            if token in crs:
+                bad8.append('仍保留容器检测 ' + token)
+        if 'fabric-' in port_n:
+            fe = pkg + 'platform/FabricEvents.java'
+            fes = open(fe).read() if os.path.exists(fe) else ''
+            if 'ServerChunkEvents.CHUNK_LOAD' in fes or 'onChunkLoad' in fes:
+                bad8.append('FabricEvents 仍注册区块容器检测')
+        if port_n == 'ports/forge-1.16.5':
+            us = pkg + 'storage/UltimateStorage.java'
+            uss = open(us).read() if os.path.exists(us) else ''
+            if 'public static boolean save(' not in uss or 'if (!save(id, container))' not in uss:
+                bad8.append('1.16.5 UltimateStorage 保存失败仍谎报成功')
+            dg = pkg + 'event/DropGuardEvents.java'
+            dgs = open(dg).read() if os.path.exists(dg) else ''
+            la = pkg + 'combat/LoliArbiter.java'
+            las = open(la).read() if os.path.exists(la) else ''
+            if 'restoreDropped' not in dgs or 'restoreDropped' not in las:
+                bad8.append('1.16.5 掉落物补回仍因 contains 检查删掉同款地上的萝莉')
+    if bad8:
+        print('  ❌ ' + '；'.join(bad8))
+        ok = False
+    else:
+        print('  ✅ 指定平台修复检查通过')
 
     print('\n' + ('=' * 40))
     print('结论:', '✅ 通过' if ok else '❌ 未通过，需同步')

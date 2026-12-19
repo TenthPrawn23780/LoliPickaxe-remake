@@ -115,7 +115,8 @@ public final class LoliArbiter {
     public static boolean contains(PlayerEntity player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
         for (ItemStack owned : HeldLoliEvents.findPickaxes(player)) {
-            if (ItemStack.areItemsEqualIgnoreDurability(owned, stack)) return true;
+            if (ItemStack.areItemsEqualIgnoreDurability(owned, stack)
+                    && ItemStack.areItemStackTagsEqual(owned, stack)) return true;
         }
         return false;
     }
@@ -142,6 +143,23 @@ public final class LoliArbiter {
         UltimateStorage.unlock(player.getUniqueID());
         if (UltimateStorage.store(player.getUniqueID(), back)) return true;
         return player.inventory.addItemStackToInventory(back);
+    }
+
+    /**
+     * 把地上的萝莉掉落物真正补回玩家身上（不做 contains 检查）。
+     * 地上的掉落物是独立物品，玩家身上即使还有同款，也不能把地上的这把直接删掉。
+     */
+    public static boolean restoreDropped(PlayerEntity player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
+        ItemStack back = stack.copy();
+        if (player.openContainer instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) {
+            com.anotherstar.lolipickaxe.menu.UltimateStorageMenu menu =
+                    (com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) player.openContainer;
+            if (menu.storeBack(back)) return true;
+        }
+        if (player.inventory.addItemStackToInventory(back)) return true;
+        UltimateStorage.unlock(player.getUniqueID());
+        return UltimateStorage.store(player.getUniqueID(), back);
     }
 
     /** 只有原物品确实不在玩家身上时才补回，避免“复制一份掉落”造成复制。 */

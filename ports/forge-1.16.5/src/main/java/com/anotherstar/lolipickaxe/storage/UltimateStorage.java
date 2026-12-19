@@ -158,7 +158,11 @@ public final class UltimateStorage {
         for (int i = 0; i < SLOTS; i++) {
             if (container.getStackInSlot(i).isEmpty()) {
                 container.setInventorySlotContents(i, stack.copy());
-                save(id, container);
+                if (!save(id, container)) {
+                    // 保存失败时不要谎报成功，让调用方把物品留在世界/背包里，避免“存进储物室就消失”。
+                    container.setInventorySlotContents(i, ItemStack.EMPTY);
+                    return false;
+                }
                 unlock(id);
                 return true;
             }
@@ -192,12 +196,8 @@ public final class UltimateStorage {
         }
     }
 
-    public static void save(UUID id, Inventory container) {
-        if (id == null) return;
-        // 储物室内容变化时同步刷新缓存，保证「是否持有」判定即时生效。
-        ULTIMATE_CACHE.put(id, scan(container, true, id));
-        PROTECTED_CACHE.put(id, scan(container, false, id));
-        ATTACK_EXEMPT_CACHE.put(id, scanAttackExempt(container, id));
+    public static boolean save(UUID id, Inventory container) {
+        if (id == null) return false;
         try {
             Files.createDirectories(dir());
             CompoundNBT root = new CompoundNBT();
@@ -222,8 +222,14 @@ public final class UltimateStorage {
             } catch (java.nio.file.AtomicMoveNotSupportedException notAtomic) {
                 Files.move(temp, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
+            // 写盘成功后才刷新缓存，避免保存失败时缓存与文件不一致。
+            ULTIMATE_CACHE.put(id, scan(container, true, id));
+            PROTECTED_CACHE.put(id, scan(container, false, id));
+            ATTACK_EXEMPT_CACHE.put(id, scanAttackExempt(container, id));
+            return true;
         } catch (Exception e) {
             LoliPickaxe.LOGGER.warn("[LoliPickaxe] 终极储藏室保存失败", e);
+            return false;
         }
     }
 }

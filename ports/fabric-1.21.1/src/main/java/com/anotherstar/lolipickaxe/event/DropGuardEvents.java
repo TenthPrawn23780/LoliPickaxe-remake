@@ -166,7 +166,8 @@ public final class DropGuardEvents {
             var protectors = entity.level().getEntitiesOfClass(Player.class, entity.getBoundingBox().inflate(8.0D));
             for (Player protector : protectors) {
                 if (!Protection.isProtected(protector)) continue;
-                if (!LoliArbiter.restoreIfMissing(protector, stack)) continue;
+                // 地上的这把是独立物品：即使玩家身上已有同款，也必须真正补回/保留，不能因 contains 直接删掉。
+                if (!LoliArbiter.restoreDropped(protector, stack)) continue;
                 event.setCanceled(true);
                 return;
             }

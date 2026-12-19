@@ -69,7 +69,16 @@ public class UltimateStorageMenu extends Container {
     @Override
     public void onContainerClosed(PlayerEntity player) {
         super.onContainerClosed(player);
-        if (!player.world.isRemote) UltimateStorage.save(player.getUniqueID(), container);
+        if (player.world.isRemote) return;
+        if (!UltimateStorage.save(player.getUniqueID(), container)) {
+            // 极端情况下存盘失败：把储物室物品退回背包/掉在脚下，绝不能因关界面直接消失。
+            for (int i = 0; i < STORAGE_SLOTS; i++) {
+                ItemStack stack = container.getStackInSlot(i);
+                if (stack.isEmpty()) continue;
+                container.setInventorySlotContents(i, ItemStack.EMPTY);
+                if (!player.inventory.addItemStackToInventory(stack)) player.dropItem(stack, false);
+            }
+        }
     }
 
     /**
