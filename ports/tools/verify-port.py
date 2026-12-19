@@ -177,6 +177,23 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 4.4 防回归：氪金萝莉恒满级 + 储物室 B 方案（页数/堆叠真实受限）
+    print('\n[4.4] 氪金萝莉满级 + 储物室上限')
+    lv = pkg + 'core/LoliPickaxeLevels.java'
+    if os.path.exists(lv) and 'LoliPickaxeItem) return type.maxLevel' not in open(lv).read():
+        print('  ❌ 氪金萝莉未恒满级，主手持氪金萝莉时加成会消失')
+        ok = False
+    else:
+        print('  ✅ 氪金萝莉恒满级')
+    st = pkg + 'storage/PagedPickaxeStorage.java'
+    if os.path.exists(st):
+        ss = open(st).read()
+        if 'stackCap' not in ss or 'return false;' not in ss[ss.find('unlimitedPages'):ss.find('unlimitedPages')+250]:
+            print('  ❌ 储物室未按 B 方案限制页数/堆叠上限')
+            ok = False
+        else:
+            print('  ✅ 储物室页数/堆叠上限受限')
+
     # 4.5 防回归：萝莉镐必须耐久无限（覆盖 hurtEnemy/mineBlock 杜绝损耗）
     spi = pkg + 'item/SmallLoliPickaxeItem.java'
     if os.path.exists(spi):
