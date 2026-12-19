@@ -91,7 +91,7 @@ public final class ClientKeybinds {
         if (held == null || held.isEmpty()) return false;
         if (held.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return true;
         if (!(held.getItem() instanceof SmallLoliPickaxeItem)) return false;
-        return com.anotherstar.lolipickaxe.item.LoliPickaxeLevels.get(
+        return com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(
                 held, com.anotherstar.lolipickaxe.item.UpgradeType.NETHER_STAR) > 0;
     }
 
