@@ -145,18 +145,19 @@ public final class LoliArbiter {
     }
 
     /** 只有原物品确实不在玩家身上时才补回，避免“复制一份掉落”造成复制。 */
-    public static void restoreIfMissing(PlayerEntity player, ItemStack stack) {
-        if (player == null || stack == null || stack.isEmpty()) return;
-        if (contains(player, stack)) return;
+    public static boolean restoreIfMissing(PlayerEntity player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
+        if (contains(player, stack)) return true;
         ItemStack back = stack.copy();
         // 正开着专属储物室时放回菜单格子，否则会被关界面时的旧副本覆盖。
         if (player.openContainer instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) {
             com.anotherstar.lolipickaxe.menu.UltimateStorageMenu menu =
                     (com.anotherstar.lolipickaxe.menu.UltimateStorageMenu) player.openContainer;
-            if (menu.storeBack(back)) return;
+            if (menu.storeBack(back)) return true;
         }
+        // 优先退回背包：丢出后应直接回到背包，而不是进储物室“消失”。
+        if (player.inventory.addItemStackToInventory(back)) return true;
         UltimateStorage.unlock(player.getUniqueID());
-        if (UltimateStorage.store(player.getUniqueID(), back)) return;
-        player.inventory.addItemStackToInventory(back);
+        return UltimateStorage.store(player.getUniqueID(), back);
     }
 }

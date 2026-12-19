@@ -214,10 +214,9 @@ public final class Factorial {
         try { return tag.getUUID(TAG_CREATOR); } catch (Exception e) { return null; }
     }
 
-    /** 第一次获得带阶乘集合的物品的玩家即为制作者（氪金萝莉除外）。 */
+    /** 第一次获得带阶乘集合的物品的玩家即为制作者（氪金萝莉同样绑定）。 */
     public static void claim(ItemStack stack, Player player) {
         if (!isLoli(stack) || player == null) return;
-        if (stack.getItem() instanceof LoliPickaxeItem) return;
         if (level(stack) <= 0) return;
         CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
         if (tag != null && tag.hasUUID(TAG_CREATOR)) return;
@@ -232,7 +231,6 @@ public final class Factorial {
 
     public static void setCreator(ItemStack stack, Player player) {
         if (stack == null || stack.isEmpty() || player == null) return;
-        if (stack.getItem() instanceof LoliPickaxeItem) return;
         com.anotherstar.lolipickaxe.api.ItemDataHolder.get().editableTag(stack).putUUID(TAG_CREATOR, player.getUUID());
     }
 

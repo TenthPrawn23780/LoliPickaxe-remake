@@ -59,13 +59,13 @@ public final class CreatorRecallEvents {
         if (owner == null) return false;
         ItemStack back = stack.copy();
         if (owner.getInventory().add(back)) return true;
-        // 背包满了就掉在制作者脚下，至少不会丢。
-        owner.drop(back, false);
-        return true;
+        // 背包满了先存入专属储物室；不能走 owner.drop（会再次触发召回形成递归）。
+        com.anotherstar.lolipickaxe.storage.UltimateStorage.unlock(owner.getUUID());
+        return com.anotherstar.lolipickaxe.storage.UltimateStorage.store(owner.getUUID(), back);
     }
 
     /** 掉落物进入世界：满级且制作者在线就立刻收回，否则原地固定并常加载区块。 */
-    @SubscribeEvent
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.HIGHEST)
     public static void onItemJoin(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof ItemEntity entity)) return;
         if (!(entity.level() instanceof ServerLevel level)) return;

@@ -108,7 +108,11 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
      */
     @Override
     public void inventoryTick(ItemStack stack, World level, Entity entity, int slot, boolean selected) {
-        // 名称由下面重写的 getDisplayName 提供，这里不再写 NBT。
+        // 名称由下面重写的 getDisplayName 提供；首次进入背包时把制作者绑定到持有者。
+        if (!level.isRemote && entity instanceof net.minecraft.entity.player.PlayerEntity) {
+            net.minecraft.entity.player.PlayerEntity player = (net.minecraft.entity.player.PlayerEntity) entity;
+            com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
+        }
     }
 
     @Override

@@ -563,6 +563,52 @@ def main(port):
         else:
             print('  ✅ 所有界面均覆盖 renderBackground')
 
+    # 6 本次修复回归：创造栏绑定 / 丢出召回 / 白板挖掘 / Fabric 死亡不掉落 / Curios 诅咒免疫
+    print('\n[6] 创造栏绑定 / 召回 / 白板挖掘 / 死亡不掉落 / Curios 诅咒免疫')
+    bad6 = []
+    facp = pkg + 'core/Factorial.java'
+    facs = open(facp).read() if os.path.exists(facp) else ''
+    if 'if (stack.getItem() instanceof LoliPickaxeItem) return;' in facs:
+        bad6.append('Factorial 仍跳过氪金萝莉制作者绑定')
+    lp = pkg + 'item/LoliPickaxeItem.java'
+    lps = open(lp).read() if os.path.exists(lp) else ''
+    if 'Factorial.claim' not in lps:
+        bad6.append('氪金萝莉 inventoryTick 未绑定制作者')
+    crp = pkg + 'event/CreatorRecallEvents.java'
+    if os.path.exists(crp):
+        crs = open(crp).read()
+        if 'onItemJoin' in crs and 'HIGHEST' not in crs:
+            bad6.append('CreatorRecallEvents.onItemJoin 未设最高优先级')
+    if 'fabric-' in port:
+        lmp = pkg + 'event/LegacyMiningEvents.java'
+        lms = open(lmp).read() if os.path.exists(lmp) else ''
+        if 'PlayerBlockBreakEvents.BEFORE' in lms and 'hasAnyUpgrade' not in lms:
+            bad6.append('Fabric BEFORE 拦截了白板萝莉挖掘')
+        pmp = pkg + 'mixin/PlayerMixin.java'
+        pms = open(pmp).read() if os.path.exists(pmp) else ''
+        if 'DropCapture.DROPS' not in pms:
+            bad6.append('Fabric Player.drop 未捕获死亡掉落')
+        dgp = pkg + 'event/DropGuardEvents.java'
+        dgs = open(dgp).read() if os.path.exists(dgp) else ''
+        if 'Factorial.level(stack) >= 4' not in dgs:
+            bad6.append('Fabric 死亡不掉落门槛不是 >=4')
+    if 'loli-build' in port:
+        cdp = pkg + 'curios/CuriosDirect.java'
+        cds = open(cdp).read() if os.path.exists(cdp) else ''
+        if 'CurioUnequipEvent' not in cds:
+            bad6.append('Curios 未处理 CurioUnequipEvent（绑定诅咒免疫无效）')
+        mjp = port.rstrip('/') + '/src/main/resources/lolipickaxe.mixins.json'
+        if os.path.exists(mjp) and 'CuriosArmorSlotMixin' not in open(mjp).read():
+            bad6.append('Curios 盔甲槽 Mixin 未注册')
+        cm = pkg + 'mixin/CuriosArmorSlotMixin.java'
+        if not os.path.exists(cm):
+            bad6.append('缺少 CuriosArmorSlotMixin')
+    if bad6:
+        print('  ❌ ' + '；'.join(bad6))
+        ok = False
+    else:
+        print('  ✅ 创造栏绑定/召回/白板挖掘/死亡不掉落/Curios诅咒免疫 检查通过')
+
     print('\n' + ('=' * 40))
     print('结论:', '✅ 通过' if ok else '❌ 未通过，需同步')
     return 0 if ok else 1
