@@ -22,7 +22,7 @@ public final class PagedPickaxeStorage {
     public static final String TAG_COUNT = "LoliCount";
     public static final String TAG_COUNT_BIG = "LoliCountBig";
     /** 单格理论容量：约 1e100，显示时使用科学记数法。 */
-    public static final BigInteger MAX_COUNT = BigInteger.TEN.pow(1000);
+    public static final BigInteger MAX_COUNT = BigInteger.TEN.pow(20000);
     /** 「无限页」的逻辑页码上限；页数据按需惰性创建，不会预先分配。 */
     public static final int LOGICAL_UNLIMITED = Integer.MAX_VALUE / 4;
 
@@ -32,7 +32,7 @@ public final class PagedPickaxeStorage {
      * SetPagePacket(2^31-1) 再放一件物品，服务端就会尝试分配上亿个 CompoundNBT 直接 OOM。
      */
     /** 页码安全上限（只防异常 NBT 撑爆内存，不再是 4096 那种硬限制）。 */
-    public static final int MAX_PAGE = 10000;
+    public static final int MAX_PAGE = Integer.MAX_VALUE / 2;
 
     /** 把任意来源（NBT / 客户端包）的页码钳到安全区间；负数一律视为第 0 页。 */
     /**
@@ -220,17 +220,14 @@ public final class PagedPickaxeStorage {
      * 氪金萝莉没有下界之星等级时按满级算，所以不会只剩 2 页。</p>
      */
     public static int pageCount(ItemStack pickaxe) {
-        int star = LoliPickaxeLevels.get(pickaxe, UpgradeType.NETHER_STAR);
-        if (isLoliPickaxe(pickaxe) && star <= 0) star = UpgradeType.NETHER_STAR.maxLevel;
-        double pages;
-        try {
-            pages = com.anotherstar.lolipickaxe.core.Factorial.pages(pickaxe);
-        } catch (Throwable ignored) {
-            pages = star <= 0 ? 2.0D : LoliValues.backpackPage(star);
-        }
-        if (!(pages >= 1.0D)) pages = star <= 0 ? 2.0D : LoliValues.backpackPage(star);
-        if (pages > MAX_PAGE) pages = MAX_PAGE;
-        return Math.max(2, (int) pages);
+        // 上限由阶乘增幅公式精确算出（BigDecimal，不钳制到 1e1000），再按协议 int 上限收敛。
+        // 实际页数据始终惰性创建，不会按这个上限预分配，故不会 OOM。
+        java.math.BigDecimal pages = com.anotherstar.lolipickaxe.core.Factorial.pagesBig(pickaxe);
+        java.math.BigInteger cap = pages.toBigInteger();
+        java.math.BigInteger protocolMax = java.math.BigInteger.valueOf(MAX_PAGE);
+        if (cap.compareTo(protocolMax) > 0) cap = protocolMax;
+        if (cap.signum() < 2) cap = java.math.BigInteger.valueOf(2L);
+        return cap.intValue();
     }
 
     /**
@@ -239,11 +236,9 @@ public final class PagedPickaxeStorage {
      */
     public static BigInteger stackCap(ItemStack pickaxe) {
         try {
-            double value = com.anotherstar.lolipickaxe.core.Factorial.stackLimit(pickaxe);
-            if (value > 0.0D && !Double.isInfinite(value) && !Double.isNaN(value)) {
-                BigInteger cap = java.math.BigDecimal.valueOf(value).toBigInteger();
-                if (cap.signum() > 0) return cap.min(MAX_COUNT);
-            }
+            java.math.BigDecimal value = com.anotherstar.lolipickaxe.core.Factorial.stackLimitBig(pickaxe);
+            java.math.BigInteger cap = value.toBigInteger();
+            if (cap.signum() > 0) return cap;
         } catch (Throwable ignored) {
         }
         return BigInteger.valueOf(64L);
@@ -314,14 +309,10 @@ public final class PagedPickaxeStorage {
         // 特殊条目占位只展开一次，后面的三层循环直接查集合，不再逐格读 NBT。
         java.util.Set<Long> specialSlots = specialSlotKeys(pickaxe);
         int pageCount;
-        if (unlimited) {
-            // 惰性：只加载已存在的页，新页在真正需要时再追加，避免上亿空页占内存。
-            // 同时受 MAX_PAGE 保护：被改坏的 NBT 里塞了上百万页也不会一次性全读进内存。
-            pageCount = Math.min(Math.max(1, list.size()), MAX_PAGE);
-        } else {
-            pageCount = Math.min(pageCount(pickaxe), MAX_PAGE);
-            while (list.size() < pageCount) list.add(new CompoundNBT());
-        }
+        // 一律惰性：只加载已存在的页，新页在真正需要时再追加。
+        // 页数上限虽由增幅公式算出（可达 1e999），但页数据绝不预分配，避免 OOM。
+        pageCount = Math.min(Math.max(1, list.size()), MAX_PAGE);
+        int pageLimit = pageCount(pickaxe);
         // 记录真正改动过的页；收尾时只重新序列化这些页，没动过的页原样留在 NBT 里，避免整包重写。
         java.util.BitSet dirtyPages = new java.util.BitSet();
 
@@ -388,7 +379,7 @@ public final class PagedPickaxeStorage {
             }
 
             // 无限页：放不下就按需开新页（阶乘集合 / 氪金萝莉）；页数受 MAX_PAGE 硬上限保护。
-            while (left.signum() > 0 && unlimited && protos.size() < MAX_PAGE) {
+            while (left.signum() > 0 && protos.size() < pageLimit && protos.size() < MAX_PAGE) {
                 int newPage = protos.size();
                 ItemStack[] slotProtos = new ItemStack[SLOTS_PER_PAGE];
                 java.util.Arrays.fill(slotProtos, ItemStack.EMPTY);
