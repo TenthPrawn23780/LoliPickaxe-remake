@@ -94,7 +94,7 @@ public final class MiningEvents {
         if (state.isAir()) return;
         if (!(stack.getItem() instanceof LoliPickaxeItem)
                 && !state.getMaterial().isLiquid()
-                && state.getDestroySpeed(level, center) >= 0) return;
+                && state.getBlockHardness(level, center) >= 0) return;
         // 氪金萝莉：只要开始挖掘就立刻破坏，不看挖掘速度与硬度，也不受其他模组拦截影响。
 
         event.setCanceled(true);
