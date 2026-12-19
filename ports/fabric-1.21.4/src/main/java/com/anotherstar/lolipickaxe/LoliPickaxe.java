@@ -34,6 +34,7 @@ public class LoliPickaxe implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        LOGGER.warn("[LoliDiag] onInitialize begin");
         // 平台抽象必须最先注入：共享源码（combat/core/network 等）都依赖它们。
         com.anotherstar.lolipickaxe.api.PlatformHolder.install(
                 com.anotherstar.lolipickaxe.fabric.FabricPlatform.INSTANCE);
@@ -46,7 +47,9 @@ public class LoliPickaxe implements ModInitializer {
         com.anotherstar.lolipickaxe.api.LoliSnapshotHolder.install(
                 player -> com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player));
 
+        LOGGER.warn("[LoliDiag] holders installed");
         LoliConfig.load();
+        LOGGER.warn("[LoliDiag] config loaded");
 
         // 先注册实体类型（物品里的生成蛋会引用它），再注册其它内容。
         ModEntities.bootstrap();
@@ -58,13 +61,16 @@ public class LoliPickaxe implements ModInitializer {
         ModRecipes.bootstrap();
         ModEnchantments.bootstrap();
         ModCreativeTabs.bootstrap();
+        LOGGER.warn("[LoliDiag] registries bootstrapped");
 
         com.anotherstar.lolipickaxe.api.LoliRegistryHolder.install(
                 com.anotherstar.lolipickaxe.fabric.FabricLoliRegistry.INSTANCE);
 
         FabricDefaultAttributeRegistry.register(ModEntities.LOLI.get(), com.anotherstar.lolipickaxe.entity.LoliEntity.createAttributes());
 
+        LOGGER.warn("[LoliDiag] about to ModNetwork.register");
         ModNetwork.register();
+        LOGGER.warn("[LoliDiag] ModNetwork registered");
         CommonEvents.init();
         com.anotherstar.lolipickaxe.event.AbsoluteAttackTickEvent.register();
         com.anotherstar.lolipickaxe.event.LegacyMiningEvents.init();
@@ -73,8 +79,11 @@ public class LoliPickaxe implements ModInitializer {
         // 事件层统一注册入口（代理落地）：绝对防御 tick、玩家/掉落/状态处理器。
         com.anotherstar.lolipickaxe.event.EventBootstrap.register();
 
+        LOGGER.warn("[LoliDiag] about to unlockAttributeCaps");
         LoliGameplayEvents.unlockAttributeCaps();
+        LOGGER.warn("[LoliDiag] attribute caps unlocked");
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
+        LOGGER.warn("[LoliDiag] onInitialize END");
         LOGGER.info("[LoliPickaxe] 已加载 {} 项配置，13 种升级类型", LoliConfig.optionCount());
     }
 
