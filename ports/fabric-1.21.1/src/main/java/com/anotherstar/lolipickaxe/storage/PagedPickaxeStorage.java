@@ -31,7 +31,7 @@ public final class PagedPickaxeStorage {
      * [0, MAX_PAGE]。saveVirtual 会按 page 补齐 PageList，不钳制的话客户端只要发一个
      * SetPagePacket(2^31-1) 再放一件物品，服务端就会尝试分配上亿个 CompoundTag 直接 OOM。
      */
-    public static final int MAX_PAGE = Integer.MAX_VALUE / 2;
+    public static final int MAX_PAGE = 10000;
 
     /** 把任意来源（NBT / 客户端包）的页码钳到安全区间；负数一律视为第 0 页。 */
     /**
@@ -185,7 +185,7 @@ public final class PagedPickaxeStorage {
         LoliStoreRepository.flush(pickaxe);
             return;
         }
-        while (list.size() <= page) list.add(new CompoundTag());
+        while (list.size() <= page && list.size() <= MAX_PAGE) list.add(new CompoundTag());
         CompoundTag pageTag = list.getCompound(page);
         pageTag.put(TAG_ITEMS, items);
         list.set(page, pageTag);
@@ -395,7 +395,7 @@ public final class PagedPickaxeStorage {
         }
 
         pageCount = protos.size();
-        while (list.size() < pageCount) list.add(new CompoundTag());
+        while (list.size() < pageCount && list.size() <= MAX_PAGE) list.add(new CompoundTag());
         for (int p = 0; p < pageCount; p++) {
             // 没被改动过的页跳过重写：旧实现每次收纳都会把所有页重新序列化一遍。
             if (!dirtyPages.get(p)) continue;
