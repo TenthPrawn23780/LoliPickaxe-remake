@@ -41,9 +41,28 @@ public final class ForcedLootDrop {
         }
     }
 
-    /** 调用原版 dropAllDeathLoot（1.20.5+ 签名：ServerLevel + DamageSource）。 */
+    /** 调用原版 dropAllDeathLoot（protected，需反射；双名兼容官方/intermediary 映射）。 */
     private static void dropAllLoot(LivingEntity target, ServerLevel level, DamageSource src) {
-        target.dropAllDeathLoot(level, src);
+        // 1.20.5+ 签名 (ServerLevel, DamageSource)；1.20.1 签名 (DamageSource)
+        // 官方名 + 各版本 obf/intermediary 名全列，确保任何映射环境都能找到
+        String[] names21 = {"dropAllDeathLoot", "m_6668_", "a", "b"};
+        String[] names20 = {"dropAllDeathLoot", "d", "g"};
+        Class<?>[] types21 = {ServerLevel.class, DamageSource.class};
+        Class<?>[] types20 = {DamageSource.class};
+        Object[] args21 = {level, src};
+        Object[] args20 = {src};
+        for (java.lang.reflect.Method m : LivingEntity.class.getDeclaredMethods()) {
+            String n = m.getName();
+            Class<?>[] pt = m.getParameterTypes();
+            if (java.util.Arrays.asList(names21).contains(n) && java.util.Arrays.equals(pt, types21)) {
+                try { m.setAccessible(true); m.invoke(target, args21); } catch (Throwable ignored) {}
+                return;
+            }
+            if (java.util.Arrays.asList(names20).contains(n) && java.util.Arrays.equals(pt, types20)) {
+                try { m.setAccessible(true); m.invoke(target, args20); } catch (Throwable ignored) {}
+                return;
+            }
+        }
     }
 
 }
