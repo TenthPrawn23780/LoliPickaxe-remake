@@ -74,11 +74,11 @@ public class LoliPickaxeItem extends SmallLoliPickaxeItem {
      */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
-        // 1.16.5/1.20.1/1.21 的 ItemStack 名称都**不做缓存**（每次现取），
-        // 因此不需要每 tick 往物品写名称。之前每 tick 写一次会让手里的萝莉
-        // NBT/组件持续变化：客户端表现为物品反复「重新加载」，
-        // 并且会打断容器同步——打开储物室/黑名单后界面被立刻关掉。
-        // 名称由下面重写的 getName(ItemStack) 提供。
+        // 名称由下面重写的 getName(ItemStack) 提供，不写名称 NBT；
+        // 但创造栏/命令得到的氪金萝莉首次进入背包时要绑定制作者，丢出后才能被召回。
+        if (!level.isClientSide && entity instanceof net.minecraft.world.entity.player.Player player) {
+            com.anotherstar.lolipickaxe.core.Factorial.claim(stack, player);
+        }
     }
 
     @Override
