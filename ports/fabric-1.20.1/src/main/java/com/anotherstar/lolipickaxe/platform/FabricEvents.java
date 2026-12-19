@@ -53,7 +53,14 @@ public final class FabricEvents {
             if (entity instanceof net.minecraft.world.entity.LivingEntity
                     || (entity instanceof net.minecraft.world.entity.item.ItemEntity item
                         && item.getItem().getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) {
-                EventBus.post(new EntityJoinLevelEvent(entity, world));
+                EntityJoinLevelEvent event = new EntityJoinLevelEvent(entity, world);
+                EventBus.post(event);
+                // Fabric 的 ENTITY_LOAD 是「加载后」回调，无法通过事件阻止实体加入世界；
+                // 订阅者（CreatorRecallEvents / DropGuardEvents）setCanceled 前已把物品交回背包，
+                // 这里必须兑现取消：丢弃掉落物本体，否则背包补一份 + 掉落物还在 = 复制。
+                if (event.isCanceled() && entity instanceof net.minecraft.world.entity.item.ItemEntity) {
+                    entity.discard();
+                }
             }
         });
 
