@@ -10,7 +10,7 @@ import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 public final class SpecialDeltaPacket {
 
     /** 热量等数量字符串可能长达 1001 位（10^1000），上限必须大于它，否则会被截断成错误值。 */
-    private static final int COUNT_UTF = 20000;
+    private static final int COUNT_UTF = 25000;
 
     private int containerId;
     private int[] removed = new int[0];
