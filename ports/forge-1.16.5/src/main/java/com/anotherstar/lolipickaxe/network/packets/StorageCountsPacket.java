@@ -7,8 +7,8 @@ import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 
 public final class StorageCountsPacket {
 
-    /** BigInteger 数量字符串可达 1e9999 以上（堆叠上限不设限），UTF 上限须足够大且不超过协议 32767。 */
-    private static final int COUNT_UTF = 20000;
+    /** BigInteger 数量字符串可达 1e9999 以上（堆叠上限不设限），UTF 上限须 > MAX_COUNT 位数(20001) 且 < 协议 32767。 */
+    private static final int COUNT_UTF = 25000;
     private int containerId;
     private int page;
     private String[] counts = new String[0];
