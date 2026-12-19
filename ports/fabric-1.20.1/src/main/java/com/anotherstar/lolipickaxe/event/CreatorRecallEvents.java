@@ -36,6 +36,10 @@ public final class CreatorRecallEvents {
     /** 已扫描过的区块，避免重复遍历。 */
     private static final java.util.Set<Long> SCANNED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /** 待扫描区块队列：CHUNK_LOAD 只入队，容器扫描放到 tick 低频执行，避免阻塞区块加载。 */
+    private static final java.util.concurrent.ConcurrentLinkedQueue<net.minecraft.world.level.chunk.LevelChunk> PENDING_CHUNKS =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+
     private CreatorRecallEvents() {}
 
     /** 该物品是否属于「满级阶乘集合」召回对象。 */
@@ -84,6 +88,7 @@ public final class CreatorRecallEvents {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel level)) return;
         if (level.getGameTime() % 20L != 0L) return;
+        scanPendingChunks(level);
         for (Entity raw : level.getAllEntities()) {
             if (!(raw instanceof ItemEntity)) continue;
             ItemEntity item = (ItemEntity) raw;
@@ -110,16 +115,26 @@ public final class CreatorRecallEvents {
         if (level == null || chunk == null) return;
         long key = chunk.getPos().toLong();
         if (!SCANNED_CHUNKS.add(key)) return;
+        // 只入队：区块加载回调里同步遍历方块实体会连锁加载/死锁，导致间歇性进不去地图。
+        PENDING_CHUNKS.add(chunk);
+    }
 
-        for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-            if (!(blockEntity instanceof Container)) continue;
-            Container container = (Container) blockEntity;
-            for (int i = 0; i < container.getContainerSize(); i++) {
-                ItemStack stack = container.getItem(i);
-                if (!recallable(stack)) continue;
-                ItemStack copy = stack.copy();
-                if (!recall(level, copy)) continue;
-                container.removeItem(i, stack.getCount());
+    /** 在 tick 中低频批量扫描待处理区块（每 20 tick，最多 8 个）。 */
+    private static void scanPendingChunks(ServerLevel level) {
+        for (int n = 0; n < 8; n++) {
+            LevelChunk chunk = PENDING_CHUNKS.poll();
+            if (chunk == null) break;
+            if (chunk.getBlockEntities() == null) continue;
+            for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                if (!(blockEntity instanceof Container)) continue;
+                Container container = (Container) blockEntity;
+                for (int i = 0; i < container.getContainerSize(); i++) {
+                    ItemStack stack = container.getItem(i);
+                    if (!recallable(stack)) continue;
+                    ItemStack copy = stack.copy();
+                    if (!recall(level, copy)) continue;
+                    container.removeItem(i, stack.getCount());
+                }
             }
         }
     }
