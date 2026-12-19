@@ -62,14 +62,17 @@ public final class CreatorRecallEvents {
         if (owner == null) return false;
         ItemStack back = stack.copy();
         if (owner.getInventory().add(back)) return true;
-        // 背包满了就掉在制作者脚下，至少不会丢。
-        owner.drop(back, false);
-        return true;
+        // 背包满了先存入专属储物室；不能走 owner.drop（会再次触发召回形成递归）。
+        com.anotherstar.lolipickaxe.storage.UltimateStorage.unlock(owner.getUUID());
+        return com.anotherstar.lolipickaxe.storage.UltimateStorage.store(owner.getUUID(), back);
     }
 
     /** 掉落物进入世界：满级且制作者在线就立刻收回，否则原地固定并常加载区块。 */
-    @SubscribeEvent
+    @SubscribeEvent(priority = com.anotherstar.lolipickaxe.bridge.EventPriority.HIGHEST)
     public static void onItemJoin(EntityJoinLevelEvent event) {
+        // 死亡掉落收集期间：实体先进入世界再统一结算 LivingDropsEvent，
+        // 这里不能抢先召回/补回，否则满级萝莉会回到垂死玩家背包并随死亡丢失。
+        if (com.anotherstar.lolipickaxe.util.DropCapture.DROPS.get() != null) return;
         if (!(event.getEntity() instanceof ItemEntity entity)) return;
         if (!(entity.level() instanceof ServerLevel level)) return;
         ItemStack stack = entity.getItem();
