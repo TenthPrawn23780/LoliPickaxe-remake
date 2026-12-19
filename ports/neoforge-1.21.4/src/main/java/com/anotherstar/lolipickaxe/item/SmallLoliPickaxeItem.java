@@ -55,6 +55,13 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         return super.use(level, player, hand);
     }
 
+    // 氪金萝莉/普通萝莉耐久无限：DiggerItem 的 hurtEnemy/mineBlock 会调用 hurtAndBreak，
+    // 在 1.21.x 组件系统下 0 耐久镐一击即碎；这里直接返回 true 且不调用 super，杜绝任何耐久损耗。
+    @Override public boolean hurtEnemy(ItemStack stack, net.minecraft.world.entity.LivingEntity target,
+                                       net.minecraft.world.entity.LivingEntity attacker) { return true; }
+    @Override public boolean mineBlock(ItemStack stack, Level level, BlockState state, net.minecraft.core.BlockPos pos,
+                                       net.minecraft.world.entity.LivingEntity miner) { return true; }
+
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return true;
