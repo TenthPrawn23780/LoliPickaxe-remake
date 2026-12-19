@@ -197,7 +197,10 @@ public final class PassiveBonusEvents {
     private static void applyBuffs(Player player, java.util.List<ItemStack> bags) {
         UUID id = player.getUUID();
         int level = 0;
-        for (ItemStack bag : bags) {
+        // 大改：buff 只按「是否持有萝莉」判定，不经 canUse/制作者过滤。
+        // 主手持满级萝莉时 canUse 可能因 creatorOnly 判定把它过滤掉，导致 bags 为空、buff 被清除。
+        // 状态效果属于持有型加成，只要身上有萝莉就应生效，故直接从 findPickaxes 读取。
+        for (ItemStack bag : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player)) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
         }
         Set<MobEffect> previous = APPLIED_BUFFS.getOrDefault(id, Set.of());
@@ -238,8 +241,9 @@ public final class PassiveBonusEvents {
 
     /** 每 tick 把持续时间顶回 20 秒，让界面上的剩余时间始终保持 20 秒。 */
     private static void refreshEffect(Player player, MobEffect effect, int duration, int amplifier) {
-        MobEffectInstance current = player.getEffect(effect);
-        if (current != null && current.getAmplifier() == amplifier && current.getDuration() == duration) return;
+        // 大改：无条件 addEffect。原版 MobEffectInstance.update 会在新时长更长时刷新旧效果；
+        // 旧的「duration 相等就 return」会在效果时长恰好等于目标值时跳过刷新，
+        // 导致 buff 不再续期、逐渐衰减消失（用户症状：主手持有时夜视全没）。
         player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true));
     }
 
