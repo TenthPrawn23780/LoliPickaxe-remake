@@ -65,7 +65,9 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         if (com.anotherstar.lolipickaxe.core.Factorial.level(stack) > 0) return Float.MAX_VALUE;
         int lv = LoliPickaxeLevels.get(stack, UpgradeType.IRON);
         if (lv > 0) return Float.MAX_VALUE;
-        return 64.0F;
+        // 白板萝莉没有任何挖掘加成：必须与源本一致返回 1.0F。
+        // 之前误写 64.0F 会让客户端秒挖但服务端不承认，导致挖不了方块。
+        return 1.0F;
     }
 
     /** 第一次获得带阶乘集合的物品的玩家即成为制作者。 */
