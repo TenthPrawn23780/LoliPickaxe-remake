@@ -229,7 +229,7 @@ public final class PassiveBonusEvents {
     private static void refreshEffect(Player player, Holder<MobEffect> effect, int duration, int amplifier) {
         MobEffectInstance current = player.getEffect(effect);
         if (current != null && current.getAmplifier() == amplifier && current.getDuration() == duration) return;
-        player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, false));
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true));
     }
 
     /** 配置页保存的药水效果：背包里每一把萝莉都会生效，不要求手持；全部丢弃后效果消失。 */
