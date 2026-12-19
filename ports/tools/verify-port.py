@@ -177,6 +177,27 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 4.5 防回归：萝莉镐必须耐久无限（覆盖 hurtEnemy/mineBlock 杜绝损耗）
+    spi = pkg + 'item/SmallLoliPickaxeItem.java'
+    if os.path.exists(spi):
+        ss = open(spi).read()
+        has_dmg = ('hurtEnemy' in ss and 'mineBlock' in ss) or ('hitEntity' in ss and 'onBlockDestroyed' in ss)
+        print('\n[4.5] 萝莉镐耐久无限')
+        if not has_dmg:
+            print('  ❌ 萝莉镐未覆盖 hurtEnemy/mineBlock，挖方块/打生物会损耗耐久直至消失')
+            ok = False
+        else:
+            print('  ✅ 萝莉镐覆盖 hurtEnemy/mineBlock，耐久无限')
+        # 1.21.x 还需 UNBREAKABLE 组件
+        if '1.21.' in port:
+            mi = pkg + 'registry/ModItems.java'
+            ms = open(mi).read() if os.path.exists(mi) else ''
+            if 'UNBREAKABLE' not in ms:
+                print('  ❌ 1.21.x 萝莉镐缺少 UNBREAKABLE 组件')
+                ok = False
+            else:
+                print('  ✅ 1.21.x 萝莉镐带 UNBREAKABLE 组件')
+
     # 5. 防回归：叠合配方必须按格子判定（每格一个材料即可），不检测堆叠数量
     print('\n[5] 叠合配方按格子判定')
     mr = pkg + 'recipe/ModRecipes.java'
