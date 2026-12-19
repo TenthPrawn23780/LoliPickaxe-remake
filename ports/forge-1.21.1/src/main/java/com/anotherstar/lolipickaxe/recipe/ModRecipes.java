@@ -213,14 +213,17 @@ public class ModRecipes {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (!(s.getItem() instanceof AddonItem a)) return null;
-                if (s.getCount() != 1) return null;
+                // 按格子判定：每个格子有一个该等级材料就算一个，不检测堆叠数量。
                 if (type == null) { type = a.type(); tier = AddonItem.tier(s); }
                 else if (type != a.type() || tier != AddonItem.tier(s)) return null;
                 count++;
             }
             if (type == null) return null;
-            if (count == 9 && tier < type.maxLevel) return new int[]{type.ordinal(), tier + 1};
-            if (count == 1 && tier > 1) return new int[]{type.ordinal(), -(tier - 1)};
+            // 必须限定在工作台 3×3 内：CraftingInput 是裁剪后的，9 合 1 要求占满 3×3，1 拆 9 要求单个格子。
+            boolean full3x3 = inv.width() == 3 && inv.height() == 3;
+            boolean single = inv.width() == 1 && inv.height() == 1;
+            if (count == 9 && full3x3 && tier < type.maxLevel) return new int[]{type.ordinal(), tier + 1};
+            if (count == 1 && single && tier > 1) return new int[]{type.ordinal(), -(tier - 1)};
             return null;
         }
 
