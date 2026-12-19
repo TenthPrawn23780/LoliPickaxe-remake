@@ -177,6 +177,24 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 4.3 防回归：堆叠/页数上限按阶乘公式精确计算、不设人为上限
+    print('\n[4.3] 堆叠/页数上限按公式无上限')
+    fac = pkg + 'core/Factorial.java'
+    st2 = pkg + 'storage/PagedPickaxeStorage.java'
+    fs = open(fac).read() if os.path.exists(fac) else ''
+    ss2 = open(st2).read() if os.path.exists(st2) else ''
+    if 'stackLimitBig' not in fs or 'pagesBig' not in fs:
+        print('  ❌ Factorial 缺少精确的 BigDecimal 堆叠/页数公式')
+        ok = False
+    elif 'TEN.pow(1000)' in ss2 or 'stackLimit(pickaxe)' in ss2:
+        print('  ❌ 储物室仍钳制到 1e1000 或使用 double 上限')
+        ok = False
+    elif 'pageLimit' not in ss2:
+        print('  ❌ 储物室未按公式上限惰性开页')
+        ok = False
+    else:
+        print('  ✅ 堆叠/页数按 BigDecimal 公式无上限，惰性开页')
+
     # 4.4 防回归：氪金萝莉恒满级 + 储物室 B 方案（页数/堆叠真实受限）
     print('\n[4.4] 氪金萝莉满级 + 储物室上限')
     lv = pkg + 'core/LoliPickaxeLevels.java'
