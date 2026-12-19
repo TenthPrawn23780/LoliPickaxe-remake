@@ -97,13 +97,7 @@ public final class PassiveBonusEvents {
                 applyStoredPotions(player, bags);
                 clearDebuffsAtMaxBuff(player, bags);
                 // 绝对防御：氪金萝莉（或勇气之霎满级）持有者每 tick 回满并清除负面状态。
-                if (LoliCombat.isProtected(player)) {
-                    if (player.ticksExisted % 10 == 0) {
-                        for (EffectInstance instance : new java.util.ArrayList<>(player.getActivePotionEffects())) {
-                            if (!instance.getPotion().isBeneficial()) player.removeActivePotionEffect(instance.getPotion());
-                        }
-                    }
-                }
+                // 负面效果清除统一由 clearDebuffsAtMaxBuff 负责（尊重 debuffImmunity 配置）。
                 // 氪金萝莉额外免疫火焰：只清状态，不做任何额外扫描，几乎零开销。
                 if (!bag.isEmpty() && LoliConfig.shieldEnabled
                         && bag.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
@@ -219,7 +213,7 @@ public final class PassiveBonusEvents {
             return;
         }
         // 状态效果时长走配置，默认 400 tick = 20 秒。
-        int ticks = Math.max(1, LoliConfig.EFFECT_DURATION);
+        int ticks = Math.max(20, LoliConfig.EFFECT_DURATION);
         Set<Effect> applied = new HashSet<>();
         for (int i = 0; i < LoliValues.buff(level); i++) {
             switch (i) {
@@ -269,13 +263,14 @@ public final class PassiveBonusEvents {
                         : net.minecraftforge.registries.ForgeRegistries.POTIONS.getValue(effectId);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));
-                refreshEffect(player, effect, Math.max(1, LoliConfig.potionDuration), amp);
+                refreshEffect(player, effect, Math.max(20, LoliConfig.potionDuration), amp);
                 applied.add(effect);
             }
         }
         Set<Effect> previous = APPLIED_POTIONS.getOrDefault(id, java.util.Collections.emptySet());
+        Set<Effect> stillBuffed = APPLIED_BUFFS.getOrDefault(id, java.util.Collections.emptySet());
         for (Effect effect : previous) {
-            if (!applied.contains(effect)) player.removeActivePotionEffect(effect);
+            if (!applied.contains(effect) && !stillBuffed.contains(effect)) player.removeActivePotionEffect(effect);
         }
         if (applied.isEmpty()) APPLIED_POTIONS.remove(id);
         else APPLIED_POTIONS.put(id, applied);
