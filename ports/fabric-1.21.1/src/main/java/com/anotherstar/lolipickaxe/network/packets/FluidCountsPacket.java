@@ -29,8 +29,8 @@ public final class FluidCountsPacket implements CustomPacketPayload {
     private static FluidCountsPacket decode(RegistryFriendlyByteBuf buf) { return new FluidCountsPacket(buf); }
 
 
-    /** BigInteger 数量字符串最长约 1001 位（MAX_COUNT = 10^1000），上限必须大于它，否则数字会被截断成错误值。 */
-    private static final int COUNT_UTF = 1200;
+    /** BigInteger 数量字符串可达 1e9999 以上（堆叠上限不设限），UTF 上限须足够大且不超过协议 32767。 */
+    private static final int COUNT_UTF = 20000;
 
     private int containerId;
     private String[] ids = new String[0];
