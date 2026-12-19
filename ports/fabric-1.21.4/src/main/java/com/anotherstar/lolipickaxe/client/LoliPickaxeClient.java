@@ -13,7 +13,6 @@ public class LoliPickaxeClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onInitializeClient begin");
         // 客户端包处理实现必须在收包前注入（服务端不安装）。
         com.anotherstar.lolipickaxe.api.ClientHandlersHolder.install(
                 com.anotherstar.lolipickaxe.fabric.FabricClientPacketHandlers.INSTANCE);
@@ -24,9 +23,7 @@ public class LoliPickaxeClient implements ClientModInitializer {
         ClientFluidMining.register();
         ClientUltimateAttack.register();
         ClientOutlineEvents.register();
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] about to ModNetwork.registerClient");
         ModNetwork.registerClient();
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onInitializeClient END");
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ClientKeybinds.onClientTick();
