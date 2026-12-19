@@ -177,6 +177,26 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 3.8 防回归：清负面统一走配置、效果归属不互相清、duration 下限
+    print('\n[3.8] buff 配置与归属')
+    import glob as _g38
+    evf = None
+    for ef in _g38.glob(pkg + 'event/*.java'):
+        if 'private static void applyBuffs' in open(ef).read(): evf = ef; break
+    if evf:
+        es = open(evf).read()
+        bad38 = False
+        if 'isProtected(player)' in es:
+            print('  ❌ isProtected 分支仍绕过 debuffImmunity 配置清负面')
+            bad38 = True
+        if 'stillBuffed' not in es:
+            print('  ❌ 状态升级/配置药水两个集合仍互相清除同一效果')
+            bad38 = True
+        if 'Math.max(20, LoliConfig.EFFECT_DURATION)' not in es:
+            print('  ❌ EFFECT_DURATION 下限未钳到 20')
+            bad38 = True
+        if bad38: ok = False
+        else: print('  ✅ 清负面走配置 + 效果归属互斥 + duration 下限20')
     # 3.9 防回归：buff 不依赖 canUse 过滤 + refreshEffect 强制续期
     print('\n[3.9] buff 续期与持有判定')
     import glob as _g39
