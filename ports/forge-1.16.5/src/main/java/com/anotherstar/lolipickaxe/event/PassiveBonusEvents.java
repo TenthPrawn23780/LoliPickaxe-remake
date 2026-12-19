@@ -203,7 +203,10 @@ public final class PassiveBonusEvents {
     private static void applyBuffs(PlayerEntity player, java.util.List<ItemStack> bags) {
         UUID id = player.getUniqueID();
         int level = 0;
-        for (ItemStack bag : bags) {
+        // 大改：buff 只按「是否持有萝莉」判定，不经 canUse/制作者过滤。
+        // 主手持满级萝莉时 canUse 可能因 creatorOnly 判定把它过滤掉，导致 bags 为空、buff 被清除。
+        // 状态效果属于持有型加成，只要身上有萝莉就应生效，故直接从 findPickaxes 读取。
+        for (ItemStack bag : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player)) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
         }
         Set<Effect> previous = APPLIED_BUFFS.getOrDefault(id, java.util.Collections.emptySet());
@@ -244,8 +247,7 @@ public final class PassiveBonusEvents {
 
     /** 每 tick 把持续时间顶回 20 秒，让界面上的剩余时间始终保持 20 秒。 */
     private static void refreshEffect(PlayerEntity player, Effect effect, int duration, int amplifier) {
-        EffectInstance current = player.getActivePotionEffect(effect);
-        if (current != null && current.getAmplifier() == amplifier && current.getDuration() == duration) return;
+        // 大改：无条件 addPotionEffect，由原版 update 刷新时长；避免 duration 相等时跳过续期导致 buff 消失。
         player.addPotionEffect(new EffectInstance(effect, duration, amplifier, false, true));
     }
 
