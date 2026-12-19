@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 /** 萝莉物品的无限 Forge 能量能力；Mekanism 等模组会按 Forge Energy 读取。 */
 public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider {
 
-    public static final InfiniteEnergy INSTANCE = new InfiniteEnergy(ItemStack.EMPTY);
+    public static final InfiniteEnergy INSTANCE = new InfiniteEnergy(net.minecraft.world.item.ItemStack.EMPTY);
     private final net.minecraft.world.item.ItemStack stack;
 
     private InfiniteEnergy(net.minecraft.world.item.ItemStack stack) { this.stack = stack; }
