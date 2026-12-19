@@ -61,6 +61,10 @@ public final class AttributeEvents {
     }
 
     public static void syncFortune(Player player, ItemStack stack) {
+        // 注册表在部分上下文（如世界刚加载/客户端）可能不可用，异常时只跳过时运同步，
+        // 绝不能让异常冒泡中断 onPlayerTick——否则主手持萝莉时 buff 续期会被整个跳过。
+        try {
+
         int level = LoliPickaxeLevels.get(stack, UpgradeType.LAPIS);
         if (level <= 0) return;
         int target = LoliValues.fortune(level);
@@ -71,6 +75,9 @@ public final class AttributeEvents {
         copy.enchant(Enchantments.BLOCK_FORTUNE, target);
         copy.enchant(Enchantments.MOB_LOOTING, target);
         player.getInventory().setItem(player.getInventory().selected, copy);
+    
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 反射解除攻击力/攻速上限，让假人等目标能显示真实伤害。 */
