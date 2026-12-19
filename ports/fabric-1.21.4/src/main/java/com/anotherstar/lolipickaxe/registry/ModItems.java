@@ -16,6 +16,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.Unbreakable;
 
 public class ModItems {
 
@@ -26,6 +27,11 @@ public class ModItems {
      */
     private static Item.Properties dataProps(Item.Properties props) {
         return props.component(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
+    }
+
+    /** 萝莉镐耐久无限：显式挂 Unbreakable 组件，否则 1.21.x 的 0 耐久镐挖一下就损坏消失。 */
+    private static Item.Properties unbreakableProps(Item.Properties props) {
+        return dataProps(props).component(net.minecraft.core.component.DataComponents.UNBREAKABLE, new Unbreakable(true));
     }
 
     /**
@@ -40,10 +46,10 @@ public class ModItems {
     }
 
     public static final Reg<Item> LOLI_PICKAXE = Reg.of(BuiltInRegistries.ITEM, "loli_pickaxe",
-            new LoliPickaxeItem(dataProps(itemProps("loli_pickaxe", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()))));
+            new LoliPickaxeItem(unbreakableProps(itemProps("loli_pickaxe", new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()))));
 
     public static final Reg<Item> SMALL_LOLI_PICKAXE = Reg.of(BuiltInRegistries.ITEM, "small_loli_pickaxe",
-            new SmallLoliPickaxeItem(dataProps(itemProps("small_loli_pickaxe", new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()))));
+            new SmallLoliPickaxeItem(unbreakableProps(itemProps("small_loli_pickaxe", new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()))));
 
     public static final Reg<Item> COAL_ADDON = addon(UpgradeType.COAL);
     public static final Reg<Item> IRON_ADDON = addon(UpgradeType.IRON);
