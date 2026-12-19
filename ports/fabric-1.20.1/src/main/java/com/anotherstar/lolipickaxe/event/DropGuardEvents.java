@@ -49,7 +49,7 @@ public final class DropGuardEvents {
         event.getDrops().removeIf(drop -> {
             ItemStack stack = drop.getItem();
             if (stack.getItem() instanceof SmallLoliPickaxeItem
-                    && Factorial.level(stack) >= UpgradeType.FACTORIAL.maxLevel) {
+                    && Factorial.level(stack) >= 4) {
                 kept.add(stack.copy());
                 return true;
             }
@@ -119,6 +119,7 @@ public final class DropGuardEvents {
     @SubscribeEvent
     public static void onToss(ItemTossEvent event) {
         if (event.getPlayer().level().isClientSide()) return;
+        if (com.anotherstar.lolipickaxe.util.DropCapture.DROPS.get() != null) return;
         ItemEntity entity = event.getEntity();
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
@@ -151,6 +152,8 @@ public final class DropGuardEvents {
     /** 区块重新加载出的掉落物同样套用保护。 */
     @SubscribeEvent
     public static void onJoin(EntityJoinLevelEvent event) {
+        // 死亡掉落收集期间：不要抢先回收/补回，交给 LivingDropsEvent 统一暂存。
+        if (com.anotherstar.lolipickaxe.util.DropCapture.DROPS.get() != null) return;
         if (!(event.getEntity() instanceof ItemEntity entity)) return;
         ItemStack stack = entity.getItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
@@ -160,8 +163,8 @@ public final class DropGuardEvents {
             var protectors = entity.level().getEntitiesOfClass(Player.class, entity.getBoundingBox().inflate(8.0D));
             for (Player protector : protectors) {
                 if (!Protection.isProtected(protector)) continue;
+                if (!LoliArbiter.restoreIfMissing(protector, stack)) continue;
                 event.setCanceled(true);
-                LoliArbiter.restoreIfMissing(protector, stack);
                 return;
             }
         }
