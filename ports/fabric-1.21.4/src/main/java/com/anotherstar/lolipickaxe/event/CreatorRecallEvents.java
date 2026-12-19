@@ -41,7 +41,7 @@ public final class CreatorRecallEvents {
      * 真正的容器扫描放到 onLevelTick 低频批量执行。
      * 在区块加载事件中同步遍历方块实体会触发连锁加载/死锁，是间歇性「进不去地图」的根因。
      */
-    private static final java.util.concurrent.ConcurrentLinkedQueue<net.minecraft.world.level.LevelChunk> PENDING_CHUNKS =
+    private static final java.util.concurrent.ConcurrentLinkedQueue<LevelChunk> PENDING_CHUNKS =
             new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     private CreatorRecallEvents() {}
