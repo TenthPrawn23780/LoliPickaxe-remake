@@ -186,8 +186,8 @@ def main(port):
     if evf:
         es = open(evf).read()
         bad38 = False
-        if 'isProtected(player)' in es:
-            print('  ❌ isProtected 分支仍绕过 debuffImmunity 配置清负面')
+        if 'isProtected(player)' in es and 'isProtected(player) && LoliConfig.debuffImmunity' not in es:
+            print('  ❌ isProtected 清负面未受 debuffImmunity 配置控制')
             bad38 = True
         if 'stillBuffed' not in es:
             print('  ❌ 状态升级/配置药水两个集合仍互相清除同一效果')
