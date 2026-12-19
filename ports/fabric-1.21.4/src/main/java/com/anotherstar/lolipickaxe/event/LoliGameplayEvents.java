@@ -218,12 +218,6 @@ public final class LoliGameplayEvents {
         for (ItemStack bag : com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player)) {
             level = Math.max(level, LoliPickaxeLevels.get(bag, UpgradeType.GLOW));
         }
-        if (player.tickCount % 40 == 0) {
-            MobEffectInstance nv = player.getEffect(MobEffects.NIGHT_VISION);
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[BuffDiag] applyBuffs lvl=" + level
-                    + " bags=" + bags.size() + " all=" + com.anotherstar.lolipickaxe.event.HeldLoliEvents.findPickaxes(player).size()
-                    + " nvDur=" + (nv == null ? -1 : nv.getDuration()) + " side=" + player.level().isClientSide());
-        }
         Set<Holder<MobEffect>> previous = APPLIED_BUFFS.getOrDefault(id, Set.of());
         if (level <= 0) {
             // 萝莉被丢弃/放进箱子后，立刻清掉由它提供的效果。
