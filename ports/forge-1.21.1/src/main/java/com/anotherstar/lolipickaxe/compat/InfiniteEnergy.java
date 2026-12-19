@@ -11,24 +11,29 @@ import org.jetbrains.annotations.Nullable;
 /** 萝莉物品的无限 Forge 能量能力；Mekanism 等模组会按 Forge Energy 读取。 */
 public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider {
 
-    public static final InfiniteEnergy INSTANCE = new InfiniteEnergy();
-    private static final LazyOptional<IEnergyStorage> OPTIONAL = LazyOptional.of(() -> INSTANCE);
+    public static final InfiniteEnergy INSTANCE = new InfiniteEnergy(ItemStack.EMPTY);
+    private final net.minecraft.world.item.ItemStack stack;
 
-    private InfiniteEnergy() {}
+    private InfiniteEnergy(net.minecraft.world.item.ItemStack stack) { this.stack = stack; }
 
-    @Override public int receiveEnergy(int maxReceive, boolean simulate) { return Math.max(0, maxReceive); }
-    @Override public int extractEnergy(int maxExtract, boolean simulate) { return Math.max(0, maxExtract); }
-    @Override public int getEnergyStored() { return Integer.MAX_VALUE; }
-    @Override public int getMaxEnergyStored() { return Integer.MAX_VALUE; }
-    @Override public boolean canExtract() { return true; }
-    @Override public boolean canReceive() { return true; }
+    /** 只有阶乘集合 ≥ 4 级的萝莉才提供无限能量；否则空能力（0/不可收发）。 */
+    private boolean active() {
+        return !stack.isEmpty() && com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 4;
+    }
+
+    @Override public int receiveEnergy(int maxReceive, boolean simulate) { return active() ? Math.max(0, maxReceive) : 0; }
+    @Override public int extractEnergy(int maxExtract, boolean simulate) { return active() ? Math.max(0, maxExtract) : 0; }
+    @Override public int getEnergyStored() { return active() ? Integer.MAX_VALUE : 0; }
+    @Override public int getMaxEnergyStored() { return active() ? Integer.MAX_VALUE : 0; }
+    @Override public boolean canExtract() { return active(); }
+    @Override public boolean canReceive() { return active(); }
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
-        return capability == ForgeCapabilities.ENERGY ? OPTIONAL.cast() : LazyOptional.empty();
+        return capability == ForgeCapabilities.ENERGY ? LazyOptional.of(() -> this).cast() : LazyOptional.empty();
     }
 
-    public static ICapabilityProvider provider() {
-        return INSTANCE;
+    public static ICapabilityProvider provider(net.minecraft.world.item.ItemStack stack) {
+        return new InfiniteEnergy(stack);
     }
 }
