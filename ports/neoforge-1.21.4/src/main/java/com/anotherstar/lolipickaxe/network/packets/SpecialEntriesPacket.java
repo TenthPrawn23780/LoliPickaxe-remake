@@ -29,7 +29,7 @@ public final class SpecialEntriesPacket implements CustomPacketPayload {
     private static SpecialEntriesPacket decode(RegistryFriendlyByteBuf buf) { return new SpecialEntriesPacket(buf); }
 
     /** 热量等数量字符串可能长达 1001 位（10^1000），上限必须大于它，否则会被截断成错误值。 */
-    private static final int COUNT_UTF = 1200;
+    private static final int COUNT_UTF = 20000;
 
     private int containerId;
     private StorageSpecial[] entries = new StorageSpecial[0];
