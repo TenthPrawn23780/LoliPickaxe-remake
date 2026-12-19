@@ -177,6 +177,26 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 3.9 防回归：buff 不依赖 canUse 过滤 + refreshEffect 强制续期
+    print('\n[3.9] buff 续期与持有判定')
+    import glob as _g39
+    evfiles = _g39.glob(pkg + 'event/*.java')
+    ab = None; rf = None
+    for ef in evfiles:
+        es = open(ef).read()
+        if 'private static void applyBuffs' in es: ab = es
+        if 'void refreshEffect' in es: rf = es
+    if ab and 'findPickaxes(player)' in ab:
+        print('  ✅ buff 按持有判定（不依赖 canUse 过滤）')
+    else:
+        print('  ❌ buff 仍依赖 bags/canUse，主手持满级萝莉可能被过滤导致无 buff')
+        ok = False
+    if rf and 'getDuration() == duration' not in rf:
+        print('  ✅ refreshEffect 无条件续期')
+    else:
+        print('  ❌ refreshEffect 的 duration 相等 early return 会导致 buff 不续期')
+        ok = False
+
     # 4.0 防回归：CHUNK_LOAD 回调不得同步遍历方块实体（间歇性进不去地图根因）
     print('\n[4.0] 区块加载不阻塞')
     cr = pkg + 'event/CreatorRecallEvents.java'
