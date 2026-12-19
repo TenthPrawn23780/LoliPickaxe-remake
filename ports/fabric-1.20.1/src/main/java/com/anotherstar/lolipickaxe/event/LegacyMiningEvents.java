@@ -47,6 +47,9 @@ public final class LegacyMiningEvents {
                     if (!(world instanceof ServerLevel level)) return true;
                     ItemStack stack = serverPlayer.getMainHandItem();
                     if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return true;
+                    // 白板普通萝莉不提供任何加成，等同于空手：交回原版破坏，不能拦截。
+                    if (!(stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem)
+                            && !com.anotherstar.lolipickaxe.event.HeldLoliEvents.hasAnyUpgrade(stack)) return true;
                     MiningEvents.onBreak(level, serverPlayer, pos, state);
                     return false;
                 });
