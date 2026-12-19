@@ -88,13 +88,7 @@ public final class PassiveBonusEvents {
                 applyStoredPotions(player, bags);
                 clearDebuffsAtMaxBuff(player, bags);
                 // 绝对防御：氪金萝莉（或勇气之霎满级）持有者每 tick 回满并清除负面状态。
-                if (LoliCombat.isProtected(player)) {
-                    if (player.tickCount % 10 == 0) {
-                        for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
-                            if (!instance.getEffect().value().isBeneficial()) player.removeEffect(instance.getEffect());
-                        }
-                    }
-                }
+                // 负面效果清除统一由 clearDebuffsAtMaxBuff 负责（尊重 debuffImmunity 配置）。
                 // 氪金萝莉额外免疫火焰：只清状态，不做任何额外扫描，几乎零开销。
                 if (!bag.isEmpty() && LoliConfig.shieldEnabled
                         && bag.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
@@ -204,7 +198,7 @@ public final class PassiveBonusEvents {
             return;
         }
         // 状态效果时长走配置，默认 400 tick = 20 秒。
-        int ticks = Math.max(1, LoliConfig.EFFECT_DURATION);
+        int ticks = Math.max(20, LoliConfig.EFFECT_DURATION);
         Set<Holder<MobEffect>> applied = new HashSet<>();
         for (int i = 0; i < LoliValues.buff(level); i++) {
             switch (i) {
@@ -256,13 +250,15 @@ public final class PassiveBonusEvents {
                         .orElse(null);
                 if (effect == null) continue;
                 int amp = Math.max(0, Math.min(entry.getInt("lvl"), 10));
-                refreshEffect(player, effect, Math.max(1, LoliConfig.potionDuration), amp);
+                refreshEffect(player, effect, Math.max(20, LoliConfig.potionDuration), amp);
                 applied.add(effect);
             }
         }
         Set<Holder<MobEffect>> previous = APPLIED_POTIONS.getOrDefault(id, Set.of());
+        Set<Holder<MobEffect>> stillBuffed = APPLIED_BUFFS.getOrDefault(id, Set.of());
         for (Holder<MobEffect> effect : previous) {
-            if (!applied.contains(effect)) player.removeEffect(effect);
+            // 若状态升级仍在提供该效果，不要移除，避免两个集合互相清除导致 1-tick 闪烁。
+            if (!applied.contains(effect) && !stillBuffed.contains(effect)) player.removeEffect(effect);
         }
         if (applied.isEmpty()) APPLIED_POTIONS.remove(id);
         else APPLIED_POTIONS.put(id, applied);
