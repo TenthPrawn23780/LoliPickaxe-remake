@@ -48,13 +48,13 @@ public final class InfiniteEnergyEvents {
     }
 
     private static boolean isBatteryLoli(ItemStack stack) {
-        return !stack.isEmpty() && stack.getItem() instanceof LoliPickaxeItem && Factorial.level(stack) >= 4;
+        return !stack.isEmpty() && stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem && Factorial.level(stack) >= 4;
     }
 
     /** Fabric 侧的能量入口：通过反射探测 TeamReborn EnergyStorage，缺失时零影响。 */
     private static void charge(ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (stack.getItem() instanceof LoliPickaxeItem) return;
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return;
         // Fabric 没有通用能力系统；这里只保留扩展点，不引入硬依赖。
     }
 }

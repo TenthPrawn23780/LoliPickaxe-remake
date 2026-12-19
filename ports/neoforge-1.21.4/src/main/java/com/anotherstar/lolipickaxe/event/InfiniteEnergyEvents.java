@@ -48,13 +48,13 @@ public final class InfiniteEnergyEvents {
 
     private static boolean isBatteryLoli(ItemStack stack) {
         return !stack.isEmpty()
-                && stack.getItem() instanceof LoliPickaxeItem
+                && stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 && Factorial.level(stack) >= 4;
     }
 
     private static void charge(ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (stack.getItem() instanceof LoliPickaxeItem) return;
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return;
         // NeoForge 1.21：getCapability 直接返回能力实例（可为 null），不再是 LazyOptional。
         net.neoforged.neoforge.energy.IEnergyStorage energy =
                 stack.getCapability(net.neoforged.neoforge.capabilities.Capabilities.EnergyStorage.ITEM);

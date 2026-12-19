@@ -31,6 +31,8 @@ public final class InfiniteEnergy implements IEnergyStorage, ICapabilityProvider
 
     @Override
     public <T> LazyOptional<T> getCapability(Capability<T> capability, @Nullable Direction side) {
+        // 没有达到阶乘≥4 时连能力本身都不暴露，避免其它模组仅凭能力存在就当作无限能量源。
+        if (!active()) return LazyOptional.empty();
         return capability == ForgeCapabilities.ENERGY ? LazyOptional.of(() -> this).cast() : LazyOptional.empty();
     }
 

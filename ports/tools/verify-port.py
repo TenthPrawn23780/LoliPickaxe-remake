@@ -582,8 +582,8 @@ def main(port):
     if 'fabric-' in port:
         lmp = pkg + 'event/LegacyMiningEvents.java'
         lms = open(lmp).read() if os.path.exists(lmp) else ''
-        if 'PlayerBlockBreakEvents.BEFORE' in lms and 'hasAnyUpgrade' not in lms:
-            bad6.append('Fabric BEFORE 拦截了白板萝莉挖掘')
+        if 'PlayerBlockBreakEvents.BEFORE' in lms and ('UpgradeType.IRON' not in lms or 'Factorial.level' not in lms):
+            bad6.append('Fabric BEFORE 未按铁升级/阶乘门槛放行普通方块')
         pmp = pkg + 'mixin/PlayerMixin.java'
         pms = open(pmp).read() if os.path.exists(pmp) else ''
         if 'DropCapture.DROPS' not in pms:
@@ -640,6 +640,44 @@ def main(port):
         ok = False
     else:
         print('  ✅ 创造栏绑定/召回/白板挖掘/死亡不掉落/Curios诅咒免疫 检查通过')
+
+    # 7 需求门槛：无限能量（储物室格/能力）与瞬间挖掘
+    print('\n[7] 需求门槛：无限能量 / 瞬间挖掘')
+    bad7 = []
+    mp = pkg + 'menu/LoliPickaxeMenu.java'
+    ms = open(mp).read() if os.path.exists(mp) else ''
+    if 'energyUnlocked' not in ms or 'FACTORIAL.maxLevel' not in ms:
+        bad7.append('储物室能量∞FE格未按阶乘满级门槛显示')
+    mng = pkg + 'event/MiningEvents.java'
+    mns = open(mng).read() if os.path.exists(mng) else ''
+    if 'UpgradeType.IRON' not in mns or 'Factorial.level(stack) <= 0' not in mns:
+        bad7.append('瞬间挖掘未要求铁升级/阶乘集合')
+    if 'fabric-' in port:
+        lm = pkg + 'event/LegacyMiningEvents.java'
+        lms = open(lm).read() if os.path.exists(lm) else ''
+        if 'UpgradeType.IRON' not in lms:
+            bad7.append('Fabric BEFORE 未按铁/阶乘门槛放行普通方块')
+    ie = pkg + 'compat/InfiniteEnergy.java'
+    ies = open(ie).read() if os.path.exists(ie) else ''
+    if 'LazyOptional' in ies and 'if (!active())' not in ies:
+        bad7.append('Forge 无限能量能力在未达阶乘4时仍暴露')
+    if 'RegisterCapabilitiesEvent' in ies and 'return null;' not in ies:
+        bad7.append('NeoForge 无限能量能力在未达阶乘4时仍暴露')
+    if 'fabric-1.20.1' in port:
+        fp = pkg + 'fabric/FabricItemCapabilities.java'
+        fps = open(fp).read() if os.path.exists(fp) else ''
+        if 'Factorial.level(stack) < 4' not in fps:
+            bad7.append('Fabric 1.20.1 无限能量未按阶乘4门槛')
+    ien = pkg + 'event/InfiniteEnergyEvents.java'
+    if os.path.exists(ien):
+        iens = open(ien).read()
+        if 'SmallLoliPickaxeItem' not in iens or 'Factorial.level(stack) >= 4' not in iens:
+            bad7.append('无限能量充能未要求阶乘4')
+    if bad7:
+        print('  ❌ ' + '；'.join(bad7))
+        ok = False
+    else:
+        print('  ✅ 无限能量格/能力与瞬间挖掘门槛检查通过')
 
     print('\n' + ('=' * 40))
     print('结论:', '✅ 通过' if ok else '❌ 未通过，需同步')

@@ -49,7 +49,7 @@ public final class InfiniteEnergyEvents {
 
     private static boolean isBatteryLoli(ItemStack stack) {
         return !stack.isEmpty()
-                && stack.getItem() instanceof LoliPickaxeItem
+                && stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 && Factorial.level(stack) >= 4;
     }
 

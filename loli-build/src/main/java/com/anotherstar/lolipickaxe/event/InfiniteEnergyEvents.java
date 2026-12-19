@@ -51,13 +51,13 @@ public final class InfiniteEnergyEvents {
 
     private static boolean isBatteryLoli(ItemStack stack) {
         return !stack.isEmpty()
-                && stack.getItem() instanceof LoliPickaxeItem
+                && stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 && Factorial.level(stack) >= 4;
     }
 
     private static void charge(ItemStack stack) {
         if (stack.isEmpty()) return;
-        if (stack.getItem() instanceof LoliPickaxeItem) return;
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) return;
         stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(energy -> {
             if (!energy.canReceive()) return;
             // 瞬间充满：一次请求不够就继续补，直到充满或对方拒绝。

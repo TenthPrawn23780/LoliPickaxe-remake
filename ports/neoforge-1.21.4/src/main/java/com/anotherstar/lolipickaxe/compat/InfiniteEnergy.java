@@ -41,8 +41,12 @@ public final class InfiniteEnergy implements IEnergyStorage {
      */
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerItem(Capabilities.EnergyStorage.ITEM,
-                (stack, context) -> (IEnergyStorage)
-                        com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack),
+                (stack, context) -> {
+                    Object provider = com.anotherstar.lolipickaxe.api.ItemCapabilitiesHolder.energyProvider(stack);
+                    // 没有达到阶乘≥4 时返回 null，能力不暴露，避免被当成无限能量源。
+                    if (provider instanceof IEnergyStorage storage && storage.canReceive()) return storage;
+                    return null;
+                },
                 com.anotherstar.lolipickaxe.registry.ModItems.SMALL_LOLI_PICKAXE.get(),
                 com.anotherstar.lolipickaxe.registry.ModItems.LOLI_PICKAXE.get());
     }

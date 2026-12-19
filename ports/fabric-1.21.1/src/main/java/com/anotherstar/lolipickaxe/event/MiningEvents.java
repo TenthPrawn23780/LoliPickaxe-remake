@@ -76,7 +76,14 @@ public final class MiningEvents {
     public static void onBreak(ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
-        if (!(stack.getItem() instanceof LoliPickaxeItem) && !HeldLoliEvents.hasAnyUpgrade(stack)) return;
+        // 只有氪金萝莉、阶乘集合或铁升级（挖掘速度）才接管原版破坏；
+        // 仅装其它升级时挖掘速度仍为 1.0F，必须交回原版，避免“没有挖掘升级却瞬间挖方块”。
+        if (!(stack.getItem() instanceof LoliPickaxeItem)
+                && com.anotherstar.lolipickaxe.core.Factorial.level(stack) <= 0
+                && com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack,
+                        com.anotherstar.lolipickaxe.item.UpgradeType.IRON) <= 0
+                && com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack,
+                        com.anotherstar.lolipickaxe.item.UpgradeType.EMERALD) <= 0) return;
         breakBlock(level, player, stack, pos, state);
         breakArea(level, player, stack, pos);
     }
@@ -87,6 +94,10 @@ public final class MiningEvents {
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return;
+        // 普通萝莉的三级挖掘等级只处理液体与负硬度方块（基岩）；普通方块交回原版/onBreak 按挖掘速度处理。
+        if (!(stack.getItem() instanceof LoliPickaxeItem)
+                && !state.liquid()
+                && state.getDestroySpeed(level, pos) >= 0) return;
         breakBlock(level, player, stack, pos, state);
         breakArea(level, player, stack, pos);
     }

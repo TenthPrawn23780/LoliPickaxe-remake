@@ -266,7 +266,10 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
         for (String[] e : fluidEntries) alive.add(StorageSpecial.FLUID + ":" + e[0]);
         for (String[] e : gasEntries) alive.add(StorageSpecial.GAS + ":" + e[0]);
         if (hasHeat) alive.add(StorageSpecial.HEAT + ":heat");
-        alive.add(StorageSpecial.ENERGY + ":energy");
+        // 无限能量格：只有「阶乘集合」达到满级后才存在，否则连占位都不保留。
+        boolean energyUnlocked = com.anotherstar.lolipickaxe.core.Factorial.level(pickaxe)
+                >= com.anotherstar.lolipickaxe.item.UpgradeType.FACTORIAL.maxLevel;
+        if (energyUnlocked) alive.add(StorageSpecial.ENERGY + ":energy");
         for (int i = layout.size() - 1; i >= 0; i--) {
             net.minecraft.nbt.CompoundTag e = layout.getCompound(i);
             if (!alive.contains(e.getInt("Kind") + ":" + e.getString("Id"))) layout.remove(i);
@@ -296,10 +299,12 @@ public class LoliPickaxeMenu extends AbstractContainerMenu {
                         "", "热量", heat.toString()));
             }
         }
-        net.minecraft.nbt.CompoundTag energy = assign(layout, StorageSpecial.ENERGY, "energy");
-        if (energy != null && energy.getInt("Page") == page) {
-            out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
-                    "", "能量", "∞ FE"));
+        if (energyUnlocked) {
+            net.minecraft.nbt.CompoundTag energy = assign(layout, StorageSpecial.ENERGY, "energy");
+            if (energy != null && energy.getInt("Page") == page) {
+                out.add(new StorageSpecial(StorageSpecial.ENERGY, energy.getInt("Slot"), page, -1,
+                        "", "能量", "∞ FE"));
+            }
         }
         com.anotherstar.lolipickaxe.storage.LoliStoreRepository.load(pickaxe, null)
                 .put("LoliSpecialLayout", layout);

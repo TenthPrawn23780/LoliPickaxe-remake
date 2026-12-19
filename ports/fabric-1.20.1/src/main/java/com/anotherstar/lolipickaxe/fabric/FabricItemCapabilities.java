@@ -11,6 +11,9 @@ public final class FabricItemCapabilities implements ItemCapabilities {
 
     @Override
     public Object energyProvider(net.minecraft.world.item.ItemStack stack) {
+        // 只有阶乘集合≥4 才暴露无限能量；否则返回 null（能力不存在）。
+        if (stack == null || stack.isEmpty()
+                || com.anotherstar.lolipickaxe.core.Factorial.level(stack) < 4) return null;
         return com.anotherstar.lolipickaxe.compat.InfiniteEnergy.provider();
     }
 }

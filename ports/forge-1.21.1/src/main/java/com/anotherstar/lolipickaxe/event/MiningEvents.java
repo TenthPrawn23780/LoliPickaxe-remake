@@ -55,7 +55,14 @@ public final class MiningEvents {
         ItemStack stack = player.getMainHandItem();
         if (!(stack.getItem() instanceof SmallLoliPickaxeItem)) return;
         // 没有任何升级的普通萝莉不提供挖矿/范围破坏，等同于空手。
-        if (!(stack.getItem() instanceof LoliPickaxeItem) && !SmallLoliPickaxeItem.hasAnyUpgrade(stack)) return;
+        // 只有氪金萝莉、阶乘集合或铁升级（挖掘速度）才接管原版破坏；
+        // 仅装其它升级时挖掘速度仍为 1.0F，必须交回原版，避免“没有挖掘升级却瞬间挖方块”。
+        if (!(stack.getItem() instanceof LoliPickaxeItem)
+                && com.anotherstar.lolipickaxe.core.Factorial.level(stack) <= 0
+                && com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack,
+                        com.anotherstar.lolipickaxe.item.UpgradeType.IRON) <= 0
+                && com.anotherstar.lolipickaxe.core.LoliPickaxeLevels.get(stack,
+                        com.anotherstar.lolipickaxe.item.UpgradeType.EMERALD) <= 0) return;
 
         event.setCanceled(true);
         BlockPos center = event.getPos();
@@ -74,11 +81,14 @@ public final class MiningEvents {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         ItemStack stack = player.getMainHandItem();
-        // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后也能直接挖液体。
+        // 氪金萝莉无条件破坏；普通萝莉在三级挖掘等级后只处理液体与负硬度方块（基岩）。
         if (!(stack.getItem() instanceof LoliPickaxeItem) && !canMineLiquid(stack)) return;
         BlockPos center = event.getPos();
         BlockState state = level.getBlockState(center);
         if (state.isAir()) return;
+        if (!(stack.getItem() instanceof LoliPickaxeItem)
+                && !state.liquid()
+                && state.getDestroySpeed(level, center) >= 0) return;
         // 氪金萝莉：只要开始挖掘就立刻破坏，不看挖掘速度与硬度，也不受其他模组拦截影响。
 
         event.setCanceled(true);
