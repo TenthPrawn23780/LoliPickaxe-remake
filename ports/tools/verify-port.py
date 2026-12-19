@@ -177,6 +177,19 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 3.7 防回归：syncFortune 必须捕获异常，避免中断 onPlayerTick 导致 buff 不续期
+    print('\n[3.7] syncFortune 异常保护')
+    af = pkg + 'event/AttributeEvents.java'
+    if os.path.exists(af):
+        afs = open(af).read()
+        idx = afs.find('void syncFortune(')
+        seg = afs[idx:idx+1800] if idx>=0 else ''
+        if 'try {' not in seg or 'catch (Throwable' not in seg:
+            print('  ❌ syncFortune 未捕获异常，注册表不可用时会中断 onPlayerTick 导致 buff 不续期')
+            ok = False
+        else:
+            print('  ✅ syncFortune 有异常保护，不会中断 tick')
+
     # 3.8 防回归：清负面统一走配置、效果归属不互相清、duration 下限
     print('\n[3.8] buff 配置与归属')
     import glob as _g38
