@@ -16,7 +16,16 @@ public final class Registries121 {
 
     private Registries121() {}
 
-    /** 含原版注册表的只读视图，用于物品 NBT 读写与按 ResourceKey 查表。 */
-    public static final RegistryAccess VANILLA =
+    /**
+     * 动态注册表访问：1.21 的附魔注册表是数据包驱动的，内置注册表里没有，
+     * 直接用它保存带附魔的物品会抛 "Can't access registry minecraft:enchantment"。
+     * 服务端启动/客户端进入世界时通过 {@link #set} 换成完整注册表。
+     */
+    public static volatile RegistryAccess VANILLA =
             RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY);
+
+    /** 用服务端/客户端的完整注册表替换内置回退值。 */
+    public static void set(RegistryAccess access) {
+        if (access != null) VANILLA = access;
+    }
 }

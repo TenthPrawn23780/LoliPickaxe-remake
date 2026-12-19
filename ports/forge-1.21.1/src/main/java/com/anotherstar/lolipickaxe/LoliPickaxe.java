@@ -8,7 +8,6 @@ import com.anotherstar.lolipickaxe.recipe.ModRecipes;
 import com.anotherstar.lolipickaxe.registry.ModBlocks;
 import com.anotherstar.lolipickaxe.registry.ModBlockEntities;
 import com.anotherstar.lolipickaxe.registry.ModCreativeTabs;
-import com.anotherstar.lolipickaxe.registry.ModEnchantments;
 import com.anotherstar.lolipickaxe.registry.ModEntities;
 import com.anotherstar.lolipickaxe.registry.ModItems;
 import com.anotherstar.lolipickaxe.sound.ModSounds;
@@ -45,7 +44,6 @@ public class LoliPickaxe {
 
         ModSounds.SOUNDS.register(bus);
         ModRecipes.SERIALIZERS.register(bus);
-        ModEnchantments.ENCHANTMENTS.register(bus);
         ModCreativeTabs.TABS.register(bus);
         ModItems.ITEMS.register(bus);
         ModBlocks.BLOCKS.register(bus);
@@ -62,8 +60,13 @@ public class LoliPickaxe {
         // EMC 重算后统一清掉所有萝莉条目（含升级 NBT 变体），保证任意升级的普通萝莉 EMC 都是 0。
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
-                (net.minecraftforge.event.server.ServerStartedEvent event) ->
-                        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
+                (net.minecraftforge.event.server.ServerStartedEvent event) -> {
+                    com.anotherstar.lolipickaxe.api.Registries121.set(event.getServer().registryAccess());
+                    com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge();
+                });
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(
+                (net.minecraftforge.event.server.ServerStartingEvent event) ->
+                        com.anotherstar.lolipickaxe.api.Registries121.set(event.getServer().registryAccess()));
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

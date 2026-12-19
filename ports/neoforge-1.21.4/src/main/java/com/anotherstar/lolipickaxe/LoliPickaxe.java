@@ -69,8 +69,13 @@ public class LoliPickaxe {
         // EMC 重算后统一清掉所有萝莉条目（含升级 NBT 变体），保证任意升级的普通萝莉 EMC 都是 0。
         com.anotherstar.lolipickaxe.compat.ProjectEIntegration.init();
         NeoForge.EVENT_BUS.addListener(
-                (net.neoforged.neoforge.event.server.ServerStartedEvent event) ->
-                        com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge());
+                (net.neoforged.neoforge.event.server.ServerStartedEvent event) -> {
+                    com.anotherstar.lolipickaxe.api.Registries121.set(event.getServer().registryAccess());
+                    com.anotherstar.lolipickaxe.compat.ProjectEIntegration.purge();
+                });
+        NeoForge.EVENT_BUS.addListener(
+                (net.neoforged.neoforge.event.server.ServerStartingEvent event) ->
+                        com.anotherstar.lolipickaxe.api.Registries121.set(event.getServer().registryAccess()));
     }
 
     private void commonSetup(FMLCommonSetupEvent event) {

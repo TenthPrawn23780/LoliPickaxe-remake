@@ -33,6 +33,9 @@ public final class ClientFlightSync {
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) {
+            com.anotherstar.lolipickaxe.api.Registries121.set(mc.level.registryAccess());
+        }
         if (mc.player == null || mc.level == null) {
             wasHolding = false;
             return;

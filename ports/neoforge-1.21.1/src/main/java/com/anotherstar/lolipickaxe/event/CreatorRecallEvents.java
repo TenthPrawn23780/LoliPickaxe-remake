@@ -7,14 +7,9 @@ import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.neoforge.event.level.ChunkEvent;
-import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -29,14 +24,11 @@ import java.util.UUID;
  *   <li>满级（阶乘集合 6 级）的萝莉镐离开背包后，若 NBT 里有制作者且制作者在线，
  *       直接回到制作者身上。</li>
  *   <li>没有制作者时，原地悬浮固定并常加载所在区块，等人来取。</li>
- *   <li>若它躺在箱子（或任何 {@link Container} 方块实体）里，区块加载时同样会跑回制作者手里。</li>
  * </ol>
  */
 @EventBusSubscriber(modid = LoliPickaxe.MODID)
 public final class CreatorRecallEvents {
 
-    /** 召回失败过的区块，避免每 tick 重复扫描。 */
-    private static final java.util.Set<Long> SCANNED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /** 已经强制加载过的区块，避免每秒重复 setChunkForced（重复加票据会造成卡顿）。 */
     private static final java.util.Set<Long> FORCED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -102,36 +94,6 @@ public final class CreatorRecallEvents {
         }
     }
 
-    /**
-     * 区块加载时扫描里面的容器方块实体，把满级萝莉交回制作者。
-     *
-     * <p>箱子、桶、漏斗这类都实现 {@link Container}，所以一并覆盖。
-     * 每个区块只扫一次，避免反复遍历。</p>
-     */
-    @SubscribeEvent
-    public static void onChunkLoad(ChunkEvent.Load event) {
-        if (!(event.getLevel() instanceof ServerLevel level)) return;
-        if (!(event.getChunk() instanceof LevelChunk chunk)) return;
-        long key = chunk.getPos().toLong();
-        if (!SCANNED_CHUNKS.add(key)) return;
-
-        for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-            if (!(blockEntity instanceof Container container)) continue;
-            for (int i = 0; i < container.getContainerSize(); i++) {
-                ItemStack stack = container.getItem(i);
-                if (!recallable(stack)) continue;
-                ItemStack copy = stack.copy();
-                if (!recall(level, copy)) continue;
-                container.removeItem(i, stack.getCount());
-            }
-        }
-    }
-
-    /** 世界卸载时清掉扫描记录，下次进服重新扫。 */
-    @SubscribeEvent
-    public static void onLevelUnload(LevelEvent.Unload event) {
-        SCANNED_CHUNKS.clear();
-    }
 
     /** 常加载该区块，让无制作者的满级萝莉一直留在世界里。 */
     private static void forceLoad(ServerLevel level, net.minecraft.core.BlockPos pos) {

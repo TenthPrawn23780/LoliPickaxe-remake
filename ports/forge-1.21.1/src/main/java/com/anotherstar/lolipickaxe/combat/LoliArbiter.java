@@ -158,6 +158,22 @@ public final class LoliArbiter {
      * <p>优先存进玩家自己那把萝莉镐的储藏室；没有镐子或储藏室满了才退回背包，
      * 最后才落到专属储物室，保证任何情况下都不会丢。</p>
      */
+    /**
+     * 把地上的萝莉掉落物真正补回玩家身上（不做 contains 检查）。
+     * 地上的掉落物是独立物品，玩家身上即使还有同款，也不能把地上的这把直接删掉。
+     */
+    public static boolean restoreDropped(Player player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty()) return false;
+        ItemStack back = stack.copy();
+        if (player.containerMenu instanceof com.anotherstar.lolipickaxe.menu.UltimateStorageMenu menu
+                && menu.storeBack(back)) {
+            return true;
+        }
+        if (player.getInventory().add(back)) return true;
+        UltimateStorage.unlock(player.getUUID());
+        return UltimateStorage.store(player.getUUID(), back);
+    }
+
     public static boolean restoreIfMissing(Player player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty()) return false;
         if (contains(player, stack)) return true;

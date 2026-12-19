@@ -681,19 +681,27 @@ def main(port):
     else:
         print('  ✅ 无限能量格/能力与瞬间挖掘门槛检查通过')
 
-    # 8 指定平台修复：1.21.1/1.21.4 Fabric 附魔注册表存盘与掉落物补回；1.16.5 删除容器检测
-    print('\n[8] 指定平台修复：注册表存盘 / 掉落物补回 / 删除容器检测')
+    # 8 指定平台修复：1.21.x 注册表存盘、掉落物补回、删除容器检测、附魔数据包化
+    print('\n[8] 指定平台修复：注册表存盘 / 掉落物补回 / 删除容器检测 / 附魔数据包化')
     bad8 = []
     port_n = port.rstrip('/')
-    if port_n in ('ports/fabric-1.21.1', 'ports/fabric-1.21.4'):
+    modern = ('ports/fabric-1.21.1', 'ports/fabric-1.21.4', 'ports/forge-1.21.1',
+              'ports/neoforge-1.21.1', 'ports/neoforge-1.21.4')
+    if port_n in modern:
         reg = pkg + 'api/Registries121.java'
         regs = open(reg).read() if os.path.exists(reg) else ''
         if 'volatile' not in regs or 'public static void set(' not in regs:
             bad8.append('Registries121 未改为动态注册表访问')
-        fe = pkg + 'platform/FabricEvents.java'
-        fes = open(fe).read() if os.path.exists(fe) else ''
-        if 'Registries121.set(server.registryAccess())' not in fes:
+        srv_rel = 'platform/FabricEvents.java' if 'fabric-' in port_n else 'LoliPickaxe.java'
+        srv = pkg + srv_rel
+        srvs = open(srv).read() if os.path.exists(srv) else ''
+        if 'Registries121.set(' not in srvs:
             bad8.append('服务端未注入完整注册表（附魔存盘会失败）')
+        cli_rel = 'client/LoliPickaxeClient.java' if 'fabric-' in port_n else 'client/ClientFlightSync.java'
+        cli = pkg + cli_rel
+        clis = open(cli).read() if os.path.exists(cli) else ''
+        if 'Registries121.set(' not in clis:
+            bad8.append('客户端未注入完整注册表')
         us = pkg + 'storage/UltimateStorage.java'
         uss = open(us).read() if os.path.exists(us) else ''
         if 'public static boolean save(' not in uss or 'if (!save(id, container))' not in uss:
@@ -704,10 +712,19 @@ def main(port):
         las = open(la).read() if os.path.exists(la) else ''
         if 'restoreDropped' not in dgs or 'restoreDropped' not in las:
             bad8.append('掉落物补回仍因 contains 检查删掉同款地上的萝莉')
-    if port_n in ('ports/fabric-1.21.1', 'ports/fabric-1.21.4', 'ports/forge-1.16.5'):
+        if port_n in ('ports/forge-1.21.1', 'ports/neoforge-1.21.1'):
+            me = pkg + 'registry/ModEnchantments.java'
+            mes = open(me).read() if os.path.exists(me) else ''
+            if 'DeferredRegister' in mes or 'ENCHANTMENTS' in mes:
+                bad8.append('附魔仍用代码 DeferredRegister 注册（1.21.1 启动会崩）')
+            lps = open(pkg + 'LoliPickaxe.java').read() if os.path.exists(pkg + 'LoliPickaxe.java') else ''
+            if 'ModEnchantments.ENCHANTMENTS' in lps:
+                bad8.append('LoliPickaxe 仍注册 ModEnchantments.ENCHANTMENTS')
+    if port_n in ('ports/fabric-1.21.1', 'ports/fabric-1.21.4', 'ports/forge-1.16.5',
+                  'ports/forge-1.21.1', 'ports/neoforge-1.21.1', 'ports/neoforge-1.21.4'):
         cr = pkg + 'event/CreatorRecallEvents.java'
         crs = open(cr).read() if os.path.exists(cr) else ''
-        for token in ('onChunkLoad', 'scanPendingChunks', 'SCANNED_CHUNKS', 'PENDING_CHUNKS'):
+        for token in ('onChunkLoad', 'scanPendingChunks', 'SCANNED_CHUNKS', 'PENDING_CHUNKS', 'onLevelUnload'):
             if token in crs:
                 bad8.append('仍保留容器检测 ' + token)
         if 'fabric-' in port_n:

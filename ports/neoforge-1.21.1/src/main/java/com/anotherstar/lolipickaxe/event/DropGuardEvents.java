@@ -175,7 +175,8 @@ public final class DropGuardEvents {
             for (Player protector : protectors) {
                 if (!com.anotherstar.lolipickaxe.combat.Protection.isProtected(protector)) continue;
                 // 对方可能只是复制了一份掉落，原物品仍在背包；只有真的丢了才补回。
-                if (!com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreIfMissing(protector, stack)) continue;
+                // 地上的这把是独立物品：即使玩家身上已有同款，也必须真正补回/保留，不能因 contains 直接删掉。
+                if (!com.anotherstar.lolipickaxe.combat.LoliArbiter.restoreDropped(protector, stack)) continue;
                 event.setCanceled(true);
                 return;
             }
