@@ -18,6 +18,6 @@ public final class NeoForgeItemCapabilities implements ItemCapabilities {
 
     @Override
     public Object energyProvider(ItemStack stack) {
-        return com.anotherstar.lolipickaxe.compat.InfiniteEnergy.INSTANCE;
+        return com.anotherstar.lolipickaxe.compat.InfiniteEnergy.provider(stack);
     }
 }
