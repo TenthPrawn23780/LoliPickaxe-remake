@@ -4,7 +4,7 @@
 
 | 平台 | 目录 | 归档版本 |
 |---|---|---|
-| Forge 1.20.1 | `loli-build/` | 1.0.43 |
+| Forge 1.20.1 | `loli-build/` | 1.0.44 |
 | Forge 1.16.5 | `ports/forge-1.16.5/` | 1.0.71 |
 | Fabric 1.20.1 | `ports/fabric-1.20.1/` | 1.0.50 |
 | Fabric 1.21.1 | `ports/fabric-1.21.1/` | 1.0.60 |
