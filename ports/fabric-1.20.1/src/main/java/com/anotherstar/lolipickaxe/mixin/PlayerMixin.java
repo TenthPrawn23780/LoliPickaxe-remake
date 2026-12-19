@@ -21,6 +21,14 @@ public abstract class PlayerMixin {
         Player self = (Player) (Object) this;
         ItemEntity entity = cir.getReturnValue();
         if (entity == null || self.level().isClientSide()) return;
+        // 死亡掉落收集期间（LivingEntity.dropAllDeathLoot）：只把实体登记给
+        // LivingDropsEvent，不触发 ItemTossEvent，避免满级萝莉被“丢出”逻辑
+        // 塞回垂死玩家背包后随死亡丢失。
+        java.util.List<ItemEntity> drops = com.anotherstar.lolipickaxe.util.DropCapture.DROPS.get();
+        if (drops != null) {
+            drops.add(entity);
+            return;
+        }
         ItemTossEvent event = new ItemTossEvent(self, entity);
         EventBus.post(event);
         if (event.isCanceled()) {
