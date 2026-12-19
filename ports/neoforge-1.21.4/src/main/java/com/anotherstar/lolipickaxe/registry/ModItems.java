@@ -7,6 +7,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.Unbreakable;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -24,13 +25,18 @@ public class ModItems {
         return props.component(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
     }
 
+    /** 萝莉镐耐久无限：显式挂 Unbreakable 组件，否则 1.21.x 的 0 耐久镐挖一下就损坏消失。 */
+    private static Item.Properties unbreakableProps(Item.Properties props) {
+        return dataProps(props).component(net.minecraft.core.component.DataComponents.UNBREAKABLE, new Unbreakable(true));
+    }
+
     public static final DeferredItem<Item> LOLI_PICKAXE = ITEMS.registerItem("loli_pickaxe",
             com.anotherstar.lolipickaxe.item.LoliPickaxeItem::new,
-            dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+            unbreakableProps(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
 
     public static final DeferredItem<Item> SMALL_LOLI_PICKAXE = ITEMS.registerItem("small_loli_pickaxe",
             com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem::new,
-            dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
+            unbreakableProps(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
 
     public static final DeferredItem<Item> COAL_ADDON = addon(UpgradeType.COAL);
     public static final DeferredItem<Item> IRON_ADDON = addon(UpgradeType.IRON);
