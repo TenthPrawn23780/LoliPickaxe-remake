@@ -92,9 +92,14 @@ public final class PassiveBonusEvents {
                 applyBuffs(player, bags);
                 applyStoredPotions(player, bags);
                 clearDebuffsAtMaxBuff(player, bags);
-                // 绝对防御：氪金萝莉（或勇气之霎满级）持有者每 tick 回满并清除负面状态。
-                // 负面效果清除统一由 clearDebuffsAtMaxBuff 负责（尊重 debuffImmunity 配置），
-                // 这里不再绕过配置直接清，否则「关闭去负面」仍会被清。
+                // 绝对防御强效清负面：每10tick彻底清除所有负面，力度不降低；受 debuffImmunity 配置控制。
+                if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(player) && LoliConfig.debuffImmunity) {
+                    if (player.tickCount % 10 == 0) {
+                        for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
+                            if (!instance.getEffect().value().isBeneficial()) player.removeEffect(instance.getEffect());
+                        }
+                    }
+                }
                 // 氪金萝莉额外免疫火焰：只清状态，不做任何额外扫描，几乎零开销。
                 if (!bag.isEmpty() && LoliConfig.shieldEnabled
                         && bag.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
