@@ -110,6 +110,8 @@ public final class CreatorRecallEvents {
         if (level == null || chunk == null) return;
         long key = chunk.getPos().toLong();
         if (!SCANNED_CHUNKS.add(key)) return;
+        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onChunkLoad ENTER " + chunk.getPos().x + "," + chunk.getPos().z
+                + " blockEntities=" + chunk.getBlockEntities().size());
 
         for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
             if (!(blockEntity instanceof Container)) continue;
@@ -117,11 +119,13 @@ public final class CreatorRecallEvents {
             for (int i = 0; i < container.getContainerSize(); i++) {
                 ItemStack stack = container.getItem(i);
                 if (!recallable(stack)) continue;
+                com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onChunkLoad recall candidate " + stack.getItem());
                 ItemStack copy = stack.copy();
                 if (!recall(level, copy)) continue;
                 container.removeItem(i, stack.getCount());
             }
         }
+        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onChunkLoad EXIT " + chunk.getPos().x + "," + chunk.getPos().z);
     }
 
     /** 常加载该区块，让无制作者的满级萝莉一直留在世界里。 */
