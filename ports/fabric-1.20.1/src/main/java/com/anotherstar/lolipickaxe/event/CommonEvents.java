@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.event;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
-import com.anotherstar.lolipickaxe.item.LoliPickaxeLevels;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.item.UpgradeType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -36,7 +36,7 @@ public final class CommonEvents {
     /** 服务端 tick：判死清理队列、伤害储存结算、特效 TNT 引信、低频离线索引清理。 */
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
-            com.anotherstar.lolipickaxe.event.LoliCombat.tickKillQueue();
+            // 判死清理只调用一次：event.LoliCombat.tickKillQueue() 内部也是调 combat 版，重复调用造成卡顿。
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
             AbsoluteAttackTickEvent.onServerTick(server);
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
