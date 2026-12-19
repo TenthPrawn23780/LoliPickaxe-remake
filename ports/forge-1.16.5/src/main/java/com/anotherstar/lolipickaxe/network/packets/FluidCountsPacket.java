@@ -8,8 +8,8 @@ import com.anotherstar.lolipickaxe.api.ClientPacketHandlers;
 /** 服务端 -> 客户端：同步储物室液体格（注册名 + BigInteger 字符串数量）。 */
 public final class FluidCountsPacket {
 
-    /** BigInteger 数量字符串可达 1e9999 以上（堆叠上限不设限），UTF 上限须足够大且不超过协议 32767。 */
-    private static final int COUNT_UTF = 20000;
+    /** BigInteger 数量字符串可达 1e9999 以上（堆叠上限不设限），UTF 上限须 > MAX_COUNT 位数(20001) 且 < 协议 32767。 */
+    private static final int COUNT_UTF = 25000;
 
     private int containerId;
     private String[] ids = new String[0];
