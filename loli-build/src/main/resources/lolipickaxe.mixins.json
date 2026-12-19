@@ -20,7 +20,8 @@
     "EnchantmentHelperMixin",
     "ArmorSlotMixin",
     "PlayerCurseMixin",
-    "EntityEventPacketAccessor"
+    "EntityEventPacketAccessor",
+    "CuriosArmorSlotMixin"
   ],
   "injectors": {
     "defaultRequire": 1
