@@ -126,6 +126,38 @@ public final class Factorial {
     public static double stackLimit(ItemStack s) { return apply(baseStackLimit(s), level(s)); }
 
     /**
+     * 单格堆叠上限的精确值（BigDecimal）：基数逐级 x -> x*x/2，不使用 double，也不钳制到 1e1000。
+     * 因此阶乘增幅后可达 1e9999 以上，满足「堆叠上限不设限」的设计。
+     */
+    public static java.math.BigDecimal stackLimitBig(ItemStack s) {
+        java.math.BigDecimal v = java.math.BigDecimal.valueOf(Math.max(1L, LoliConfig.loliPickaxeSlotStackLimit));
+        int lv = level(s);
+        for (int i = 0; i < lv; i++) {
+            if (v.compareTo(java.math.BigDecimal.ONE) == 0) {
+                v = java.math.BigDecimal.valueOf(2L);
+            } else {
+                v = v.multiply(v).divide(java.math.BigDecimal.valueOf(2L));
+            }
+        }
+        return v;
+    }
+
+    /** 储物页数上限的精确值（BigDecimal），同样不钳制；调用方再按协议 int 上限处理。 */
+    public static java.math.BigDecimal pagesBig(ItemStack s) {
+        java.math.BigDecimal base = java.math.BigDecimal.valueOf(Math.max(2.0D, basePages(s)));
+        java.math.BigDecimal v = base;
+        int lv = level(s);
+        for (int i = 0; i < lv; i++) {
+            if (v.compareTo(java.math.BigDecimal.ONE) == 0) {
+                v = java.math.BigDecimal.valueOf(2L);
+            } else {
+                v = v.multiply(v).divide(java.math.BigDecimal.valueOf(2L));
+            }
+        }
+        return v;
+    }
+
+    /**
      * 真实伤害：取「当前档位加成后的完整攻击力」，无视护甲 / 附魔 / 抗性，
      * 与普通近战伤害叠加，因此总输出相当于翻倍（强化后远强于旧版的 25%）。
      */
