@@ -13,16 +13,27 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  */
 public final class InfiniteEnergy implements IEnergyStorage {
 
-    public static final InfiniteEnergy INSTANCE = new InfiniteEnergy();
+    public static final InfiniteEnergy INSTANCE = new InfiniteEnergy(net.minecraft.world.item.ItemStack.EMPTY);
+    private final net.minecraft.world.item.ItemStack stack;
 
-    private InfiniteEnergy() {}
+    private InfiniteEnergy(net.minecraft.world.item.ItemStack stack) { this.stack = stack; }
 
-    @Override public int receiveEnergy(int maxReceive, boolean simulate) { return Math.max(0, maxReceive); }
-    @Override public int extractEnergy(int maxExtract, boolean simulate) { return Math.max(0, maxExtract); }
-    @Override public int getEnergyStored() { return Integer.MAX_VALUE; }
-    @Override public int getMaxEnergyStored() { return Integer.MAX_VALUE; }
-    @Override public boolean canExtract() { return true; }
-    @Override public boolean canReceive() { return true; }
+    /** 只有阶乘集合 ≥ 4 级的萝莉才提供无限能量；否则空能力（0/不可收发）。 */
+    private boolean active() {
+        return !stack.isEmpty() && com.anotherstar.lolipickaxe.core.Factorial.level(stack) >= 4;
+    }
+
+    /** 按物品栈创建能量能力实例（带阶乘门槛）。 */
+    public static InfiniteEnergy provider(net.minecraft.world.item.ItemStack stack) {
+        return new InfiniteEnergy(stack);
+    }
+
+    @Override public int receiveEnergy(int maxReceive, boolean simulate) { return active() ? Math.max(0, maxReceive) : 0; }
+    @Override public int extractEnergy(int maxExtract, boolean simulate) { return active() ? Math.max(0, maxExtract) : 0; }
+    @Override public int getEnergyStored() { return active() ? Integer.MAX_VALUE : 0; }
+    @Override public int getMaxEnergyStored() { return active() ? Integer.MAX_VALUE : 0; }
+    @Override public boolean canExtract() { return active(); }
+    @Override public boolean canReceive() { return active(); }
 
     /**
      * 由入口挂到 mod 总线：把无限能量挂到两把萝莉镐上。
