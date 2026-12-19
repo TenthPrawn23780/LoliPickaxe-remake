@@ -177,23 +177,86 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
-    # 4.3 防回归：堆叠/页数上限按阶乘公式精确计算、不设人为上限
-    print('\n[4.3] 堆叠/页数上限按公式无上限')
+    # 4.1 防回归：不得残留陈旧的 item.LoliPickaxeLevels（缺氪金满级修复，导致 buff 失效）
+    print('\n[4.1] 等级工具类统一到 core')
+    oldlv = pkg + 'item/LoliPickaxeLevels.java'
+    if os.path.exists(oldlv):
+        print('  ❌ 残留陈旧 item/LoliPickaxeLevels.java，氪金萝莉 buff 会读成 0')
+        ok = False
+    import glob as _g41
+    stale = [f for f in _g41.glob(pkg + '**/*.java', recursive=True)
+             if 'item.LoliPickaxeLevels' in open(f).read()]
+    if stale:
+        print('  ❌ 仍有文件引用 item.LoliPickaxeLevels：' + os.path.basename(stale[0]))
+        ok = False
+    if not os.path.exists(oldlv) and not stale:
+        print('  ✅ 等级工具类统一到 core（氪金萝莉恒满级生效）')
+
+    # 4.2 防回归：无限能量必须阶乘≥4门槛 + 无重复 tick 调用
+    print('\n[4.2] 无限能量门槛 + tick 去重')
+    # 能量能力：Forge/NeoForge 平台的 InfiniteEnergy 必须有 active() 门槛
+    ie = pkg + 'compat/InfiniteEnergy.java'
+    if os.path.exists(ie):
+        ies = open(ie).read()
+        iee = pkg + 'event/InfiniteEnergyEvents.java'
+        iees = open(iee).read() if os.path.exists(iee) else ''
+        direct = 'Factorial.level(stack) >= 4' in ies and 'active()' in ies
+        via_events = 'Factorial.level(stack) >= 4' in iees
+        if direct or via_events:
+            print('  ✅ 无限能量有阶乘≥4门槛')
+        elif 'return null' in ies and 'Integer.MAX_VALUE' not in ies:
+            print('  ✅ Fabric 无能量能力（降级）')
+        else:
+            print('  ❌ 无限能量缺少阶乘≥4门槛，无阶乘也能无限 FE')
+            ok = False
+    ce = pkg + 'event/CommonEvents.java'
+    if os.path.exists(ce):
+        ces = open(ce).read()
+        lp = pkg + 'LoliPickaxe.java'
+        lps = open(lp).read() if os.path.exists(lp) else ''
+        # AbsoluteAttack 重复：CommonEvents 直接调 combat.AbsoluteAttack.tick 且 LoliPickaxe 又 register 了 AbsoluteAttackTickEvent
+        dup_abs = 'combat.AbsoluteAttack.tick(server)' in ces and 'AbsoluteAttackTickEvent.register' in lps
+        dup_kill = sum(1 for ln in ces.splitlines() if 'tickKillQueue()' in ln and not ln.strip().startswith('//')) > 1
+        if dup_kill or dup_abs:
+            print('  ❌ CommonEvents 存在重复 tick 调用（tickKillQueue/AbsoluteAttack），造成卡顿')
+            ok = False
+        else:
+            print('  ✅ tick 调用无重复')
+
+    # 4.3 防回归：堆叠公式精确 + 页码安全上限（防止按页号补齐 OOM / 网络位数错配）
+    print('\n[4.3] 堆叠公式精确 + 页码安全上限')
     fac = pkg + 'core/Factorial.java'
     st2 = pkg + 'storage/PagedPickaxeStorage.java'
     fs = open(fac).read() if os.path.exists(fac) else ''
     ss2 = open(st2).read() if os.path.exists(st2) else ''
+    bad43 = False
     if 'stackLimitBig' not in fs or 'pagesBig' not in fs:
         print('  ❌ Factorial 缺少精确的 BigDecimal 堆叠/页数公式')
-        ok = False
-    elif 'TEN.pow(1000)' in ss2 or 'stackLimit(pickaxe)' in ss2:
-        print('  ❌ 储物室仍钳制到 1e1000 或使用 double 上限')
-        ok = False
-    elif 'pageLimit' not in ss2:
-        print('  ❌ 储物室未按公式上限惰性开页')
+        bad43 = True
+    # 页码物理上限必须是安全值（10000），否则 saveVirtual 按页补齐会 OOM 卡死
+    import re as _re43
+    m = _re43.search(r'MAX_PAGE\s*=\s*(\d+)', ss2)
+    if not m or int(m.group(1)) > 10000:
+        print('  ❌ MAX_PAGE 超过 10000：按页补齐 PageList 会分配上亿 CompoundTag 导致卡死/OOM')
+        bad43 = True
+    # 补齐循环必须有 MAX_PAGE 硬上限
+    if 'list.size() <= MAX_PAGE' not in ss2:
+        print('  ❌ PageList 补齐循环缺少 MAX_PAGE 兜底')
+        bad43 = True
+    # 网络 COUNT_UTF 必须 > MAX_COUNT 位数（20001），否则编码越界
+    import glob as _glob43
+    pkts = _glob43.glob(pkg + 'network/packets/*.java')
+    for pf in pkts:
+        ps = open(pf).read()
+        cm = _re43.search(r'COUNT_UTF\s*=\s*(\d+)', ps)
+        if cm and int(cm.group(1)) < 20001:
+            print(f'  ❌ {os.path.basename(pf)} 的 COUNT_UTF < 20001，数量字符串会被截断')
+            bad43 = True
+            break
+    if bad43:
         ok = False
     else:
-        print('  ✅ 堆叠/页数按 BigDecimal 公式无上限，惰性开页')
+        print('  ✅ 堆叠公式精确 + 页码安全上限(10000) + 补齐兜底 + 网络位数充足')
 
     # 4.4 防回归：氪金萝莉恒满级 + 储物室 B 方案（页数/堆叠真实受限）
     print('\n[4.4] 氪金萝莉满级 + 储物室上限')
