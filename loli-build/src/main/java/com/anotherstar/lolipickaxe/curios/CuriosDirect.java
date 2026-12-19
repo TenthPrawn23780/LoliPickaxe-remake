@@ -28,6 +28,21 @@ public final class CuriosDirect {
         };
         CuriosApi.registerCurio(ModItems.SMALL_LOLI_PICKAXE.get(), curio);
         CuriosApi.registerCurio(ModItems.LOLI_PICKAXE.get(), curio);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(CuriosDirect::onCurioUnequip);
+    }
+
+    /**
+     * 绑定诅咒免疫：Curios 从饰品槽取出物品前会发 CurioUnequipEvent，
+     * 结果 ALLOW 可绕过其内部的绑定诅咒检查（DynamicStackHandler.extractItem）。
+     */
+    private static void onCurioUnequip(top.theillusivec4.curios.api.event.CurioUnequipEvent event) {
+        if (!(event.getEntity() instanceof Player player)) return;
+        if (!com.anotherstar.lolipickaxe.combat.CurseRules.ignoresBindingCurse(player)) return;
+        ItemStack stack = event.getStack();
+        if (stack.isEmpty()) return;
+        if (net.minecraft.world.item.enchantment.EnchantmentHelper.hasBindingCurse(stack)) {
+            event.setResult(net.minecraftforge.eventbus.api.Event.Result.ALLOW);
+        }
     }
 
     private static ICuriosItemHandler handler(Player player) {
