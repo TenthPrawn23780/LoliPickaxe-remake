@@ -177,6 +177,25 @@ def main(port):
     if pr < sr * 0.95: print('  ❌ 资源明显缺失'); ok = False
     else: print('  ✅ 数量正常')
 
+    # 4.0 防回归：CHUNK_LOAD 回调不得同步遍历方块实体（间歇性进不去地图根因）
+    print('\n[4.0] 区块加载不阻塞')
+    cr = pkg + 'event/CreatorRecallEvents.java'
+    if os.path.exists(cr):
+        crs = open(cr).read()
+        # 只有 fabric 平台用 ServerChunkEvents.CHUNK_LOAD 同步回调，必须延迟队列；
+        # Forge/NeoForge 用原生 ChunkEvent.Load，语义安全，不检查。
+        is_fabric = 'fabric-' in port
+        if is_fabric:
+            idx = crs.find('public static void onChunkLoad')
+            seg = crs[idx:idx+400] if idx >= 0 else ''
+            if 'getBlockEntities()' in seg or 'PENDING_CHUNKS' not in crs:
+                print('  ❌ CHUNK_LOAD 仍同步遍历方块实体，会间歇性卡死进地图')
+                ok = False
+            else:
+                print('  ✅ CHUNK_LOAD 只入队，容器扫描延迟到 tick')
+        else:
+            print('  ✅ 原生 ChunkEvent.Load（无需延迟队列）')
+
     # 4.1 防回归：不得残留陈旧的 item.LoliPickaxeLevels（缺氪金满级修复，导致 buff 失效）
     print('\n[4.1] 等级工具类统一到 core')
     oldlv = pkg + 'item/LoliPickaxeLevels.java'
