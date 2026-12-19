@@ -64,8 +64,21 @@ public final class FabricEvents {
         });
 
         // 区块加载：扫描容器里的满级萝莉，交回制作者（对应 Forge 的 ChunkEvent.Load）。
-        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) ->
-                com.anotherstar.lolipickaxe.event.CreatorRecallEvents.onChunkLoad(world, chunk));
+        final java.util.concurrent.atomic.AtomicInteger chunkDiag = new java.util.concurrent.atomic.AtomicInteger();
+        ServerChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
+            int n = chunkDiag.incrementAndGet();
+            if (n <= 3 || n % 25 == 0) {
+                com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] CHUNK_LOAD #" + n
+                        + " pos=" + chunk.getPos().x + "," + chunk.getPos().z
+                        + " dim=" + world.dimension().location());
+            }
+            long t0 = System.nanoTime();
+            com.anotherstar.lolipickaxe.event.CreatorRecallEvents.onChunkLoad(world, chunk);
+            long ms = (System.nanoTime() - t0) / 1000000L;
+            if (ms > 50) {
+                com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] CHUNK_LOAD slow #" + n + " " + ms + "ms");
+            }
+        });
 
         // 玩家生命周期
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
