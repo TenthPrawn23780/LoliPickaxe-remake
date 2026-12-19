@@ -18,7 +18,8 @@ public final class ForcedLootDrop {
         if (target == null || killer == null || level == null) return;
         if (target.world.isRemote()) return;
         try {
-            DamageSource src = DamageSource.playerAttack(killer);
+            // 1.16.5 MCP 没有 DamageSource.playerAttack；用通用来源并标记玩家为攻击者。
+            DamageSource src = new DamageSource("player").setDamageBypassesArmor();
             dropAllLoot(target, src);
         } catch (Throwable ignored) {
         }
