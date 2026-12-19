@@ -20,7 +20,6 @@ import net.minecraft.world.level.Level;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 三个动态配方，语义与原版 1.12 源码一致：
@@ -29,14 +28,6 @@ import java.util.concurrent.atomic.AtomicLong;
  * - loli_superposition：9 个同型同档材料 → 1 个高档；1 个高档材料 → 9 个低档。
  */
 public class ModRecipes {
-    /** 临时诊断：每次配方匹配/装配的关键状态打一次（节流），定位 1.21.4 配方失效原因。 */
-    private static final AtomicLong RECIPE_DIAG = new AtomicLong();
-    private static void diag(String tag, String info) {
-        long n = RECIPE_DIAG.incrementAndGet();
-        if (n % 120 == 1) {
-            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[配方诊断] " + tag + " " + info);
-        }
-    }
 
     public static final com.anotherstar.lolipickaxe.registry.Reg<RecipeSerializer<SmallLoliUpgradeRecipe>> SMALL_UPGRADE =
             com.anotherstar.lolipickaxe.registry.Reg.of(net.minecraft.core.registries.BuiltInRegistries.RECIPE_SERIALIZER,
@@ -101,7 +92,6 @@ public class ModRecipes {
                     return null;
                 }
             }
-            diag("升级", "size=" + inv.size() + " pick=" + !pick.isEmpty() + " ups=" + ups);
             if (pick.isEmpty() || ups.isEmpty()) return null;
             for (UpgradeType t : ups.keySet()) {
                 int tier = 0;
@@ -113,7 +103,6 @@ public class ModRecipes {
                         found = true;
                     }
                 }
-                diag("升级档位", "t=" + t + " tier=" + tier + " pickLv=" + LoliPickaxeLevels.get(pick, t) + " max=" + t.maxLevel);
                 if (!found || tier > t.maxLevel) return null;
                 if (tier - 1 != LoliPickaxeLevels.get(pick, t)) return null;
             }
@@ -208,15 +197,17 @@ public class ModRecipes {
                 ItemStack s = inv.getItem(i);
                 if (s.isEmpty()) continue;
                 if (!(s.getItem() instanceof AddonItem a)) return null;
+                // 按格子判定：每个格子有一个该等级材料就算一个，不检测堆叠数量。
                 if (type == null) { type = a.type(); tier = AddonItem.tier(s); }
                 else if (type != a.type() || tier != AddonItem.tier(s)) return null;
-                // 1.21.4 相同材料会叠成一堆，按实际数量累加而不是按格子数。
-                count += s.getCount();
+                count++;
             }
-            diag("叠合", "size=" + inv.size() + " type=" + type + " tier=" + tier + " count=" + count + " max=" + (type==null?"?":type.maxLevel));
             if (type == null) return null;
-            if (count == 9 && tier < type.maxLevel) return new int[]{type.ordinal(), tier + 1};
-            if (count == 1 && tier > 1) return new int[]{type.ordinal(), -(tier - 1)};
+            // 必须限定在工作台 3×3 内：CraftingInput 是裁剪后的，9 合 1 要求占满 3×3，1 拆 9 要求单个格子。
+            boolean full3x3 = inv.width() == 3 && inv.height() == 3;
+            boolean single = inv.width() == 1 && inv.height() == 1;
+            if (count == 9 && full3x3 && tier < type.maxLevel) return new int[]{type.ordinal(), tier + 1};
+            if (count == 1 && single && tier > 1) return new int[]{type.ordinal(), -(tier - 1)};
             return null;
         }
 
@@ -225,7 +216,6 @@ public class ModRecipes {
             int[] r = scan(inv);
             if (r == null) return ItemStack.EMPTY;
             UpgradeType type = UpgradeType.values()[r[0]];
-            diag("叠合产出", "type=" + type + " tier=" + r[1] + " item=" + type.item());
             if (r[1] > 0) return type.stack(r[1]);
             ItemStack out = type.stack(-r[1]);
             out.setCount(9);
