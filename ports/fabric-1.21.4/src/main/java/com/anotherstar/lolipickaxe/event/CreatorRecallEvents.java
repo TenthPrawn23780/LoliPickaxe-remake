@@ -36,6 +36,14 @@ public final class CreatorRecallEvents {
     /** 已扫描过的区块，避免重复遍历。 */
     private static final java.util.Set<Long> SCANNED_CHUNKS = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
+    /**
+     * 待扫描区块队列：CHUNK_LOAD 回调里只入队（O(1)，绝不碰方块实体），
+     * 真正的容器扫描放到 onLevelTick 低频批量执行。
+     * 在区块加载事件中同步遍历方块实体会触发连锁加载/死锁，是间歇性「进不去地图」的根因。
+     */
+    private static final java.util.concurrent.ConcurrentLinkedQueue<net.minecraft.world.level.LevelChunk> PENDING_CHUNKS =
+            new java.util.concurrent.ConcurrentLinkedQueue<>();
+
     private CreatorRecallEvents() {}
 
     /** 该物品是否属于「满级阶乘集合」召回对象。 */
@@ -84,6 +92,7 @@ public final class CreatorRecallEvents {
         if (event.phase != TickEvent.Phase.END) return;
         if (!(event.level instanceof ServerLevel level)) return;
         if (level.getGameTime() % 20L != 0L) return;
+        scanPendingChunks(level);
         for (Entity raw : level.getAllEntities()) {
             if (!(raw instanceof ItemEntity)) continue;
             ItemEntity item = (ItemEntity) raw;
@@ -110,22 +119,29 @@ public final class CreatorRecallEvents {
         if (level == null || chunk == null) return;
         long key = chunk.getPos().toLong();
         if (!SCANNED_CHUNKS.add(key)) return;
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onChunkLoad ENTER " + chunk.getPos().x + "," + chunk.getPos().z
-                + " blockEntities=" + chunk.getBlockEntities().size());
+        // 只入队，不在这里遍历方块实体——区块加载回调里同步扫容器会连锁加载/死锁，
+        // 这正是间歇性「100% 后进不去地图」的根因。
+        PENDING_CHUNKS.add(chunk);
+    }
 
-        for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
-            if (!(blockEntity instanceof Container)) continue;
-            Container container = (Container) blockEntity;
-            for (int i = 0; i < container.getContainerSize(); i++) {
-                ItemStack stack = container.getItem(i);
-                if (!recallable(stack)) continue;
-                com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onChunkLoad recall candidate " + stack.getItem());
-                ItemStack copy = stack.copy();
-                if (!recall(level, copy)) continue;
-                container.removeItem(i, stack.getCount());
+    /** 在 tick 中低频批量扫描待处理区块（每 20 tick，最多 8 个），避免阻塞区块加载。 */
+    private static void scanPendingChunks(ServerLevel level) {
+        for (int n = 0; n < 8; n++) {
+            LevelChunk chunk = PENDING_CHUNKS.poll();
+            if (chunk == null) break;
+            if (chunk.getBlockEntities() == null) continue;
+            for (BlockEntity blockEntity : chunk.getBlockEntities().values()) {
+                if (!(blockEntity instanceof Container)) continue;
+                Container container = (Container) blockEntity;
+                for (int i = 0; i < container.getContainerSize(); i++) {
+                    ItemStack stack = container.getItem(i);
+                    if (!recallable(stack)) continue;
+                    ItemStack copy = stack.copy();
+                    if (!recall(level, copy)) continue;
+                    container.removeItem(i, stack.getCount());
+                }
             }
         }
-        com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] onChunkLoad EXIT " + chunk.getPos().x + "," + chunk.getPos().z);
     }
 
     /** 常加载该区块，让无制作者的满级萝莉一直留在世界里。 */
