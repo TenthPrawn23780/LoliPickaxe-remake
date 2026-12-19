@@ -66,6 +66,13 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         return super.onItemRightClick(level, player, hand);
     }
 
+    // 氪金萝莉/普通萝莉耐久无限：DiggerItem 的 hitEntity/onBlockDestroyed 会调用 damageItem，
+    // 这里直接返回 true 且不调用 super，杜绝任何耐久损耗。
+    @Override public boolean hitEntity(ItemStack stack, net.minecraft.entity.LivingEntity target,
+                                       net.minecraft.entity.LivingEntity attacker) { return true; }
+    @Override public boolean onBlockDestroyed(ItemStack stack, World level, BlockState state, BlockPos pos,
+                                              net.minecraft.entity.LivingEntity miner) { return true; }
+
     @Override
     public boolean canPlayerBreakBlockWhileHolding(BlockState state, World level, BlockPos pos, PlayerEntity player) {
         return true;
