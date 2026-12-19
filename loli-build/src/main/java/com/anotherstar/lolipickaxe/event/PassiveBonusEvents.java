@@ -96,7 +96,7 @@ public final class PassiveBonusEvents {
                 if (com.anotherstar.lolipickaxe.combat.LoliCombat.isProtected(player) && LoliConfig.debuffImmunity) {
                     if (player.tickCount % 10 == 0) {
                         for (MobEffectInstance instance : List.copyOf(player.getActiveEffects())) {
-                            if (!instance.getEffect().value().isBeneficial()) player.removeEffect(instance.getEffect());
+                            if (!instance.getEffect().isBeneficial()) player.removeEffect(instance.getEffect());
                         }
                     }
                 }
