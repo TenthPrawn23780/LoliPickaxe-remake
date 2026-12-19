@@ -44,6 +44,7 @@ public final class LoliGameplayEvents {
     private static final Map<UUID, Set<Holder<MobEffect>>> APPLIED_POTIONS = new HashMap<>();
     /** 上一 tick 是否在飞行，用于识别“非玩家取消飞行能力”。 */
     private static final Map<UUID, Boolean> WAS_FLYING = new HashMap<>();
+    private static final java.util.Set<UUID> FIRST_TICK_DIAG = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private LoliGameplayEvents() {}
 
@@ -51,6 +52,9 @@ public final class LoliGameplayEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
+        if (FIRST_TICK_DIAG.add(player.getUUID())) {
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] first onPlayerTick, side=" + (player.level().isClientSide() ? "CLIENT" : "SERVER"));
+        }
         ItemStack held = player.getMainHandItem();
         boolean heldPick = held.getItem() instanceof SmallLoliPickaxeItem;
         ItemStack bag = HeldLoliEvents.findPickaxe(player);
