@@ -23,7 +23,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 })
 public abstract class CuriosArmorSlotMixin {
 
-    @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
+    // Curios 是外部模组，Mixin AP 无法为它生成 refmap 条目；直接写生产环境 SRG 名 m_8010_
+    //（Slot.mayPickup）并关闭 remap。require = 0：万一未来 Curios 改动方法名，只告警不崩溃。
+    @Inject(method = "m_8010_", at = @At("HEAD"), cancellable = true, remap = false, require = 0)
     private void loli$allowCuriosArmorPickup(Player player, CallbackInfoReturnable<Boolean> cir) {
         if (player == null) return;
         if (!CurseRules.ignoresBindingCurse(player)) return;
