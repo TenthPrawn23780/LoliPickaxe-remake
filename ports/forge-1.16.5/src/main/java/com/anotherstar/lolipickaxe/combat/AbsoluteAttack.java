@@ -73,7 +73,7 @@ public final class AbsoluteAttack {
             // 氪金萝莉 + 完全体攻击(rootAttack)：强制立即结算战利品（含抢夺）并跳过死亡动画，
             // 不等 boss 的自定义延迟掉落流程。attacker 在 Task 里按 UUID 记录。
             if (com.anotherstar.lolipickaxe.config.LoliConfig.rootAttack && task.attacker != null) {
-                Player killer = server.getPlayerList().getPlayer(task.attacker);
+                PlayerEntity killer = server.getPlayerList().getPlayer(task.attacker);
                 if (killer != null) {
                     com.anotherstar.lolipickaxe.combat.ForcedLootDrop.forceDropAndSkipDeathAnim(target, killer, level);
                 }
