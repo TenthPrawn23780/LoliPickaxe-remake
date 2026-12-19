@@ -603,6 +603,38 @@ def main(port):
         cm = pkg + 'mixin/CuriosArmorSlotMixin.java'
         if not os.path.exists(cm):
             bad6.append('缺少 CuriosArmorSlotMixin')
+    # 所有平台：Mixin 注入失败不得致命（默认 require 必须为 0）
+    mjp = port.rstrip('/') + '/src/main/resources/lolipickaxe.mixins.json'
+    if os.path.exists(mjp) and '"defaultRequire": 0' not in open(mjp).read():
+        bad6.append('mixin defaultRequire 不是 0（注入失败会崩溃）')
+    if 'loli-build' in port:
+        cmp = pkg + 'mixin/CuriosArmorSlotMixin.java'
+        if os.path.exists(cmp):
+            cms = open(cmp).read()
+            if 'm_8010_' not in cms or 'remap = false' not in cms or 'require = 0' not in cms:
+                bad6.append('CuriosArmorSlotMixin 未使用 SRG 名/remap=false/require=0')
+    # 可选模组（Curios/JEI/Mekanism/ProjectE）不得写成硬前置
+    fmp = port.rstrip('/') + '/src/main/resources/fabric.mod.json'
+    if os.path.exists(fmp):
+        try:
+            import json as _j6
+            fj = _j6.load(open(fmp))
+            for dep in ('curios', 'jei', 'mekanism', 'projecte'):
+                if dep in fj.get('depends', {}):
+                    bad6.append(f'fabric.mod.json 把可选模组 {dep} 列为硬依赖')
+        except Exception:
+            pass
+    for tp in (port.rstrip('/') + '/src/main/resources/META-INF/mods.toml',
+               port.rstrip('/') + '/src/main/resources/META-INF/neoforge.mods.toml'):
+        if os.path.exists(tp):
+            import re as _re6
+            ts = open(tp).read()
+            for block in ts.split('[[dependencies.lolipickaxe]]')[1:]:
+                if 'mandatory=true' in block or 'type="required"' in block:
+                    m = _re6.search(r'modId\s*=\s*"([^"]+)"', block)
+                    if m and m.group(1) in ('curios', 'jei', 'mekanism', 'projecte'):
+                        bad6.append(f'{os.path.basename(tp)} 把可选模组 {m.group(1)} 列为硬依赖')
+
     if bad6:
         print('  ❌ ' + '；'.join(bad6))
         ok = False
