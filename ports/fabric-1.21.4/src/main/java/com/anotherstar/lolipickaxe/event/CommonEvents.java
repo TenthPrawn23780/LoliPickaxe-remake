@@ -55,14 +55,19 @@ public final class CommonEvents {
             }
         });
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] SERVER_STARTED begin");
             com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.loadAll();
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] SERVER_STARTED loadAll done");
+            int cnt = 0;
             for (var level : server.getAllLevels()) {
                 for (var entity : level.getAllEntities()) {
+                    cnt++;
                     if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
                         com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
                     }
                 }
             }
+            com.anotherstar.lolipickaxe.LoliPickaxe.LOGGER.warn("[LoliDiag] SERVER_STARTED entity scan done, entities=" + cnt);
         });
     }
 
