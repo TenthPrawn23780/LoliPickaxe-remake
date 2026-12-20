@@ -1,12 +1,13 @@
 modLoader="javafml"
 loaderVersion="[52,)"
-license="All Rights Reserved"
+license="GPL-3.0"
 [[mods]]
 modId="lolipickaxe"
 version="${file.jarVersion}"
 displayName="LoliPickaxe-remake"
 description='''氪金萝莉 重制版（Forge 1.21.1）'''
-authors="TenthPrawn23780"
+authors="Is_GK (original author), TenthPrawn23780 (remake/port)"
+credits="Original mod: IslenautsGK/LoliPickaxe (2019) by Is_GK, GPL-3.0"
 [[dependencies.lolipickaxe]]
     modId="forge"
     mandatory=true

@@ -4,14 +4,14 @@
 
 | 平台 | 目录 | 归档版本 |
 |---|---|---|
-| Forge 1.20.1 | `loli-build/` | 1.0.48 |
-| Forge 1.16.5 | `ports/forge-1.16.5/` | 1.0.75 |
-| Fabric 1.20.1 | `ports/fabric-1.20.1/` | 1.0.53 |
-| Fabric 1.21.1 | `ports/fabric-1.21.1/` | 1.0.64 |
-| Fabric 1.21.4 | `ports/fabric-1.21.4/` | 1.0.71 |
-| Forge 1.21.1 | `ports/forge-1.21.1/` | 1.0.68 |
-| NeoForge 1.21.1 | `ports/neoforge-1.21.1/` | 1.0.66 |
-| NeoForge 1.21.4 | `ports/neoforge-1.21.4/` | 1.0.64 |
+| Forge 1.20.1 | `loli-build/` | 1.0.49 |
+| Forge 1.16.5 | `ports/forge-1.16.5/` | 1.0.76 |
+| Fabric 1.20.1 | `ports/fabric-1.20.1/` | 1.0.54 |
+| Fabric 1.21.1 | `ports/fabric-1.21.1/` | 1.0.65 |
+| Fabric 1.21.4 | `ports/fabric-1.21.4/` | 1.0.72 |
+| Forge 1.21.1 | `ports/forge-1.21.1/` | 1.0.69 |
+| NeoForge 1.21.1 | `ports/neoforge-1.21.1/` | 1.0.67 |
+| NeoForge 1.21.4 | `ports/neoforge-1.21.4/` | 1.0.65 |
 
 ## 规则
 

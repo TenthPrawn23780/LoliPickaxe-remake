@@ -762,6 +762,37 @@ def main(port):
     else:
         print('  ✅ 指定平台修复检查通过')
 
+    # 9 开源协议与原作者署名（GPL-3.0 + Is_GK）
+    print('\n[9] 开源协议与原作者署名')
+    bad9 = []
+    if not os.path.exists('LICENSE'):
+        bad9.append('仓库根目录缺少 LICENSE')
+    if not os.path.exists(port.rstrip('/') + '/src/main/resources/LICENSE'):
+        bad9.append('jar 资源中缺少 LICENSE')
+    if not os.path.exists(port.rstrip('/') + '/src/main/resources/NOTICE'):
+        bad9.append('jar 资源中缺少 NOTICE')
+    if not os.path.exists(port.rstrip('/') + '/src/main/resources/META-INF/mods.toml') and not os.path.exists(port.rstrip('/') + '/src/main/resources/META-INF/neoforge.mods.toml'):
+        fm = port.rstrip('/') + '/src/main/resources/fabric.mod.json'
+        fms = open(fm).read() if os.path.exists(fm) else ''
+        if '"license": "GPL-3.0"' not in fms:
+            bad9.append('fabric.mod.json license 不是 GPL-3.0')
+        if 'Is_GK' not in fms:
+            bad9.append('fabric.mod.json 缺少原作者 Is_GK 署名')
+    else:
+        tm = port.rstrip('/') + '/src/main/resources/META-INF/mods.toml'
+        if not os.path.exists(tm):
+            tm = port.rstrip('/') + '/src/main/resources/META-INF/neoforge.mods.toml'
+        tms = open(tm).read() if os.path.exists(tm) else ''
+        if 'license="GPL-3.0"' not in tms:
+            bad9.append('mods.toml license 不是 GPL-3.0')
+        if 'Is_GK' not in tms:
+            bad9.append('mods.toml 缺少原作者 Is_GK 署名')
+    if bad9:
+        print('  ❌ ' + '；'.join(bad9))
+        ok = False
+    else:
+        print('  ✅ GPL-3.0 协议与原作者 Is_GK 署名检查通过')
+
     print('\n' + ('=' * 40))
     print('结论:', '✅ 通过' if ok else '❌ 未通过，需同步')
     return 0 if ok else 1

@@ -1,6 +1,6 @@
 modLoader="javafml"
 loaderVersion="[36,)"
-license="All Rights Reserved"
+license="GPL-3.0"
 issueTrackerURL="https://github.com/TenthPrawn23780/LoliPickaxe-remake/issues"
 
 [[mods]]
@@ -8,8 +8,8 @@ modId="lolipickaxe"
 version="${file.jarVersion}"
 displayName="LoliPickaxe-remake"
 displayURL="https://github.com/TenthPrawn23780/LoliPickaxe-remake"
-credits="原作者 2019 版氪金萝莉"
-authors="TenthPrawn23780"
+credits="Original mod: IslenautsGK/LoliPickaxe (2019) by Is_GK, GPL-3.0"
+authors="Is_GK (original author), TenthPrawn23780 (remake/port)"
 description='''氪金萝莉 重制版（Forge 1.16.5）：主武器、15 种升级插件、萝莉卡片、特效炸弹方块。'''
 
 [[dependencies.lolipickaxe]]

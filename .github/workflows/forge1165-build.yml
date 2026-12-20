@@ -44,5 +44,5 @@ jobs:
           name: 氪金萝莉 LoliPickaxe-remake v1.0.0
           make_latest: true
           files: |
-            dist/LoliPickaxe-remake-1.16.5-1.0.75.jar
+            dist/LoliPickaxe-remake-1.16.5-1.0.76.jar
           fail_on_unmatched_files: false

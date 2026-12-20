@@ -5,9 +5,11 @@
   "name": "氪金萝莉 重制版",
   "description": "氪金萝莉 / 普通萝莉 / 实体萝莉 系统（Fabric 1.21.4 移植版）。",
   "authors": [
-    "anotherstar"
+    "Is_GK (original author)",
+    "anotherstar",
+    "TenthPrawn23780 (remake/port)"
   ],
-  "license": "MIT",
+  "license": "GPL-3.0",
   "environment": "*",
   "entrypoints": {
     "main": [
