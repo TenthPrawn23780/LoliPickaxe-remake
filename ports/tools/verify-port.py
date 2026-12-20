@@ -712,6 +712,12 @@ def main(port):
         las = open(la).read() if os.path.exists(la) else ''
         if 'restoreDropped' not in dgs or 'restoreDropped' not in las:
             bad8.append('掉落物补回仍因 contains 检查删掉同款地上的萝莉')
+        if 'neoforge' in port_n:
+            import glob as _glob
+            for jf in _glob.glob(pkg + '**/*.java', recursive=True):
+                js = open(jf, encoding='utf-8').read()
+                if '@EventBusSubscriber' in js and '@SubscribeEvent' not in js:
+                    bad8.append('@EventBusSubscriber 类没有任何 @SubscribeEvent：' + os.path.basename(jf))
         if port_n in ('ports/forge-1.21.1', 'ports/neoforge-1.21.1'):
             me = pkg + 'registry/ModEnchantments.java'
             mes = open(me).read() if os.path.exists(me) else ''

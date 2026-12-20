@@ -14,10 +14,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.network.chat.Component;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.minecraft.world.entity.monster.Monster;
 
-@EventBusSubscriber(modid = Constants.MODID)
+/**
+ * 范围攻击工具类（没有事件监听器）。
+ * NeoForge 的 @EventBusSubscriber 会拒绝注册没有任何 @SubscribeEvent 方法的类，
+ * 因此这里不能再标注 @EventBusSubscriber，否则启动时直接报
+ * "has no @SubscribeEvent methods, but register was called anyway"。
+ */
 public final class AreaAttackEvents {
 
     private AreaAttackEvents() {}
