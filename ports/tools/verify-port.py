@@ -718,6 +718,13 @@ def main(port):
                 js = open(jf, encoding='utf-8').read()
                 if '@EventBusSubscriber' in js and '@SubscribeEvent' not in js:
                     bad8.append('@EventBusSubscriber 类没有任何 @SubscribeEvent：' + os.path.basename(jf))
+        if port_n == 'ports/forge-1.21.1':
+            co = pkg + 'client/ClientOutlineEvents.java'
+            cos = open(co).read() if os.path.exists(co) else ''
+            if 'pose.last().pose().mul(event.getPoseStack())' in cos:
+                bad8.append('Forge 1.21.1 描边重复应用相机旋转（event.getPoseStack() 与 RenderSystem modelview 叠加）')
+            if 'getGameTimeDeltaPartialTick' not in cos:
+                bad8.append('Forge 1.21.1 描边未用游戏时间 partialTick 做玩家位置插值')
         if port_n in ('ports/forge-1.21.1', 'ports/neoforge-1.21.1'):
             me = pkg + 'registry/ModEnchantments.java'
             mes = open(me).read() if os.path.exists(me) else ''

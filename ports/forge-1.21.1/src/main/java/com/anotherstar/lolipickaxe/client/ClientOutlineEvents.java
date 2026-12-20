@@ -55,8 +55,10 @@ public final class ClientOutlineEvents {
         if (!hasOutlinePickaxe(mc)) return;
 
         double reach = mc.gameMode == null ? 5.0D : Math.max(1.0D, mc.player.blockInteractionRange());
-        Vec3 eye = mc.player.getEyePosition(event.getPartialTick());
-        Vec3 look = mc.player.getViewVector(event.getPartialTick());
+        // 1.21.1：RenderLevelStageEvent.getPartialTick() 给的是实时 delta ticks，玩家位置插值要用游戏时间 partialTick。
+        float partialTick = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        Vec3 eye = mc.player.getEyePosition(partialTick);
+        Vec3 look = mc.player.getViewVector(partialTick);
         Vec3 end = eye.add(look.scale(reach));
         HitResult hit = mc.level.clip(new net.minecraft.world.level.ClipContext(
                 eye, end, net.minecraft.world.level.ClipContext.Block.OUTLINE,
@@ -69,9 +71,10 @@ public final class ClientOutlineEvents {
         if (shape.isEmpty()) shape = state.getFluidState().getShape(mc.level, pos);
         if (shape.isEmpty()) return;
 
-        // 1.21.1：RenderLevelStageEvent.getPoseStack() 返回 Matrix4f，需自己构造 PoseStack。
+        // 1.21.1：相机旋转已经由 RenderSystem 的 modelview 矩阵提供（LevelRenderer 渲染期间已 mul(matrix4f)），
+        // 这里再用 event.getPoseStack() 会把旋转应用两次，描边会整体歪掉/错位。
+        // 与 vanilla 的 renderHitOutline 一致：PoseStack 保持单位矩阵，只做 -camera 平移，坐标用 camera 相对坐标。
         PoseStack pose = new PoseStack();
-        pose.last().pose().mul(event.getPoseStack());
         Vec3 camera = event.getCamera().getPosition();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         VertexConsumer lines = buffers.getBuffer(RenderType.lines());
