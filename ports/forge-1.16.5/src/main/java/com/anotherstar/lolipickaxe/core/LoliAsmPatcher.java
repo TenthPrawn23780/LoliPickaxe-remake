@@ -1,0 +1,65 @@
+package com.anotherstar.lolipickaxe.core;
+
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+/** 只改写原版 Entity/LivingEntity 的通用保护钩子；不按模组名、不引用其他模组类。 */
+final class LoliAsmPatcher {
+    private static final String HOOKS = "com/anotherstar/lolipickaxe/core/LoliTransformHooks";
+
+    private LoliAsmPatcher() {}
+
+    static boolean patch(ClassNode node) {
+        boolean entity = "net/minecraft/entity/Entity".equals(node.name);
+        boolean living = "net/minecraft/entity/LivingEntity".equals(node.name);
+        if (!entity && !living) return false;
+        boolean changed = false;
+        for (MethodNode m : node.methods) {
+            if (entity && "()V".equals(m.desc) && "remove".equals(m.name)) {
+                injectVoidGuard(m, "allowRemove");
+                changed = true;
+            }
+            if (living && "(F)V".equals(m.desc) && "setHealth".equals(m.name)) {
+                injectSetHealth(m);
+                changed = true;
+            }
+            if (living && "(Lnet/minecraft/util/DamageSource;)V".equals(m.desc)
+                    && ("onDeath".equals(m.name) || "die".equals(m.name))) {
+                injectVoidGuard(m, "allowDie");
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static void injectVoidGuard(MethodNode m, String hook) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+        insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectSetHealth(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new VarInsnNode(Opcodes.FLOAD, 1));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "allowSetHealth",
+                "(Ljava/lang/Object;F)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+        insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+}

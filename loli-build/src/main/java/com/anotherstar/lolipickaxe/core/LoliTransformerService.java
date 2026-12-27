@@ -1,0 +1,31 @@
+package com.anotherstar.lolipickaxe.core;
+
+import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
+import org.objectweb.asm.Type;
+import org.objectweb.asm.tree.ClassNode;
+
+import java.util.EnumSet;
+
+/** 通用自定义转换器服务：在 ModLauncher 加载阶段直接改写原版 Entity/LivingEntity，不依赖 Mixin 服务。 */
+public final class LoliTransformerService implements ILaunchPluginService {
+    private static final String ENTITY = "net.minecraft.world.entity.Entity";
+    private static final String LIVING = "net.minecraft.world.entity.LivingEntity";
+
+    @Override
+    public String name() {
+        return "lolipickaxe_custom_transformer";
+    }
+
+    @Override
+    public EnumSet<Phase> handlesClass(Type classType, boolean isEmpty) {
+        String n = classType.getClassName();
+        if (ENTITY.equals(n) || LIVING.equals(n)) return EnumSet.of(Phase.BEFORE);
+        return EnumSet.noneOf(Phase.class);
+    }
+
+    @Override
+    public boolean processClass(Phase phase, ClassNode classNode, Type classType) {
+        if (phase != Phase.BEFORE) return false;
+        return LoliAsmPatcher.patch(classNode);
+    }
+}
