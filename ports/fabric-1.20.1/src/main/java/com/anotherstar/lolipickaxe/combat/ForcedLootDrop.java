@@ -21,6 +21,11 @@ public final class ForcedLootDrop {
 
     private ForcedLootDrop() {}
 
+    private static final java.util.Map<String, java.util.Optional<java.lang.reflect.Method>> LOOT_METHOD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Class<?>, Boolean> OVERRIDE_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * 强制立即掉落目标战利品（含抢夺），并跳过死亡动画。
      *
@@ -44,18 +49,38 @@ public final class ForcedLootDrop {
         }
     }
 
+    private static java.lang.reflect.Method lootMethod(String key, String[] names, Class<?>... types) {
+        java.util.Optional<java.lang.reflect.Method> cached = LOOT_METHOD_CACHE.get(key);
+        if (cached != null) return cached.orElse(null);
+        java.lang.reflect.Method found = null;
+        for (java.lang.reflect.Method m : LivingEntity.class.getDeclaredMethods()) {
+            if (!java.util.Arrays.asList(names).contains(m.getName())) continue;
+            if (!java.util.Arrays.equals(m.getParameterTypes(), types)) continue;
+            try { m.setAccessible(true); found = m; } catch (Throwable ignored) {}
+            break;
+        }
+        LOOT_METHOD_CACHE.put(key, java.util.Optional.ofNullable(found));
+        return found;
+    }
+
     /** 调用原版 dropAllDeathLoot（protected，需反射；双名兼容官方/intermediary 映射）。 */
     /** 目标若重写了死亡掉落/是否掉落，直接结算原版战利品表，避免被 Boss 的重写吞掉。 */
     private static boolean overridesLoot(LivingEntity target) {
+        Boolean cached = OVERRIDE_CACHE.get(target.getClass());
+        if (cached != null) return cached;
+        boolean result = false;
         for (Class<?> c = target.getClass(); c != null && c != LivingEntity.class; c = c.getSuperclass()) {
             for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
                 String n = m.getName();
                 if (n.equals("dropAllDeathLoot") || n.equals("m_6668_") || n.equals("shouldDropLoot") || n.equals("m_21063_")) {
-                    return true;
+                    result = true;
+                    break;
                 }
             }
+            if (result) break;
         }
-        return false;
+        OVERRIDE_CACHE.put(target.getClass(), result);
+        return result;
     }
 
     private static void directLoot(LivingEntity target, ServerLevel level, DamageSource src) {
@@ -93,17 +118,14 @@ public final class ForcedLootDrop {
         Class<?>[] types20 = {DamageSource.class};
         Object[] args21 = {level, src};
         Object[] args20 = {src};
-        for (java.lang.reflect.Method m : LivingEntity.class.getDeclaredMethods()) {
-            String n = m.getName();
-            Class<?>[] pt = m.getParameterTypes();
-            if (java.util.Arrays.asList(names21).contains(n) && java.util.Arrays.equals(pt, types21)) {
-                try { m.setAccessible(true); m.invoke(target, args21); } catch (Throwable ignored) {}
-                return;
-            }
-            if (java.util.Arrays.asList(names20).contains(n) && java.util.Arrays.equals(pt, types20)) {
-                try { m.setAccessible(true); m.invoke(target, args20); } catch (Throwable ignored) {}
-                return;
-            }
+        java.lang.reflect.Method m21 = lootMethod("drop21", names21, types21);
+        if (m21 != null) {
+            try { m21.invoke(target, args21); } catch (Throwable ignored) {}
+            return;
+        }
+        java.lang.reflect.Method m20 = lootMethod("drop20", names20, types20);
+        if (m20 != null) {
+            try { m20.invoke(target, args20); } catch (Throwable ignored) {}
         }
     }
 

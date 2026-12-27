@@ -601,7 +601,20 @@ public final class Execution {
         }
     }
 
+    private static final java.util.Map<String, java.util.Optional<Method>> SEND_METHOD_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private static void sendToConnection(Object conn, Object packet) {
+        String key = conn.getClass().getName() + "#" + packet.getClass().getName();
+        java.util.Optional<Method> cached = SEND_METHOD_CACHE.get(key);
+        if (cached != null) {
+            Method m = cached.orElse(null);
+            if (m != null) {
+                try { m.invoke(conn, packet); } catch (Throwable ignored) {}
+            }
+            return;
+        }
+        Method found = null;
         for (Method m : conn.getClass().getMethods()) {
             if (m.getParameterCount() != 1) continue;
             String n = m.getName();
@@ -609,11 +622,13 @@ public final class Execution {
             if (!m.getParameterTypes()[0].isInstance(packet)) continue;
             try {
                 m.setAccessible(true);
+                found = m;
                 m.invoke(conn, packet);
-                return;
+                break;
             } catch (Throwable ignored) {
             }
         }
+        SEND_METHOD_CACHE.put(key, java.util.Optional.ofNullable(found));
     }
 
     private static void sendDespawn(Object level, int id) {
