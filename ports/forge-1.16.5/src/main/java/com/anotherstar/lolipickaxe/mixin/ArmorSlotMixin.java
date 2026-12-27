@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 1.16.5 的盔甲槽是普通 {@code Slot} 实例、没有独立子类，因此注入父类 {@link Slot}：
  * 只有「物品带绑定诅咒 + 玩家持有阶乘萝莉」时才放行，其余判定与原版一致。</p>
  */
-@Mixin(Slot.class)
+@Mixin(targets = "net.minecraft.inventory.container.PlayerContainer$1")
 public abstract class ArmorSlotMixin {
 
     @Inject(method = "canTakeStack", at = @At("HEAD"), cancellable = true)

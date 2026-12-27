@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** 槽位拾取拦截：持有阶乘萝莉时无视绑定诅咒，允许正常取下被诅咒装备。
  * 注入父类 Slot（匿名子类 InventoryMenu$1 没有覆写 mayPickup，注入子类会找不到目标崩溃）。 */
-@Mixin(Slot.class)
+@Mixin(targets = "net.minecraft.world.inventory.InventoryMenu$1")
 public abstract class ArmorSlotMixin {
 
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)

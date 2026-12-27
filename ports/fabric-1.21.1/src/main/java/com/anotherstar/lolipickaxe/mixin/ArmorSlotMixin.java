@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * 直接注入子类会因找不到目标方法而崩溃，因此注入父类 {@link Slot} 并在方法里判断：
  * 只有「带绑定诅咒」的物品才放行，其余保持原版判定，语义与源本一致。</p>
  */
-@Mixin(Slot.class)
+@Mixin(targets = "net.minecraft.world.inventory.InventoryMenu$1")
 public abstract class ArmorSlotMixin {
 
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)

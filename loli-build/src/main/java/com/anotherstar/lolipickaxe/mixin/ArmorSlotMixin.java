@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** 玩家背包的盔甲槽：持有阶乘萝莉时无视绑定诅咒，允许正常取下。 */
-@Mixin(Slot.class)
+@Mixin(targets = "net.minecraft.world.inventory.InventoryMenu$1")
 public abstract class ArmorSlotMixin {
 
     @Inject(method = "mayPickup", at = @At("HEAD"), cancellable = true)
