@@ -19,6 +19,7 @@ import java.nio.file.Path;
 public final class LoliConfig {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final int CONFIG_VERSION = 2;
 
     /* ---- 萝莉镐 ---- */
     @Option(name = "loliPickaxeSlotStackLimit", type = Type.INT, category = "pickaxe") public static int loliPickaxeSlotStackLimit = 64;
@@ -112,6 +113,14 @@ public final class LoliConfig {
             JsonObject json = GSON.fromJson(Files.readString(path), JsonObject.class);
             if (json == null) return;
             boolean missing = false;
+            // 旧配置没有 _version：首次升级时把高危打击项恢复为默认关闭，之后 UI 里手动开启仍生效。
+            if (!json.has("_version")) {
+                blueScreenAttack = false;
+                exitAttack = false;
+                failRespondAttack = false;
+                kickPlayer = false;
+                missing = true;
+            }
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
                 if (!json.has(f.getName())) {
@@ -146,6 +155,7 @@ public final class LoliConfig {
     public static void save() {
         try {
             JsonObject json = new JsonObject();
+            json.addProperty("_version", CONFIG_VERSION);
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
                 Type type = f.getAnnotation(Option.class).type();
