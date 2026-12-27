@@ -229,22 +229,34 @@ public final class Execution {
     }
 
     /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
-    private static void setHealthData(LivingEntity target, float health) {
+    private static volatile DataParameter<Float> HEALTH_ACCESSOR_CACHE;
+
+    private static DataParameter<Float> healthAccessor() {
+        if (HEALTH_ACCESSOR_CACHE != null) return HEALTH_ACCESSOR_CACHE;
         try {
             java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
             DataParameter<Float> accessor = (DataParameter<Float>) field.get(null);
-            target.getDataManager().set(accessor, health);
+            HEALTH_ACCESSOR_CACHE = accessor;
         } catch (Throwable ignored) {
             try {
                 java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
                 DataParameter<Float> accessor = (DataParameter<Float>) field.get(null);
-                target.getDataManager().set(accessor, health);
+                HEALTH_ACCESSOR_CACHE = accessor;
             } catch (Throwable ignored2) {
             }
+        }
+        return HEALTH_ACCESSOR_CACHE;
+    }
+
+    private static void setHealthData(LivingEntity target, float health) {
+        try {
+            DataParameter<Float> accessor = healthAccessor();
+            if (accessor != null) target.getDataManager().set(accessor, health);
+        } catch (Throwable ignored) {
         }
         ServerPlayerEntity player = target instanceof ServerPlayerEntity ? (ServerPlayerEntity) target : null;
         if (player != null && player.connection != null) {

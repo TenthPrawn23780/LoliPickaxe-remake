@@ -6,7 +6,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * 强制掉落战利品（借鉴 ArcaneVortex 的 DropLootHelp）。
+ * 强制掉落战利品（通用强制掉落实现）。
  *
  * <p>氪金萝莉 + 完全体攻击(rootAttack) 击杀目标时，立即强制结算目标的战利品表，
  * 不等 boss 的自定义死亡动画/延迟掉落流程。抢夺(LOOTING)通过原版

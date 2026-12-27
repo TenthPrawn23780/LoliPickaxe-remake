@@ -200,22 +200,34 @@ public final class Execution {
     }
 
     /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
-    private static void setHealthData(LivingEntity target, float health) {
+    private static volatile EntityDataAccessor<Float> HEALTH_ACCESSOR_CACHE;
+
+    private static EntityDataAccessor<Float> healthAccessor() {
+        if (HEALTH_ACCESSOR_CACHE != null) return HEALTH_ACCESSOR_CACHE;
         try {
             var field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
             @SuppressWarnings("unchecked")
             EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
-            target.getEntityData().set(accessor, health);
+            HEALTH_ACCESSOR_CACHE = accessor;
         } catch (Throwable ignored) {
             try {
                 var field = LivingEntity.class.getDeclaredField("f_20961_");
                 field.setAccessible(true);
                 @SuppressWarnings("unchecked")
                 EntityDataAccessor<Float> accessor = (EntityDataAccessor<Float>) field.get(null);
-                target.getEntityData().set(accessor, health);
+                HEALTH_ACCESSOR_CACHE = accessor;
             } catch (Throwable ignored2) {
             }
+        }
+        return HEALTH_ACCESSOR_CACHE;
+    }
+
+    private static void setHealthData(LivingEntity target, float health) {
+        try {
+            EntityDataAccessor<Float> accessor = healthAccessor();
+            if (accessor != null) target.getEntityData().set(accessor, health);
+        } catch (Throwable ignored) {
         }
         if (target instanceof ServerPlayer player && player.connection != null) {
             player.connection.send(new ClientboundSetHealthPacket(

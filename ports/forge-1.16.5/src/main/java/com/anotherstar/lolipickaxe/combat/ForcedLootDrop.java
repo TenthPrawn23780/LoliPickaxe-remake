@@ -6,7 +6,7 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.server.ServerWorld;
 
 /**
- * 强制掉落战利品（借鉴 ArcaneVortex 的 DropLootHelp），1.16.5 MCP 映射版。
+ * 强制掉落战利品（通用强制掉落实现）（1.16.5 MCP 映射版）。
  * 氪金萝莉 + 完全体攻击击杀目标时，立即强制结算战利品表，不等 boss 自定义死亡流程。
  * 伤害来源带玩家，原版自动从玩家主手武器读取抢夺(LOOTING)等级。
  */
