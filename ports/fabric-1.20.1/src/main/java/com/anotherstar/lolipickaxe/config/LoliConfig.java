@@ -30,6 +30,8 @@ public final class LoliConfig {
 
     /* ---- 攻击 / 范围 ---- */
     @Option(name = "maxRange", category = "combat") public static int maxRange = 23;
+    /** 氪金萝莉默认挖掘半径（可在 UI 配置）。 */
+    @Option(name = "loliPickaxeDiggingRange", category = "combat") public static int loliPickaxeDiggingRange = 1;
     @Option(name = "killRange", category = "combat") public static int killRange = 128;
     @Option(name = "leftKillRange", category = "combat") public static int leftKillRange = 64;
     /** 攻击强度升级（默认开启）：开启时使用完全体判死（即时移除尸体、无死亡动画、通用强杀假人）；关闭后降低攻击力度并保留尸体/死亡动画。 */
@@ -111,6 +113,7 @@ public final class LoliConfig {
         COMMENTS.put("loliPickaxeMandatoryDrop", "强制掉落方块");
         COMMENTS.put("loliPickaxeAutoAccept", "自动收纳进储藏室");
         COMMENTS.put("loliPickaxeDropItems", "氪金萝莉掉落物品");
+        COMMENTS.put("loliPickaxeDiggingRange", "氪金萝莉默认挖掘半径（无上限配置）");
         COMMENTS.put("loliPickaxeInfiniteBattery", "超级电池");
         COMMENTS.put("EFFECT_DURATION", "状态效果持续时间");
         COMMENTS.put("maxRange", "配置挖掘范围上限");
@@ -348,6 +351,10 @@ public final class LoliConfig {
                 "blueScreenAttack",
                 "exitAttack",
                 "failRespondAttack",
+                "reincarnation",
+                "antiEntity",
+                "antiEntityTicks",
+                "loliPickaxeDiggingRange",
                 "debuffImmunity",
                 "clearAllLolis",
                 "loliPickaxeInfiniteBattery");

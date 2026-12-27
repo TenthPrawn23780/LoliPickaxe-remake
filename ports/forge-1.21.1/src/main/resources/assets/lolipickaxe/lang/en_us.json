@@ -374,5 +374,7 @@
   "config.lolipickaxe.opt.linkItemPerTick": "链接方块每 tick 物品传输量",
   "config.lolipickaxe.desc.altarSummonEnabled": "允许祭坛召唤实体萝莉",
   "config.lolipickaxe.desc.loliPickaxeSlotStackLimit": "单格堆叠上限",
-  "config.lolipickaxe.desc.entitySoulDropProbability": "生物灵魂掉落概率"
+  "config.lolipickaxe.desc.entitySoulDropProbability": "生物灵魂掉落概率",
+  "config.lolipickaxe.opt.loliPickaxeDiggingRange": "氪金萝莉默认挖掘半径",
+  "config.lolipickaxe.desc.loliPickaxeDiggingRange": "氪金萝莉默认挖掘半径；可在 UI 配置，实际范围为阶乘加成后的范围。"
 }

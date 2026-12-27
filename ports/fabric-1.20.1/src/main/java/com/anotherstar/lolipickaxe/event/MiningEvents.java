@@ -47,6 +47,9 @@ public final class MiningEvents {
     public static int rangeOf(ItemStack stack) {
         var tag = stack.getTag();
         if (tag != null && tag.contains(TAG_RANGE)) return Math.max(0, tag.getInt(TAG_RANGE));
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
+            return Math.max(0, com.anotherstar.lolipickaxe.config.LoliConfig.loliPickaxeDiggingRange);
+        }
         return 1;
     }
 
