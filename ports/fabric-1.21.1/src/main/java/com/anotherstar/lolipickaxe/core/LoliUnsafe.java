@@ -33,7 +33,7 @@ public final class LoliUnsafe {
             Long old = OFFSETS.get(field);
             if (old != null) return old;
             Method m = method("objectFieldOffset", Field.class);
-            long o = ((Number) m.invoke(UNSAFE, field)).longValue();
+            long o = ((Number) LoliMethodHandles.invoke(UNSAFE, m, field)).longValue();
             OFFSETS.put(field, o);
             return o;
         } catch (Throwable ignored) {
@@ -62,7 +62,7 @@ public final class LoliUnsafe {
             if (o < 0) return false;
             Method m = method("putBoolean", Object.class, long.class, boolean.class);
             if (m == null) return false;
-            m.invoke(UNSAFE, target, o, value);
+            LoliMethodHandles.invoke(UNSAFE, m, target, o, value);
             return true;
         } catch (Throwable ignored) { return false; }
     }
@@ -74,7 +74,7 @@ public final class LoliUnsafe {
             if (o < 0) return false;
             Method m = method("putInt", Object.class, long.class, int.class);
             if (m == null) return false;
-            m.invoke(UNSAFE, target, o, value);
+            LoliMethodHandles.invoke(UNSAFE, m, target, o, value);
             return true;
         } catch (Throwable ignored) { return false; }
     }
@@ -86,7 +86,7 @@ public final class LoliUnsafe {
             if (o < 0) return false;
             Method m = method("putFloat", Object.class, long.class, float.class);
             if (m == null) return false;
-            m.invoke(UNSAFE, target, o, value);
+            LoliMethodHandles.invoke(UNSAFE, m, target, o, value);
             return true;
         } catch (Throwable ignored) { return false; }
     }
@@ -98,7 +98,7 @@ public final class LoliUnsafe {
             if (o < 0) return false;
             Method m = method("putDouble", Object.class, long.class, double.class);
             if (m == null) return false;
-            m.invoke(UNSAFE, target, o, value);
+            LoliMethodHandles.invoke(UNSAFE, m, target, o, value);
             return true;
         } catch (Throwable ignored) { return false; }
     }
@@ -110,7 +110,7 @@ public final class LoliUnsafe {
             if (o < 0) return false;
             Method m = method("putObject", Object.class, long.class, Object.class);
             if (m == null) return false;
-            m.invoke(UNSAFE, target, o, value);
+            LoliMethodHandles.invoke(UNSAFE, m, target, o, value);
             return true;
         } catch (Throwable ignored) { return false; }
     }

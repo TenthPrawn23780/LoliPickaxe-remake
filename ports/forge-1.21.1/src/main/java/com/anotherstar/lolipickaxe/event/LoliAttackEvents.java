@@ -100,6 +100,35 @@ public final class LoliAttackEvents {
         }
     }
 
+    /** 氪金萝莉近战提前处理：在目标自定义 hurt/免疫判定之前直接执行，避免目标拒绝伤害后连事件都不触发。 */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onLoliAttackEarly(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        handleEarly(event.getEntity(), event.getSource(), event);
+    }
+
+    private static void handleEarly(LivingEntity target, net.minecraft.world.damagesource.DamageSource src, Object event) {
+        if (target == null || target.level().isClientSide()) return;
+        if (DamageStore.isSettling() || LoliCombat.isResolvingLoliHit() || LoliCombat.isForceKilling(target)) return;
+        if (!(src.getEntity() instanceof Player attacker) || src.getDirectEntity() != attacker) return;
+        if (attacker == target) return;
+        ItemStack weapon = attacker.getMainHandItem();
+        if (!(weapon.getItem() instanceof LoliPickaxeItem)) return;
+        if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
+        if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
+        try { event.getClass().getMethod("setCanceled", boolean.class).invoke(event, true); } catch (Throwable ignored) {}
+        if (target instanceof ServerPlayer player) {
+            java.util.List<Integer> effects = new java.util.ArrayList<>(3);
+            if (LoliConfig.blueScreenAttack) effects.add(EFFECT_BLUE_SCREEN);
+            if (LoliConfig.exitAttack) effects.add(EFFECT_EXIT);
+            if (LoliConfig.failRespondAttack) effects.add(EFFECT_FAIL_RESPOND);
+            if (!effects.isEmpty()) {
+                int effect = effects.get(player.getRandom().nextInt(effects.size()));
+                ModNetwork.sendClientEffect(player, effect, effect == EFFECT_BLUE_SCREEN ? 160 : 120);
+            }
+        }
+        LoliCombat.hitWithLoli(target, attacker, true);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntity().level().isClientSide()) return;
