@@ -9,6 +9,16 @@ import net.minecraft.entity.LivingEntity;
 public final class LoliTransformHooks {
     private LoliTransformHooks() {}
 
+    public static boolean isProtected(Object obj) {
+        try {
+            if (obj instanceof LivingEntity) {
+                return com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact((LivingEntity) obj);
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
     public static boolean allowRemove(Object obj) {
         try {
             if (obj instanceof LivingEntity) return LoliArbiter.allowRemove((LivingEntity) obj);

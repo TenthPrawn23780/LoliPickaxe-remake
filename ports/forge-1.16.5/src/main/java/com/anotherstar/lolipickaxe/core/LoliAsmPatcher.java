@@ -35,6 +35,16 @@ final class LoliAsmPatcher {
                 injectVoidGuard(m, "allowDie");
                 changed = true;
             }
+            if ((entity || living) && "(Lnet/minecraft/util/DamageSource;)Z".equals(m.desc)
+                    && ("isInvulnerableTo".equals(m.name) || "func_180431_b".equals(m.name))) {
+                injectInvulnerable(m);
+                changed = true;
+            }
+            if ((entity || living) && "()Z".equals(m.desc)
+                    && ("isInvulnerable".equals(m.name) || "func_180431_b".equals(m.name))) {
+                injectInvulnerable(m);
+                changed = true;
+            }
         }
         return changed;
     }
@@ -46,6 +56,19 @@ final class LoliAsmPatcher {
         insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(Ljava/lang/Object;)Z", false));
         insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
         insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectInvulnerable(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isProtected",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(Opcodes.ICONST_1));
+        insns.add(new InsnNode(Opcodes.IRETURN));
         insns.add(ok);
         m.instructions.insert(insns);
     }

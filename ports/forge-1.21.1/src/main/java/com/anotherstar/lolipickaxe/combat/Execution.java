@@ -640,8 +640,13 @@ public final class Execution {
                     float current = field.getType() == float.class ? field.getFloat(target) : (float) field.getDouble(target);
                     if (Math.abs(current - before) > 0.01F
                             && !field.getName().toLowerCase(java.util.Locale.ROOT).contains("health")) continue;
-                    if (field.getType() == float.class) field.setFloat(target, value);
-                    else field.setDouble(target, value);
+                    if (field.getType() == float.class) {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putFloat(target, field, value))
+                            field.setFloat(target, value);
+                    } else {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putDouble(target, field, value))
+                            field.setDouble(target, value);
+                    }
                     changed++;
                 } catch (Throwable ignored) {
                 }
@@ -734,10 +739,18 @@ public final class Execution {
                 try {
                     var field = type.getDeclaredField(name);
                     field.setAccessible(true);
-                    if (field.getType() == float.class && value instanceof Number number) field.setFloat(target, number.floatValue());
-                    else if (field.getType() == int.class && value instanceof Number number) field.setInt(target, number.intValue());
-                    else if (field.getType() == boolean.class && value instanceof Boolean bool) field.setBoolean(target, bool);
-                    else field.set(target, value);
+                    if (field.getType() == float.class && value instanceof Number number) {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putFloat(target, field, number.floatValue()))
+                            field.setFloat(target, number.floatValue());
+                    } else if (field.getType() == int.class && value instanceof Number number) {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putInt(target, field, number.intValue()))
+                            field.setInt(target, number.intValue());
+                    } else if (field.getType() == boolean.class && value instanceof Boolean bool) {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putBoolean(target, field, bool))
+                            field.setBoolean(target, bool);
+                    } else if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putObject(target, field, value)) {
+                        field.set(target, value);
+                    }
                     return;
                 } catch (Throwable ignored) {
                 }

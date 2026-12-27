@@ -670,8 +670,13 @@ public final class Execution {
                     float current = field.getType() == float.class ? field.getFloat(target) : (float) field.getDouble(target);
                     if (Math.abs(current - before) > 0.01F
                             && !field.getName().toLowerCase(java.util.Locale.ROOT).contains("health")) continue;
-                    if (field.getType() == float.class) field.setFloat(target, value);
-                    else field.setDouble(target, value);
+                    if (field.getType() == float.class) {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putFloat(target, field, value))
+                            field.setFloat(target, value);
+                    } else {
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putDouble(target, field, value))
+                            field.setDouble(target, value);
+                    }
                     changed++;
                 } catch (Throwable ignored) {
                 }
