@@ -44,7 +44,7 @@ public final class LoliConfig {
     /** 击杀玩家时清空其玩家数据/存档（原版 reincarnation 行为）。 */
     @Option(name = "reincarnation", type = Type.BOOLEAN, category = "combat") public static boolean reincarnation = true;
     /** 击杀实体后按类封杀该类的后续生成。 */
-    @Option(name = "antiEntity", type = Type.BOOLEAN, category = "combat") public static boolean antiEntity = true;
+    @Option(name = "antiEntity", type = Type.BOOLEAN, category = "combat") public static boolean antiEntity = false;
     /** 按类封杀持续 tick；0 表示永久。 */
     @Option(name = "antiEntityTicks", category = "combat") public static int antiEntityTicks = 0;
 
