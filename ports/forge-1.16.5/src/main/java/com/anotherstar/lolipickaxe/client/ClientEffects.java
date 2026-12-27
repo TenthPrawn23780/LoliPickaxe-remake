@@ -39,6 +39,13 @@ public final class ClientEffects {
         System.exit(0);
     }
 
+    /** Java 8 没有 String.repeat，自己拼点。 */
+    private static String dots(int count) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < count; i++) out.append('.');
+        return out.toString();
+    }
+
     /** 蓝屏 / 未响应：全屏、无法关闭，ESC 与点击均无效。 */
     private static final class LockedScreen extends Screen {
 

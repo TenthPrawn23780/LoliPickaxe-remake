@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.item;
 
 import com.anotherstar.lolipickaxe.core.LoliValues;
+import com.anotherstar.lolipickaxe.core.LoliPickaxeLevels;
 import com.anotherstar.lolipickaxe.event.LoliGameplayEvents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
