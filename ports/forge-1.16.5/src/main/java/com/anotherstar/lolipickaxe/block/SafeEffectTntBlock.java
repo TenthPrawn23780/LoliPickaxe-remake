@@ -134,7 +134,7 @@ public class SafeEffectTntBlock extends Block {
                         : pending.type() == EffectType.EXIT ? 1 : 2;
                 int ticks = pending.type() == EffectType.BLUE_SCREEN ? 160 : 120;
                 for (ServerPlayerEntity player : level.getEntitiesWithinAABB(ServerPlayerEntity.class,
-                        new AxisAlignedBB(pos).grow(5.0D))) {
+                        new AxisAlignedBB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1.0D, pos.getY() + 1.0D, pos.getZ() + 1.0D).grow(5.0D))) {
                     if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 25.0D) continue;
                     if (Protection.isUltimateHolder(player)) continue;
                     ModNetwork.sendClientEffect(player, effect, ticks);

@@ -158,7 +158,14 @@ public final class TrueDamage {
                                 net.minecraft.server.level.ServerLevel.class, net.minecraft.world.entity.Entity.class);
                         xp = (Integer) m.invoke(target, serverLevel, attacker);
                     }
-                    if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(serverLevel, target.position(), xp);
+                    if (xp > 0) {
+                        try {
+                            java.lang.reflect.Method award = net.minecraft.world.entity.ExperienceOrb.class.getMethod("award",
+                                    net.minecraft.server.level.ServerLevel.class, net.minecraft.world.phys.Vec3.class, int.class);
+                            award.invoke(null, serverLevel, target.position(), xp);
+                        } catch (Throwable ignored) {
+                        }
+                    }
                 } catch (Throwable ignored) {
                 }
                 if (!target.isRemoved()) target.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);

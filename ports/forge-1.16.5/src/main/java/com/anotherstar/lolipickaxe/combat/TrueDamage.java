@@ -150,9 +150,23 @@ public final class TrueDamage {
                 target.setRevengeTarget(attacker);
                 ForcedLootDrop.forceDropAndSkipDeathAnim(target, attacker, serverLevel);
                 try {
-                    int xp = target.getExperiencePoints(attacker);
-                    if (xp > 0) net.minecraft.entity.item.ExperienceOrbEntity.spawn(serverLevel,
-                            new net.minecraft.util.math.Vec3d(target.getPosX(), target.getPosY(), target.getPosZ()), xp);
+                    int xp = 0;
+                    try {
+                        java.lang.reflect.Method m = target.getClass().getMethod("getExperiencePoints",
+                                net.minecraft.entity.player.PlayerEntity.class);
+                        xp = (Integer) m.invoke(target, attacker);
+                    } catch (Throwable ignored) {
+                    }
+                    if (xp > 0) {
+                        try {
+                            java.lang.reflect.Method spawn = Class.forName("net.minecraft.entity.item.ExperienceOrbEntity")
+                                    .getMethod("spawn", net.minecraft.world.server.ServerWorld.class,
+                                            net.minecraft.util.math.vector.Vector3d.class, int.class);
+                            spawn.invoke(null, serverLevel,
+                                    new net.minecraft.util.math.vector.Vector3d(target.getPosX(), target.getPosY(), target.getPosZ()), xp);
+                        } catch (Throwable ignored) {
+                        }
+                    }
                 } catch (Throwable ignored) {
                 }
                 if (!target.removed) target.remove();

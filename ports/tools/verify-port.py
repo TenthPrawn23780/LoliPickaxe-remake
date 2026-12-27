@@ -793,6 +793,51 @@ def main(port):
     else:
         print('  ✅ GPL-3.0 协议与原作者 Is_GK 署名检查通过')
 
+    # 10 本次同步回归检查（原版描述/未完成物品/炸弹/存储伤害/阶乘介绍/完全体攻击）
+    print('\n[10] 本次同步回归检查')
+    bad10 = []
+    jpkg = port.rstrip('/') + '/src/main/java/com/anotherstar/lolipickaxe/'
+    def readj(rel):
+        fp = jpkg + rel
+        return open(fp).read() if os.path.exists(fp) else ''
+    alljava = []
+    for dp, _, fs in os.walk(port.rstrip('/') + '/src/main/java'):
+        for fn in fs:
+            if fn.endswith('.java'):
+                alljava.append(os.path.join(dp, fn))
+    alljava_text = '\n'.join(open(fp).read() for fp in alljava)
+    for tok in ('PasswordWorkbench', 'password_workbench', 'passwordEnabled', 'passwordValue', 'MAGIC_KEY', 'magic_key'):
+        if tok in alljava_text:
+            bad10.append('仍残留未完成物品引用 ' + tok)
+    if 'ModNetwork.sendClientEffect' not in readj('block/SafeEffectTntBlock.java') or 'Protection.isUltimateHolder' not in readj('block/SafeEffectTntBlock.java'):
+        bad10.append('炸弹未下发效果或未检查氪金萝莉持有者')
+    ds = readj('combat/DamageStore.java')
+    if 'for (int hit = 0; hit < 100' not in ds or 'TAG_NORMAL' not in ds:
+        bad10.append('存储伤害未实现每 tick 100 次或普通伤害')
+    td = readj('combat/TrueDamage.java')
+    if 'ForcedLootDrop.forceDropAndSkipDeathAnim' not in td or 'DamageStore.submit(attacker, target, normal, truth, false)' not in td:
+        bad10.append('完全体攻击修复或普通+真实存储未同步')
+    sp = readj('item/SmallLoliPickaxeItem.java')
+    if 'smallLoliPickaxe.factorial.' in sp or 'Factorial.attackBig' not in sp:
+        bad10.append('阶乘集合介绍未改成增幅后数值/仍保留长串')
+    ce = readj('client/ClientEffects.java')
+    if 'Protection.isUltimateHolder' not in ce or 'exitGame' not in ce:
+        bad10.append('客户端效果未检查持有者或未实现退出')
+    if 'loliPickaxe.thorns' not in readj('item/LoliPickaxeItem.java'):
+        bad10.append('氪金萝莉物品描述未同步原版反伤条目')
+    for fn in ('zh_cn.json', 'en_us.json'):
+        fp = port.rstrip('/') + '/src/main/resources/assets/lolipickaxe/lang/' + fn
+        txt = open(fp).read() if os.path.exists(fp) else ''
+        if 'smallLoliPickaxe.factorial.' in txt:
+            bad10.append(fn + ' 仍保留阶乘长串介绍')
+        if 'item.loliCard.name' not in txt:
+            bad10.append(fn + ' 缺少原版物品描述')
+    if bad10:
+        print('  ❌ ' + '；'.join(bad10))
+        ok = False
+    else:
+        print('  ✅ 原版描述/未完成物品/炸弹/存储伤害/阶乘介绍/完全体攻击检查通过')
+
     print('\n' + ('=' * 40))
     print('结论:', '✅ 通过' if ok else '❌ 未通过，需同步')
     return 0 if ok else 1
