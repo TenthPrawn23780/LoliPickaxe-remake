@@ -78,8 +78,6 @@ public class ModItems {
             new LoliDispersalItem(dataProps(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON))));
     public static final Reg<Item> BUG_ENTITY_CLEAR = Reg.of(BuiltInRegistries.ITEM, "bug_entity_clear",
             new BugEntityClearItem(dataProps(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON))));
-    public static final Reg<Item> MAGIC_KEY = Reg.of(BuiltInRegistries.ITEM, "magic_key",
-            new Item(new Item.Properties().stacksTo(1)));
 
     public static final Reg<Item> LOLI_SPAWN_EGG = Reg.of(BuiltInRegistries.ITEM, "loli_spawn_egg",
             new net.minecraft.world.item.SpawnEggItem(ModEntities.LOLI.get(), 0xFF88AA, 0xFFFFFF,

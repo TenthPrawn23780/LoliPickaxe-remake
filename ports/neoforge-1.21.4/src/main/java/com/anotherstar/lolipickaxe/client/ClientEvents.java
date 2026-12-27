@@ -28,7 +28,6 @@ public final class ClientEvents {
         event.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
         event.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
         event.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-        event.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
     }
 
     @SubscribeEvent

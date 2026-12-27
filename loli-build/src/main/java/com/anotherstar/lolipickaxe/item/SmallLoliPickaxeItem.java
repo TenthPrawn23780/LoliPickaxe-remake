@@ -123,41 +123,36 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
     public void appendHoverText(ItemStack stack, Level level, List<Component> tooltip, TooltipFlag flag) {
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.tooltipUpgradeLines) return;
         List<Component> lines = new ArrayList<>();
+        int factorial = com.anotherstar.lolipickaxe.core.Factorial.level(stack);
         for (UpgradeType t : UpgradeType.values()) {
             int lv = LoliPickaxeLevels.get(stack, t);
             if (lv <= 0) continue;
             String key = "smallLoliPickaxe." + t.nbtKey;
-            int v = LoliValues.displayInt(t, lv);
-            if (v == LoliValues.FLOAT) {
-                lines.add(Component.translatable(key, LoliValues.displayDouble(t, lv)).withStyle(ChatFormatting.GRAY));
+            Object value;
+            if (t == UpgradeType.FACTORIAL) {
+                value = lv;
+            } else if (factorial > 0) {
+                switch (t) {
+                    case GOLD: value = num(com.anotherstar.lolipickaxe.core.Factorial.attackBig(stack)); break;
+                    case REDSTONE: value = num(com.anotherstar.lolipickaxe.core.Factorial.attackSpeed(stack)); break;
+                    case QUARTZ: value = num(com.anotherstar.lolipickaxe.core.Factorial.hitRange(stack)); break;
+                    case IRON: value = num(com.anotherstar.lolipickaxe.core.Factorial.digSpeed(stack)); break;
+                    case DIAMOND: value = num(com.anotherstar.lolipickaxe.core.Factorial.digLevel(stack)); break;
+                    case EMERALD: value = num(com.anotherstar.lolipickaxe.core.Factorial.digRange(stack)); break;
+                    case NETHER_STAR: value = num(com.anotherstar.lolipickaxe.core.Factorial.pages(stack)); break;
+                    default:
+                        if (LoliValues.displayInt(t, lv) == LoliValues.FLOAT) value = LoliValues.displayDouble(t, lv);
+                        else value = LoliValues.displayInt(t, lv);
+                }
+            } else if (LoliValues.displayInt(t, lv) == LoliValues.FLOAT) {
+                value = LoliValues.displayDouble(t, lv);
             } else {
-                lines.add(Component.translatable(key, v).withStyle(ChatFormatting.GRAY));
+                value = LoliValues.displayInt(t, lv);
             }
+            lines.add(Component.translatable(key, value).withStyle(ChatFormatting.GRAY));
         }
         tooltip.addAll(lines);
 
-        // 阶乘集合：逐项显示加成后的真实数值（科学记数法，避免天文数字溢出显示）。
-        int factorial = com.anotherstar.lolipickaxe.core.Factorial.level(stack);
-        if (factorial > 0) {
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attack",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.attackBig(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.attackSpeed",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.attackSpeed(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.hitRange",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.hitRange(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.digSpeed",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.digSpeed(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.digLevel",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.digLevel(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.digRange",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.digRange(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.pages",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.pages(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.stackLimit",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.stackLimit(stack))).withStyle(ChatFormatting.GOLD));
-            tooltip.add(Component.translatable("smallLoliPickaxe.factorial.trueDamage",
-                    num(com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack))).withStyle(ChatFormatting.RED));
-        }
     }
 
     /** BigDecimal 数值用科学记数法，最高可显示 1.00E1000。 */

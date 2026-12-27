@@ -44,8 +44,6 @@ public final class ClientEvents {
                 ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new));
         reg("loli_blacklist", () -> ScreenManager.registerFactory(
                 ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new));
-        reg("password_workbench", () -> ScreenManager.registerFactory(
-                ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new));
         reg("loli_renderer", () -> RenderingRegistry.registerEntityRenderingHandler(
                 ModEntities.LOLI.get(), LoliRenderer::new));
     }

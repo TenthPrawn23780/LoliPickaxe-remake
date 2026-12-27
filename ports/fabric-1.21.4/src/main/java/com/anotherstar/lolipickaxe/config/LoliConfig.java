@@ -57,8 +57,6 @@ public final class LoliConfig {
     @Option(name = "linkFactorialDivisor", category = "feature") public static int linkFactorialDivisor = 2;
     @Option(name = "counterAttack", type = Type.BOOLEAN, category = "pickaxe") public static boolean counterAttack = true;
     @Option(name = "objectOutline", type = Type.BOOLEAN, category = "client") public static boolean objectOutline = true;
-    @Option(name = "passwordEnabled", type = Type.BOOLEAN, category = "feature") public static boolean passwordEnabled = true;
-    @Option(name = "passwordValue", type = Type.STRING, category = "feature") public static String passwordValue = "";
     @Option(name = "attackAllEntities", type = Type.BOOLEAN, category = "feature") public static boolean attackAllEntities = false;
     @Option(name = "shieldEnabled", type = Type.BOOLEAN, category = "feature") public static boolean shieldEnabled = true;
     @Option(name = "debuffImmunity", type = Type.BOOLEAN, category = "feature") public static boolean debuffImmunity = true;

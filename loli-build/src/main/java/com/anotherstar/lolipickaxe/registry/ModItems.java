@@ -51,7 +51,6 @@ public class ModItems {
             () -> new LoliDispersalItem(new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON)));
     public static final RegistryObject<Item> BUG_ENTITY_CLEAR = ITEMS.register("bug_entity_clear",
             () -> new BugEntityClearItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
-    public static final RegistryObject<Item> MAGIC_KEY = ITEMS.register("magic_key", () -> new Item(new Item.Properties().stacksTo(1)));
 
     public static final RegistryObject<Item> LOLI_SPAWN_EGG = ITEMS.register("loli_spawn_egg",
             () -> new net.minecraftforge.common.ForgeSpawnEggItem(ModEntities.LOLI, 0xFF88AA, 0xFFFFFF, new Item.Properties()));

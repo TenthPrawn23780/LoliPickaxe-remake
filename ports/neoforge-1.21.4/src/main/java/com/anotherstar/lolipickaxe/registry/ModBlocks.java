@@ -25,10 +25,6 @@ public class ModBlocks {
             com.anotherstar.lolipickaxe.block.LoliAltarBlock::new,
             "tooltip.lolipickaxe.loli_altar");
 
-    public static final DeferredBlock<Block> PASSWORD_WORKBENCH = register("password_workbench",
-            BlockBehaviour.Properties.ofFullCopy(Blocks.CRAFTING_TABLE),
-            com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock::new,
-            "tooltip.lolipickaxe.password_workbench");
 
     public static final DeferredBlock<Block> LOLI_BLUE_SCREEN_TNT = register("loli_blue_screen_tnt",
             BlockBehaviour.Properties.ofFullCopy(Blocks.TNT).mapColor(MapColor.COLOR_LIGHT_BLUE),

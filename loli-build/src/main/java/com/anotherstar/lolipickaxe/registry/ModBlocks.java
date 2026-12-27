@@ -2,7 +2,6 @@ package com.anotherstar.lolipickaxe.registry;
 
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.block.LoliAltarBlock;
-import com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock;
 import com.anotherstar.lolipickaxe.block.SafeEffectTntBlock;
 import com.anotherstar.lolipickaxe.link.StorageLinkBlock;
 import com.anotherstar.lolipickaxe.item.LegacyBlockItem;
@@ -30,9 +29,6 @@ public class ModBlocks {
                     .strength(3.0F, 1200.0F).lightLevel(s -> 7).noOcclusion()),
             "tooltip.lolipickaxe.loli_altar");
 
-    public static final RegistryObject<Block> PASSWORD_WORKBENCH = register("password_workbench",
-            () -> new PasswordWorkbenchBlock(BlockBehaviour.Properties.copy(Blocks.CRAFTING_TABLE)),
-            "tooltip.lolipickaxe.password_workbench");
 
     public static final RegistryObject<Block> LOLI_BLUE_SCREEN_TNT = register("loli_blue_screen_tnt",
             () -> new SafeEffectTntBlock(SafeEffectTntBlock.EffectType.BLUE_SCREEN,

@@ -47,7 +47,6 @@ public class ModNetwork {
         PayloadTypeRegistry.playC2S().register(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC);
-        PayloadTypeRegistry.playC2S().register(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket.STREAM_CODEC);
@@ -74,7 +73,6 @@ public class ModNetwork {
         serverReceiver(OpenUltimateStoragePacket.TYPE, OpenUltimateStoragePacket::handle);
         serverReceiver(UltimateAttackPacket.TYPE, UltimateAttackPacket::handle);
         serverReceiver(SpaceFoldingPacket.TYPE, SpaceFoldingPacket::handle);
-        serverReceiver(UpdatePasswordPacket.TYPE, UpdatePasswordPacket::handle);
         serverReceiver(SetPotionsPacket.TYPE, SetPotionsPacket::handle);
         serverReceiver(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket::handle);
         serverReceiver(UpdateEnchantmentsPacket.TYPE, UpdateEnchantmentsPacket::handle);

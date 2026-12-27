@@ -22,34 +22,20 @@ public final class ClientEffects {
 
     public static void show(int type, int ticks) {
         Minecraft mc = Minecraft.getInstance();
-        // 氪金萝莉持有者无视崩溃 / 蓝屏 / 无响应。
-        if (mc.player != null) {
-            boolean holder = mc.player.getMainHandItem().getItem()
-                    instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-            if (!holder) {
-                holder = mc.player.getOffhandItem().getItem()
-                        instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-            }
-            for (int i = 0; !holder && i < mc.player.getInventory().getContainerSize(); i++) {
-                holder = mc.player.getInventory().getItem(i).getItem()
-                        instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
-            }
-            if (holder) return;
-        }
+        // 氪金萝莉持有者无视崩溃 / 蓝屏 / 无响应（含背包、光标、合成栏、饰品栏）。
+        if (mc.player != null && com.anotherstar.lolipickaxe.combat.Protection.isUltimateHolder(mc.player)) return;
         mc.execute(() -> {
             if (type == EXIT) {
-                disconnect(mc);
+                exitGame(mc);
             } else {
                 mc.setScreen(new LockedScreen(type));
             }
         });
     }
 
-    /** 崩溃/退出打击：真正断开与服务器的连接。 */
-    private static void disconnect(Minecraft mc) {
-        if (mc.getConnection() != null) {
-            mc.getConnection().getConnection().disconnect(Component.literal("连接已丢失"));
-        }
+    /** 崩溃/退出打击：直接退出游戏进程（对应原版 exitJava）。 */
+    private static void exitGame(Minecraft mc) {
+        System.exit(0);
     }
 
     /** 蓝屏 / 未响应：全屏、无法关闭，ESC 与点击均无效。 */

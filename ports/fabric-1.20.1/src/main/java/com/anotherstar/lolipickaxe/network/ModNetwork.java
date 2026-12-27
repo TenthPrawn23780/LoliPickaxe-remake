@@ -111,7 +111,6 @@ public class ModNetwork {
             case 14 -> { var p = new SpecialDeltaPacket(buf); yield p::handle; }
             case 15 -> { var p = new UltimateAttackPacket(buf); yield p::handle; }
             case 16 -> { var p = new SpaceFoldingPacket(buf); yield p::handle; }
-            case 17 -> { var p = new UpdatePasswordPacket(buf); yield p::handle; }
             case 18 -> { var p = new SetPotionsPacket(buf); yield p::handle; }
             case 19 -> { var p = new UpdateCardUrlPacket(buf); yield p::handle; }
             case 20 -> { var p = new UpdateLoliSettingsPacket(buf); yield p::handle; }

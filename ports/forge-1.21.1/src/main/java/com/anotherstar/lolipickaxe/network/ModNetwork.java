@@ -93,9 +93,6 @@ public class ModNetwork {
         CHANNEL.messageBuilder(SpaceFoldingPacket.class, i++)
                 .encoder(SpaceFoldingPacket::encode).decoder(SpaceFoldingPacket::new)
                 .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpaceFoldingPacket::handle)).add();
-        CHANNEL.messageBuilder(UpdatePasswordPacket.class, i++)
-                .encoder(UpdatePasswordPacket::encode).decoder(UpdatePasswordPacket::new)
-                .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdatePasswordPacket::handle)).add();
         CHANNEL.messageBuilder(SetPotionsPacket.class, i++)
                 .encoder(SetPotionsPacket::encode).decoder(SetPotionsPacket::new)
                 .consumer(com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetPotionsPacket::handle)).add();

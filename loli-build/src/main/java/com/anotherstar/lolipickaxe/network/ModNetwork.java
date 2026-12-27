@@ -57,7 +57,6 @@ public class ModNetwork {
         CHANNEL.registerMessage(i++, SpecialDeltaPacket.class, SpecialDeltaPacket::encode, SpecialDeltaPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpecialDeltaPacket::handle));
         CHANNEL.registerMessage(i++, UltimateAttackPacket.class, UltimateAttackPacket::encode, UltimateAttackPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UltimateAttackPacket::handle));
         CHANNEL.registerMessage(i++, SpaceFoldingPacket.class, SpaceFoldingPacket::encode, SpaceFoldingPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SpaceFoldingPacket::handle));
-        CHANNEL.registerMessage(i++, UpdatePasswordPacket.class, UpdatePasswordPacket::encode, UpdatePasswordPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdatePasswordPacket::handle));
         CHANNEL.registerMessage(i++, SetPotionsPacket.class, SetPotionsPacket::encode, SetPotionsPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(SetPotionsPacket::handle));
         CHANNEL.registerMessage(i++, UpdateCardUrlPacket.class, UpdateCardUrlPacket::encode, UpdateCardUrlPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdateCardUrlPacket::handle));
         CHANNEL.registerMessage(i++, UpdateLoliSettingsPacket.class, UpdateLoliSettingsPacket::encode, UpdateLoliSettingsPacket::new, com.anotherstar.lolipickaxe.api.forge.ForgePacketAdaptor.adapt(UpdateLoliSettingsPacket::handle));

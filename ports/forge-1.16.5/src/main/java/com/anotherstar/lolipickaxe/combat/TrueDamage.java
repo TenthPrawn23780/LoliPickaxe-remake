@@ -143,7 +143,29 @@ public final class TrueDamage {
             base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         }
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
-        // 只写入目标 NBT 储存，由 DamageStore 每 tick 结算；完全体标记为死亡后处决。
-        DamageStore.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
+        // 完全体攻击：直接移出目标并强制生成战利品（吃抢夺），跳过死亡动画。
+        if (ultimate && LoliConfig.rootAttack) {
+            if (target.world instanceof net.minecraft.world.server.ServerWorld) {
+                net.minecraft.world.server.ServerWorld serverLevel = (net.minecraft.world.server.ServerWorld) target.world;
+                target.setRevengeTarget(attacker);
+                ForcedLootDrop.forceDropAndSkipDeathAnim(target, attacker, serverLevel);
+                try {
+                    int xp = target.getExperiencePoints(attacker);
+                    if (xp > 0) net.minecraft.entity.item.ExperienceOrbEntity.spawn(serverLevel,
+                            new net.minecraft.util.math.Vec3d(target.getPosX(), target.getPosY(), target.getPosZ()), xp);
+                } catch (Throwable ignored) {
+                }
+                if (!target.removed) target.remove();
+                if (!target.removed) Execution.forceRemovedFields(target);
+            }
+            return;
+        }
+        // 普通/完全体关闭：普通伤害走原版 hurt，真实伤害走真伤；两者都写入溢出伤害储存。
+        BigDecimal normal = damage;
+        BigDecimal truth = weapon != null
+                && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
+                ? Factorial.trueDamageBig(weapon) : BigDecimal.ZERO;
+        DamageStore.submit(attacker, target, normal, truth, false);
+
     }
 }

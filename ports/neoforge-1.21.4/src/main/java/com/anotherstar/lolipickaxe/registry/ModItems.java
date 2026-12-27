@@ -79,8 +79,6 @@ public class ModItems {
             com.anotherstar.lolipickaxe.item.BugEntityClearItem::new,
             new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
 
-    public static final DeferredItem<Item> MAGIC_KEY = ITEMS.registerItem("magic_key",
-            Item::new, new Item.Properties().stacksTo(1));
 
     /**
      * 刷怪蛋：1.21.4 原版 SpawnEggItem 直接接收 EntityType，颜色参数已移除。

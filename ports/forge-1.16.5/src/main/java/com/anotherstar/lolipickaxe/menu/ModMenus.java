@@ -32,9 +32,6 @@ public final class ModMenus {
             MENUS.register("loli_blacklist", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
                     (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new LoliBlacklistMenu(id, inv)));
 
-    public static final RegistryObject<ContainerType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
-            MENUS.register("password_workbench", () -> net.minecraftforge.common.extensions.IForgeContainerType.create(
-                    (int id, net.minecraft.entity.player.PlayerInventory inv, net.minecraft.network.PacketBuffer buf) -> new PasswordWorkbenchMenu(id, inv)));
 
 
     public static final RegistryObject<ContainerType<UltimateStorageMenu>> ULTIMATE_STORAGE =

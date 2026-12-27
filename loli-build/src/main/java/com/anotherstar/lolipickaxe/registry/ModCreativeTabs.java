@@ -39,10 +39,8 @@ public class ModCreativeTabs {
                         out.accept(new ItemStack(ModItems.LOLI_RECORD.get()));
                         out.accept(new ItemStack(ModItems.LOLI_DISPERSAL.get()));
                         out.accept(new ItemStack(ModItems.BUG_ENTITY_CLEAR.get()));
-                        out.accept(new ItemStack(ModItems.MAGIC_KEY.get()));
                         out.accept(new ItemStack(ModItems.LOLI_SPAWN_EGG.get()));
                         out.accept(new ItemStack(ModBlocks.LOLI_ALTAR.get()));
-                        out.accept(new ItemStack(ModBlocks.PASSWORD_WORKBENCH.get()));
                         out.accept(new ItemStack(ModBlocks.LOLI_BLUE_SCREEN_TNT.get()));
                         out.accept(new ItemStack(ModBlocks.LOLI_EXIT_TNT.get()));
                         out.accept(new ItemStack(ModBlocks.LOLI_FAIL_RESPOND_TNT.get()));

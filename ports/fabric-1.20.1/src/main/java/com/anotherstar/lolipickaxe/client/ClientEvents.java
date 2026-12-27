@@ -22,7 +22,6 @@ public final class ClientEvents {
         ScreenRegistry.register(ModMenus.LOLI_PICKAXE.get(), LoliPickaxeScreen::new);
         ScreenRegistry.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
         ScreenRegistry.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-        ScreenRegistry.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
         ScreenRegistry.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
 
         EntityRendererRegistry.register(ModEntities.LOLI.get(), LoliRenderer::new);

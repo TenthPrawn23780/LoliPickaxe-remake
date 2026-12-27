@@ -28,10 +28,6 @@ public class ModBlocks {
                             .strength(3.0F, 1200.0F).lightLevel(s -> 7).noOcclusion()),
             "tooltip.lolipickaxe.loli_altar");
 
-    public static final RegistryObject<Block> PASSWORD_WORKBENCH = register("password_workbench",
-            () -> new com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock(
-                    BlockBehaviour.Properties.ofFullCopy(Blocks.CRAFTING_TABLE)),
-            "tooltip.lolipickaxe.password_workbench");
 
     public static final RegistryObject<Block> LOLI_BLUE_SCREEN_TNT = register("loli_blue_screen_tnt",
             () -> new com.anotherstar.lolipickaxe.block.SafeEffectTntBlock(

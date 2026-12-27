@@ -21,8 +21,6 @@ public class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<LoliBlacklistMenu>> LOLI_BLACKLIST =
             MENUS.register("loli_blacklist", () -> IMenuTypeExtension.create((id, inv, buf) -> new LoliBlacklistMenu(id, inv)));
 
-    public static final DeferredHolder<MenuType<?>, MenuType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
-            MENUS.register("password_workbench", () -> IMenuTypeExtension.create((id, inv, buf) -> new PasswordWorkbenchMenu(id, inv)));
 
     public static final DeferredHolder<MenuType<?>, MenuType<StorageLinkMenu>> STORAGE_LINK =
             MENUS.register("storage_link", () -> IMenuTypeExtension.create((id, inv, buf) ->

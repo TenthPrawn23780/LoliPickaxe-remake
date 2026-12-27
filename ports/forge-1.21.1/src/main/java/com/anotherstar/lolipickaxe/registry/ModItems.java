@@ -73,8 +73,6 @@ public class ModItems {
     public static final RegistryObject<Item> BUG_ENTITY_CLEAR = ITEMS.register("bug_entity_clear",
             () -> new com.anotherstar.lolipickaxe.item.BugEntityClearItem(
                     new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON)));
-    public static final RegistryObject<Item> MAGIC_KEY = ITEMS.register("magic_key",
-            () -> new Item(new Item.Properties().stacksTo(1)));
 
     // 1.21.1：ForgeSpawnEggItem 的第一参数是 RegistryObject/Holder<EntityType<?>>，
     // 不再是 Supplier；资源路径 loli_spawn_egg 保持不变。

@@ -18,8 +18,6 @@ public class ModMenus {
             (id, inv) -> new LoliPickaxeMenu(id, inv));
     public static final Reg<MenuType<LoliBlacklistMenu>> LOLI_BLACKLIST = menu("loli_blacklist",
             (id, inv) -> new LoliBlacklistMenu(id, inv));
-    public static final Reg<MenuType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH = menu("password_workbench",
-            (id, inv) -> new PasswordWorkbenchMenu(id, inv));
     public static final Reg<MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE = menu("ultimate_storage",
             (id, inv) -> new UltimateStorageMenu(id, inv));
 

@@ -32,7 +32,6 @@ public final class ClientEvents {
             MenuScreens.register(ModMenus.ULTIMATE_STORAGE.get(), UltimateStorageScreen::new);
             MenuScreens.register(ModMenus.STORAGE_LINK.get(), StorageLinkScreen::new);
             MenuScreens.register(ModMenus.LOLI_BLACKLIST.get(), LoliBlacklistScreen::new);
-            MenuScreens.register(ModMenus.PASSWORD_WORKBENCH.get(), PasswordWorkbenchScreen::new);
             EntityRenderers.register(ModEntities.LOLI.get(), LoliRenderer::new);
             // 与原版 differentEnd 一致：生物灵魂满档使用 _end 模型。
             net.minecraft.client.renderer.item.ItemProperties.register(

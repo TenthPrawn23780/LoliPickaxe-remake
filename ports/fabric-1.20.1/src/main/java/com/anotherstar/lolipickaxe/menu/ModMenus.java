@@ -14,8 +14,6 @@ public class ModMenus {
 
     public static final Reg<MenuType<LoliPickaxeMenu>> LOLI_PICKAXE = menu("loli_pickaxe", LoliPickaxeMenu::new);
     public static final Reg<MenuType<LoliBlacklistMenu>> LOLI_BLACKLIST = menu("loli_blacklist", LoliBlacklistMenu::new);
-    public static final Reg<MenuType<PasswordWorkbenchMenu>> PASSWORD_WORKBENCH =
-            menu("password_workbench", PasswordWorkbenchMenu::new);
     public static final Reg<MenuType<UltimateStorageMenu>> ULTIMATE_STORAGE =
             menu("ultimate_storage", UltimateStorageMenu::new);
     /** 储物室链接方块：开屏包携带方块坐标，客户端工厂据此重建菜单。 */

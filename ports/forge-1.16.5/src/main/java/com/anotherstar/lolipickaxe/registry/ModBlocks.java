@@ -3,7 +3,6 @@ package com.anotherstar.lolipickaxe.registry;
 import com.anotherstar.lolipickaxe.LoliPickaxe;
 import com.anotherstar.lolipickaxe.item.LegacyBlockItem;
 import com.anotherstar.lolipickaxe.block.LoliAltarBlock;
-import com.anotherstar.lolipickaxe.block.PasswordWorkbenchBlock;
 import com.anotherstar.lolipickaxe.block.SafeEffectTntBlock;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
@@ -39,9 +38,6 @@ public class ModBlocks {
                     .hardnessAndResistance(3.0F, 1200.0F).setLightLevel(state -> 7).notSolid()),
             "tooltip.lolipickaxe.loli_altar");
 
-    public static final RegistryObject<Block> PASSWORD_WORKBENCH = register("password_workbench",
-            () -> new PasswordWorkbenchBlock(AbstractBlock.Properties.from(Blocks.CRAFTING_TABLE)),
-            "tooltip.lolipickaxe.password_workbench");
 
     public static final RegistryObject<Block> LOLI_BLUE_SCREEN_TNT = register("loli_blue_screen_tnt",
             () -> new SafeEffectTntBlock(SafeEffectTntBlock.EffectType.BLUE_SCREEN,

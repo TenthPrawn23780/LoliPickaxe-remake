@@ -143,7 +143,37 @@ public final class TrueDamage {
             base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         }
         BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
-        // 只写入目标 NBT 储存，由 DamageStore 每 tick 结算；完全体标记为死亡后处决。
-        DamageStore.submit(attacker, target, BigDecimal.ZERO, damage, ultimate && LoliConfig.rootAttack);
+        // 完全体攻击：直接移出目标并强制生成战利品（吃抢夺），跳过死亡动画。
+        // 这是 1.20.1 源本修复，所有平台统一使用同一方法。
+        if (ultimate && LoliConfig.rootAttack) {
+            if (target.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                target.setLastHurtByPlayer(attacker);
+                ForcedLootDrop.forceDropAndSkipDeathAnim(target, attacker, serverLevel);
+                try {
+                    int xp = 0;
+                    try {
+                        xp = (Integer) target.getClass().getMethod("getExperienceReward").invoke(target);
+                    } catch (NoSuchMethodException e) {
+                        java.lang.reflect.Method m = target.getClass().getMethod("getExperienceReward",
+                                net.minecraft.server.level.ServerLevel.class, net.minecraft.world.entity.Entity.class);
+                        xp = (Integer) m.invoke(target, serverLevel, attacker);
+                    }
+                    if (xp > 0) net.minecraft.world.entity.ExperienceOrb.award(serverLevel, target.position(), xp);
+                } catch (Throwable ignored) {
+                }
+                if (!target.isRemoved()) target.remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) target.discard();
+                if (!target.isRemoved()) target.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+                if (!target.isRemoved()) Execution.forceRemovedFields(target);
+            }
+            return;
+        }
+        // 普通/完全体关闭：普通伤害走原版 hurt，真实伤害走真伤；两者都写入溢出伤害储存。
+        BigDecimal normal = damage;
+        BigDecimal truth = weapon != null
+                && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
+                ? Factorial.trueDamageBig(weapon) : BigDecimal.ZERO;
+        DamageStore.submit(attacker, target, normal, truth, false);
+
     }
 }

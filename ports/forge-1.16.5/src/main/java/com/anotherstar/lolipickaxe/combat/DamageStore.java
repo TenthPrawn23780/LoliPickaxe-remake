@@ -22,7 +22,7 @@ import java.util.UUID;
  * 目标实体 NBT 伤害储存。
  *
  * <p>每个目标实体拥有 LoliDamageStores[]，每条记录一个攻击者：
- * UUID、Name、Normal、True、Execute。每 tick 对每条储存结算最多 1e307，
+ * UUID、Name、Normal、True、Execute。每 tick 对每条储存结算最多 1e305，按 100 次攻击结算，
  * 普通伤害与真实伤害分开，攻击者离线也继续。</p>
  */
 public final class DamageStore {
@@ -69,7 +69,7 @@ public final class DamageStore {
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        // 1e305 以下直接结算；超过部分才进 NBT，每 tick 最多 1e307。
+        // 1e305 以下直接结算；超过部分才进 NBT，每 tick 最多 1e305，按 100 次攻击结算。
         BigDecimal immediateNormal = n.min(STORE_THRESHOLD);
         BigDecimal immediateTrue = t.min(STORE_THRESHOLD);
         n = n.subtract(immediateNormal);
@@ -184,22 +184,37 @@ public final class DamageStore {
 
                 BigDecimal normal = read(entry, TAG_NORMAL);
                 BigDecimal truth = read(entry, TAG_TRUE);
-                if (normal.signum() > 0) {
-                    BigDecimal chunk = normal.min(PER_TICK);
-                    LoliCombat.dealNormal(target, attacker, chunk);
-                    normal = normal.subtract(chunk);
-                    changed = true;
+                BigDecimal normalBudget = normal.min(PER_TICK);
+                BigDecimal truthBudget = truth.min(PER_TICK);
+                // 每 tick 结算 100 次：每次按剩余次数均分本 tick 的伤害额度，总上限仍为 1e305/类型。
+                for (int hit = 0; hit < 100 && (normalBudget.signum() > 0 || truthBudget.signum() > 0); hit++) {
+                    int remainingHits = 100 - hit;
+                    if (normalBudget.signum() > 0) {
+                        BigDecimal chunk = hit == 99 ? normalBudget
+                                : normalBudget.divide(BigDecimal.valueOf(remainingHits), java.math.MathContext.DECIMAL128);
+                        if (chunk.signum() <= 0) chunk = normalBudget;
+                        target.hurtResistantTime = 0;
+                        LoliCombat.dealNormal(target, attacker, chunk);
+                        normal = normal.subtract(chunk);
+                        normalBudget = normalBudget.subtract(chunk);
+                        changed = true;
+                    }
+                    if (!target.removed && !target.isAlive()) break;
+                    if (truthBudget.signum() > 0) {
+                        BigDecimal chunk = hit == 99 ? truthBudget
+                                : truthBudget.divide(BigDecimal.valueOf(remainingHits), java.math.MathContext.DECIMAL128);
+                        if (chunk.signum() <= 0) chunk = truthBudget;
+                        LoliCombat.dealTrue(target, attacker, chunk);
+                        truth = truth.subtract(chunk);
+                        truthBudget = truthBudget.subtract(chunk);
+                        changed = true;
+                    }
+                    if (target.removed || !target.isAlive()) break;
                 }
                 if (!target.removed && !target.isAlive()) {
                     stores.remove(i);
                     changed = true;
                     continue;
-                }
-                if (truth.signum() > 0) {
-                    BigDecimal chunk = truth.min(PER_TICK);
-                    LoliCombat.dealTrue(target, attacker, chunk);
-                    truth = truth.subtract(chunk);
-                    changed = true;
                 }
                 entry.putString(TAG_NORMAL, normal.toString());
                 entry.putString(TAG_TRUE, truth.toString());

@@ -5,12 +5,16 @@ import net.minecraft.world.server.ServerWorld;
 import net.minecraft.util.Hand;
 import net.minecraft.util.ActionResultType;
 import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.World;
 import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.util.math.BlockRayTraceResult;
 
+import com.anotherstar.lolipickaxe.combat.Protection;
+import com.anotherstar.lolipickaxe.network.ModNetwork;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.util.RegistryKey;
@@ -101,30 +105,40 @@ public class SafeEffectTntBlock extends Block {
         }
     }
 
-        private static final Map<FuseKey, Integer> PENDING = new ConcurrentHashMap<>();
+        private static final Map<FuseKey, PendingEffect> PENDING = new ConcurrentHashMap<>();
         private static final int DEFAULT_FUSE = 40;
 
         public static void ignite(World level, BlockPos pos, EffectType type) {
-            PENDING.put(new FuseKey(level.getDimensionKey(), pos.toImmutable()), DEFAULT_FUSE);
+            PENDING.put(new FuseKey(level.getDimensionKey(), pos.toImmutable()), new PendingEffect(pos.toImmutable(), type, DEFAULT_FUSE));
         }
 
         public static void tick(ServerWorld level) {
             if (PENDING.isEmpty()) return;
             RegistryKey<World> dimension = level.getDimensionKey();
-            java.util.Iterator<java.util.Map.Entry<FuseKey, Integer>> iterator = PENDING.entrySet().iterator();
+            java.util.Iterator<java.util.Map.Entry<FuseKey, PendingEffect>> iterator = PENDING.entrySet().iterator();
             while (iterator.hasNext()) {
-                java.util.Map.Entry<FuseKey, Integer> entry = iterator.next();
+                java.util.Map.Entry<FuseKey, PendingEffect> entry = iterator.next();
                 if (!entry.getKey().dimension.equals(dimension)) continue;
-                int left = entry.getValue() - 1;
+                PendingEffect pending = entry.getValue();
+                int left = pending.fuse() - 1;
                 if (left > 0) {
-                    entry.setValue(left);
+                    entry.setValue(new PendingEffect(pending.pos(), pending.type(), left));
                     continue;
                 }
                 iterator.remove();
-                BlockPos pos = entry.getKey().pos();
+                BlockPos pos = pending.pos();
                 level.createExplosion(null, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                         2.0F, net.minecraft.world.Explosion.Mode.NONE);
-                // 崩溃 / 蓝屏 / 无响应只允许由氪金萝莉近战触发，TNT 仅造成爆炸，不下发效果。
+                // 原版三种炸弹：爆炸后给 5 格内玩家施加蓝屏/崩溃/无响应效果；持有氪金萝莉的玩家无效。
+                int effect = pending.type() == EffectType.BLUE_SCREEN ? 0
+                        : pending.type() == EffectType.EXIT ? 1 : 2;
+                int ticks = pending.type() == EffectType.BLUE_SCREEN ? 160 : 120;
+                for (ServerPlayerEntity player : level.getEntitiesWithinAABB(ServerPlayerEntity.class,
+                        new AxisAlignedBB(pos).grow(5.0D))) {
+                    if (player.getDistanceSq(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 25.0D) continue;
+                    if (Protection.isUltimateHolder(player)) continue;
+                    ModNetwork.sendClientEffect(player, effect, ticks);
+                }
             }
         }
 

@@ -59,7 +59,6 @@ public class ModNetwork {
         registrar.playToClient(SpecialDeltaPacket.TYPE, SpecialDeltaPacket.STREAM_CODEC, adapt(SpecialDeltaPacket::handle));
         registrar.playToServer(UltimateAttackPacket.TYPE, UltimateAttackPacket.STREAM_CODEC, adapt(UltimateAttackPacket::handle));
         registrar.playToServer(SpaceFoldingPacket.TYPE, SpaceFoldingPacket.STREAM_CODEC, adapt(SpaceFoldingPacket::handle));
-        registrar.playToServer(UpdatePasswordPacket.TYPE, UpdatePasswordPacket.STREAM_CODEC, adapt(UpdatePasswordPacket::handle));
         registrar.playToServer(SetPotionsPacket.TYPE, SetPotionsPacket.STREAM_CODEC, adapt(SetPotionsPacket::handle));
         registrar.playToServer(UpdateCardUrlPacket.TYPE, UpdateCardUrlPacket.STREAM_CODEC, adapt(UpdateCardUrlPacket::handle));
         registrar.playToServer(UpdateLoliSettingsPacket.TYPE, UpdateLoliSettingsPacket.STREAM_CODEC, adapt(UpdateLoliSettingsPacket::handle));
