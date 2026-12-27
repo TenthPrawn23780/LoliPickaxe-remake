@@ -60,6 +60,11 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
         if (event.getWorld().isRemote) return;
+        if (!(event.getEntity() instanceof net.minecraft.entity.player.PlayerEntity)
+                && com.anotherstar.lolipickaxe.combat.Execution.shouldBlockClass(event.getEntity().getClass())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getEntity() instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) event.getEntity();
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }

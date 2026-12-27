@@ -65,6 +65,11 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(com.anotherstar.lolipickaxe.bridge.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
+        if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player)
+                && com.anotherstar.lolipickaxe.combat.Execution.shouldBlockClass(event.getEntity().getClass())) {
+            event.setCanceled(true);
+            return;
+        }
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }

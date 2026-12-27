@@ -117,17 +117,15 @@ public final class LoliAttackEvents {
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
         if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
         try { event.getClass().getMethod("setCanceled", boolean.class).invoke(event, true); } catch (Throwable ignored) {}
-        if (target instanceof ServerPlayer player) {
-            java.util.List<Integer> effects = new java.util.ArrayList<>(3);
-            if (LoliConfig.blueScreenAttack) effects.add(EFFECT_BLUE_SCREEN);
-            if (LoliConfig.exitAttack) effects.add(EFFECT_EXIT);
-            if (LoliConfig.failRespondAttack) effects.add(EFFECT_FAIL_RESPOND);
-            if (!effects.isEmpty()) {
-                int effect = effects.get(player.getRandom().nextInt(effects.size()));
-                ModNetwork.sendClientEffect(player, effect, effect == EFFECT_BLUE_SCREEN ? 160 : 120);
-            }
-        }
+        if (target instanceof ServerPlayer player) sendAllEffects(player);
         LoliCombat.hitWithLoli(target, attacker, true);
+    }
+
+    /** 复刻原版：同时下发所有已开启的崩溃/蓝屏/无响应效果，而不是随机挑一个。 */
+    private static void sendAllEffects(ServerPlayer player) {
+        if (LoliConfig.blueScreenAttack) ModNetwork.sendClientEffect(player, EFFECT_BLUE_SCREEN, 160);
+        if (LoliConfig.failRespondAttack) ModNetwork.sendClientEffect(player, EFFECT_FAIL_RESPOND, 120);
+        if (LoliConfig.exitAttack) ModNetwork.sendClientEffect(player, EFFECT_EXIT, 120);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
@@ -148,16 +146,7 @@ public final class LoliAttackEvents {
 
         event.setCanceled(true);
 
-        if (target instanceof ServerPlayer player) {
-            java.util.List<Integer> effects = new java.util.ArrayList<>(3);
-            if (LoliConfig.blueScreenAttack) effects.add(EFFECT_BLUE_SCREEN);
-            if (LoliConfig.exitAttack) effects.add(EFFECT_EXIT);
-            if (LoliConfig.failRespondAttack) effects.add(EFFECT_FAIL_RESPOND);
-            if (!effects.isEmpty()) {
-                int effect = effects.get(player.getRandom().nextInt(effects.size()));
-                ModNetwork.sendClientEffect(player, effect, effect == EFFECT_BLUE_SCREEN ? 160 : 120);
-            }
-        }
+        if (target instanceof ServerPlayer player) sendAllEffects(player);
 
         LoliCombat.hitWithLoli(target, attacker, true);
     }

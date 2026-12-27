@@ -117,6 +117,7 @@ public final class Execution {
             target.setAbsorptionAmount(0.0F);
 
             if (target instanceof ServerPlayer player) {
+                if (com.anotherstar.lolipickaxe.config.LoliConfig.reincarnation) clearPlayerData(player);
                 if (player.isAlive()) {
                     player.setHealth(0.0F);
                     player.die(source);
@@ -157,6 +158,7 @@ public final class Execution {
             if (!target.isRemoved()) {
                 forceRemoveFromLevel(target);
             }
+            if (!(target instanceof net.minecraft.world.entity.player.Player)) recordKilledClass(target.getClass());
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);
             // ⑤ 无论是否已移除，只要对象还在，就逐 tick 压零血量；根源级额外持续移除。
@@ -329,6 +331,55 @@ public final class Execution {
             }
             type = type.getSuperclass();
         }
+    }
+
+    /** 击杀后按类封杀后续生成；0 tick 表示永久。 */
+    private static final java.util.Map<String, Long> BLOCKED_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void recordKilledClass(Class<?> type) {
+        if (type == null) return;
+        if (!com.anotherstar.lolipickaxe.config.LoliConfig.antiEntity) return;
+        int ticks = com.anotherstar.lolipickaxe.config.LoliConfig.antiEntityTicks;
+        long until = ticks <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + ticks * 50L;
+        BLOCKED_CLASSES.put(type.getName(), until);
+    }
+
+    public static boolean shouldBlockClass(Class<?> type) {
+        if (type == null) return false;
+        if (!com.anotherstar.lolipickaxe.config.LoliConfig.antiEntity) return false;
+        Long until = BLOCKED_CLASSES.get(type.getName());
+        if (until == null) return false;
+        if (until < System.currentTimeMillis()) {
+            BLOCKED_CLASSES.remove(type.getName());
+            return false;
+        }
+        return true;
+    }
+
+    /** 清空玩家数据/存档（原版 reincarnation 行为）。 */
+    public static void clearPlayerData(ServerPlayer player) {
+        if (player == null) return;
+        try { player.getInventory().clearContent(); } catch (Throwable ignored) {}
+        try { player.getEnderChestInventory().clearContent(); } catch (Throwable ignored) {}
+        try { player.removeAllEffects(); } catch (Throwable ignored) {}
+        try {
+            player.setExperienceLevels(0);
+            player.setExperiencePoints(0);
+        } catch (Throwable ignored) {}
+        try { player.getFoodData().setFoodLevel(20); } catch (Throwable ignored) {}
+        try {
+            Object server = player.getServer();
+            if (server != null) {
+                Class<?> lr = Class.forName("net.minecraft.world.level.storage.LevelResource");
+                @SuppressWarnings({"rawtypes", "unchecked"})
+                Object dir = Enum.valueOf((Class) lr, "PLAYER_DATA_DIR");
+                java.lang.reflect.Method m = server.getClass().getMethod("getWorldPath", lr);
+                Object path = m.invoke(server, dir);
+                if (path instanceof java.nio.file.Path) {
+                    java.nio.file.Files.deleteIfExists(((java.nio.file.Path) path).resolve(player.getUUID() + ".dat"));
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** 通用准备：解除“未生成/未死亡”自定义闸门，避免目标每 tick 回满血。 */

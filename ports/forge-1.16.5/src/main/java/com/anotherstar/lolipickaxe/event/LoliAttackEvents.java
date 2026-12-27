@@ -130,16 +130,16 @@ public final class LoliAttackEvents {
         event.setCanceled(true);
         if (target instanceof ServerPlayerEntity) {
             ServerPlayerEntity player = (ServerPlayerEntity) target;
-            java.util.List<Integer> effects = new java.util.ArrayList<Integer>(3);
-            if (LoliConfig.blueScreenAttack) effects.add(EFFECT_BLUE_SCREEN);
-            if (LoliConfig.exitAttack) effects.add(EFFECT_EXIT);
-            if (LoliConfig.failRespondAttack) effects.add(EFFECT_FAIL_RESPOND);
-            if (!effects.isEmpty()) {
-                int effect = effects.get(player.world.rand.nextInt(effects.size()));
-                ModNetwork.sendClientEffect(player, effect, effect == EFFECT_BLUE_SCREEN ? 160 : 120);
-            }
+            sendAllEffects(player);
         }
         LoliCombat.hitWithLoli(target, attacker, true);
+    }
+
+    /** 复刻原版：同时下发所有已开启的崩溃/蓝屏/无响应效果，而不是随机挑一个。 */
+    private static void sendAllEffects(ServerPlayerEntity player) {
+        if (LoliConfig.blueScreenAttack) ModNetwork.sendClientEffect(player, EFFECT_BLUE_SCREEN, 160);
+        if (LoliConfig.failRespondAttack) ModNetwork.sendClientEffect(player, EFFECT_FAIL_RESPOND, 120);
+        if (LoliConfig.exitAttack) ModNetwork.sendClientEffect(player, EFFECT_EXIT, 120);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)

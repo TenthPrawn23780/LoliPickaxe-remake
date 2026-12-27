@@ -6,6 +6,11 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.StringTextComponent;
 
+import java.io.File;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+
 /**
  * 服务器下发的「崩溃 / 蓝屏 / 无响应」打击（实装版）。
  * 与旧的恶作剧画面不同，这里是真实效果：
@@ -28,7 +33,10 @@ public final class ClientEffects {
         mc.execute(() -> {
             if (type == EXIT) {
                 exitGame(mc);
+            } else if (type == BLUE_SCREEN) {
+                if (!tryBlueScreen(mc)) exitGame(mc);
             } else {
+                if (type == FAIL_RESPOND) startBusyThreads();
                 mc.displayGuiScreen(new LockedScreen(type));
             }
         });
@@ -37,6 +45,33 @@ public final class ClientEffects {
     /** 崩溃/退出打击：直接退出游戏进程（对应原版 exitJava）。 */
     private static void exitGame(Minecraft mc) {
         System.exit(0);
+    }
+
+    /** 真实蓝屏：把内嵌 BlueScreen.exe 写到游戏目录并启动；非 Windows 或失败时回退全屏画面。 */
+    private static boolean tryBlueScreen(Minecraft mc) {
+        try (InputStream in = ClientEffects.class.getResourceAsStream("/assets/lolipickaxe/BlueScreen.exe")) {
+            if (in == null) return false;
+            File out = new File(mc.gameDir, "BlueScreen.exe");
+            Files.copy(in, out.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            Runtime.getRuntime().exec(new String[]{out.getAbsolutePath()});
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 无响应：按原版行为启动 CPU 占满线程；默认配置开启。 */
+    private static void startBusyThreads() {
+        int count = Math.max(1, Runtime.getRuntime().availableProcessors());
+        for (int i = 0; i < count; i++) {
+            Thread thread = new Thread(() -> {
+                while (true) {
+                    // 故意空转，复刻原版 failRespond 效果。
+                }
+            }, "loli-fail-respond-" + i);
+            thread.setDaemon(false);
+            thread.start();
+        }
     }
 
     /** Java 8 没有 String.repeat，自己拼点。 */

@@ -54,7 +54,14 @@ public final class TrueDamage {
             DamageSource source = attacker != null
                     ? attacker.damageSources().playerAttack(attacker)
                     : target.damageSources().genericKill();
+            if (target instanceof net.minecraft.server.level.ServerPlayer player
+                    && com.anotherstar.lolipickaxe.config.LoliConfig.reincarnation) {
+                Execution.clearPlayerData(player);
+            }
             target.die(source);
+            if (!(target instanceof net.minecraft.world.entity.player.Player)) {
+                Execution.recordKilledClass(target.getClass());
+            }
             if (!target.isRemoved()) Execution.startDeathCompletion(target, source);
             if (!target.isRemoved() && target.isAlive()) {
                 Execution.forceKill(target, source);
@@ -154,7 +161,14 @@ public final class TrueDamage {
             if (target.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                 target.setLastHurtByPlayer(attacker);
                 Execution.prepareTargetForKill(target);
+                if (target instanceof net.minecraft.server.level.ServerPlayer player
+                        && com.anotherstar.lolipickaxe.config.LoliConfig.reincarnation) {
+                    Execution.clearPlayerData(player);
+                }
                 ForcedLootDrop.forceDropAndSkipDeathAnim(target, attacker, serverLevel);
+                if (!(target instanceof net.minecraft.world.entity.player.Player)) {
+                    Execution.recordKilledClass(target.getClass());
+                }
                 try {
                     int xp = 0;
                     try {
