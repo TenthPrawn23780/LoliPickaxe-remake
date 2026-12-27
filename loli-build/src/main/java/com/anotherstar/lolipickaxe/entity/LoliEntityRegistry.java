@@ -141,7 +141,7 @@ public final class LoliEntityRegistry {
         for (ServerLevel level : server.getAllLevels()) {
             for (Entity entity : level.getEntities().getAll()) {
                 if (!(entity instanceof LoliEntity)) continue;
-                if (!CACHE.containsKey(entity.getUUID())) entity.discard();
+                if (!CACHE.containsKey(entity.getUUID())) LoliEntity.removeInternally((LoliEntity) entity);
             }
         }
     }

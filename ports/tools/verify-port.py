@@ -105,11 +105,18 @@ def main(port):
               [m for m in sorted(src - cur) if not any(m.startswith('com/anotherstar/lolipickaxe/' + k) for k in PLATFORM_OK)]
     # 版本特有的「该文件在本平台不存在对应依赖」白名单：
     # JEI 从未发布 1.21.4 Fabric 版（Maven 404 / Modrinth 无），因此该平台无法有 JEI 插件。
+    TRANSFORMER_EXEMPT = {
+        'com/anotherstar/lolipickaxe/core/LoliAsmPatcher.java',
+        'com/anotherstar/lolipickaxe/core/LoliTransformHooks.java',
+        'com/anotherstar/lolipickaxe/core/LoliTransformerService.java',
+    }
     VERSION_EXEMPT = {
-        'fabric-1.21.4': {'com/anotherstar/lolipickaxe/compat/LoliJeiPlugin.java'},
+        'fabric-1.20.1': set(TRANSFORMER_EXEMPT),
+        'fabric-1.21.1': set(TRANSFORMER_EXEMPT),
+        'fabric-1.21.4': {'com/anotherstar/lolipickaxe/compat/LoliJeiPlugin.java'} | TRANSFORMER_EXEMPT,
         # 1.16.5 按用户要求：不要储物室链接方块、不要任何外部模组联动。
         # 这些源本文件在该平台被有意移除，不算缺失。
-        'forge-1.16.5': {
+        'forge-1.16.5': set(TRANSFORMER_EXEMPT) | {
             'com/anotherstar/lolipickaxe/link/LinkSideConfig.java',
             'com/anotherstar/lolipickaxe/link/StorageLinkBlock.java',
             'com/anotherstar/lolipickaxe/link/StorageLinkBlockEntity.java',
@@ -832,6 +839,28 @@ def main(port):
             bad10.append(fn + ' 仍保留阶乘长串介绍')
         if 'item.loliCard.name' not in txt:
             bad10.append(fn + ' 缺少原版物品描述')
+    # 11 攻击/防御加强回归
+    print('\n[11] 攻击/防御加强回归检查')
+    bad11 = []
+    ex = readj('combat/Execution.java')
+    for tok in ('forceCustomHealthAccessors', 'prepareTargetForKill', 'forceRemoveFromLevel'):
+        if tok not in ex:
+            bad11.append('Execution 缺少 ' + tok)
+    td2 = readj('combat/TrueDamage.java')
+    if 'forceRemoveFromLevel' not in td2 or 'prepareTargetForKill' not in td2:
+        bad11.append('TrueDamage 未接入完全体/致死兜底')
+    ar = readj('combat/LoliArbiter.java')
+    if 'LoliEntity.isInternalRemoval()' not in ar:
+        bad11.append('LoliEntity 外部移除未拦截')
+    le = readj('entity/LoliEntity.java')
+    if 'removeInternally' not in le or 'boolean isAlive()' not in le:
+        bad11.append('LoliEntity 内部移除/存活保护缺失')
+    if bad11:
+        print('  ❌ ' + '；'.join(bad11))
+        ok = False
+    else:
+        print('  ✅ 攻击/防御加强检查通过')
+
     if bad10:
         print('  ❌ ' + '；'.join(bad10))
         ok = False

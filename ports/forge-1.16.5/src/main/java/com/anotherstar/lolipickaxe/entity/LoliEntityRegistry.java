@@ -139,7 +139,7 @@ public final class LoliEntityRegistry {
         for (ServerWorld level : server.getWorlds()) {
             for (Entity entity : level.getEntitiesIteratable()) {
                 if (!(entity instanceof LoliEntity)) continue;
-                if (!CACHE.containsKey(entity.getUniqueID())) entity.remove();
+                if (!CACHE.containsKey(entity.getUniqueID())) LoliEntity.removeInternally((LoliEntity) entity);
             }
         }
     }

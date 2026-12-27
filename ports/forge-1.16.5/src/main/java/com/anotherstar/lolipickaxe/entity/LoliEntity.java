@@ -27,6 +27,24 @@ import net.minecraft.world.server.ServerWorld;
  * 实体移除没有 {@code RemovalReason}（1.17+ 才有），所以直接重写无参 {@code remove()}。</p>
  */
 public class LoliEntity extends MonsterEntity implements DispersibleLoli {
+    /** 内部请出/退散/清理时才允许移除；外部模组的 remove/discard 会被仲裁层拦截。 */
+    private static final ThreadLocal<Boolean> INTERNAL_REMOVE = ThreadLocal.withInitial(() -> false);
+
+    public static boolean isInternalRemoval() {
+        return Boolean.TRUE.equals(INTERNAL_REMOVE.get());
+    }
+
+    public static void removeInternally(LoliEntity entity) {
+        if (entity == null) return;
+        boolean previous = isInternalRemoval();
+        INTERNAL_REMOVE.set(true);
+        try {
+            if (!entity.removed) entity.remove();
+        } finally {
+            INTERNAL_REMOVE.set(previous);
+        }
+    }
+
 
     public LoliEntity(EntityType<? extends MonsterEntity> type, World level) {
         super(type, level);
@@ -110,12 +128,18 @@ public class LoliEntity extends MonsterEntity implements DispersibleLoli {
         return this.getTags().contains("bugged") || this.ticksExisted > 20 * 60 * 10;
     }
 
+    /** 实体萝莉永远视为存活；外部无法通过“已死”状态跳过或删除它。 */
+    @Override
+    public boolean isAlive() {
+        return !this.removed;
+    }
+
     @Override
     public boolean disperse(World level, PlayerEntity player, ItemStack stack) {
         if (!level.isRemote) {
             // 萝莉退散：删除对应萝莉的配置文件，实体由配置检查统一回收。
             LoliEntityRegistry.unregister(this.getUniqueID());
-            this.remove();
+            LoliEntity.removeInternally(this);
         }
         return true;
     }

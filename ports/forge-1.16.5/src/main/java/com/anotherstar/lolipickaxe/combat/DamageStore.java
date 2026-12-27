@@ -194,7 +194,13 @@ public final class DamageStore {
                                 : normalBudget.divide(BigDecimal.valueOf(remainingHits), java.math.MathContext.DECIMAL128);
                         if (chunk.signum() <= 0) chunk = normalBudget;
                         target.hurtResistantTime = 0;
-                        LoliCombat.dealNormal(target, attacker, chunk);
+                        boolean previousSettling = SETTLING.get();
+                        SETTLING.set(true);
+                        try {
+                            LoliCombat.dealNormal(target, attacker, chunk);
+                        } finally {
+                            SETTLING.set(previousSettling);
+                        }
                         normal = normal.subtract(chunk);
                         normalBudget = normalBudget.subtract(chunk);
                         changed = true;
@@ -204,7 +210,13 @@ public final class DamageStore {
                         BigDecimal chunk = hit == 99 ? truthBudget
                                 : truthBudget.divide(BigDecimal.valueOf(remainingHits), java.math.MathContext.DECIMAL128);
                         if (chunk.signum() <= 0) chunk = truthBudget;
-                        LoliCombat.dealTrue(target, attacker, chunk);
+                        boolean previousSettling = SETTLING.get();
+                        SETTLING.set(true);
+                        try {
+                            LoliCombat.dealTrue(target, attacker, chunk);
+                        } finally {
+                            SETTLING.set(previousSettling);
+                        }
                         truth = truth.subtract(chunk);
                         truthBudget = truthBudget.subtract(chunk);
                         changed = true;

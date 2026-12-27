@@ -43,6 +43,7 @@ public final class TrueDamage {
             target.setLastHurtByPlayer(attacker);
             target.setLastHurtByMob(attacker);
         }
+        if (after.signum() <= 0) Execution.prepareTargetForKill(target);
         writeHealthBig(target, after);
         // 同一 tick 内补写一次，处理限伤/自定义 setter 截断。
         if (readHealthBig(target).compareTo(after.add(BigDecimal.valueOf(0.01D))) > 0) {
@@ -54,6 +55,10 @@ public final class TrueDamage {
                     ? attacker.damageSources().playerAttack(attacker)
                     : target.damageSources().genericKill();
             target.die(source);
+            if (!target.isRemoved()) Execution.startDeathCompletion(target, source);
+            if (!target.isRemoved() && target.isAlive()) {
+                Execution.forceKill(target, source);
+            }
         }
     }
 
@@ -148,6 +153,7 @@ public final class TrueDamage {
         if (ultimate && LoliConfig.rootAttack) {
             if (target.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
                 target.setLastHurtByPlayer(attacker);
+                Execution.prepareTargetForKill(target);
                 ForcedLootDrop.forceDropAndSkipDeathAnim(target, attacker, serverLevel);
                 try {
                     int xp = 0;
@@ -172,6 +178,7 @@ public final class TrueDamage {
                 if (!target.isRemoved()) target.discard();
                 if (!target.isRemoved()) target.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
                 if (!target.isRemoved()) Execution.forceRemovedFields(target);
+                Execution.forceRemoveFromLevel(target);
             }
             return;
         }

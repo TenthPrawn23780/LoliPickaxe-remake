@@ -182,6 +182,10 @@ public final class Execution {
                 if (!target.removed) target.remove();
                 if (!target.removed) forceRemovedFields(target);
             }
+            // ③.5 直接清理实体管理器/查找表/客户端追踪，绕过自定义 remove/discard 拦截。
+            if (!target.isRemoved()) {
+                forceRemoveFromLevel(target);
+            }
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);
             // ⑤ 无论是否已移除，只要对象还在，就逐 tick 压零血量；根源级额外持续移除。
@@ -280,6 +284,7 @@ public final class Execution {
             HealthGuard.endHealthWrite(previous);
         }
         setHealthData(target, health);
+        forceCustomHealthAccessors(target, health);
         // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
         if (Math.abs(target.getHealth() - health) > 0.01F) forceCustomHealth(target, before, health);
         // 致死写入：同步 deathTime，让客户端立刻收到“已死亡”而不是继续播放待机动画。
@@ -297,6 +302,7 @@ public final class Execution {
      */
     public static void forceCustomHealthBig(LivingEntity target, BigDecimal value) {
         clearDamageInvulnerability(target);
+        forceCustomHealthAccessors(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
         int changed = 0;
         Class<?> type = target.getClass();
         while (type != null && type != Object.class && changed < 4) {
@@ -326,6 +332,7 @@ public final class Execution {
                 }
             }
         }
+        invokeHealthSetters(target, value.min(java.math.BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
     }
 
     private static void clearDamageInvulnerability(LivingEntity target) {
@@ -339,6 +346,316 @@ public final class Execution {
                 }
             }
             type = type.getSuperclass();
+        }
+    }
+
+    /** 通用准备：解除“未生成/未死亡”自定义闸门，避免目标每 tick 回满血。 */
+    public static void prepareTargetForKill(LivingEntity target) {
+        if (target == null) return;
+        try { target.setInvulnerable(false); } catch (Throwable ignored) {
+        }
+        invokeBooleanSetter(target, "setSpawn", true);
+        invokeBooleanSetter(target, "setDie", true);
+        invokeBooleanSetter(target, "setNoAi", false);
+        invokeBooleanSetter(target, "setNoAI", false);
+    }
+
+    private static void invokeBooleanSetter(Object target, String name, boolean value) {
+        try {
+            Method m = target.getClass().getMethod(name, boolean.class);
+            m.setAccessible(true);
+            m.invoke(target, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 通用“彻底移出服务端”兜底：不依赖 Entity.remove/discard 的虚方法，直接清理实体管理器、
+     * tick 列表、区块追踪/查找表，并广播 despawn。只在击杀/强杀时调用，不进入 tick 热路径。
+     */
+    public static void forceRemoveFromLevel(LivingEntity target) {
+        if (target == null) return;
+        Object level = target.world;
+        if (level == null || level.getClass().getName().endsWith("ClientLevel") || level.getClass().getName().endsWith("ClientWorld")) return;
+        try {
+            Object uuid = invokeNoArg(target, "getUUID", "getUniqueID");
+            Object idObj = invokeNoArg(target, "getId", "getEntityId");
+            int id = idObj instanceof Number ? ((Number) idObj).intValue() : -1;
+            for (Object tickList : findByType(level, "EntityTickList", 2)) {
+                removeFromMaps(tickList, uuid, id, target, 2);
+            }
+            for (Object manager : findByType(level, "PersistentEntitySectionManager", 2)) {
+                removeFromMaps(manager, uuid, id, target, 3);
+                for (Object lookup : findByType(manager, "EntityLookup", 2)) {
+                    removeFromMaps(lookup, uuid, id, target, 2);
+                }
+                for (Object storage : findByType(manager, "EntitySectionStorage", 2)) {
+                    removeFromMaps(storage, uuid, id, target, 3);
+                }
+                for (Field f : allFields(manager.getClass())) {
+                    try {
+                        f.setAccessible(true);
+                        Object v = f.get(manager);
+                        if (v instanceof java.util.Collection) ((java.util.Collection<?>) v).remove(target);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            for (Object chunkMap : findByType(level, "ChunkMap", 2)) {
+                removeFromMaps(chunkMap, uuid, id, target, 3);
+            }
+            for (Field f : allFields(level.getClass())) {
+                if (!f.getName().toLowerCase(java.util.Locale.ROOT).contains("navigat")) continue;
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(level);
+                    if (v instanceof java.util.Collection) ((java.util.Collection<?>) v).remove(target);
+                } catch (Throwable ignored) {
+                }
+            }
+            sendDespawn(level, id);
+            forceRemovedFields(target);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Object invokeNoArg(Object target, String... names) {
+        for (String name : names) {
+            try {
+                Method m = target.getClass().getMethod(name);
+                m.setAccessible(true);
+                return m.invoke(target);
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static java.util.List<Field> allFields(Class<?> type) {
+        java.util.List<Field> out = new java.util.ArrayList<>();
+        for (Class<?> t = type; t != null && t != Object.class; t = t.getSuperclass()) {
+            for (Field f : t.getDeclaredFields()) out.add(f);
+        }
+        return out;
+    }
+
+    private static java.util.List<Object> findByType(Object root, String typePart, int depth) {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        if (root == null || depth < 0) return out;
+        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        collectByType(root, typePart, depth, out, seen);
+        return out;
+    }
+
+    private static void collectByType(Object obj, String typePart, int depth, java.util.List<Object> out, java.util.Set<Object> seen) {
+        if (obj == null || depth < 0 || !seen.add(obj)) return;
+        String cn = obj.getClass().getName();
+        if (cn.contains(typePart)) {
+            out.add(obj);
+            return;
+        }
+        if (depth == 0) return;
+        // 只沿可能通向实体管理器的字段下钻，避免遍历整个世界对象图。
+        boolean descend = cn.contains("ServerLevel") || cn.contains("ServerWorld") || cn.contains("ServerChunkCache") || cn.contains("ChunkMap") || cn.contains("ChunkManager")
+                || cn.contains("PersistentEntitySectionManager") || cn.contains("EntitySectionStorage")
+                || cn.contains("EntityLookup") || cn.contains("Level");
+        if (!descend) return;
+        for (Field f : allFields(obj.getClass())) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                f.setAccessible(true);
+                Object v = f.get(obj);
+                if (v == null || v == obj) continue;
+                String vc = v.getClass().getName();
+                if (vc.contains(typePart) || (depth > 1 && (vc.contains("ChunkSource") || vc.contains("ChunkMap")
+                        || vc.contains("EntitySectionStorage") || vc.contains("PersistentEntitySectionManager")
+                        || vc.contains("EntityLookup") || vc.contains("ServerChunkCache")))) {
+                    collectByType(v, typePart, depth - 1, out, seen);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void removeFromMaps(Object obj, Object uuid, int id, Object target, int depth) {
+        if (obj == null || depth < 0) return;
+        for (Field f : allFields(obj.getClass())) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                f.setAccessible(true);
+                Object v = f.get(obj);
+                if (v instanceof java.util.Map) {
+                    java.util.Map<?, ?> map = (java.util.Map<?, ?>) v;
+                    try { map.remove(uuid); } catch (Throwable ignored) {
+                    }
+                    if (id >= 0) {
+                        try { map.remove(id); } catch (Throwable ignored) {
+                        }
+                    }
+                    try { map.remove(target); } catch (Throwable ignored) {
+                    }
+                    if (depth > 0) {
+                        for (Object val : new java.util.ArrayList<>(map.values())) {
+                            removeFromMaps(val, uuid, id, target, depth - 1);
+                        }
+                    }
+                } else if (v instanceof java.util.Collection) {
+                    java.util.Collection<?> c = (java.util.Collection<?>) v;
+                    try { c.remove(target); } catch (Throwable ignored) {
+                    }
+                    if (depth > 0) {
+                        for (Object val : new java.util.ArrayList<>(c)) {
+                            removeFromMaps(val, uuid, id, target, depth - 1);
+                        }
+                    }
+                } else if (depth > 0 && v != null) {
+                    String vc = v.getClass().getName();
+                    if (vc.contains("EntitySection") || vc.contains("ClassInstanceMultiMap")
+                            || vc.contains("EntityLookup") || vc.contains("EntitySectionStorage")) {
+                        removeFromMaps(v, uuid, id, target, depth - 1);
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void sendDespawn(Object level, int id) {
+        if (id < 0) return;
+        try {
+            Object server = invokeNoArg(level, "getServer");
+            Object playerList = invokeNoArg(server, "getPlayerList");
+            Object players = invokeNoArg(playerList, "getPlayers");
+            if (!(players instanceof java.util.Collection)) return;
+            java.util.Collection<?> ps = (java.util.Collection<?>) players;
+            Object packet = null;
+            try {
+                Class<?> c = Class.forName("net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket");
+                packet = c.getConstructor(int[].class).newInstance((Object) new int[]{id});
+            } catch (Throwable ignored) {
+                try {
+                    Class<?> c = Class.forName("net.minecraft.network.play.server.SRemoveEntityPacket");
+                    packet = c.getConstructor(int.class).newInstance(id);
+                } catch (Throwable ignored2) {
+                }
+            }
+            if (packet == null) return;
+            for (Object p : ps) {
+                try {
+                    Field cf = p.getClass().getDeclaredField("connection");
+                    cf.setAccessible(true);
+                    Object conn = cf.get(p);
+                    if (conn == null) continue;
+                    for (String mn : new String[]{"send", "sendPacket"}) {
+                        try {
+                            Method m = conn.getClass().getMethod(mn, packet.getClass());
+                            m.setAccessible(true);
+                            m.invoke(conn, packet);
+                            break;
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * 通用自定义血量：某些实体把血量放在 SynchedEntityData/EntityDataManager 的自定义 accessor 中，
+     * 只写原版 DATA_HEALTH_ID 或实例字段不会改变其 getHealth()。这里按字段名含 health 且不含 max
+     * 自动识别 accessor 并写入，不针对任何模组。
+     */
+    private static final java.util.Map<Class<?>, Field[]> HEALTH_ACCESSOR_FIELDS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Class<?>, java.util.Optional<Method>> ENTITY_DATA_GETTERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Class<?>, java.util.Optional<Method>> ENTITY_DATA_SETTERS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static Field[] healthAccessorFields(Class<?> type) {
+        return HEALTH_ACCESSOR_FIELDS.computeIfAbsent(type, t -> {
+            java.util.List<Field> out = new java.util.ArrayList<>();
+            for (Class<?> c = t; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (Field field : c.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers())) continue;
+                    String name = field.getName().toLowerCase(java.util.Locale.ROOT);
+                    if (!name.contains("health") || name.contains("max")) continue;
+                    String ft = field.getType().getName();
+                    if (!(ft.endsWith("EntityDataAccessor") || ft.endsWith("DataParameter") || ft.endsWith("DataAccessor"))) continue;
+                    try { field.setAccessible(true); out.add(field); } catch (Throwable ignored) {}
+                }
+            }
+            return out.toArray(new Field[0]);
+        });
+    }
+
+    private static Method entityDataGetter(Class<?> type) {
+        java.util.Optional<Method> cached = ENTITY_DATA_GETTERS.get(type);
+        if (cached != null) return cached.orElse(null);
+        Method found = null;
+        for (String mname : new String[]{"getEntityData", "getDataManager"}) {
+            try { found = type.getMethod(mname); break; } catch (Throwable ignored) {}
+        }
+        ENTITY_DATA_GETTERS.put(type, java.util.Optional.ofNullable(found));
+        return found;
+    }
+
+    private static Method entityDataSetter(Class<?> dataClass) {
+        java.util.Optional<Method> cached = ENTITY_DATA_SETTERS.get(dataClass);
+        if (cached != null) return cached.orElse(null);
+        Method found = null;
+        for (Method m : dataClass.getMethods()) {
+            if (m.getParameterCount() != 2) continue;
+            if (!(m.getName().equals("set") || m.getName().startsWith("func_"))) continue;
+            if (!m.getParameterTypes()[0].getName().contains("DataAccessor")
+                    && !m.getParameterTypes()[0].getName().contains("DataParameter")) continue;
+            found = m;
+            break;
+        }
+        ENTITY_DATA_SETTERS.put(dataClass, java.util.Optional.ofNullable(found));
+        return found;
+    }
+
+    private static void forceCustomHealthAccessors(LivingEntity target, float value) {
+        try {
+            Field[] fields = healthAccessorFields(target.getClass());
+            if (fields.length == 0) return;
+            Method getter = entityDataGetter(target.getClass());
+            if (getter == null) return;
+            Object data = getter.invoke(target);
+            if (data == null) return;
+            Method setter = entityDataSetter(data.getClass());
+            if (setter == null) return;
+            for (Field field : fields) {
+                try {
+                    Object accessor = field.get(null);
+                    if (accessor != null && setter.getParameterTypes()[0].isInstance(accessor)) {
+                        setter.invoke(data, accessor, value);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 调用所有名字含 health 的单参数 setter（排除 max），覆盖 setNewHealth 等自定义命名。 */
+    private static void invokeHealthSetters(LivingEntity target, float value) {
+        try {
+            for (Method m : target.getClass().getMethods()) {
+                String n = m.getName().toLowerCase(java.util.Locale.ROOT);
+                if (!n.startsWith("set") || !n.contains("health") || n.contains("max")) continue;
+                if (m.getParameterCount() != 1) continue;
+                Class<?> p = m.getParameterTypes()[0];
+                try {
+                    if (p == float.class) m.invoke(target, value);
+                    else if (p == double.class) m.invoke(target, (double) value);
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
         }
     }
 
@@ -458,8 +775,59 @@ public final class Execution {
         }
     }
 
+    /** 死亡完成队列：处理“已 die/血量 0 但未被移除”的自定义实体（不依赖 isAlive）。 */
+    private static final class DeathTask {
+        final LivingEntity target;
+        final DamageSource source;
+        int ticks;
+        DeathTask(LivingEntity target, DamageSource source) {
+            this.target = target;
+            this.source = source;
+        }
+    }
+
+    private static final java.util.Map<Object, DeathTask> DEATH_COMPLETION =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void startDeathCompletion(LivingEntity target, DamageSource source) {
+        if (target == null || target.world.isRemote || target.isRemoved()) return;
+        Object id = invokeNoArg(target, "getUUID", "getUniqueID");
+        if (id == null) id = target;
+        DEATH_COMPLETION.put(id, new DeathTask(target, source));
+    }
+
+    private static void tickDeathCompletion() {
+        if (DEATH_COMPLETION.isEmpty()) return;
+        java.util.List<java.util.Map.Entry<Object, DeathTask>> tasks =
+                new java.util.ArrayList<>(DEATH_COMPLETION.entrySet());
+        for (java.util.Map.Entry<Object, DeathTask> entry : tasks) {
+            DeathTask task = entry.getValue();
+            LivingEntity target = task.target;
+            if (target == null || target.world.isRemote || target.isRemoved()) {
+                DEATH_COMPLETION.remove(entry.getKey());
+                continue;
+            }
+            if (Protection.isProtectedExact(target)) {
+                DEATH_COMPLETION.remove(entry.getKey());
+                continue;
+            }
+            if (target.isAlive() || target.getHealth() > 0.01F) {
+                if (task.source != null) forceKill(target, task.source);
+                if (!target.isRemoved()) forceRemoveFromLevel(target);
+                DEATH_COMPLETION.remove(entry.getKey());
+                continue;
+            }
+            task.ticks++;
+            if (task.ticks >= 20) {
+                if (!target.isRemoved()) forceRemoveFromLevel(target);
+                DEATH_COMPLETION.remove(entry.getKey());
+            }
+        }
+    }
+
     /** 每 tick 清理仍未被彻底删除的目标（假人、限伤、死亡回血等）。 */
     public static void tickKillQueue() {
+        tickDeathCompletion();
         if (KILL_QUEUE.isEmpty()) return;
         java.util.List<java.util.Map.Entry<java.util.UUID, KillTask>> tasks =
                 new java.util.ArrayList<>(KILL_QUEUE.entrySet());

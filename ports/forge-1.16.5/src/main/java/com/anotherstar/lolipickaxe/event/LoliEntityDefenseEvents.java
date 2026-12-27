@@ -16,7 +16,7 @@ public final class LoliEntityDefenseEvents {
     public static void onDeath(LivingDeathEvent event) {
         LoliEntity loli = event.getEntityLiving() instanceof LoliEntity ? (LoliEntity) event.getEntityLiving() : null;
         if (loli != null && loli.isBugged()) {
-            loli.remove();
+            LoliEntity.removeInternally(loli);
         }
     }
 }

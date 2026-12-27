@@ -92,7 +92,10 @@ public final class LoliDefenseEvents {
         LoliCombat.keepAlive(entity);
         if (entity instanceof PlayerEntity) {
             PlayerEntity player = (PlayerEntity) entity;
-            player.setHealth(player.getMaxHealth());
+            boolean previousHealthWrite = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            try { player.setHealth(player.getMaxHealth()); } finally {
+                com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previousHealthWrite);
+            }
             player.getFoodStats().setFoodLevel(20);
         }
     }
@@ -102,6 +105,9 @@ public final class LoliDefenseEvents {
         if (event.getPlayer().world.isRemote) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getPlayer())) return;
         PlayerEntity player = event.getPlayer();
-        player.setHealth(player.getMaxHealth());
+        boolean previousHealthWrite = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            try { player.setHealth(player.getMaxHealth()); } finally {
+                com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previousHealthWrite);
+            }
     }
 }

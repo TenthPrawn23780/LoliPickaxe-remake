@@ -68,15 +68,15 @@ public final class LoliArbiter {
     public static boolean allowDie(LivingEntity entity) {
         if (HealthGuard.isForceKilling(entity)) return true;
         if (HealthGuard.isHealthWriteAllowed()) return true;
-        // 实体萝莉允许走自己的 die/remove 立即补生成。
-        if (entity instanceof LoliEntity) return true;
+        // 实体萝莉只有内部请出/退散/配置清理才允许走 die；外部模组不可直接杀。
+        if (entity instanceof LoliEntity) return LoliEntity.isInternalRemoval();
         // 死亡不可逆，这里用实时判定，不吃 tick 缓存。
         return !Protection.isProtectedExact(entity);
     }
 
     public static boolean allowRemove(LivingEntity entity) {
         if (HealthGuard.isForceKilling(entity)) return true;
-        if (entity instanceof LoliEntity) return true;
+        if (entity instanceof LoliEntity) return LoliEntity.isInternalRemoval();
         return !Protection.isProtectedExact(entity);
     }
 

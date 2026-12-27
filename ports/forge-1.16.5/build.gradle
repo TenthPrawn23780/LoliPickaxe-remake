@@ -55,6 +55,7 @@ dependencies {
     minecraft "net.minecraftforge:forge:${project.forge_version}"
     // 本版本完全独立、无任何外部模组前置：编译期与运行期都不依赖 JEI / Curios / Mekanism / ProjectE。
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+    compileOnly 'cpw.mods:modlauncher:8.0.9'
 }
 
 mixin {

@@ -43,6 +43,7 @@ public final class TrueDamage {
             target.setRevengeTarget(attacker);
             target.setRevengeTarget(attacker);
         }
+        if (after.signum() <= 0) Execution.prepareTargetForKill(target);
         writeHealthBig(target, after);
         // 同一 tick 内补写一次，处理限伤/自定义 setter 截断。
         if (readHealthBig(target).compareTo(after.add(BigDecimal.valueOf(0.01D))) > 0) {
@@ -54,6 +55,10 @@ public final class TrueDamage {
                     ? net.minecraft.util.DamageSource.causePlayerDamage(attacker)
                     : net.minecraft.util.DamageSource.GENERIC;
             target.onDeath(source);
+            if (!target.removed) Execution.startDeathCompletion(target, source);
+            if (!target.removed && target.isAlive()) {
+                Execution.forceKill(target, source);
+            }
         }
     }
 
@@ -148,6 +153,7 @@ public final class TrueDamage {
             if (target.world instanceof net.minecraft.world.server.ServerWorld) {
                 net.minecraft.world.server.ServerWorld serverLevel = (net.minecraft.world.server.ServerWorld) target.world;
                 target.setRevengeTarget(attacker);
+                Execution.prepareTargetForKill(target);
                 ForcedLootDrop.forceDropAndSkipDeathAnim(target, attacker, serverLevel);
                 try {
                     int xp = 0;
@@ -171,6 +177,7 @@ public final class TrueDamage {
                 }
                 if (!target.removed) target.remove();
                 if (!target.removed) Execution.forceRemovedFields(target);
+                Execution.forceRemoveFromLevel(target);
             }
             return;
         }

@@ -20,6 +20,24 @@ import net.minecraft.world.level.Level;
 /** 萝莉实体与近战 AI。 */
 public class LoliEntity extends Monster implements DispersibleLoli {
 
+    /** 内部请出/退散/清理时才允许移除；外部模组的 remove/discard 会被仲裁层拦截。 */
+    private static final ThreadLocal<Boolean> INTERNAL_REMOVE = ThreadLocal.withInitial(() -> false);
+
+    public static boolean isInternalRemoval() {
+        return Boolean.TRUE.equals(INTERNAL_REMOVE.get());
+    }
+
+    public static void removeInternally(LoliEntity entity) {
+        if (entity == null) return;
+        boolean previous = isInternalRemoval();
+        INTERNAL_REMOVE.set(true);
+        try {
+            if (!entity.isRemoved()) entity.discard();
+        } finally {
+            INTERNAL_REMOVE.set(previous);
+        }
+    }
+
     /** 防止外部模组连续移除导致同一位置瞬间刷出大量萝莉。 */
     private static final java.util.Map<Long, Long> LAST_REPLACEMENT = new java.util.HashMap<>();
 
@@ -92,12 +110,18 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         return this.getTags().contains("bugged") || this.tickCount > 20 * 60 * 10;
     }
 
+    /** 实体萝莉永远视为存活；外部无法通过“已死”状态跳过或删除它。 */
+    @Override
+    public boolean isAlive() {
+        return !this.isRemoved();
+    }
+
     @Override
     public boolean disperse(Level level, Player player, ItemStack stack) {
         if (!level.isClientSide()) {
             // 萝莉退散：删除对应萝莉的配置文件，实体由配置检查统一回收。
             LoliEntityRegistry.unregister(this.getUUID());
-            this.discard();
+            LoliEntity.removeInternally(this);
         }
         return true;
     }

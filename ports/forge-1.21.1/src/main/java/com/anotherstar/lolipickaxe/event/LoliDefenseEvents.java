@@ -85,7 +85,10 @@ public final class LoliDefenseEvents {
         if (entity instanceof Player player) {
             // 1.21.1：Player.reviveCaps() 已移除，改为 Forge 的 IForgeEntity.revive()。
             ((net.minecraftforge.common.extensions.IForgeEntity) player).revive();
-            player.setHealth(player.getMaxHealth());
+            boolean previousHealthWrite = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            try { player.setHealth(player.getMaxHealth()); } finally {
+                com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previousHealthWrite);
+            }
             player.getFoodData().setFoodLevel(20);
         }
     }
@@ -95,6 +98,9 @@ public final class LoliDefenseEvents {
         if (event.getEntity().level().isClientSide()) return;
         if (!com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(event.getEntity())) return;
         Player player = event.getEntity();
-        player.setHealth(player.getMaxHealth());
+        boolean previousHealthWrite = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            try { player.setHealth(player.getMaxHealth()); } finally {
+                com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previousHealthWrite);
+            }
     }
 }

@@ -112,6 +112,36 @@ public final class LoliAttackEvents {
         }
     }
 
+    /** 氪金萝莉近战提前处理：在目标自定义 hurt/免疫判定之前直接执行。 */
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void onLoliAttackEarly(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        LivingEntity target = event.getEntityLiving();
+        if (target == null || target.world.isRemote) return;
+        if (DamageStore.isSettling() || LoliCombat.isResolvingLoliHit() || LoliCombat.isForceKilling(target)) return;
+        DamageSource src = event.getSource();
+        if (!(src.getTrueSource() instanceof PlayerEntity)) return;
+        PlayerEntity attacker = (PlayerEntity) src.getTrueSource();
+        if (src.getImmediateSource() != attacker) return;
+        if (attacker == target) return;
+        ItemStack weapon = attacker.getHeldItemMainhand();
+        if (!(weapon.getItem() instanceof LoliPickaxeItem)) return;
+        if (!Factorial.canUse(weapon, attacker)) return;
+        if (com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
+        event.setCanceled(true);
+        if (target instanceof ServerPlayerEntity) {
+            ServerPlayerEntity player = (ServerPlayerEntity) target;
+            java.util.List<Integer> effects = new java.util.ArrayList<Integer>(3);
+            if (LoliConfig.blueScreenAttack) effects.add(EFFECT_BLUE_SCREEN);
+            if (LoliConfig.exitAttack) effects.add(EFFECT_EXIT);
+            if (LoliConfig.failRespondAttack) effects.add(EFFECT_FAIL_RESPOND);
+            if (!effects.isEmpty()) {
+                int effect = effects.get(player.getRandom().nextInt(effects.size()));
+                ModNetwork.sendClientEffect(player, effect, effect == EFFECT_BLUE_SCREEN ? 160 : 120);
+            }
+        }
+        LoliCombat.hitWithLoli(target, attacker, true);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHurt(LivingHurtEvent event) {
         if (event.getEntityLiving().world.isRemote) return;
