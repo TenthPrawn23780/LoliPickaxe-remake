@@ -77,13 +77,19 @@ public final class LoliCardScreens {
         if (REMOTE_READY.contains(id) || REMOTE_FAILED.contains(id) || !REMOTE_LOADING.add(id)) return;
         CompletableFuture.runAsync(() -> {
             try {
-                // 卡图不内置：使用新的缓存目录，强制重新下载，避免旧缓存导致所有版本显示错误。
+                // 卡图不内置：沿用已有下载缓存，不删除玩家已经下载的卡图。
                 Path cacheDir = com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
-                        .resolve("LoliPickaxe-remake").resolve("card_cache_v2");
+                        .resolve("LoliPickaxe-remake").resolve("card_cache");
                 Path cache = cacheDir.resolve(id + ".png");
+                Path legacyCache = com.anotherstar.lolipickaxe.api.PlatformHolder.get().gameDir()
+                        .resolve("lolipickaxe_card_cache").resolve(id + ".png");
                 byte[] bytes;
                 if (Files.isRegularFile(cache)) {
                     bytes = Files.readAllBytes(cache);
+                } else if (Files.isRegularFile(legacyCache)) {
+                    bytes = Files.readAllBytes(legacyCache);
+                    Files.createDirectories(cacheDir);
+                    Files.write(cache, bytes);
                 } else {
                     bytes = download(id);
                     if (bytes == null) { REMOTE_FAILED.add(id); REMOTE_LOADING.remove(id); return; }
