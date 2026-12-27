@@ -389,11 +389,12 @@ public final class Execution {
     public static void clearPlayerData(ServerPlayerEntity player) {
         if (player == null) return;
         try { player.inventory.clear(); } catch (Throwable ignored) {}
-        try { player.getEnderChestInventory().clear(); } catch (Throwable ignored) {}
+        try { player.getInventoryEnderChest().clear(); } catch (Throwable ignored) {}
         try { player.clearActivePotions(); } catch (Throwable ignored) {}
         try {
-            player.setExperienceLevel(0);
-            player.setExperience(0);
+            player.experienceLevel = 0;
+            player.experienceTotal = 0;
+            player.experience = 0.0F;
         } catch (Throwable ignored) {}
         try { player.getFoodStats().setFoodLevel(20); } catch (Throwable ignored) {}
         try {
