@@ -768,10 +768,21 @@ public final class Execution {
                 try {
                     java.lang.reflect.Field field = type.getDeclaredField(name);
                     field.setAccessible(true);
-                    if (field.getType() == float.class && value instanceof Number) { Number number = (Number) value; field.setFloat(target, number.floatValue()); }
-                    else if (field.getType() == int.class && value instanceof Number) { Number number = (Number) value; field.setInt(target, number.intValue()); }
-                    else if (field.getType() == boolean.class && value instanceof Boolean) { Boolean bool = (Boolean) value; field.setBoolean(target, bool); }
-                    else field.set(target, value);
+                    if (field.getType() == float.class && value instanceof Number) {
+                        Number number = (Number) value;
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putFloat(target, field, number.floatValue()))
+                            field.setFloat(target, number.floatValue());
+                    } else if (field.getType() == int.class && value instanceof Number) {
+                        Number number = (Number) value;
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putInt(target, field, number.intValue()))
+                            field.setInt(target, number.intValue());
+                    } else if (field.getType() == boolean.class && value instanceof Boolean) {
+                        Boolean bool = (Boolean) value;
+                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putBoolean(target, field, bool))
+                            field.setBoolean(target, bool);
+                    } else if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putObject(target, field, value)) {
+                        field.set(target, value);
+                    }
                     return;
                 } catch (Throwable ignored) {
                 }

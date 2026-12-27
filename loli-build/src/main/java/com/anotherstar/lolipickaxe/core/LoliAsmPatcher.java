@@ -20,7 +20,9 @@ final class LoliAsmPatcher {
     static boolean patch(ClassNode node) {
         boolean entity = "net/minecraft/world/entity/Entity".equals(node.name);
         boolean living = "net/minecraft/world/entity/LivingEntity".equals(node.name);
-        if (!entity && !living) return false;
+        boolean lookup = "net/minecraft/world/level/entity/EntityLookup".equals(node.name);
+        boolean section = "net/minecraft/world/level/entity/EntitySection".equals(node.name);
+        if (!entity && !living && !lookup && !section) return false;
         boolean changed = false;
         for (MethodNode m : node.methods) {
             if (entity && "(Lnet/minecraft/world/entity/Entity$RemovalReason;)V".equals(m.desc)
@@ -47,6 +49,16 @@ final class LoliAsmPatcher {
                 injectInvulnerable(m, true);
                 changed = true;
             }
+            if (lookup && "(Lnet/minecraft/world/level/entity/EntityAccess;)V".equals(m.desc)
+                    && isAny(m.name, "remove", "m_156822_")) {
+                injectRemoveFromCollection(m, false);
+                changed = true;
+            }
+            if (section && "(Lnet/minecraft/world/level/entity/EntityAccess;)Z".equals(m.desc)
+                    && isAny(m.name, "remove", "m_188355_")) {
+                injectRemoveFromCollection(m, true);
+                changed = true;
+            }
         }
         return changed;
     }
@@ -63,6 +75,23 @@ final class LoliAsmPatcher {
         insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, desc, false));
         insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
         insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectRemoveFromCollection(MethodNode m, boolean returnsBoolean) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "allowRemove",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+        if (returnsBoolean) {
+            insns.add(new InsnNode(Opcodes.ICONST_0));
+            insns.add(new InsnNode(Opcodes.IRETURN));
+        } else {
+            insns.add(new InsnNode(Opcodes.RETURN));
+        }
         insns.add(ok);
         m.instructions.insert(insns);
     }

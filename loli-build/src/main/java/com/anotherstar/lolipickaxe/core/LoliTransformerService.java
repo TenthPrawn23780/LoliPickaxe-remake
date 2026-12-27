@@ -10,6 +10,8 @@ import java.util.EnumSet;
 public final class LoliTransformerService implements ILaunchPluginService {
     private static final String ENTITY = "net.minecraft.world.entity.Entity";
     private static final String LIVING = "net.minecraft.world.entity.LivingEntity";
+    private static final String LOOKUP = "net.minecraft.world.level.entity.EntityLookup";
+    private static final String SECTION = "net.minecraft.world.level.entity.EntitySection";
 
     @Override
     public String name() {
@@ -19,7 +21,7 @@ public final class LoliTransformerService implements ILaunchPluginService {
     @Override
     public EnumSet<Phase> handlesClass(Type classType, boolean isEmpty) {
         String n = classType.getClassName();
-        if (ENTITY.equals(n) || LIVING.equals(n)) return EnumSet.of(Phase.BEFORE);
+        if (ENTITY.equals(n) || LIVING.equals(n) || LOOKUP.equals(n) || SECTION.equals(n)) return EnumSet.of(Phase.BEFORE);
         return EnumSet.noneOf(Phase.class);
     }
 
