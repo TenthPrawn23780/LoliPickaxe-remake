@@ -59,6 +59,16 @@ final class LoliAsmPatcher {
                 injectRemoveFromCollection(m, true);
                 changed = true;
             }
+            if ((entity || living) && "()Z".equals(m.desc)
+                    && isAny(m.name, "isAlive", "m_6084_")) {
+                injectProtectedReturn(m, true);
+                changed = true;
+            }
+            if (living && "()Z".equals(m.desc)
+                    && isAny(m.name, "isDeadOrDying", "m_21224_")) {
+                injectProtectedReturn(m, false);
+                changed = true;
+            }
         }
         return changed;
     }
@@ -92,6 +102,19 @@ final class LoliAsmPatcher {
         } else {
             insns.add(new InsnNode(Opcodes.RETURN));
         }
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectProtectedReturn(MethodNode m, boolean value) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isProtected",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(value ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+        insns.add(new InsnNode(Opcodes.IRETURN));
         insns.add(ok);
         m.instructions.insert(insns);
     }
