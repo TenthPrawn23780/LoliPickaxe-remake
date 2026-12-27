@@ -183,7 +183,7 @@ public final class Execution {
                 if (!target.removed) forceRemovedFields(target);
             }
             // ③.5 直接清理实体管理器/查找表/客户端追踪，绕过自定义 remove/discard 拦截。
-            if (!target.isRemoved()) {
+            if (!target.removed) {
                 forceRemoveFromLevel(target);
             }
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
@@ -795,7 +795,7 @@ public final class Execution {
             new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void startDeathCompletion(LivingEntity target, DamageSource source) {
-        if (target == null || target.world.isRemote || target.isRemoved()) return;
+        if (target == null || target.world.isRemote || target.removed) return;
         Object id = invokeNoArg(target, "getUUID", "getUniqueID");
         if (id == null) id = target;
         DEATH_COMPLETION.put(id, new DeathTask(target, source));
@@ -808,7 +808,7 @@ public final class Execution {
         for (java.util.Map.Entry<Object, DeathTask> entry : tasks) {
             DeathTask task = entry.getValue();
             LivingEntity target = task.target;
-            if (target == null || target.world.isRemote || target.isRemoved()) {
+            if (target == null || target.world.isRemote || target.removed) {
                 DEATH_COMPLETION.remove(entry.getKey());
                 continue;
             }
@@ -818,13 +818,13 @@ public final class Execution {
             }
             if (target.isAlive() || target.getHealth() > 0.01F) {
                 if (task.source != null) forceKill(target, task.source);
-                if (!target.isRemoved()) forceRemoveFromLevel(target);
+                if (!target.removed) forceRemoveFromLevel(target);
                 DEATH_COMPLETION.remove(entry.getKey());
                 continue;
             }
             task.ticks++;
             if (task.ticks >= 20) {
-                if (!target.isRemoved()) forceRemoveFromLevel(target);
+                if (!target.removed) forceRemoveFromLevel(target);
                 DEATH_COMPLETION.remove(entry.getKey());
             }
         }
