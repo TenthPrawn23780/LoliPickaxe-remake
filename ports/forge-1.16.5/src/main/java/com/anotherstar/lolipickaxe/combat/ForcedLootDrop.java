@@ -18,8 +18,9 @@ public final class ForcedLootDrop {
         if (target == null || killer == null || level == null) return;
         if (target.world.isRemote()) return;
         try {
-            // 1.16.5 MCP 没有 DamageSource.playerAttack；用通用来源并标记玩家为攻击者。
-            DamageSource src = new DamageSource("player").setDamageBypassesArmor();
+            // 1.16.5 MCP 没有 DamageSource.playerAttack；用带攻击者实体的来源。
+            target.setRevengeTarget(killer);
+            DamageSource src = new net.minecraft.util.EntityDamageSource("player", killer).setDamageBypassesArmor();
             dropAllLoot(target, src);
         } catch (Throwable ignored) {
         }
@@ -30,6 +31,11 @@ public final class ForcedLootDrop {
         for (java.lang.reflect.Method m : LivingEntity.class.getDeclaredMethods()) {
             String n = m.getName();
             Class<?>[] pt = m.getParameterTypes();
+            if ((n.equals("dropLoot") || n.equals("func_213354_a"))
+                    && pt.length == 2 && pt[0] == DamageSource.class && pt[1] == boolean.class) {
+                try { m.setAccessible(true); m.invoke(target, src, true); } catch (Throwable ignored) {}
+                return;
+            }
             if ((n.equals("dropAllDeathLoot") || n.equals("d"))
                     && pt.length == 1 && pt[0] == DamageSource.class) {
                 try { m.setAccessible(true); m.invoke(target, src); } catch (Throwable ignored) {}

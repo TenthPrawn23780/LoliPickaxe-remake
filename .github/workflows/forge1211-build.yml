@@ -27,7 +27,7 @@ jobs:
           path: ports/forge-1.21.1/build/libs/*.jar
 
   release:
-    name: 发布到 v2.0.0
+    name: 发布到 v2.0.1
     needs: [forge1211]
     runs-on: ubuntu-latest
     permissions:
@@ -39,9 +39,9 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.0.0
-          name: 氪金萝莉 LoliPickaxe-remake v2.0.0
+          tag_name: v2.0.1
+          name: 氪金萝莉 LoliPickaxe-remake v2.0.1
           make_latest: true
           files: |
-            dist/LoliPickaxe-remake-1.21.1-2.0.0.jar
+            dist/LoliPickaxe-remake-1.21.1-2.0.1.jar
           fail_on_unmatched_files: false

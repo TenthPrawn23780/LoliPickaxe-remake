@@ -26,6 +26,10 @@ public final class TrueDamage {
                 ? net.minecraft.util.DamageSource.causePlayerDamage(attacker)
                 : net.minecraft.util.DamageSource.GENERIC;
         target.attackEntityFrom(source, damage);
+        if (!(target instanceof net.minecraft.entity.player.PlayerEntity)
+                && (target.removed || !target.isAlive())) {
+            Execution.recordKilledClass(target.getClass());
+        }
     }
 
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
