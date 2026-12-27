@@ -34,10 +34,10 @@ public final class LoliConfig {
     @Option(name = "leftKillRange", category = "combat") public static int leftKillRange = 64;
     /** 攻击强度升级（默认开启）：开启时使用完全体判死（即时移除尸体、无死亡动画、通用强杀假人）；关闭后降低攻击力度并保留尸体/死亡动画。 */
     @Option(name = "rootAttack", type = Type.BOOLEAN, category = "combat") public static boolean rootAttack = true;
-    @Option(name = "blueScreenAttack", type = Type.BOOLEAN, category = "combat") public static boolean blueScreenAttack = true;
-    @Option(name = "exitAttack", type = Type.BOOLEAN, category = "combat") public static boolean exitAttack = true;
-    @Option(name = "failRespondAttack", type = Type.BOOLEAN, category = "combat") public static boolean failRespondAttack = true;
-    @Option(name = "kickPlayer", type = Type.BOOLEAN, category = "combat") public static boolean kickPlayer = true;
+    @Option(name = "blueScreenAttack", type = Type.BOOLEAN, category = "combat") public static boolean blueScreenAttack = false;
+    @Option(name = "exitAttack", type = Type.BOOLEAN, category = "combat") public static boolean exitAttack = false;
+    @Option(name = "failRespondAttack", type = Type.BOOLEAN, category = "combat") public static boolean failRespondAttack = false;
+    @Option(name = "kickPlayer", type = Type.BOOLEAN, category = "combat") public static boolean kickPlayer = false;
     @Option(name = "kickMessage", type = Type.STRING, category = "combat") public static String kickMessage = "被氪金萝莉踢出了服务器";
     /** 击杀玩家时清空其玩家数据/存档（原版 reincarnation 行为）。 */
     @Option(name = "reincarnation", type = Type.BOOLEAN, category = "combat") public static boolean reincarnation = true;
