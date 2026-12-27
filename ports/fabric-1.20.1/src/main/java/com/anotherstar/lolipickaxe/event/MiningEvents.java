@@ -65,11 +65,13 @@ public final class MiningEvents {
         } else {
             base = LoliValues.maxRange(LoliPickaxeLevels.get(stack, UpgradeType.EMERALD));
         }
-        return Math.max(0, Math.min(base, MAX_SAFE_RANGE));
+        return Math.max(0, base);
     }
 
     public static int maxRangeOf(ItemStack stack) {
-        return Math.min(bonusRangeOf(stack), configRangeCap());
+        // 氪金萝莉无上限；普通萝莉的上限就是阶乘/绿宝石加成后的范围。
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return Integer.MAX_VALUE;
+        return bonusRangeOf(stack);
     }
 
     /** Forge BreakEvent 的 Fabric 对应：由 PlayerBlockBreakEvents.BEFORE 调用。 */

@@ -418,12 +418,9 @@ public final class Execution {
                 removeFromMaps(tickList, uuid, id, target, 2);
             }
             for (Object manager : findByType(level, "PersistentEntitySectionManager", 2)) {
-                removeFromMaps(manager, uuid, id, target, 3);
+                removeFromMaps(manager, uuid, id, target, 1);
                 for (Object lookup : findByType(manager, "EntityLookup", 2)) {
-                    removeFromMaps(lookup, uuid, id, target, 2);
-                }
-                for (Object storage : findByType(manager, "EntitySectionStorage", 2)) {
-                    removeFromMaps(storage, uuid, id, target, 3);
+                    removeFromMaps(lookup, uuid, id, target, 1);
                 }
                 for (Field f : allFields(manager.getClass())) {
                     try {
@@ -435,7 +432,7 @@ public final class Execution {
                 }
             }
             for (Object chunkMap : findByType(level, "ChunkMap", 2)) {
-                removeFromMaps(chunkMap, uuid, id, target, 3);
+                removeFromMaps(chunkMap, uuid, id, target, 1);
             }
             for (Field f : allFields(level.getClass())) {
                 if (!f.getName().toLowerCase(java.util.Locale.ROOT).contains("navigat")) continue;
@@ -464,19 +461,34 @@ public final class Execution {
         return null;
     }
 
+    private static final java.util.Map<Class<?>, Field[]> ALL_FIELDS = new java.util.concurrent.ConcurrentHashMap<>();
+
     private static java.util.List<Field> allFields(Class<?> type) {
-        java.util.List<Field> out = new java.util.ArrayList<>();
-        for (Class<?> t = type; t != null && t != Object.class; t = t.getSuperclass()) {
-            for (Field f : t.getDeclaredFields()) out.add(f);
+        Field[] cached = ALL_FIELDS.get(type);
+        if (cached == null) {
+            java.util.List<Field> list = new java.util.ArrayList<>();
+            for (Class<?> t = type; t != null && t != Object.class; t = t.getSuperclass()) {
+                for (Field f : t.getDeclaredFields()) list.add(f);
+            }
+            cached = list.toArray(new Field[0]);
+            ALL_FIELDS.put(type, cached);
         }
-        return out;
+        return java.util.Arrays.asList(cached);
     }
 
+    private static final java.util.Map<Object, java.util.Map<String, java.util.List<Object>>> FIND_CACHE =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
+
     private static java.util.List<Object> findByType(Object root, String typePart, int depth) {
+        if (root == null || depth < 0) return new java.util.ArrayList<>();
+        String key = typePart + "#" + depth;
+        java.util.Map<String, java.util.List<Object>> per = FIND_CACHE.computeIfAbsent(root, k -> new java.util.concurrent.ConcurrentHashMap<>());
+        java.util.List<Object> cached = per.get(key);
+        if (cached != null) return cached;
         java.util.List<Object> out = new java.util.ArrayList<>();
-        if (root == null || depth < 0) return out;
         java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         collectByType(root, typePart, depth, out, seen);
+        per.put(key, out);
         return out;
     }
 
@@ -553,6 +565,21 @@ public final class Execution {
         }
     }
 
+    private static void sendToConnection(Object conn, Object packet) {
+        for (Method m : conn.getClass().getMethods()) {
+            if (m.getParameterCount() != 1) continue;
+            String n = m.getName();
+            if (!(n.equals("send") || n.equals("sendPacket"))) continue;
+            if (!m.getParameterTypes()[0].isInstance(packet)) continue;
+            try {
+                m.setAccessible(true);
+                m.invoke(conn, packet);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private static void sendDespawn(Object level, int id) {
         if (id < 0) return;
         try {
@@ -579,15 +606,7 @@ public final class Execution {
                     cf.setAccessible(true);
                     Object conn = cf.get(p);
                     if (conn == null) continue;
-                    for (String mn : new String[]{"send", "sendPacket"}) {
-                        try {
-                            Method m = conn.getClass().getMethod(mn, packet.getClass());
-                            m.setAccessible(true);
-                            m.invoke(conn, packet);
-                            break;
-                        } catch (Throwable ignored) {
-                        }
-                    }
+                    sendToConnection(conn, packet);
                 } catch (Throwable ignored) {
                 }
             }

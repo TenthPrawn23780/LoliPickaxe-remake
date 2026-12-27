@@ -105,13 +105,73 @@ public final class LoliConfig {
                 .resolve("LoliPickaxe-remake").resolve("config.json");
     }
 
+    private static final java.util.Map<String, String> COMMENTS = new java.util.HashMap<>();
+    static {
+        COMMENTS.put("loliPickaxeSlotStackLimit", "单格堆叠上限");
+        COMMENTS.put("loliPickaxeMandatoryDrop", "强制掉落方块");
+        COMMENTS.put("loliPickaxeAutoAccept", "自动收纳进储藏室");
+        COMMENTS.put("loliPickaxeDropItems", "氪金萝莉掉落物品");
+        COMMENTS.put("loliPickaxeInfiniteBattery", "超级电池");
+        COMMENTS.put("EFFECT_DURATION", "状态效果持续时间");
+        COMMENTS.put("maxRange", "配置挖掘范围上限");
+        COMMENTS.put("killRange", "范围攻击范围");
+        COMMENTS.put("leftKillRange", "左键范围攻击范围");
+        COMMENTS.put("rootAttack", "完全体攻击");
+        COMMENTS.put("blueScreenAttack", "蓝屏打击");
+        COMMENTS.put("exitAttack", "蹦溃打击");
+        COMMENTS.put("failRespondAttack", "未响应打击");
+        COMMENTS.put("kickPlayer", "踢出玩家");
+        COMMENTS.put("kickMessage", "踢出玩家时显示的消息");
+        COMMENTS.put("reincarnation", "击杀清空玩家数据");
+        COMMENTS.put("antiEntity", "按类封杀实体生成");
+        COMMENTS.put("antiEntityTicks", "按类封杀持续 tick（0=永久）");
+        COMMENTS.put("entitySoulDropProbability", "生物灵魂掉落概率");
+        COMMENTS.put("autoFurnaceEnabled", "自动熔炼");
+        COMMENTS.put("flyEnabled", "允许飞行");
+        COMMENTS.put("areaBreakEnabled", "允许范围挖掘");
+        COMMENTS.put("areaBreakLimit", "范围挖掘每轮方块上限");
+        COMMENTS.put("blacklistEnabled", "启用挖掘黑名单");
+        COMMENTS.put("linkItemPerTick", "链接方块每 tick 基础物品传输数量");
+        COMMENTS.put("linkFluidPerTick", "链接方块每 tick 基础液体传输量（mB）");
+        COMMENTS.put("linkGasPerTick", "链接方块每 tick 基础气体传输量（mB）");
+        COMMENTS.put("linkEnergyPerTick", "链接方块每 tick 基础能量传输量（FE）");
+        COMMENTS.put("linkHeatPerTick", "链接方块每 tick 基础热量传输量（J）");
+        COMMENTS.put("linkAttackSpeedExponent", "链接方块攻速加成指数（默认 3，即 n³）");
+        COMMENTS.put("linkFactorialDivisor", "链接方块阶乘平方后的除数（默认 2）");
+        COMMENTS.put("counterAttack", "被攻击后是否用氪金萝莉反击攻击者");
+        COMMENTS.put("objectOutline", "物体描边：准星指向的方块/液体显示白色描边");
+        COMMENTS.put("attackAllEntities", "范围攻击对全部实体有效");
+        COMMENTS.put("shieldEnabled", "护盾保护");
+        COMMENTS.put("debuffImmunity", "免疫负面效果");
+        COMMENTS.put("clearAllLolis", "请出所有实体萝莉");
+        COMMENTS.put("altarSummonEnabled", "允许祭坛召唤实体萝莉");
+        COMMENTS.put("loliEntityAttack", "实体萝莉主动攻击");
+        COMMENTS.put("smallLoliEmc", "普通萝莉 EMC");
+        COMMENTS.put("loliPickaxeEmc", "氪金萝莉 EMC");
+        COMMENTS.put("inventoryGuard", "背包保护");
+        COMMENTS.put("cleanupInterval", "清理间隔 tick");
+        COMMENTS.put("bossBarControl", "Boss 血条控制");
+        COMMENTS.put("detachedOwnerPurge", "清理失去主人的萝莉");
+        COMMENTS.put("structuralPurge", "结构清理");
+        COMMENTS.put("promoteChat", "升级提示聊天");
+        COMMENTS.put("dyingMessage", "死亡提示");
+        COMMENTS.put("loliAmbientSound", "萝莉环境音");
+        COMMENTS.put("loliHurtSound", "萝莉受伤音");
+        COMMENTS.put("loliDeathSound", "萝莉死亡音");
+        COMMENTS.put("recordVolume", "唱片音量");
+        COMMENTS.put("tooltipUpgradeLines", "升级提示行");
+        COMMENTS.put("enchantmentCap", "附魔等级上限");
+        COMMENTS.put("potionDuration", "药水效果持续时间");
+        COMMENTS.put("configVersion", "配置项 configVersion 的说明");
+    }
+
     public static void load() {
         try {
             Path path = file();
             if (!Files.exists(path)) { save(); return; }
             JsonObject json = GSON.fromJson(Files.readString(path), JsonObject.class);
             if (json == null) return;
-            boolean missing = false;
+            boolean missing = !json.has("_comments");
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
                 if (!json.has(f.getName())) {
@@ -146,6 +206,12 @@ public final class LoliConfig {
     public static void save() {
         try {
             JsonObject json = new JsonObject();
+            json.addProperty("_comment", "LoliPickaxe 配置文件：各配置项含义见 _comments（说明字段，不参与读取）。");
+            JsonObject comments = new JsonObject();
+            for (java.util.Map.Entry<String, String> entry : COMMENTS.entrySet()) {
+                comments.addProperty(entry.getKey(), entry.getValue());
+            }
+            json.add("_comments", comments);
             for (Field f : LoliConfig.class.getDeclaredFields()) {
                 if (!f.isAnnotationPresent(Option.class)) continue;
                 Type type = f.getAnnotation(Option.class).type();

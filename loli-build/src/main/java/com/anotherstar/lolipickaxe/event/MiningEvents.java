@@ -406,7 +406,7 @@ public final class MiningEvents {
         } else {
             base = LoliValues.maxRange(LoliPickaxeLevels.get(stack, UpgradeType.EMERALD));
         }
-        return Math.max(0, Math.min(base, MAX_SAFE_RANGE));
+        return Math.max(0, base);
     }
 
     /** 配置的半径上限：按边长换算，最小 0，最大 11（23×23×23）。 */
@@ -418,6 +418,8 @@ public final class MiningEvents {
 
     /** 最终可用半径：加成后的范围再受配置限制。 */
     public static int maxRangeOf(ItemStack stack) {
-        return Math.min(bonusRangeOf(stack), configRangeCap());
+        // 氪金萝莉无上限；普通萝莉的上限就是阶乘/绿宝石加成后的范围。
+        if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return Integer.MAX_VALUE;
+        return bonusRangeOf(stack);
     }
 }

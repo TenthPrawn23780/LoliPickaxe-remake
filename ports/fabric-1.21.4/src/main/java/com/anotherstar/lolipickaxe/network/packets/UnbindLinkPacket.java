@@ -7,6 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import com.anotherstar.lolipickaxe.api.Constants;
 
 import net.minecraft.core.BlockPos;
+import com.anotherstar.lolipickaxe.link.StorageLinkBlockEntity;
 import net.minecraft.network.FriendlyByteBuf;
 
 
@@ -39,8 +40,12 @@ public final class UnbindLinkPacket implements CustomPacketPayload {
 
     public void encode(FriendlyByteBuf buf) { buf.writeBlockPos(pos); }
 
-    /** Fabric 版暂不提供储物室链接方块：包体保留（协议 id 不变），处理为空操作。 */
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
-        // 无链接方块，忽略。
+        com.anotherstar.lolipickaxe.network.packets.PacketHelper.work(ctx, player -> {
+            if (player.distanceToSqr(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D) > 64.0D) return;
+            if (!(player.level().getBlockEntity(pos) instanceof StorageLinkBlockEntity link)) return;
+            if (!link.canConfigure(player)) return;
+            link.unbind();
+        });
     }
 }

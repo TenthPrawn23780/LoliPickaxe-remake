@@ -248,7 +248,7 @@ public final class PassiveBonusEvents {
     /** 每 tick 把持续时间顶回 20 秒，让界面上的剩余时间始终保持 20 秒。 */
     private static void refreshEffect(PlayerEntity player, Effect effect, int duration, int amplifier) {
         // 大改：无条件 addPotionEffect，由原版 update 刷新时长；避免 duration 相等时跳过续期导致 buff 消失。
-        player.addPotionEffect(new EffectInstance(effect, duration, amplifier, false, true));
+        player.addPotionEffect(new EffectInstance(effect, duration, amplifier, false, false));
     }
 
     /** 配置页保存的药水效果：背包里每一把萝莉都会生效，不要求手持；全部丢弃后效果消失。 */

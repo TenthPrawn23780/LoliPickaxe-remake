@@ -123,7 +123,7 @@ public final class LoliCardScreens {
         String repo = "https://raw.githubusercontent.com/TenthPrawn23780/LoliPickaxe-remake/main/";
         String[] urls = {
                 repo + path,
-                "https://ghfast.top/" + repo + path,
+                "https://gh-proxy.com/" + repo + path,
                 "https://cdn.jsdelivr.net/gh/TenthPrawn23780/LoliPickaxe-remake@main/" + path
         };
         for (String url : urls) {

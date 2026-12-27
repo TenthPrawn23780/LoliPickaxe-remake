@@ -819,8 +819,8 @@ def main(port):
     if 'ModNetwork.sendClientEffect' not in readj('block/SafeEffectTntBlock.java') or 'Protection.isUltimateHolder' not in readj('block/SafeEffectTntBlock.java'):
         bad10.append('炸弹未下发效果或未检查氪金萝莉持有者')
     ds = readj('combat/DamageStore.java')
-    if 'for (int hit = 0; hit < 100' not in ds or 'TAG_NORMAL' not in ds:
-        bad10.append('存储伤害未实现每 tick 100 次或普通伤害')
+    if ('HITS_PER_TICK' not in ds and 'for (int hit = 0; hit < 20' not in ds) or 'TAG_NORMAL' not in ds:
+        bad10.append('存储伤害未实现可配置/降低后的每 tick 结算或普通伤害')
     td = readj('combat/TrueDamage.java')
     if 'ForcedLootDrop.forceDropAndSkipDeathAnim' not in td or 'DamageStore.submit(attacker, target, normal, truth, false)' not in td:
         bad10.append('完全体攻击修复或普通+真实存储未同步')

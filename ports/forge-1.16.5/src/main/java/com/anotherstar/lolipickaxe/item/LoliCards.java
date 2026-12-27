@@ -60,7 +60,9 @@ public final class LoliCards {
     public static final java.util.Set<String> REMOTE = java.util.Collections.emptySet();
 
     public static boolean isRemote(String id) {
-        return REMOTE.contains(id);
+        if (!REMOTE.contains(id)) return false;
+        // 某些版本已把卡图打进 jar：优先使用本地资源，避免远端下载导致显示错误/加载中。
+        return LoliCards.class.getResource("/assets/lolipickaxe/textures/lolicards/" + id + ".png") == null;
     }
 
     private LoliCards() {}

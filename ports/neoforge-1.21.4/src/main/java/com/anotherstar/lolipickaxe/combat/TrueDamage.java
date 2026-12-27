@@ -201,6 +201,10 @@ public final class TrueDamage {
         BigDecimal truth = weapon != null
                 && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 ? Factorial.trueDamageBig(weapon) : BigDecimal.ZERO;
+        // 氪金萝莉关闭完全体时也必须走真实伤害；普通萝莉则叠加阶乘真伤。
+        if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
+            truth = truth.max(damage);
+        }
         DamageStore.submit(attacker, target, normal, truth, false);
 
     }

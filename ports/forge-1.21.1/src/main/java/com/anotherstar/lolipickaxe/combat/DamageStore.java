@@ -22,7 +22,7 @@ import java.util.UUID;
  * 目标实体 NBT 伤害储存。
  *
  * <p>每个目标实体拥有 LoliDamageStores[]，每条记录一个攻击者：
- * UUID、Name、Normal、True、Execute。每 tick 对每条储存结算最多 1e305，按 100 次攻击结算，
+ * UUID、Name、Normal、True、Execute。每 tick 对每条储存结算最多 1e305，按 20 次攻击结算，
  * 普通伤害与真实伤害分开，攻击者离线也继续。</p>
  */
 public final class DamageStore {
@@ -35,6 +35,8 @@ public final class DamageStore {
     private static final String TAG_EXECUTE = "Execute";
 
     public static final BigDecimal PER_TICK = BigDecimal.TEN.pow(305);
+    /** 每 tick 结算次数：从 100 降到 20，降低服务器/客户端卡顿。 */
+    public static final int HITS_PER_TICK = 20;
     /** 超过这个数值才进入 NBT 储存；以下直接结算。 */
     public static final BigDecimal STORE_THRESHOLD = BigDecimal.TEN.pow(305);
     public static final BigDecimal MAX = Factorial.MAX_BIG;
@@ -68,7 +70,7 @@ public final class DamageStore {
         BigDecimal t = clamp(truth);
         if (n.signum() <= 0 && t.signum() <= 0) return;
 
-        // 1e305 以下直接结算；超过部分才进 NBT，每 tick 最多 1e305，按 100 次攻击结算。
+        // 1e305 以下直接结算；超过部分才进 NBT，每 tick 最多 1e305，按 20 次攻击结算。
         BigDecimal immediateNormal = n.min(STORE_THRESHOLD);
         BigDecimal immediateTrue = t.min(STORE_THRESHOLD);
         n = n.subtract(immediateNormal);
@@ -191,10 +193,10 @@ public final class DamageStore {
                 BigDecimal normalBudget = normal.min(PER_TICK);
                 BigDecimal truthBudget = truth.min(PER_TICK);
                 // 每 tick 结算 100 次：每次按剩余次数均分本 tick 的伤害额度，总上限仍为 1e305/类型。
-                for (int hit = 0; hit < 100 && (normalBudget.signum() > 0 || truthBudget.signum() > 0); hit++) {
-                    int remainingHits = 100 - hit;
+                for (int hit = 0; hit < HITS_PER_TICK && (normalBudget.signum() > 0 || truthBudget.signum() > 0); hit++) {
+                    int remainingHits = HITS_PER_TICK - hit;
                     if (normalBudget.signum() > 0) {
-                        BigDecimal chunk = hit == 99 ? normalBudget
+                        BigDecimal chunk = hit == HITS_PER_TICK - 1 ? normalBudget
                                 : normalBudget.divide(BigDecimal.valueOf(remainingHits), java.math.MathContext.DECIMAL128);
                         if (chunk.signum() <= 0) chunk = normalBudget;
                         target.invulnerableTime = 0;
@@ -211,7 +213,7 @@ public final class DamageStore {
                     }
                     if (!target.isRemoved() && !target.isAlive()) break;
                     if (truthBudget.signum() > 0) {
-                        BigDecimal chunk = hit == 99 ? truthBudget
+                        BigDecimal chunk = hit == HITS_PER_TICK - 1 ? truthBudget
                                 : truthBudget.divide(BigDecimal.valueOf(remainingHits), java.math.MathContext.DECIMAL128);
                         if (chunk.signum() <= 0) chunk = truthBudget;
                         boolean previousSettling = SETTLING.get();

@@ -303,6 +303,7 @@ class LegacySmallLoliConfigScreen extends LegacyScreen {
     private static int allowedMax(String key) {
         net.minecraft.world.item.ItemStack stack = held();
         if ("diggingRange".equals(key)) {
+            if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return -1;
             return com.anotherstar.lolipickaxe.event.MiningEvents.maxRangeOf(stack);
         }
         if ("attackRange".equals(key) || "leftAttackRange".equals(key)) {

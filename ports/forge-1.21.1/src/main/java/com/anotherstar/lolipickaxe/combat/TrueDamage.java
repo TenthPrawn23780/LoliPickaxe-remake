@@ -26,6 +26,10 @@ public final class TrueDamage {
                 ? attacker.damageSources().playerAttack(attacker)
                 : target.damageSources().genericKill();
         target.hurt(source, damage);
+        if (!(target instanceof net.minecraft.world.entity.player.Player)
+                && (target.isRemoved() || !target.isAlive())) {
+            Execution.recordKilledClass(target.getClass());
+        }
     }
 
     /** 纯真实伤害：严格扣给定数值，只走正常死亡，不做任何强制抹杀。 */
@@ -201,6 +205,10 @@ public final class TrueDamage {
         BigDecimal truth = weapon != null
                 && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 ? Factorial.trueDamageBig(weapon) : BigDecimal.ZERO;
+        // 氪金萝莉关闭完全体时也必须走真实伤害；普通萝莉则叠加阶乘真伤。
+        if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
+            truth = truth.max(damage);
+        }
         DamageStore.submit(attacker, target, normal, truth, false);
 
     }

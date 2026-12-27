@@ -171,8 +171,8 @@ public final class Factorial {
         int lv = level(s);
         if (lv <= 0) return BigDecimal.ZERO;
         BigDecimal base = BigDecimal.valueOf(baseAttack(s));
-        BigDecimal boosted = applyBig(base, lv - 1);
-        BigDecimal value = boosted.divide(BigDecimal.valueOf(4L), CONTEXT);
+        // 加强非完全体真实伤害：直接使用当前档位加成后的完整攻击力。
+        BigDecimal value = applyBig(base, lv);
         return value.compareTo(MAX_BIG) > 0 ? MAX_BIG : value;
     }
 

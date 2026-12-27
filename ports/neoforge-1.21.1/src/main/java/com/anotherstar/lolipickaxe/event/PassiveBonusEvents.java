@@ -233,7 +233,7 @@ public final class PassiveBonusEvents {
         // 大改：无条件 addEffect。原版 MobEffectInstance.update 会在新时长更长时刷新旧效果；
         // 旧的「duration 相等就 return」会在效果时长恰好等于目标值时跳过刷新，
         // 导致 buff 不再续期、逐渐衰减消失（用户症状：主手持有时夜视全没）。
-        player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, true));
+        player.addEffect(new MobEffectInstance(effect, duration, amplifier, false, false));
     }
 
     /** 配置页保存的药水效果：背包里每一把萝莉都会生效，不要求手持；全部丢弃后效果消失。 */
