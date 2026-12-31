@@ -18,9 +18,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.8'
+      - name: 恢复预构建依赖缓存
+        run: |
+          mkdir -p "$HOME/.gradle/caches"
+          curl -L --fail --retry 3 -o /tmp/gradle-cache.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache.tar.gz"
+          tar -xzf /tmp/gradle-cache.tar.gz -C "$HOME/.gradle/caches"
+          curl -L --fail --retry 3 -o /tmp/gradle-meta.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache-meta.tar.gz"
+          tar -xzf /tmp/gradle-meta.tar.gz -C "$HOME/.gradle/caches"
       - name: 构建 Forge 1.20.1 jar
         working-directory: loli-build
-        run: gradle clean build --no-daemon
+        run: gradle clean build --no-daemon --offline
       - uses: actions/upload-artifact@v4
         with:
           name: forge-1.20.1-jars
