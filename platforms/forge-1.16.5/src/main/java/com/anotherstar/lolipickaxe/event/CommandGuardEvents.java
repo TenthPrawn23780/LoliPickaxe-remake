@@ -18,7 +18,7 @@ public final class CommandGuardEvents {
             Object id = entity.getClass().getMethod("getUniqueID").invoke(entity);
             if (!(id instanceof java.util.UUID)) return;
             if (!com.anotherstar.lolipickaxe.combat.VirtualEngine.serverProtected((java.util.UUID) id)) return;
-            String command = event.getCommand();
+            String command = event.getParseResults().getReader().getString();
             if (command == null) return;
             String c = command.trim().toLowerCase(java.util.Locale.ROOT);
             if (c.startsWith("data ") || c.startsWith("tp ") || c.startsWith("teleport ")
