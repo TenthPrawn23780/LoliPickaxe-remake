@@ -234,48 +234,7 @@ public final class LoliArchitecture {
 
     public static Capability capability(Class<?> type) {
         if (type == null) type = Entity.class;
-        Capability cap = CAPABILITIES.get(type);
-        if (cap != null) return cap;
-        List<Field> health = new ArrayList<Field>();
-        List<Field> defense = new ArrayList<Field>();
-        List<Method> setters = new ArrayList<Method>();
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            for (Field f : c.getDeclaredFields()) {
-                if (Modifier.isStatic(f.getModifiers()) || Modifier.isFinal(f.getModifiers())) continue;
-                String n = f.getName().toLowerCase(Locale.ROOT);
-                if (f.getType() == float.class || f.getType() == double.class) {
-                    if (!n.contains("max") && !n.contains("regen") && !n.contains("cooldown")
-                            && !n.contains("absorb") && !n.contains("timer") && !n.contains("time")
-                            && (n.contains("health") || n.contains("healt") || n.contains("hp")
-                            || n.contains("life") || n.contains("current") || n.contains("blood")
-                            || n.contains("shadow") || n.contains("生命") || n.contains("血量"))) {
-                        try { f.setAccessible(true); health.add(f); } catch (Throwable ignored) {}
-                    }
-                }
-                if (n.contains("invulner") || n.contains("immune") || n.contains("undamage")
-                        || n.contains("preventdeath") || n.contains("deathprotect")
-                        || n.contains("shield") || n.contains("damagelimit") || n.contains("damagecap")
-                        || n.contains("healthlimit") || n.contains("shadowhealth")
-                        || n.contains("resurrect") || n.contains("revive")) {
-                    try { f.setAccessible(true); defense.add(f); } catch (Throwable ignored) {}
-                }
-            }
-            for (Method m : c.getDeclaredMethods()) {
-                if (Modifier.isStatic(m.getModifiers()) || m.getParameterTypes().length != 1) continue;
-                String n = m.getName().toLowerCase(Locale.ROOT);
-                if (!n.startsWith("set") || n.contains("max")) continue;
-                if (n.contains("health") || n.contains("hp") || n.contains("blood")
-                        || n.contains("life") || n.contains("current")) {
-                    Class<?> p = m.getParameterTypes()[0];
-                    if (p == float.class || p == double.class) {
-                        try { m.setAccessible(true); setters.add(m); } catch (Throwable ignored) {}
-                    }
-                }
-            }
-        }
-        cap = new Capability(health.toArray(new Field[0]), defense.toArray(new Field[0]), setters.toArray(new Method[0]));
-        CAPABILITIES.put(type, cap);
-        return cap;
+        return CAPABILITIES.computeIfAbsent(type, t -> new Capability(new Field[0], new Field[0], new Method[0]));
     }
 
     public static Field[] healthFields(Class<?> type) {
@@ -392,38 +351,18 @@ public final class LoliArchitecture {
 
     public static void clearDefenses(LivingEntity target) {
         if (target == null) return;
-        for (Field f : capability(target.getClass()).defenseFields) {
-            try {
-                f.setAccessible(true);
-                Class<?> t = f.getType();
-                if (t == boolean.class) f.setBoolean(target, false);
-                else if (t == int.class) f.setInt(target, 0);
-                else if (t == float.class) f.setFloat(target, 0.0F);
-                else if (t == double.class) f.setDouble(target, 0.0D);
-                else if (t == long.class) f.setLong(target, 0L);
-            } catch (Throwable ignored) {
-            }
+        try {
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+            target.setInvulnerable(false);
+        } catch (Throwable ignored) {
         }
     }
 
     public static void applyHealth(LivingEntity target, float value) {
         if (target == null) return;
-        for (Field f : capability(target.getClass()).healthFields) {
-            try {
-                f.setAccessible(true);
-                if (f.getType() == float.class) f.setFloat(target, value);
-                else if (f.getType() == double.class) f.setDouble(target, value);
-            } catch (Throwable ignored) {
-            }
-        }
-        for (Method m : capability(target.getClass()).healthSetters) {
-            try {
-                m.setAccessible(true);
-                if (m.getParameterTypes()[0] == float.class) m.invoke(target, value);
-                else m.invoke(target, (double) value);
-            } catch (Throwable ignored) {
-            }
-        }
+        Execution.setHealthRaw(target, value);
     }
 
     public static void eraseRelated(LivingEntity target, DamageSource source) {
@@ -493,7 +432,7 @@ public final class LoliArchitecture {
                 if (!(o instanceof LivingEntity)) continue;
                 LivingEntity entity = (LivingEntity) o;
                 if (state(entity) == State.PROTECTED) continue;
-                if (entity.getClass().getName().contains("Player")) continue;
+                if (entity instanceof net.minecraft.world.entity.player.Player) continue;
                 Execution.forceKill(entity, source);
             }
         } catch (Throwable ignored) {
@@ -524,10 +463,6 @@ public final class LoliArchitecture {
 
     public static boolean shouldBlockSpawn(Entity entity) {
         if (entity == null) return false;
-        try {
-            if (Execution.shouldBlockClass(entity.getClass())) return true;
-        } catch (Throwable ignored) {
-        }
         long now = System.currentTimeMillis();
         for (SpawnBan ban : SPAWN_BANS) {
             if (ban.expiresAt < now) {

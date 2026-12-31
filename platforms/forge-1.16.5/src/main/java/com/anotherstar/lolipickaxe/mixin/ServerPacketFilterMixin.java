@@ -6,6 +6,7 @@ import net.minecraft.network.IPacket;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.ServerPlayNetHandler;
 import net.minecraft.network.play.server.SDestroyEntitiesPacket;
+import net.minecraft.network.play.server.SDisconnectPacket;
 import net.minecraft.network.play.server.SEntityStatusPacket;
 import net.minecraft.network.play.server.SUpdateHealthPacket;
 import org.spongepowered.asm.mixin.Final;
@@ -38,7 +39,7 @@ public abstract class ServerPacketFilterMixin {
         ServerPlayerEntity receiver = this.player;
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUniqueID())) return;
-        if (packet.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("disconnect")) {
+        if (packet instanceof SDisconnectPacket) {
             ci.cancel();
             return;
         }

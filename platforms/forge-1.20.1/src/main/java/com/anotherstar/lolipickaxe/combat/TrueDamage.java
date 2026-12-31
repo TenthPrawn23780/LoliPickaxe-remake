@@ -73,68 +73,19 @@ public final class TrueDamage {
         }
     }
 
-    /** 血量字段按类缓存，避免每 tick 反射扫描整条继承链。 */
-    private static final java.util.Map<Class<?>, Field[]> HEALTH_FIELDS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static Field[] healthFields(Class<?> type) {
-        return HEALTH_FIELDS.computeIfAbsent(type, t -> {
-            java.util.List<Field> list = new java.util.ArrayList<>(2);
-            for (Field field : t.getDeclaredFields()) {
-                if (Modifier.isStatic(field.getModifiers())) continue;
-                if (field.getType() != double.class && field.getType() != float.class) continue;
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (name.contains("max")) continue;
-                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
-                        || name.contains("life"))) continue;
-                try {
-                    field.setAccessible(true);
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                list.add(field);
-            }
-            return list.toArray(new Field[0]);
-        });
-    }
-
-    /** 读取权威血量；自定义 double 血量超出 float 范围时从字段读取。 */
+    /** 读取权威血量：只读统一账本，不扫描目标字段。 */
     public static BigDecimal readHealthBig(LivingEntity target) {
-        float health = target.getHealth();
-        BigDecimal best = Float.isFinite(health) && health >= 0.0F ? BigDecimal.valueOf(health) : null;
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class) {
-            for (Field field : healthFields(type)) {
-                try {
-                    double value = field.getType() == double.class ? field.getDouble(target)
-                            : field.getFloat(target);
-                    if (Double.isFinite(value) && value >= 0.0D) {
-                        BigDecimal candidate = BigDecimal.valueOf(value);
-                        if (best == null || candidate.compareTo(best) > 0) best = candidate;
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-            type = type.getSuperclass();
-        }
-        return best != null ? best : BigDecimal.valueOf(Double.MAX_VALUE);
+        return HealthLedger.get(target);
     }
 
-    /**
-     * 写入权威血量。
-     * 原版血量是 float，直接把 >3.4e38 的 BigDecimal 写进 setHealth 会变 Infinity，
-     * 之后 readHealthBig 读到无穷大，表现为“完全打不动”。
-     * 因此原版/同步数据最多写 Float.MAX_VALUE；更大余额由溢出池继续结算。
-     */
+    /** 写入权威血量：只写统一账本和原版 setHealth，不猜测自定义字段。 */
     public static void writeHealthBig(LivingEntity target, BigDecimal value) {
-        BigDecimal safe = value.max(BigDecimal.ZERO);
-        if (safe.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0) {
-            // 原版 float 只能到 Float.MAX；真实数值继续写入自定义 double 字段，不做上限截断。
-            Execution.setHealthRaw(target, Float.MAX_VALUE);
-            Execution.forceCustomHealthBig(target, safe);
-            return;
-        }
-        Execution.setHealthRaw(target, safe.floatValue());
+        BigDecimal safe = value == null ? BigDecimal.ZERO : value.max(BigDecimal.ZERO);
+        HealthLedger.set(target, safe);
+        float original = safe.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0
+                ? Float.MAX_VALUE : safe.floatValue();
+        Execution.setHealthRaw(target, original);
+        HealthLedger.set(target, safe);
     }
 
     /** 氪金萝莉攻击：真伤总是生效；完全体只决定死亡后是否处决。 */

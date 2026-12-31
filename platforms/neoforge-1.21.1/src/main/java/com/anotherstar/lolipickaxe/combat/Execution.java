@@ -21,62 +21,6 @@ public final class Execution {
     /** 反射字段按类缓存：getDeclaredFields 每次都会新建数组，是热路径的主要开销。 */
     private static final java.util.Map<Class<?>, Field[]> FIELD_CACHE =
             new java.util.concurrent.ConcurrentHashMap<>();
-    /** 只缓存「伤害无敌/免伤」相关字段，避免每次全量过滤。 */
-    private static final java.util.Map<Class<?>, Field[]> DAMAGE_INV_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    /** 只缓存「名字像血量」的可写 float/double 字段。 */
-    private static final java.util.Map<Class<?>, Field[]> HEALTH_FIELD_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static Field[] fieldsOf(Class<?> type) {
-        return FIELD_CACHE.computeIfAbsent(type, Class::getDeclaredFields);
-    }
-
-    /** 名字像血量、非 static/final 的 float/double 字段；名字过滤只做一次。 */
-    private static Field[] healthLikeFields(Class<?> type) {
-        Field[] arch = com.anotherstar.lolipickaxe.arch.LoliArchitecture.healthFields(type);
-        if (arch.length > 0) return arch;
-        return HEALTH_FIELD_CACHE.computeIfAbsent(type, t -> {
-            java.util.List<Field> list = new java.util.ArrayList<>(2);
-            for (Field field : fieldsOf(t)) {
-                if (Modifier.isStatic(field.getModifiers()) || Modifier.isFinal(field.getModifiers())) continue;
-                if (field.getType() != float.class && field.getType() != double.class) continue;
-                String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                if (name.contains("max")) continue;
-                if (name.contains("regen") || name.contains("cooldown") || name.contains("absorb")
-                        || name.contains("timer") || name.contains("time")) continue;
-                if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
-                        || name.contains("life") || name.contains("current")
-                        || name.contains("blood") || name.contains("shadow")
-                        || name.contains("生命") || name.contains("血量"))) continue;
-                try {
-                    field.setAccessible(true);
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                list.add(field);
-            }
-            return list.toArray(new Field[0]);
-        });
-    }
-
-    private static Field[] damageInvFields(Class<?> type) {
-        return DAMAGE_INV_CACHE.computeIfAbsent(type, t -> {
-            java.util.List<Field> list = new java.util.ArrayList<>(2);
-            for (Field field : fieldsOf(t)) {
-                if (!field.getName().toLowerCase(java.util.Locale.ROOT).contains("damageinv")) continue;
-                if (field.getType() != int.class && field.getType() != float.class) continue;
-                try {
-                    field.setAccessible(true);
-                } catch (Throwable ignored) {
-                    continue;
-                }
-                list.add(field);
-            }
-            return list.toArray(new Field[0]);
-        });
-    }
-
     /* ---------------- 通用强杀（专治吞伤害 / 锁血 / 假死不死的假人类实体） ---------------- */
 
     /** 判死统一使用带 bypass 标签的伤害源，避免被无敌/抗性/护盾拦下。 */
@@ -138,7 +82,6 @@ public final class Execution {
                 return;
             }
 
-            com.anotherstar.lolipickaxe.arch.LoliArchitecture.capability(target.getClass());
             if (LoliConfig.rootAttack || Boolean.TRUE.equals(FORCE_ROOT.get())) {
                 com.anotherstar.lolipickaxe.arch.LoliArchitecture.markErased(target);
             } else {
@@ -288,20 +231,17 @@ public final class Execution {
 
     public static void setHealthRaw(LivingEntity target, float health) {
         if (target == null || target.level().isClientSide()) return;
-        float before = target.getHealth();
+        float safe = Math.max(0.0F, health);
+        HealthLedger.set(target, BigDecimal.valueOf(safe));
         boolean previous = HealthGuard.beginHealthWrite();
         try {
-            target.setHealth(health);
+            target.setHealth(safe);
         } catch (Throwable ignored) {
         } finally {
             HealthGuard.endHealthWrite(previous);
         }
-        setHealthData(target, health);
-        forceCustomHealthAccessors(target, health);
-        // 自定义血量实体（getHealth/setHealth 被重写）再走一次字段/setter 兜底。
-        if (Math.abs(target.getHealth() - health) > 0.01F) forceCustomHealth(target, before, health);
-        // 致死写入：同步 deathTime，让客户端立刻收到“已死亡”而不是继续播放待机动画。
-        if (health <= 0.0F) {
+        setHealthData(target, safe);
+        if (safe <= 0.0F) {
             try {
                 target.deathTime = Math.max(target.deathTime, 1);
             } catch (Throwable ignored) {
@@ -309,56 +249,27 @@ public final class Execution {
         }
     }
 
-    /**
-     * 处理把血量存在自建字段里的实体：只改名字像血量的 float/double 字段，
-     * 并调用常见的自定义 setter；不碰 max/其他数值字段。
-     */
+    /** 统一写入权威血量：只写账本与原版血量，不扫描任何目标字段。 */
     public static void forceCustomHealthBig(LivingEntity target, BigDecimal value) {
+        if (target == null) return;
+        BigDecimal safe = value == null ? BigDecimal.ZERO : value.max(BigDecimal.ZERO);
+        HealthLedger.set(target, safe);
+        float original = safe.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0
+                ? Float.MAX_VALUE : safe.floatValue();
         clearDamageInvulnerability(target);
-        forceCustomHealthAccessors(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
-        int changed = 0;
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class && changed < 4) {
-            for (Field field : healthLikeFields(type)) {
-                try {
-                    if (field.getType() == double.class) {
-                        double d = value.doubleValue();
-                        if (Double.isFinite(d)) field.setDouble(target, d);
-                    } else {
-                        field.setFloat(target, value.min(BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
-                    }
-                    changed++;
-                } catch (Throwable ignored) {
-                }
-            }
-            type = type.getSuperclass();
-        }
-        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue", "setHealth"}) {
-            for (Class<?> parameter : new Class<?>[]{double.class, float.class}) {
-                try {
-                    Method method = target.getClass().getMethod(name, parameter);
-                    if (parameter == double.class) method.invoke(target, value.doubleValue());
-                    else method.invoke(target, value.min(java.math.BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
-                    changed++;
-                    break;
-                } catch (Throwable ignored) {
-                }
-            }
-        }
-        invokeHealthSetters(target, value.min(java.math.BigDecimal.valueOf(Float.MAX_VALUE)).floatValue());
+        setHealthRaw(target, original);
+        HealthLedger.set(target, safe);
     }
 
+    /** 统一清掉原版伤害无敌/硬直/吸收，不按字段名扫描目标类。 */
     private static void clearDamageInvulnerability(LivingEntity target) {
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class) {
-            for (Field field : damageInvFields(type)) {
-                try {
-                    if (field.getType() == int.class) field.setInt(target, 0);
-                    else field.setFloat(target, 0.0F);
-                } catch (Throwable ignored) {
-                }
-            }
-            type = type.getSuperclass();
+        if (target == null) return;
+        try {
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+            target.setInvulnerable(false);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -376,33 +287,15 @@ public final class Execution {
         }
     }
 
-    /** 击杀后按类封杀后续生成；0 tick 表示永久。 */
-    private static final java.util.Map<String, Long> BLOCKED_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
-
+    /** 不再按实体类身份封杀后续生成；保留入口仅用于兼容调用。 */
     public static void recordKilledClass(Class<?> type) {
-        // 按类封杀已并入完全体攻击：只有完全体攻击开启时才记录。
-        if (!com.anotherstar.lolipickaxe.config.LoliConfig.rootAttack
-                && !Boolean.TRUE.equals(FORCE_ROOT.get())) return;
-        recordKilledClassForced(type);
     }
 
-    /** 实体萝莉的完全体攻击固定按类封杀，不受玩家配置的完全体攻击开关影响。 */
     public static void recordKilledClassForced(Class<?> type) {
-        if (type == null) return;
-        int ticks = com.anotherstar.lolipickaxe.config.LoliConfig.antiEntityTicks;
-        long until = ticks <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + ticks * 50L;
-        BLOCKED_CLASSES.put(type.getName(), until);
     }
 
     public static boolean shouldBlockClass(Class<?> type) {
-        if (type == null) return false;
-        Long until = BLOCKED_CLASSES.get(type.getName());
-        if (until == null) return false;
-        if (until < System.currentTimeMillis()) {
-            BLOCKED_CLASSES.remove(type.getName());
-            return false;
-        }
-        return true;
+        return false;
     }
 
     /** 清空玩家数据/存档（原版 reincarnation 行为）。 */
@@ -431,23 +324,10 @@ public final class Execution {
         } catch (Throwable ignored) {}
     }
 
-    /** 通用准备：解除“未生成/未死亡”自定义闸门，避免目标每 tick 回满血。 */
+    /** 统一准备：只做原版状态复位，不按目标方法名探测闸门。 */
     public static void prepareTargetForKill(LivingEntity target) {
         if (target == null) return;
         try { target.setInvulnerable(false); } catch (Throwable ignored) {
-        }
-        invokeBooleanSetter(target, "setSpawn", true);
-        invokeBooleanSetter(target, "setDie", true);
-        invokeBooleanSetter(target, "setNoAi", false);
-        invokeBooleanSetter(target, "setNoAI", false);
-    }
-
-    private static void invokeBooleanSetter(Object target, String name, boolean value) {
-        try {
-            Method m = target.getClass().getMethod(name, boolean.class);
-            m.setAccessible(true);
-            m.invoke(target, value);
-        } catch (Throwable ignored) {
         }
     }
 
@@ -533,36 +413,14 @@ public final class Execution {
     }
 
     private static void clearCustomDefenseFields(LivingEntity target) {
-        com.anotherstar.lolipickaxe.arch.LoliArchitecture.clearDefenses(target);
-        for (Field f : allFields(target.getClass())) {
-            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-            String n = f.getName().toLowerCase(java.util.Locale.ROOT);
-            if (!(n.contains("invulner") || n.contains("immune") || n.contains("undamage")
-                    || n.contains("preventdeath") || n.contains("deathprotect")
-                    || n.contains("shield") || n.contains("damagelimit") || n.contains("damagecap")
-                    || n.contains("healthlimit") || n.contains("shadowhealth")
-                    || n.contains("resurrect") || n.contains("revive"))) continue;
-            try {
-                f.setAccessible(true);
-                Class<?> t = f.getType();
-                if (t == boolean.class) f.setBoolean(target, false);
-                else if (t == int.class) f.setInt(target, 0);
-                else if (t == float.class) f.setFloat(target, 0.0F);
-                else if (t == double.class) f.setDouble(target, 0.0D);
-                else if (t == long.class) f.setLong(target, 0L);
-                else if (t == short.class) f.setShort(target, (short) 0);
-                else if (t == byte.class) f.setByte(target, (byte) 0);
-            } catch (Throwable ignored) {
-            }
-        }
-        try { target.setAbsorptionAmount(0.0F); } catch (Throwable ignored) {}
+        if (target == null) return;
         try {
-            Field f = execFindField(target.getClass(), "invulnerableTime");
-            if (f != null) { f.setAccessible(true); if (f.getType() == int.class) f.setInt(target, 0); }
-            Field h = execFindField(target.getClass(), "hurtTime");
-            if (h != null) { h.setAccessible(true); if (h.getType() == int.class) h.setInt(target, 0); }
-        } catch (Throwable ignored) {}
-        try { target.setInvulnerable(false); } catch (Throwable ignored) {}
+            target.invulnerableTime = 0;
+            target.hurtTime = 0;
+            target.setAbsorptionAmount(0.0F);
+            target.setInvulnerable(false);
+        } catch (Throwable ignored) {
+        }
     }
 
     private static Object invokeNoArg(Object target, String... names) {
@@ -752,141 +610,6 @@ public final class Execution {
                 }
             }
         } catch (Throwable ignored) {
-        }
-    }
-
-    /**
-     * 通用自定义血量：某些实体把血量放在 SynchedEntityData/EntityDataManager 的自定义 accessor 中，
-     * 只写原版 DATA_HEALTH_ID 或实例字段不会改变其 getHealth()。这里按字段名含 health 且不含 max
-     * 自动识别 accessor 并写入，不针对任何模组。
-     */
-    private static final java.util.Map<Class<?>, Field[]> HEALTH_ACCESSOR_FIELDS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Class<?>, java.util.Optional<Method>> ENTITY_DATA_GETTERS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Map<Class<?>, java.util.Optional<Method>> ENTITY_DATA_SETTERS =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static Field[] healthAccessorFields(Class<?> type) {
-        return HEALTH_ACCESSOR_FIELDS.computeIfAbsent(type, t -> {
-            java.util.List<Field> out = new java.util.ArrayList<>();
-            for (Class<?> c = t; c != null && c != Object.class; c = c.getSuperclass()) {
-                for (Field field : c.getDeclaredFields()) {
-                    if (!Modifier.isStatic(field.getModifiers())) continue;
-                    String name = field.getName().toLowerCase(java.util.Locale.ROOT);
-                    if (!name.contains("health") || name.contains("max")) continue;
-                    String ft = field.getType().getName();
-                    if (!(ft.endsWith("EntityDataAccessor") || ft.endsWith("DataParameter") || ft.endsWith("DataAccessor"))) continue;
-                    try { field.setAccessible(true); out.add(field); } catch (Throwable ignored) {}
-                }
-            }
-            return out.toArray(new Field[0]);
-        });
-    }
-
-    private static Method entityDataGetter(Class<?> type) {
-        java.util.Optional<Method> cached = ENTITY_DATA_GETTERS.get(type);
-        if (cached != null) return cached.orElse(null);
-        Method found = null;
-        for (String mname : new String[]{"getEntityData", "getDataManager"}) {
-            try { found = type.getMethod(mname); break; } catch (Throwable ignored) {}
-        }
-        ENTITY_DATA_GETTERS.put(type, java.util.Optional.ofNullable(found));
-        return found;
-    }
-
-    private static Method entityDataSetter(Class<?> dataClass) {
-        java.util.Optional<Method> cached = ENTITY_DATA_SETTERS.get(dataClass);
-        if (cached != null) return cached.orElse(null);
-        Method found = null;
-        for (Method m : dataClass.getMethods()) {
-            if (m.getParameterCount() != 2) continue;
-            if (!(m.getName().equals("set") || m.getName().startsWith("func_"))) continue;
-            if (!m.getParameterTypes()[0].getName().contains("DataAccessor")
-                    && !m.getParameterTypes()[0].getName().contains("DataParameter")) continue;
-            found = m;
-            break;
-        }
-        ENTITY_DATA_SETTERS.put(dataClass, java.util.Optional.ofNullable(found));
-        return found;
-    }
-
-    private static void forceCustomHealthAccessors(LivingEntity target, float value) {
-        try {
-            Field[] fields = healthAccessorFields(target.getClass());
-            if (fields.length == 0) return;
-            Method getter = entityDataGetter(target.getClass());
-            if (getter == null) return;
-            Object data = getter.invoke(target);
-            if (data == null) return;
-            Method setter = entityDataSetter(data.getClass());
-            if (setter == null) return;
-            for (Field field : fields) {
-                try {
-                    Object accessor = field.get(null);
-                    if (accessor != null && setter.getParameterTypes()[0].isInstance(accessor)) {
-                        setter.invoke(data, accessor, value);
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    /** 调用所有名字含 health 的单参数 setter（排除 max），覆盖 setNewHealth 等自定义命名。 */
-    private static void invokeHealthSetters(LivingEntity target, float value) {
-        try {
-            for (Method m : target.getClass().getMethods()) {
-                String n = m.getName().toLowerCase(java.util.Locale.ROOT);
-                if (!n.startsWith("set") || n.contains("max")) continue;
-                if (!(n.contains("health") || n.contains("hp") || n.contains("blood")
-                        || n.contains("life") || n.contains("current"))) continue;
-                if (m.getParameterCount() != 1) continue;
-                Class<?> p = m.getParameterTypes()[0];
-                try {
-                    if (p == float.class) com.anotherstar.lolipickaxe.core.LoliMethodHandles.invoke(target, m, value);
-                    else if (p == double.class) com.anotherstar.lolipickaxe.core.LoliMethodHandles.invoke(target, m, (double) value);
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-    }
-
-    private static void forceCustomHealth(LivingEntity target, float before, float value) {
-        // 自定义免伤计时器：写血前清掉，否则很多 Boss 会忽略这次写入。
-        clearDamageInvulnerability(target);
-        int changed = 0;
-        Class<?> type = target.getClass();
-        while (type != null && type != Object.class && changed < 4) {
-            for (Field field : healthLikeFields(type)) {
-                try {
-                    float current = field.getType() == float.class ? field.getFloat(target) : (float) field.getDouble(target);
-                    if (Math.abs(current - before) > 0.01F
-                            && !field.getName().toLowerCase(java.util.Locale.ROOT).contains("health")) continue;
-                    if (field.getType() == float.class) {
-                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putFloat(target, field, value))
-                            field.setFloat(target, value);
-                    } else {
-                        if (!com.anotherstar.lolipickaxe.core.LoliUnsafe.putDouble(target, field, value))
-                            field.setDouble(target, value);
-                    }
-                    changed++;
-                } catch (Throwable ignored) {
-                }
-            }
-            type = type.getSuperclass();
-        }
-        for (String name : new String[]{"set_health", "setCurrentHealth", "setHp", "setLife", "setHealthValue"}) {
-            for (Class<?> parameter : new Class<?>[]{float.class, double.class}) {
-                try {
-                    Method method = target.getClass().getMethod(name, parameter);
-                    method.invoke(target, parameter == float.class ? (Object) value : (Object) (double) value);
-                    changed++;
-                } catch (Throwable ignored) {
-                }
-            }
         }
     }
 
