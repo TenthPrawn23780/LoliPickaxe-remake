@@ -1,9 +1,9 @@
 package com.anotherstar.lolipickaxe.arch;
 
 import com.anotherstar.lolipickaxe.combat.Execution;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.util.DamageSource;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
@@ -79,7 +79,7 @@ public final class LoliArchitecture {
         StateEntry(Entity entity, State state) {
             this.state = state;
             this.ref = new WeakReference<Entity>(entity);
-            this.id = entity.getId();
+            this.id = id(entity);
         }
     }
 
@@ -111,7 +111,7 @@ public final class LoliArchitecture {
 
     public static void register(Entity entity) {
         if (entity == null) return;
-        UUID uuid = entity.getUUID();
+        UUID uuid = uuid(entity);
         StateEntry old = STATES.get(uuid);
         State state = old == null ? State.NORMAL_DEATH : old.state;
         if (entity instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) state = State.PROTECTED;
@@ -125,15 +125,15 @@ public final class LoliArchitecture {
         if (entity == null) return;
         StateEntry entry = entry(entity, State.PROTECTED);
         entry.state = State.PROTECTED;
-        CANONICAL.put(entity.getUUID(), entry);
-        markDirty(entity.getUUID());
+        CANONICAL.put(uuid(entity), entry);
+        markDirty(uuid(entity));
     }
 
     public static void markErased(Entity entity) {
         if (entity == null) return;
         StateEntry entry = entry(entity, State.ERASED);
         entry.state = State.ERASED;
-        markDirty(entity.getUUID());
+        markDirty(uuid(entity));
     }
 
     public static void markNormal(Entity entity) {
@@ -143,7 +143,7 @@ public final class LoliArchitecture {
 
     public static State state(Entity entity) {
         if (entity == null) return State.NORMAL_DEATH;
-        StateEntry entry = STATES.get(entity.getUUID());
+        StateEntry entry = STATES.get(uuid(entity));
         return entry == null ? State.NORMAL_DEATH : entry.state;
     }
 
@@ -163,14 +163,14 @@ public final class LoliArchitecture {
 
     public static void unregister(Entity entity) {
         if (entity == null) return;
-        UUID uuid = entity.getUUID();
+        UUID uuid = uuid(entity);
         STATES.remove(uuid);
         CANONICAL.remove(uuid);
         DIRTY.remove(uuid);
     }
 
     private static StateEntry entry(Entity entity, State fallback) {
-        UUID uuid = entity.getUUID();
+        UUID uuid = uuid(entity);
         StateEntry entry = STATES.get(uuid);
         if (entry == null) {
             entry = new StateEntry(entity, fallback);
@@ -235,8 +235,8 @@ public final class LoliArchitecture {
 
     public static Delta delta(Entity entity) {
         if (entity == null) return null;
-        return new Delta(entity.getUUID(), state(entity), entity instanceof LivingEntity ? ((LivingEntity) entity).getHealth() : 0.0F,
-                entity.getId(), SEQUENCE.incrementAndGet());
+        return new Delta(uuid(entity), state(entity), entity instanceof LivingEntity ? ((LivingEntity) entity).getHealth() : 0.0F,
+                id(entity), SEQUENCE.incrementAndGet());
     }
 
     public static void applyDelta(Delta delta) {
@@ -278,9 +278,9 @@ public final class LoliArchitecture {
                 CANONICAL.remove(id);
                 continue;
             }
-            if (entry.state == State.ERASED && entity instanceof LivingEntity && !entity.isRemoved()) {
+            if (entry.state == State.ERASED && entity instanceof LivingEntity && !removed(entity)) {
                 Execution.forceRemoveFromLevel((LivingEntity) entity);
-            } else if (entry.state == State.PROTECTED && entity.isRemoved()) {
+            } else if (entry.state == State.PROTECTED && removed(entity)) {
                 restoreEntity(entity);
             }
         }
@@ -290,7 +290,7 @@ public final class LoliArchitecture {
         try {
             setField(entity, "removed", Boolean.FALSE);
             setField(entity, "removalReason", null);
-            Object level = entity.level();
+            Object level = level(entity);
             Method method = findMethod(level.getClass(), "addFreshEntity", Entity.class);
             if (method == null) method = findMethod(level.getClass(), "addEntity", Entity.class);
             if (method != null) method.invoke(level, entity);
@@ -320,6 +320,97 @@ public final class LoliArchitecture {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+
+    private static Method findNoArg(Class<?> type, String name) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod(name);
+                m.setAccessible(true);
+                return m;
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static UUID uuid(Entity entity) {
+        try {
+            Method m = findNoArg(entity.getClass(), "getUUID");
+            if (m != null) return (UUID) m.invoke(entity);
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method m = findNoArg(entity.getClass(), "getUniqueID");
+            if (m != null) return (UUID) m.invoke(entity);
+        } catch (Throwable ignored) {
+        }
+        return new UUID(0L, 0L);
+    }
+
+    private static int id(Entity entity) {
+        try {
+            Method m = findNoArg(entity.getClass(), "getId");
+            if (m != null) return ((Number) m.invoke(entity)).intValue();
+        } catch (Throwable ignored) {
+        }
+        try {
+            Method m = findNoArg(entity.getClass(), "getEntityId");
+            if (m != null) return ((Number) m.invoke(entity)).intValue();
+        } catch (Throwable ignored) {
+        }
+        return -1;
+    }
+
+    private static boolean removed(Entity entity) {
+        try {
+            Method m = findNoArg(entity.getClass(), "isRemoved");
+            if (m != null) return Boolean.TRUE.equals(m.invoke(entity));
+        } catch (Throwable ignored) {
+        }
+        for (String name : new String[]{"removed", "f_146801_"}) {
+            try {
+                Field f = execFindField(entity.getClass(), name);
+                if (f != null) {
+                    f.setAccessible(true);
+                    return Boolean.TRUE.equals(f.get(entity));
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static Object level(Entity entity) {
+        try {
+            Method m = findNoArg(entity.getClass(), "level");
+            if (m != null) return m.invoke(entity);
+        } catch (Throwable ignored) {
+        }
+        for (String name : new String[]{"world", "level"}) {
+            try {
+                Field f = execFindField(entity.getClass(), name);
+                if (f != null) {
+                    f.setAccessible(true);
+                    return f.get(entity);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static Field execFindField(Class<?> type, String name) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
     }
 
     public static void selfTest() {
