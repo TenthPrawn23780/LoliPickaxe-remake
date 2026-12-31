@@ -8,7 +8,7 @@ jobs:
     uses: ./.github/workflows/_platform-build.yml
     with:
       platform: neoforge
-      project_dir: ports/neoforge-1.21.4
+      project_dir: platforms/neoforge-1.21.4
       artifact_name: neoforge-1.21.4-jars
       jar_name: LoliPickaxe-remake-1.21.4-neoforge-2.0.7.jar
       java_version: '21'

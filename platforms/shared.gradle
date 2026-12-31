@@ -15,9 +15,9 @@
 //     | sort > ports/shared-sources.txt
 // ------------------------------------------------------------------
 
-ext.sharedRoot = file("${rootProject.projectDir}/../loli-build/src/main/java")
+ext.sharedRoot = file("${rootProject.projectDir}/forge-1.20.1/src/main/java")
 
-def sharedList = file("${rootProject.projectDir}/../shared-sources.txt")
+def sharedList = file("${rootProject.projectDir}/shared-sources.txt")
 ext.sharedIncludes = sharedList.readLines()
         .collect { it.trim() }
         .findAll { !it.isEmpty() && !it.startsWith('#') }

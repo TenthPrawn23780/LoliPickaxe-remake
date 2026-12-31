@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-FORGE_DIR="$ROOT/loli-build"
+FORGE_DIR="$ROOT/platforms/forge-1.20.1"
 JEI_JAR="$FORGE_DIR/libs/jei-1.20.1-forge-15.75.0.243.jar"
 JEI_URL="https://maven.blamejared.com/mezz/jei/jei-1.20.1-forge/15.75.0.243/jei-1.20.1-forge-15.75.0.243.jar"
 OUT_DIR="$ROOT/dist"
@@ -23,7 +23,7 @@ if command -v gradle >/dev/null 2>&1; then
 elif [ -x "$FORGE_DIR/gradlew" ] && [ -f "$FORGE_DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
   GRADLE="$FORGE_DIR/gradlew"
 else
-  echo "找不到 Gradle。请安装 Gradle 8.8，或补全 loli-build/gradle/wrapper/gradle-wrapper.jar 后使用 ./gradlew。" >&2
+  echo "找不到 Gradle。请安装 Gradle 8.8，或补全 platforms/forge-1.20.1/gradle/wrapper/gradle-wrapper.jar 后使用 ./gradlew。" >&2
   exit 1
 fi
 "$GRADLE" --version | sed -n '1,6p'

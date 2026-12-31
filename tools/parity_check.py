@@ -5,7 +5,7 @@ import os
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BUILD = os.path.join(ROOT, 'loli-build', 'src', 'main')
+BUILD = os.path.join(ROOT, 'platforms/forge-1.20.1', 'src', 'main')
 FABRIC = os.path.join(ROOT, 'loli-fabric', 'src', 'main')
 
 

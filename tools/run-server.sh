@@ -5,6 +5,6 @@ cd "$(dirname "$0")/.."
 GRADLE="${GRADLE:-gradle}"
 case "${1:-fabric}" in
   fabric) "$GRADLE" -p loli-fabric runServer --no-daemon --console=plain ;;
-  forge)  "$GRADLE" -p loli-build  runServer --no-daemon --console=plain ;;
+  forge)  "$GRADLE" -p platforms/forge-1.20.1  runServer --no-daemon --console=plain ;;
   *) echo "用法: $0 [fabric|forge]"; exit 1 ;;
 esac

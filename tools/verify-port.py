@@ -2,7 +2,7 @@
 """
 移植校验工具：以 loli-build（Forge 1.20.1）为唯一源本，检查某个移植版是否同步。
 
-用法: python3 ports/tools/verify-port.py ports/fabric-1.21.1
+用法: python3 tools/verify-port.py platforms/fabric-1.21.1
 
 检查项:
  1. 纯逻辑文件必须与源本逐字一致（api/ 抽象层、config、core/LoliValues 等）
@@ -13,7 +13,7 @@
 """
 import os, re, sys, hashlib
 
-SRC = 'loli-build'
+SRC = 'platforms/forge-1.20.1'
 SRC_PKG = SRC + '/src/main/java/com/anotherstar/lolipickaxe/'
 
 # 1.16.5 必须用 Java 8 编译，以下文件含 Java 17 语法（record / switch 箭头 / List.of），
@@ -601,7 +601,7 @@ def main(port):
         dgs = open(dgp).read() if os.path.exists(dgp) else ''
         if 'Factorial.level(stack) >= 4' not in dgs:
             bad6.append('Fabric 死亡不掉落门槛不是 >=4')
-    if 'loli-build' in port:
+    if 'platforms/forge-1.20.1' in port:
         cdp = pkg + 'curios/CuriosDirect.java'
         cds = open(cdp).read() if os.path.exists(cdp) else ''
         if 'CurioUnequipEvent' not in cds:
@@ -616,7 +616,7 @@ def main(port):
     mjp = port.rstrip('/') + '/src/main/resources/lolipickaxe.mixins.json'
     if os.path.exists(mjp) and '"defaultRequire": 0' not in open(mjp).read():
         bad6.append('mixin defaultRequire 不是 0（注入失败会崩溃）')
-    if 'loli-build' in port:
+    if 'platforms/forge-1.20.1' in port:
         cmp = pkg + 'mixin/CuriosArmorSlotMixin.java'
         if os.path.exists(cmp):
             cms = open(cmp).read()
@@ -692,8 +692,8 @@ def main(port):
     print('\n[8] 指定平台修复：注册表存盘 / 掉落物补回 / 删除容器检测 / 附魔数据包化')
     bad8 = []
     port_n = port.rstrip('/')
-    modern = ('ports/fabric-1.21.1', 'ports/fabric-1.21.4', 'ports/forge-1.21.1',
-              'ports/neoforge-1.21.1', 'ports/neoforge-1.21.4')
+    modern = ('platforms/fabric-1.21.1', 'platforms/fabric-1.21.4', 'platforms/forge-1.21.1',
+              'platforms/neoforge-1.21.1', 'platforms/neoforge-1.21.4')
     if port_n in modern:
         reg = pkg + 'api/Registries121.java'
         regs = open(reg).read() if os.path.exists(reg) else ''
@@ -725,14 +725,14 @@ def main(port):
                 js = open(jf, encoding='utf-8').read()
                 if '@EventBusSubscriber' in js and '@SubscribeEvent' not in js:
                     bad8.append('@EventBusSubscriber 类没有任何 @SubscribeEvent：' + os.path.basename(jf))
-        if port_n == 'ports/forge-1.21.1':
+        if port_n == 'platforms/forge-1.21.1':
             co = pkg + 'client/ClientOutlineEvents.java'
             cos = open(co).read() if os.path.exists(co) else ''
             if 'pose.last().pose().mul(event.getPoseStack())' in cos:
                 bad8.append('Forge 1.21.1 描边重复应用相机旋转（event.getPoseStack() 与 RenderSystem modelview 叠加）')
             if 'getGameTimeDeltaPartialTick' not in cos:
                 bad8.append('Forge 1.21.1 描边未用游戏时间 partialTick 做玩家位置插值')
-        if port_n in ('ports/forge-1.21.1', 'ports/neoforge-1.21.1'):
+        if port_n in ('platforms/forge-1.21.1', 'platforms/neoforge-1.21.1'):
             me = pkg + 'registry/ModEnchantments.java'
             mes = open(me).read() if os.path.exists(me) else ''
             if 'DeferredRegister' in mes or 'ENCHANTMENTS' in mes:
@@ -740,8 +740,8 @@ def main(port):
             lps = open(pkg + 'LoliPickaxe.java').read() if os.path.exists(pkg + 'LoliPickaxe.java') else ''
             if 'ModEnchantments.ENCHANTMENTS' in lps:
                 bad8.append('LoliPickaxe 仍注册 ModEnchantments.ENCHANTMENTS')
-    if port_n in ('ports/fabric-1.21.1', 'ports/fabric-1.21.4', 'ports/forge-1.16.5',
-                  'ports/forge-1.21.1', 'ports/neoforge-1.21.1', 'ports/neoforge-1.21.4'):
+    if port_n in ('platforms/fabric-1.21.1', 'platforms/fabric-1.21.4', 'platforms/forge-1.16.5',
+                  'platforms/forge-1.21.1', 'platforms/neoforge-1.21.1', 'platforms/neoforge-1.21.4'):
         cr = pkg + 'event/CreatorRecallEvents.java'
         crs = open(cr).read() if os.path.exists(cr) else ''
         for token in ('onChunkLoad', 'scanPendingChunks', 'SCANNED_CHUNKS', 'PENDING_CHUNKS', 'onLevelUnload'):
@@ -752,7 +752,7 @@ def main(port):
             fes = open(fe).read() if os.path.exists(fe) else ''
             if 'ServerChunkEvents.CHUNK_LOAD' in fes or 'onChunkLoad' in fes:
                 bad8.append('FabricEvents 仍注册区块容器检测')
-        if port_n == 'ports/forge-1.16.5':
+        if port_n == 'platforms/forge-1.16.5':
             us = pkg + 'storage/UltimateStorage.java'
             uss = open(us).read() if os.path.exists(us) else ''
             if 'public static boolean save(' not in uss or 'if (!save(id, container))' not in uss:
@@ -872,4 +872,4 @@ def main(port):
     return 0 if ok else 1
 
 if __name__ == '__main__':
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else 'ports/fabric-1.21.1'))
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else 'platforms/fabric-1.21.1'))
