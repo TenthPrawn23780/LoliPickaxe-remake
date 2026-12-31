@@ -212,9 +212,7 @@ public final class Execution {
                 if (!target.removed) forceRemovedFields(target);
             }
             // ③.5 直接清理实体管理器/查找表/客户端追踪，绕过自定义 remove/discard 拦截。
-            if (root || target.removed) {
-                forceRemoveFromLevel(target);
-            }
+            forceRemoveFromLevel(target);
             if (!(target instanceof net.minecraft.entity.player.PlayerEntity)) recordKilledClass(target.getClass());
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);

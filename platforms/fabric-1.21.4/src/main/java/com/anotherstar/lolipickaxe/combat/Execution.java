@@ -180,9 +180,7 @@ public final class Execution {
                 if (!target.isRemoved()) forceRemovedFields(target);
             }
             // ③.5 直接清理实体管理器/查找表/客户端追踪；即使服务端已标记移除也要发送 despawn，修复客户端残留。
-            if (root || target.isRemoved()) {
-                forceRemoveFromLevel(target);
-            }
+            forceRemoveFromLevel(target);
             if (!(target instanceof net.minecraft.world.entity.player.Player)) recordKilledClass(target.getClass());
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);
