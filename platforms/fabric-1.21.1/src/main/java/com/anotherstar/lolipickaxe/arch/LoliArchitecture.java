@@ -34,11 +34,21 @@ public final class LoliArchitecture {
     public interface PlatformAdapter {
         String name();
         boolean isClientSide();
+        java.nio.file.Path configDir();
+        java.nio.file.Path gameDir();
+        boolean isModLoaded(String modId);
+        void info(String message, Object... args);
+        void warn(String message, Object... args);
     }
 
     public static final class GenericPlatformAdapter implements PlatformAdapter {
         public String name() { return "generic"; }
         public boolean isClientSide() { return false; }
+        public java.nio.file.Path configDir() { return java.nio.file.Paths.get("config"); }
+        public java.nio.file.Path gameDir() { return java.nio.file.Paths.get("."); }
+        public boolean isModLoaded(String modId) { return false; }
+        public void info(String message, Object... args) { }
+        public void warn(String message, Object... args) { }
     }
 
     public interface DamagePolicy {
@@ -103,7 +113,15 @@ public final class LoliArchitecture {
     private static final AtomicLong SEQUENCE = new AtomicLong();
     private static final AtomicBoolean SELF_TEST = new AtomicBoolean(false);
     private static final List<DamagePolicy> POLICIES = new ArrayList<DamagePolicy>();
-    private static final PlatformAdapter PLATFORM = new GenericPlatformAdapter();
+    private static final PlatformAdapter PLATFORM = new PlatformAdapter() {
+        public String name() { return "api"; }
+        public boolean isClientSide() { return false; }
+        public java.nio.file.Path configDir() { return com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir(); }
+        public java.nio.file.Path gameDir() { return com.anotherstar.lolipickaxe.api.PlatformHolder.get().gameDir(); }
+        public boolean isModLoaded(String modId) { return com.anotherstar.lolipickaxe.api.PlatformHolder.get().isModLoaded(modId); }
+        public void info(String message, Object... args) { com.anotherstar.lolipickaxe.api.PlatformHolder.get().info(message, args); }
+        public void warn(String message, Object... args) { com.anotherstar.lolipickaxe.api.PlatformHolder.get().warn(message, args); }
+    };
     static {
         POLICIES.add(new DamagePolicy() {
             public int priority() { return 0; }
