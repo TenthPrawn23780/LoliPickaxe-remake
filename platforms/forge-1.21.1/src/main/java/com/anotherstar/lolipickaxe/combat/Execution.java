@@ -721,8 +721,18 @@ public final class Execution {
                     Field cf = p.getClass().getDeclaredField("connection");
                     cf.setAccessible(true);
                     Object conn = cf.get(p);
-                    if (conn == null) continue;
-                    sendToConnection(conn, packet);
+                    if (conn != null) sendToConnection(conn, packet);
+                } catch (Throwable ignored) {
+                }
+                try {
+                    Class<?> network = Class.forName("com.anotherstar.lolipickaxe.network.ModNetwork");
+                    for (Method m : network.getMethods()) {
+                        if (m.getName().equals("sendClientEffect") && m.getParameterTypes().length == 3) {
+                            m.setAccessible(true);
+                            m.invoke(null, p, 3, id);
+                            break;
+                        }
+                    }
                 } catch (Throwable ignored) {
                 }
             }

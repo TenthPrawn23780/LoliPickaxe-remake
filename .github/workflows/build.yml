@@ -16,10 +16,10 @@ jobs:
       platform: forge
       project_dir: platforms/forge-1.20.1
       artifact_name: forge-1.20.1-jars
-      jar_name: LoliPickaxe-remake-1.20.1-2.0.13.jar
+      jar_name: LoliPickaxe-remake-1.20.1-2.0.14.jar
       java_version: '17'
       gradle_version: '8.8'
       minecraft_version: '1.20.1'
-      release_tag: v2.0.13
-      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.13
+      release_tag: v2.0.14
+      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.14
       warm_cache: ${{ inputs.warm_cache }}

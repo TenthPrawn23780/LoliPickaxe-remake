@@ -22,11 +22,16 @@ public final class ClientEffects {
     public static final int BLUE_SCREEN = 0;
     public static final int EXIT = 1;
     public static final int FAIL_RESPOND = 2;
+    public static final int REMOVE_ENTITY = 3;
 
     private ClientEffects() {}
 
     public static void show(int type, int ticks) {
         Minecraft mc = Minecraft.getInstance();
+        if (type == REMOVE_ENTITY) {
+            mc.execute(() -> removeEntityById(mc, ticks));
+            return;
+        }
         // 氪金萝莉持有者无视崩溃 / 蓝屏 / 无响应（含背包、光标、合成栏、饰品栏）。
         if (mc.player != null && com.anotherstar.lolipickaxe.combat.Protection.isUltimateHolder(mc.player)) return;
         mc.execute(() -> {
@@ -138,4 +143,40 @@ public final class ClientEffects {
             return false;
         }
     }
+
+    private static void removeEntityById(Minecraft mc, int id) {
+        try {
+            Object world = null;
+            for (String name : new String[]{"level", "world"}) {
+                try {
+                    java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
+                    f.setAccessible(true);
+                    world = f.get(mc);
+                    if (world != null) break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (world == null) return;
+            Object entity = null;
+            for (java.lang.reflect.Method m : world.getClass().getMethods()) {
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class
+                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID"))) {
+                    try { entity = m.invoke(world, id); } catch (Throwable ignored) {}
+                    if (entity != null) break;
+                }
+            }
+            if (entity == null) return;
+            for (String name : new String[]{"discard", "remove"}) {
+                for (java.lang.reflect.Method m : entity.getClass().getMethods()) {
+                    if (m.getParameterCount() == 0 && m.getName().equals(name)) {
+                        m.setAccessible(true);
+                        m.invoke(entity);
+                        return;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
 }
