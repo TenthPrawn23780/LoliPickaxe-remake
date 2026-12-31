@@ -486,8 +486,10 @@ public final class LoliArchitecture {
         final Object level;
         final double x, y, z, radius;
         final long expiresAt;
-        SpawnBan(Class<?> type, Object level, double x, double y, double z, double radius, long expiresAt) {
-            this.type = type; this.level = level; this.x = x; this.y = y; this.z = z; this.radius = radius; this.expiresAt = expiresAt;
+        final String dimension;
+        SpawnBan(Class<?> type, Object level, String dimension, double x, double y, double z, double radius, long expiresAt) {
+            this.type = type; this.level = level; this.dimension = dimension;
+            this.x = x; this.y = y; this.z = z; this.radius = radius; this.expiresAt = expiresAt;
         }
     }
 
@@ -496,7 +498,8 @@ public final class LoliArchitecture {
     public static void banSpawn(Class<?> type, Object level, double x, double y, double z, double radius, long ttlMillis) {
         if (type == null) return;
         long expires = ttlMillis <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + ttlMillis;
-        SPAWN_BANS.add(new SpawnBan(type, level, x, y, z, Math.max(0.0D, radius), expires));
+        SPAWN_BANS.add(new SpawnBan(type, level, dimensionKey(level), x, y, z, Math.max(0.0D, radius), expires));
+        saveSpawnBans();
     }
 
     public static boolean shouldBlockSpawn(Entity entity) {
@@ -513,7 +516,9 @@ public final class LoliArchitecture {
             }
             try {
                 if (!ban.type.isInstance(entity)) continue;
-                if (ban.level != null && ban.level != level(entity)) continue;
+                String currentDimension = dimensionKey(level(entity));
+                if (ban.dimension != null && !ban.dimension.isEmpty()
+                        && !ban.dimension.equals(currentDimension)) continue;
                 double dx = coord(entity, "getX", "getPosX") - ban.x;
                 double dy = coord(entity, "getY", "getPosY") - ban.y;
                 double dz = coord(entity, "getZ", "getPosZ") - ban.z;
@@ -600,7 +605,77 @@ public final class LoliArchitecture {
         }
     }
 
+
+    private static String dimensionKey(Object level) {
+        if (level == null) return null;
+        try {
+            Method m = findNoArg(level.getClass(), "dimension");
+            if (m == null) m = findNoArg(level.getClass(), "getDimensionKey");
+            if (m != null) {
+                Object key = m.invoke(level);
+                if (key != null) {
+                    try {
+                        Method loc = findNoArg(key.getClass(), "location");
+                        if (loc == null) loc = findNoArg(key.getClass(), "getLocation");
+                        if (loc != null) return String.valueOf(loc.invoke(key));
+                    } catch (Throwable ignored) {
+                    }
+                    return String.valueOf(key);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static java.nio.file.Path spawnBanFile() {
+        try {
+            return com.anotherstar.lolipickaxe.api.PlatformHolder.get().configDir()
+                    .resolve("lolipickaxe-spawn-bans.txt");
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static void saveSpawnBans() {
+        try {
+            java.nio.file.Path file = spawnBanFile();
+            if (file == null) return;
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.util.List<String> lines = new ArrayList<String>();
+            for (SpawnBan ban : SPAWN_BANS) {
+                if (ban.expiresAt < System.currentTimeMillis()) continue;
+                lines.add(ban.type.getName() + "|" + (ban.dimension == null ? "" : ban.dimension)
+                        + "|" + ban.x + "|" + ban.y + "|" + ban.z + "|" + ban.radius + "|" + ban.expiresAt);
+            }
+            java.nio.file.Files.write(file, lines, java.nio.charset.StandardCharsets.UTF_8);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void loadSpawnBans() {
+        try {
+            java.nio.file.Path file = spawnBanFile();
+            if (file == null || !java.nio.file.Files.exists(file)) return;
+            java.util.List<String> lines = java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8);
+            for (String line : lines) {
+                try {
+                    String[] p = line.split("\\|", -1);
+                    if (p.length < 7) continue;
+                    long expires = Long.parseLong(p[6]);
+                    if (expires < System.currentTimeMillis()) continue;
+                    Class<?> type = Class.forName(p[0]);
+                    SPAWN_BANS.add(new SpawnBan(type, null, p[1], Double.parseDouble(p[2]),
+                            Double.parseDouble(p[3]), Double.parseDouble(p[4]), Double.parseDouble(p[5]), expires));
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void selfTest() {
+        loadSpawnBans();
         if (!SELF_TEST.compareAndSet(false, true)) return;
         try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
