@@ -31,10 +31,16 @@ on:
       release_name:
         required: true
         type: string
+      warm_cache:
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -48,10 +54,13 @@ jobs:
         if: inputs.platform == 'forge'
         run: |
           mkdir -p "$HOME/.gradle/caches"
-          curl -L --fail --retry 3 -o /tmp/gradle-cache.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache.tar.gz"
-          tar -xzf /tmp/gradle-cache.tar.gz -C "$HOME/.gradle/caches"
-          curl -L --fail --retry 3 -o /tmp/gradle-meta.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache-meta.tar.gz"
-          tar -xzf /tmp/gradle-meta.tar.gz -C "$HOME/.gradle/caches"
+          CACHE="gradle-cache.tar.gz"
+          if [ "${{ inputs.minecraft_version }}" = "1.21.1" ]; then CACHE="gradle-cache-1.21.1.tar.gz"; fi
+          if [ "${{ inputs.minecraft_version }}" = "1.16.5" ]; then CACHE="gradle-cache-1.16.5.tar.gz"; fi
+          curl -L --fail --retry 3 -o /tmp/gradle-cache.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/$CACHE" || true
+          tar -xzf /tmp/gradle-cache.tar.gz -C "$HOME/.gradle/caches" 2>/dev/null || true
+          curl -L --fail --retry 3 -o /tmp/gradle-meta.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache-meta.tar.gz" || true
+          tar -xzf /tmp/gradle-meta.tar.gz -C "$HOME/.gradle/caches" 2>/dev/null || true
       - name: 准备 Forge 本地 MC 占位 POM
         if: inputs.platform == 'forge'
         run: |
@@ -62,6 +71,18 @@ jobs:
       - name: 构建 jar
         working-directory: ${{ inputs.project_dir }}
         run: gradle clean build --no-daemon
+      - name: 上传 Forge 依赖缓存
+        if: inputs.platform == 'forge' && inputs.warm_cache
+        run: |
+          tar -czf /tmp/gradle-cache-${{ inputs.minecraft_version }}.tar.gz -C "$HOME/.gradle/caches" forge_gradle modules-2
+      - uses: softprops/action-gh-release@v2
+        if: inputs.platform == 'forge' && inputs.warm_cache
+        with:
+          tag_name: gradle-cache-v1
+          name: Gradle dependency cache
+          prerelease: true
+          files: /tmp/gradle-cache-${{ inputs.minecraft_version }}.tar.gz
+          fail_on_unmatched_files: false
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}

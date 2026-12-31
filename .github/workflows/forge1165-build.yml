@@ -1,6 +1,12 @@
 name: forge1165-build
 on:
   workflow_dispatch:
+    inputs:
+      warm_cache:
+        description: 预热依赖缓存
+        required: false
+        default: false
+        type: boolean
 permissions:
   contents: write
 jobs:
@@ -16,3 +22,4 @@ jobs:
       minecraft_version: '1.16.5'
       release_tag: v2.0.7
       release_name: 氪金萝莉 LoliPickaxe-remake v2.0.7
+      warm_cache: ${{ inputs.warm_cache }}
