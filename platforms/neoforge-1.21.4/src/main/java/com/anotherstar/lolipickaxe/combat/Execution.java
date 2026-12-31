@@ -334,50 +334,84 @@ public final class Execution {
     public static void forceRemoveFromLevel(LivingEntity target) {
         if (target == null) return;
         Object level = target.level();
-        if (level == null || level.getClass().getName().endsWith("ClientLevel")) return;
+        if (level == null || target.level().isClientSide()) return;
         try {
-            Object uuid = invokeNoArg(target, "getUUID", "getUniqueID");
-            Object idObj = invokeNoArg(target, "getId", "getEntityId");
-            int id = idObj instanceof Number ? ((Number) idObj).intValue() : -1;
-            for (Object tickList : findByType(level, "EntityTickList", 2)) {
-                removeFromMaps(tickList, uuid, id, target, 2);
-            }
-            for (Object manager : findByType(level, "PersistentEntitySectionManager", 2)) {
-                removeFromMaps(manager, uuid, id, target, 1);
-                for (Object lookup : findByType(manager, "EntityLookup", 2)) {
-                    removeFromMaps(lookup, uuid, id, target, 1);
-                }
-                for (Field f : allFields(manager.getClass())) {
-                    try {
-                        f.setAccessible(true);
-                        Object v = f.get(manager);
-                        if (v instanceof java.util.Collection) ((java.util.Collection<?>) v).remove(target);
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-            for (Object chunkMap : findByType(level, "ChunkMap", 2)) {
-                removeFromMaps(chunkMap, uuid, id, target, 1);
-            }
-            for (Field f : allFields(level.getClass())) {
-                if (!f.getName().toLowerCase(java.util.Locale.ROOT).contains("navigat")) continue;
-                try {
-                    f.setAccessible(true);
-                    Object v = f.get(level);
-                    if (v instanceof java.util.Collection) ((java.util.Collection<?>) v).remove(target);
-                } catch (Throwable ignored) {
-                }
-            }
-            for (Object map : findByType(level, "ClassInstanceMultiMap", 3)) {
-                removeFromMaps(map, uuid, id, target, 1);
-            }
-            for (Object section : findByType(level, "EntitySection", 3)) {
-                removeFromMaps(section, uuid, id, target, 1);
-            }
+            Object uuid = target.getUUID();
+            int id = target.getId();
+            java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            deepRemove(level, uuid, id, target, 3, seen);
             clearLevelCallback(target);
             sendDespawn(level, id);
             forceRemovedFields(target);
         } catch (Throwable ignored) {
+        }
+    }
+
+    private static void deepRemove(Object root, Object uuid, int id, Object target, int depth, java.util.Set<Object> seen) {
+        if (root == null || depth < 0 || root == target || !seen.add(root)) return;
+        if (root instanceof java.util.Map) {
+            java.util.Map<?, ?> map = (java.util.Map<?, ?>) root;
+            try { map.remove(target); } catch (Throwable ignored) {}
+            try { map.remove(uuid); } catch (Throwable ignored) {}
+            if (id >= 0) try { map.remove(id); } catch (Throwable ignored) {}
+            try {
+                java.util.Iterator<?> it = map.entrySet().iterator();
+                while (it.hasNext()) {
+                    java.util.Map.Entry<?, ?> entry = (java.util.Map.Entry<?, ?>) it.next();
+                    if (entry.getValue() == target) it.remove();
+                }
+            } catch (Throwable ignored) {}
+            if (depth > 0 && map.size() <= 4096) {
+                for (Object value : new java.util.ArrayList<>(map.values())) {
+                    if (value == null || value == target || value == root) continue;
+                    if (value instanceof java.util.Map || value instanceof java.util.Collection) {
+                        deepRemove(value, uuid, id, target, depth - 1, seen);
+                    } else if (depth > 1 && !(value instanceof net.minecraft.world.entity.Entity)
+                            && !(value instanceof Class) && !(value instanceof String)
+                            && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
+                        deepRemove(value, uuid, id, target, depth - 1, seen);
+                    }
+                }
+            }
+            return;
+        }
+        if (root instanceof java.util.Collection) {
+            try { ((java.util.Collection<?>) root).remove(target); } catch (Throwable ignored) {}
+            if (depth > 0) {
+                for (Field f : allFields(root.getClass())) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    try {
+                        f.setAccessible(true);
+                        Object value = f.get(root);
+                        if (value != null && value != target && value != root) {
+                            if (value instanceof java.util.Map || value instanceof java.util.Collection) {
+                                deepRemove(value, uuid, id, target, depth - 1, seen);
+                            } else if (depth > 1 && !(value instanceof net.minecraft.world.entity.Entity)
+                                    && !(value instanceof Class) && !(value instanceof String)
+                                    && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
+                                deepRemove(value, uuid, id, target, depth - 1, seen);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+            return;
+        }
+        if (depth == 0) return;
+        for (Field f : allFields(root.getClass())) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                f.setAccessible(true);
+                Object value = f.get(root);
+                if (value == null || value == target || value == root) continue;
+                if (value instanceof java.util.Map || value instanceof java.util.Collection) {
+                    deepRemove(value, uuid, id, target, depth - 1, seen);
+                } else if (depth > 1 && !(value instanceof net.minecraft.world.entity.Entity)
+                        && !(value instanceof Class) && !(value instanceof String)
+                        && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
+                    deepRemove(value, uuid, id, target, depth - 1, seen);
+                }
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -444,125 +478,6 @@ public final class Execution {
             ALL_FIELDS.put(type, cached);
         }
         return java.util.Arrays.asList(cached);
-    }
-
-    private static final java.util.Map<Object, java.util.Map<String, java.util.List<Object>>> FIND_CACHE =
-            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<>());
-
-    private static java.util.List<Object> findByType(Object root, String typePart, int depth) {
-        if (root == null || depth < 0) return new java.util.ArrayList<>();
-        String key = typePart + "#" + depth;
-        java.util.Map<String, java.util.List<Object>> per = FIND_CACHE.computeIfAbsent(root, k -> new java.util.concurrent.ConcurrentHashMap<>());
-        java.util.List<Object> cached = per.get(key);
-        if (cached != null) return cached;
-        java.util.List<Object> out = new java.util.ArrayList<>();
-        java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-        collectByType(root, typePart, depth, out, seen);
-        per.put(key, out);
-        return out;
-    }
-
-    private static void collectByType(Object obj, String typePart, int depth, java.util.List<Object> out, java.util.Set<Object> seen) {
-        if (obj == null || depth < 0 || !seen.add(obj)) return;
-        String cn = obj.getClass().getName();
-        if (cn.contains(typePart)) {
-            out.add(obj);
-            return;
-        }
-        if (depth == 0) return;
-        // 只沿可能通向实体管理器的字段下钻，避免遍历整个世界对象图。
-        boolean descend = cn.contains("ServerLevel") || cn.contains("ServerChunkCache") || cn.contains("ChunkMap")
-                || cn.contains("PersistentEntitySectionManager") || cn.contains("EntitySectionStorage")
-                || cn.contains("EntityLookup") || cn.contains("Level");
-        if (!descend) return;
-        for (Field f : allFields(obj.getClass())) {
-            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(obj);
-                if (v == null || v == obj) continue;
-                String vc = v.getClass().getName();
-                if (vc.contains(typePart) || (depth > 1 && (vc.contains("ChunkSource") || vc.contains("ChunkMap")
-                        || vc.contains("EntitySectionStorage") || vc.contains("PersistentEntitySectionManager")
-                        || vc.contains("EntityLookup") || vc.contains("ServerChunkCache")))) {
-                    collectByType(v, typePart, depth - 1, out, seen);
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    private static void removeFromMaps(Object obj, Object uuid, int id, Object target, int depth) {
-        if (obj == null || depth < 0) return;
-        for (Field f : allFields(obj.getClass())) {
-            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(obj);
-                if (v instanceof java.util.Map) {
-                    java.util.Map<?, ?> map = (java.util.Map<?, ?>) v;
-                    try { map.remove(uuid); } catch (Throwable ignored) {
-                    }
-                    if (id >= 0) {
-                        try { map.remove(id); } catch (Throwable ignored) {
-                        }
-                    }
-                    try { map.remove(target); } catch (Throwable ignored) {
-                    }
-                    if (depth > 0) {
-                        for (Object val : new java.util.ArrayList<>(map.values())) {
-                            removeFromMaps(val, uuid, id, target, depth - 1);
-                        }
-                    }
-                } else if (v instanceof java.util.Collection) {
-                    java.util.Collection<?> c = (java.util.Collection<?>) v;
-                    try { c.remove(target); } catch (Throwable ignored) {
-                    }
-                    if (depth > 0) {
-                        for (Object val : new java.util.ArrayList<>(c)) {
-                            removeFromMaps(val, uuid, id, target, depth - 1);
-                        }
-                    }
-                } else if (depth > 0 && v != null) {
-                    String vc = v.getClass().getName();
-                    if (vc.contains("EntitySection") || vc.contains("ClassInstanceMultiMap")
-                            || vc.contains("EntityLookup") || vc.contains("EntitySectionStorage")) {
-                        removeFromMaps(v, uuid, id, target, depth - 1);
-                    }
-                }
-            } catch (Throwable ignored) {
-            }
-        }
-    }
-
-    private static final java.util.Map<String, java.util.Optional<Method>> SEND_METHOD_CACHE =
-            new java.util.concurrent.ConcurrentHashMap<>();
-
-    private static void sendToConnection(Object conn, Object packet) {
-        String key = conn.getClass().getName() + "#" + packet.getClass().getName();
-        java.util.Optional<Method> cached = SEND_METHOD_CACHE.get(key);
-        if (cached != null) {
-            Method m = cached.orElse(null);
-            if (m != null) {
-                try { m.invoke(conn, packet); } catch (Throwable ignored) {}
-            }
-            return;
-        }
-        Method found = null;
-        for (Method m : conn.getClass().getMethods()) {
-            if (m.getParameterCount() != 1) continue;
-            String n = m.getName();
-            if (!(n.equals("send") || n.equals("sendPacket"))) continue;
-            if (!m.getParameterTypes()[0].isInstance(packet)) continue;
-            try {
-                m.setAccessible(true);
-                found = m;
-                m.invoke(conn, packet);
-                break;
-            } catch (Throwable ignored) {
-            }
-        }
-        SEND_METHOD_CACHE.put(key, java.util.Optional.ofNullable(found));
     }
 
     private static void sendDespawn(Object level, int id) {
