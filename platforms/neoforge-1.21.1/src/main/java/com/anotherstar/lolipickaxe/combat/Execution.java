@@ -41,8 +41,12 @@ public final class Execution {
                 if (field.getType() != float.class && field.getType() != double.class) continue;
                 String name = field.getName().toLowerCase(java.util.Locale.ROOT);
                 if (name.contains("max")) continue;
+                if (name.contains("regen") || name.contains("cooldown") || name.contains("absorb")
+                        || name.contains("timer") || name.contains("time")) continue;
                 if (!(name.contains("health") || name.contains("healt") || name.contains("hp")
-                        || name.contains("life") || name.contains("current"))) continue;
+                        || name.contains("life") || name.contains("current")
+                        || name.contains("blood") || name.contains("shadow")
+                        || name.contains("生命") || name.contains("血量"))) continue;
                 try {
                     field.setAccessible(true);
                 } catch (Throwable ignored) {
@@ -154,8 +158,8 @@ public final class Execution {
                 if (!target.isRemoved()) target.setRemoved(Entity.RemovalReason.KILLED);
                 if (!target.isRemoved()) forceRemovedFields(target);
             }
-            // ③.5 直接清理实体管理器/查找表/客户端追踪，绕过自定义 remove/discard 拦截。
-            if (!target.isRemoved()) {
+            // ③.5 直接清理实体管理器/查找表/客户端追踪；即使服务端已标记移除也要发送 despawn，修复客户端残留。
+            if (root || target.isRemoved()) {
                 forceRemoveFromLevel(target);
             }
             if (!(target instanceof net.minecraft.world.entity.player.Player)) recordKilledClass(target.getClass());
@@ -199,6 +203,7 @@ public final class Execution {
         } catch (Throwable ignored) {
         }
         clearDamageInvulnerability(target);
+        clearCustomDefenseFields(target);
     }
 
     /** 只写同步数据与玩家血量包，不触发自定义血量字段兜底。 */
@@ -463,10 +468,76 @@ public final class Execution {
                 } catch (Throwable ignored) {
                 }
             }
+            for (Object map : findByType(level, "ClassInstanceMultiMap", 3)) {
+                removeFromMaps(map, uuid, id, target, 1);
+            }
+            for (Object section : findByType(level, "EntitySection", 3)) {
+                removeFromMaps(section, uuid, id, target, 1);
+            }
+            clearLevelCallback(target);
             sendDespawn(level, id);
             forceRemovedFields(target);
         } catch (Throwable ignored) {
         }
+    }
+
+    private static Field execFindField(Class<?> type, String name) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try { return c.getDeclaredField(name); } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private static void clearLevelCallback(LivingEntity target) {
+        for (String name : new String[]{"levelCallback", "field_20132_"}) {
+            try {
+                Field f = execFindField(target.getClass(), name);
+                if (f == null) continue;
+                f.setAccessible(true);
+                Object nullValue = null;
+                try {
+                    Field nf = f.getType().getField("NULL");
+                    nf.setAccessible(true);
+                    nullValue = nf.get(null);
+                } catch (Throwable ignored) {
+                }
+                f.set(target, nullValue);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    private static void clearCustomDefenseFields(LivingEntity target) {
+        for (Field f : allFields(target.getClass())) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+            if (!(n.contains("invulner") || n.contains("immune") || n.contains("undamage")
+                    || n.contains("preventdeath") || n.contains("deathprotect")
+                    || n.contains("shield") || n.contains("damagelimit") || n.contains("damagecap")
+                    || n.contains("healthlimit") || n.contains("shadowhealth")
+                    || n.contains("resurrect") || n.contains("revive"))) continue;
+            try {
+                f.setAccessible(true);
+                Class<?> t = f.getType();
+                if (t == boolean.class) f.setBoolean(target, false);
+                else if (t == int.class) f.setInt(target, 0);
+                else if (t == float.class) f.setFloat(target, 0.0F);
+                else if (t == double.class) f.setDouble(target, 0.0D);
+                else if (t == long.class) f.setLong(target, 0L);
+                else if (t == short.class) f.setShort(target, (short) 0);
+                else if (t == byte.class) f.setByte(target, (byte) 0);
+            } catch (Throwable ignored) {
+            }
+        }
+        try { target.setAbsorptionAmount(0.0F); } catch (Throwable ignored) {}
+        try {
+            Field f = execFindField(target.getClass(), "invulnerableTime");
+            if (f != null) { f.setAccessible(true); if (f.getType() == int.class) f.setInt(target, 0); }
+            Field h = execFindField(target.getClass(), "hurtTime");
+            if (h != null) { h.setAccessible(true); if (h.getType() == int.class) h.setInt(target, 0); }
+        } catch (Throwable ignored) {}
+        try { target.setInvulnerable(false); } catch (Throwable ignored) {}
     }
 
     private static Object invokeNoArg(Object target, String... names) {
@@ -733,12 +804,14 @@ public final class Execution {
         try {
             for (Method m : target.getClass().getMethods()) {
                 String n = m.getName().toLowerCase(java.util.Locale.ROOT);
-                if (!n.startsWith("set") || !n.contains("health") || n.contains("max")) continue;
+                if (!n.startsWith("set") || n.contains("max")) continue;
+                if (!(n.contains("health") || n.contains("hp") || n.contains("blood")
+                        || n.contains("life") || n.contains("current"))) continue;
                 if (m.getParameterCount() != 1) continue;
                 Class<?> p = m.getParameterTypes()[0];
                 try {
-                    if (p == float.class) m.invoke(target, value);
-                    else if (p == double.class) m.invoke(target, (double) value);
+                    if (p == float.class) com.anotherstar.lolipickaxe.core.LoliMethodHandles.invoke(target, m, value);
+                    else if (p == double.class) com.anotherstar.lolipickaxe.core.LoliMethodHandles.invoke(target, m, (double) value);
                 } catch (Throwable ignored) {
                 }
             }
