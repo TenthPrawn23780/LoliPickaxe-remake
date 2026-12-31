@@ -28,6 +28,11 @@ public final class ClientEffects {
 
     public static void show(int type, int ticks) {
         Minecraft mc = Minecraft.getInstance();
+        if (type >= 200000) {
+            final int entityId = type - 200000;
+            mc.execute(() -> markClientProtected(mc, entityId));
+            return;
+        }
         if (type >= 100000) {
             final int entityId = type - 100000;
             final float health = ticks / 100.0F;
@@ -213,6 +218,41 @@ public final class ClientEffects {
                         && m.getParameterTypes()[0] == float.class) {
                     m.setAccessible(true);
                     m.invoke(entity, health);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+
+    private static void markClientProtected(Minecraft mc, int id) {
+        try {
+            Object world = null;
+            for (String name : new String[]{"level", "world"}) {
+                try {
+                    java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
+                    f.setAccessible(true);
+                    world = f.get(mc);
+                    if (world != null) break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (world == null) return;
+            Object entity = null;
+            for (java.lang.reflect.Method m : world.getClass().getMethods()) {
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class
+                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID"))) {
+                    try { entity = m.invoke(world, id); } catch (Throwable ignored) {}
+                    if (entity != null) break;
+                }
+            }
+            if (entity == null) return;
+            Class<?> arch = Class.forName("com.anotherstar.lolipickaxe.arch.LoliArchitecture");
+            for (java.lang.reflect.Method m : arch.getMethods()) {
+                if (m.getName().equals("markProtected") && m.getParameterCount() == 1
+                        && m.getParameterTypes()[0].isInstance(entity)) {
+                    m.invoke(null, entity);
                     return;
                 }
             }

@@ -162,6 +162,7 @@ public final class LoliArchitecture {
         entry.state = State.PROTECTED;
         CANONICAL.put(entity.getUUID(), entry);
         markDirty(entity.getUUID());
+        broadcastProtection(entity);
     }
 
     public static void markErased(Entity entity) {
@@ -178,6 +179,7 @@ public final class LoliArchitecture {
         CANONICAL.remove(uuid);
         DIRTY.remove(uuid);
         HEALTH_BROADCAST.remove(uuid);
+        PROTECTION_BROADCAST.remove(uuid);
     }
 
     public static State state(Entity entity) {
@@ -574,6 +576,7 @@ public final class LoliArchitecture {
     }
 
     private static final Map<UUID, HealthBroadcast> HEALTH_BROADCAST = new ConcurrentHashMap<UUID, HealthBroadcast>();
+    private static final java.util.Set<UUID> PROTECTION_BROADCAST = Collections.newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
 
     private static Object invokeNoArg(Object target, String... names) {
         for (String name : names) {
@@ -688,6 +691,25 @@ public final class LoliArchitecture {
                 } catch (Throwable ignored) {
                 }
             }
+        } catch (Throwable ignored) {
+        }
+    }
+
+
+    public static void broadcastProtection(Entity entity) {
+        if (entity == null) return;
+        UUID uuid = uuid(entity);
+        if (!PROTECTION_BROADCAST.add(uuid)) return;
+        try {
+            Object level = level(entity);
+            if (level == null) return;
+            Object server = invokeNoArg(level, "getServer");
+            if (server == null) return;
+            Object playerList = invokeNoArg(server, "getPlayerList");
+            if (playerList == null) return;
+            Object players = invokeNoArg(playerList, "getPlayers");
+            if (!(players instanceof java.util.Collection)) return;
+            for (Object p : (java.util.Collection<?>) players) sendClientEffect(p, 200000 + id(entity), 1);
         } catch (Throwable ignored) {
         }
     }
