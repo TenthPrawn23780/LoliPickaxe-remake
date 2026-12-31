@@ -214,7 +214,7 @@
   "config.lolipickaxe.opt.loliPickaxeAutoAccept": "自动收纳",
   "config.lolipickaxe.opt.loliPickaxeDropItems": "丢出物品",
   "config.lolipickaxe.opt.loliPickaxeDropProtectTime": "丢出保护时间",
-  "config.lolipickaxe.opt.loliPickaxeInfiniteBattery": "无限电池",
+  "config.lolipickaxe.opt.loliPickaxeInfiniteBattery": "超级电池",
   "config.lolipickaxe.opt.FORBID_ON_LIVING_UPDATE": "禁止实体更新",
   "config.lolipickaxe.opt.TRIGGER_BREAK_EVENT": "触发破坏事件",
   "config.lolipickaxe.opt.DROP_PROTECT_TIME": "掉落保护时间",
@@ -271,7 +271,7 @@
   "config.lolipickaxe.desc.exitAttack": "崩溃打击",
   "config.lolipickaxe.desc.failRespondAttack": "未响应",
   "config.lolipickaxe.desc.rootAttack": "完全体",
-  "config.lolipickaxe.desc.loliPickaxeInfiniteBattery": "无限电池",
+  "config.lolipickaxe.desc.loliPickaxeInfiniteBattery": "超级电池",
   "jei.lolipickaxe.addon_superposition": "萝莉升级材料合成",
   "container.lolipickaxe.small_loli_pickaxe": "普通萝莉储藏室",
   "screen.lolipickaxe.small_config": "普通萝莉配置",
@@ -383,5 +383,6 @@
   "config.lolipickaxe.group.pickup": "拾取设置",
   "config.lolipickaxe.group.defense": "防御设置",
   "config.lolipickaxe.group.display": "显示设置",
-  "config.lolipickaxe.group.entity": "实体萝莉"
+  "config.lolipickaxe.group.entity": "实体萝莉",
+  "config.lolipickaxe.group.battery": "超级电池"
 }

@@ -213,7 +213,7 @@
   "config.lolipickaxe.opt.loliPickaxeAutoAccept": "Auto store",
   "config.lolipickaxe.opt.loliPickaxeDropItems": "Drop items",
   "config.lolipickaxe.opt.loliPickaxeDropProtectTime": "Drop protection time",
-  "config.lolipickaxe.opt.loliPickaxeInfiniteBattery": "Infinite battery",
+  "config.lolipickaxe.opt.loliPickaxeInfiniteBattery": "Super Battery",
   "config.lolipickaxe.opt.FORBID_ON_LIVING_UPDATE": "Forbid entity updates",
   "config.lolipickaxe.opt.TRIGGER_BREAK_EVENT": "Trigger break event",
   "config.lolipickaxe.opt.DROP_PROTECT_TIME": "Drop protection time",
@@ -271,7 +271,7 @@
   "config.lolipickaxe.desc.exitAttack": "Crash attack",
   "config.lolipickaxe.desc.failRespondAttack": "Not-responding attack",
   "config.lolipickaxe.desc.rootAttack": "Full-body attack",
-  "config.lolipickaxe.desc.loliPickaxeInfiniteBattery": "Super battery",
+  "config.lolipickaxe.desc.loliPickaxeInfiniteBattery": "Super Battery",
   "jei.lolipickaxe.addon_superposition": "Loli Upgrade Material",
   "container.lolipickaxe.small_loli_pickaxe": "Small Loli Storage",
   "screen.lolipickaxe.small_config": "Small Loli Config",
@@ -380,5 +380,6 @@
   "config.lolipickaxe.group.pickup": "Pickup",
   "config.lolipickaxe.group.defense": "Defense",
   "config.lolipickaxe.group.display": "Display",
-  "config.lolipickaxe.group.entity": "Entity Lolis"
+  "config.lolipickaxe.group.entity": "Entity Lolis",
+  "config.lolipickaxe.group.battery": "Super Battery"
 }

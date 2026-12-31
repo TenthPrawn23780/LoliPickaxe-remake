@@ -95,12 +95,14 @@ class LegacyLoliConfigScreen extends Screen {
                     new String[]{"areaBreakLimit"}, false, true));
         }
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.pickup", "loliPickaxeAutoAccept",
-                new String[]{"loliPickaxeMandatoryDrop", "loliPickaxeInfiniteBattery"}, false, false));
+                new String[]{"autoFurnaceEnabled", "loliPickaxeMandatoryDrop"}, false, false));
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.defense", "counterAttack",
                 new String[]{"debuffImmunity"}, false, false));
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.display", "objectOutline",
                 new String[]{}, false, false));
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.entity", "clearAllLolis",
+                new String[]{}, false, false));
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.battery", "loliPickaxeInfiniteBattery",
                 new String[]{}, false, false));
     }
 
