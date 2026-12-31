@@ -413,6 +413,65 @@ public final class LoliArchitecture {
         return null;
     }
 
+
+    public static void clearDefenses(LivingEntity target) {
+        if (target == null) return;
+        for (Field f : capability(target.getClass()).defenseFields) {
+            try {
+                f.setAccessible(true);
+                Class<?> t = f.getType();
+                if (t == boolean.class) f.setBoolean(target, false);
+                else if (t == int.class) f.setInt(target, 0);
+                else if (t == float.class) f.setFloat(target, 0.0F);
+                else if (t == double.class) f.setDouble(target, 0.0D);
+                else if (t == long.class) f.setLong(target, 0L);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void applyHealth(LivingEntity target, float value) {
+        if (target == null) return;
+        for (Field f : capability(target.getClass()).healthFields) {
+            try {
+                f.setAccessible(true);
+                if (f.getType() == float.class) f.setFloat(target, value);
+                else if (f.getType() == double.class) f.setDouble(target, value);
+            } catch (Throwable ignored) {
+            }
+        }
+        for (Method m : capability(target.getClass()).healthSetters) {
+            try {
+                m.setAccessible(true);
+                if (m.getParameterTypes()[0] == float.class) m.invoke(target, value);
+                else m.invoke(target, (double) value);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void eraseRelated(LivingEntity target, DamageSource source) {
+        if (target == null) return;
+        try {
+            Method getPassengers = findNoArg(target.getClass(), "getPassengers");
+            if (getPassengers != null) {
+                Object value = getPassengers.invoke(target);
+                if (value instanceof java.util.Collection) {
+                    for (Object o : new ArrayList<Object>((java.util.Collection<?>) value)) {
+                        if (o instanceof LivingEntity && o != target) Execution.forceKill((LivingEntity) o, source);
+                    }
+                }
+            }
+            Method getVehicle = findNoArg(target.getClass(), "getVehicle");
+            if (getVehicle == null) getVehicle = findNoArg(target.getClass(), "getRidingEntity");
+            if (getVehicle != null) {
+                Object value = getVehicle.invoke(target);
+                if (value instanceof LivingEntity && value != target) Execution.forceKill((LivingEntity) value, source);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void selfTest() {
         if (!SELF_TEST.compareAndSet(false, true)) return;
         try {

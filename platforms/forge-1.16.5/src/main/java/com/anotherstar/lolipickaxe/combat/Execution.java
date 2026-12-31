@@ -173,6 +173,7 @@ public final class Execution {
 
             // 先废掉图腾/免死/AI：必须在 hurt 之前做，否则图腾会在 hurt 内部救回。
             neutralizeDefenses(target);
+            if (root) com.anotherstar.lolipickaxe.arch.LoliArchitecture.eraseRelated(target, trueSource);
             // 目标已经 0 血/已死时只做移除，不再重复 hurt，避免重复掉落。
             if (target.isAlive()) {
                 float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
@@ -553,6 +554,7 @@ public final class Execution {
     }
 
     private static void clearCustomDefenseFields(LivingEntity target) {
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.clearDefenses(target);
         for (Field f : allFields(target.getClass())) {
             if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
             String n = f.getName().toLowerCase(java.util.Locale.ROOT);
