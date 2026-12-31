@@ -45,6 +45,8 @@ public final class CommonEvents {
             // 判死清理与绝对攻击账本各只调用一次：AbsoluteAttack 已由 AbsoluteAttackTickEvent 注册，
             // 这里重复调用会让每 tick 的击杀结算执行两遍（移植遗漏，造成卡顿）。
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
             com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);
             for (var level : server.getAllLevels()) {

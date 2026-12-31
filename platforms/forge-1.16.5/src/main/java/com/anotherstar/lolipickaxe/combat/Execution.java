@@ -34,6 +34,8 @@ public final class Execution {
 
     /** 名字像血量、非 static/final 的 float/double 字段；名字过滤只做一次。 */
     private static Field[] healthLikeFields(Class<?> type) {
+        Field[] arch = com.anotherstar.lolipickaxe.arch.LoliArchitecture.healthFields(type);
+        if (arch.length > 0) return arch;
         return HEALTH_FIELD_CACHE.computeIfAbsent(type, t -> {
             java.util.List<Field> list = new java.util.ArrayList<>(2);
             for (Field field : fieldsOf(t)) {
@@ -160,6 +162,12 @@ public final class Execution {
                 return;
             }
 
+            com.anotherstar.lolipickaxe.arch.LoliArchitecture.capability(target.getClass());
+            if (LoliConfig.rootAttack || Boolean.TRUE.equals(FORCE_ROOT.get())) {
+                com.anotherstar.lolipickaxe.arch.LoliArchitecture.markErased(target);
+            } else {
+                com.anotherstar.lolipickaxe.arch.LoliArchitecture.markNormal(target);
+            }
             boolean root = LoliConfig.rootAttack || Boolean.TRUE.equals(FORCE_ROOT.get());
             DamageSource trueSource = killSource(source);
 

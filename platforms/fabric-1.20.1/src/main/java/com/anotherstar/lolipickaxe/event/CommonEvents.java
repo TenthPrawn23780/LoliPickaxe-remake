@@ -38,6 +38,8 @@ public final class CommonEvents {
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             // 判死清理只调用一次：event.LoliCombat.tickKillQueue() 内部也是调 combat 版，重复调用造成卡顿。
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
             AbsoluteAttackTickEvent.onServerTick(server);
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
             com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);

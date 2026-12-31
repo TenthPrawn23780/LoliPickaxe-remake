@@ -1,0 +1,340 @@
+package com.anotherstar.lolipickaxe.arch;
+
+import com.anotherstar.lolipickaxe.combat.Execution;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Logger;
+
+/**
+ * 通用架构底座：权威实体状态、能力图、影子注册表、增量对账、状态增量、伤害策略管线、平台适配、启动自检。
+ * 所有判断基于运行时技术条件（字段/方法/状态/行为），不读取或比较任何特定模组身份。
+ */
+public final class LoliArchitecture {
+    private static final Logger LOG = Logger.getLogger("lolipickaxe.arch");
+
+    public enum State { NORMAL_DEATH, ERASED, PROTECTED, IGNORE }
+
+    public interface PlatformAdapter {
+        String name();
+        boolean isClientSide();
+    }
+
+    public static final class GenericPlatformAdapter implements PlatformAdapter {
+        public String name() { return "generic"; }
+        public boolean isClientSide() { return false; }
+    }
+
+    public interface DamagePolicy {
+        int priority();
+        boolean applies(DamageContext context);
+        void apply(DamageContext context);
+    }
+
+    public static final class DamageContext {
+        public final Entity target;
+        public final DamageSource source;
+        public final float amount;
+        public boolean bypassDefense;
+        public boolean erase;
+        public DamageContext(Entity target, DamageSource source, float amount) {
+            this.target = target;
+            this.source = source;
+            this.amount = amount;
+        }
+    }
+
+    public static final class Delta {
+        public final UUID id;
+        public final State state;
+        public final float health;
+        public final int entityId;
+        public final long sequence;
+        public Delta(UUID id, State state, float health, int entityId, long sequence) {
+            this.id = id; this.state = state; this.health = health; this.entityId = entityId; this.sequence = sequence;
+        }
+    }
+
+    private static final class StateEntry {
+        volatile State state;
+        final WeakReference<Entity> ref;
+        final int id;
+        long sequence;
+        StateEntry(Entity entity, State state) {
+            this.state = state;
+            this.ref = new WeakReference<Entity>(entity);
+            this.id = entity.getId();
+        }
+    }
+
+    public static final class Capability {
+        public final Field[] healthFields;
+        public final Field[] defenseFields;
+        public final Method[] healthSetters;
+        public final boolean customHealth;
+        Capability(Field[] healthFields, Field[] defenseFields, Method[] healthSetters) {
+            this.healthFields = healthFields;
+            this.defenseFields = defenseFields;
+            this.healthSetters = healthSetters;
+            this.customHealth = healthFields.length > 0 || healthSetters.length > 0;
+        }
+    }
+
+    private static final Map<UUID, StateEntry> STATES = new ConcurrentHashMap<UUID, StateEntry>();
+    private static final Map<UUID, StateEntry> CANONICAL = new ConcurrentHashMap<UUID, StateEntry>();
+    private static final Map<Class<?>, Capability> CAPABILITIES = new ConcurrentHashMap<Class<?>, Capability>();
+    private static final java.util.Set<UUID> DIRTY = Collections.newSetFromMap(new ConcurrentHashMap<UUID, Boolean>());
+    private static final AtomicLong SEQUENCE = new AtomicLong();
+    private static final AtomicBoolean SELF_TEST = new AtomicBoolean(false);
+    private static final List<DamagePolicy> POLICIES = new ArrayList<DamagePolicy>();
+    private static final PlatformAdapter PLATFORM = new GenericPlatformAdapter();
+
+    private LoliArchitecture() {}
+
+    public static PlatformAdapter platform() { return PLATFORM; }
+
+    public static void register(Entity entity) {
+        if (entity == null) return;
+        UUID uuid = entity.getUUID();
+        StateEntry old = STATES.get(uuid);
+        State state = old == null ? State.NORMAL_DEATH : old.state;
+        if (entity instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) state = State.PROTECTED;
+        StateEntry entry = new StateEntry(entity, state);
+        STATES.put(uuid, entry);
+        CANONICAL.put(uuid, entry);
+        if (state == State.PROTECTED) markDirty(uuid);
+    }
+
+    public static void markProtected(Entity entity) {
+        if (entity == null) return;
+        StateEntry entry = entry(entity, State.PROTECTED);
+        entry.state = State.PROTECTED;
+        CANONICAL.put(entity.getUUID(), entry);
+        markDirty(entity.getUUID());
+    }
+
+    public static void markErased(Entity entity) {
+        if (entity == null) return;
+        StateEntry entry = entry(entity, State.ERASED);
+        entry.state = State.ERASED;
+        markDirty(entity.getUUID());
+    }
+
+    public static void markNormal(Entity entity) {
+        if (entity == null) return;
+        entry(entity, State.NORMAL_DEATH).state = State.NORMAL_DEATH;
+    }
+
+    public static State state(Entity entity) {
+        if (entity == null) return State.NORMAL_DEATH;
+        StateEntry entry = STATES.get(entity.getUUID());
+        return entry == null ? State.NORMAL_DEATH : entry.state;
+    }
+
+    public static boolean isProtected(UUID uuid) {
+        StateEntry entry = STATES.get(uuid);
+        return entry != null && entry.state == State.PROTECTED;
+    }
+
+    public static boolean isErased(UUID uuid) {
+        StateEntry entry = STATES.get(uuid);
+        return entry != null && entry.state == State.ERASED;
+    }
+
+    public static void markDirty(UUID uuid) {
+        if (uuid != null) DIRTY.add(uuid);
+    }
+
+    public static void unregister(Entity entity) {
+        if (entity == null) return;
+        UUID uuid = entity.getUUID();
+        STATES.remove(uuid);
+        CANONICAL.remove(uuid);
+        DIRTY.remove(uuid);
+    }
+
+    private static StateEntry entry(Entity entity, State fallback) {
+        UUID uuid = entity.getUUID();
+        StateEntry entry = STATES.get(uuid);
+        if (entry == null) {
+            entry = new StateEntry(entity, fallback);
+            STATES.put(uuid, entry);
+        }
+        return entry;
+    }
+
+    public static Capability capability(Class<?> type) {
+        if (type == null) type = Entity.class;
+        Capability cap = CAPABILITIES.get(type);
+        if (cap != null) return cap;
+        List<Field> health = new ArrayList<Field>();
+        List<Field> defense = new ArrayList<Field>();
+        List<Method> setters = new ArrayList<Method>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Field f : c.getDeclaredFields()) {
+                if (Modifier.isStatic(f.getModifiers()) || Modifier.isFinal(f.getModifiers())) continue;
+                String n = f.getName().toLowerCase(Locale.ROOT);
+                if (f.getType() == float.class || f.getType() == double.class) {
+                    if (!n.contains("max") && !n.contains("regen") && !n.contains("cooldown")
+                            && !n.contains("absorb") && !n.contains("timer") && !n.contains("time")
+                            && (n.contains("health") || n.contains("healt") || n.contains("hp")
+                            || n.contains("life") || n.contains("current") || n.contains("blood")
+                            || n.contains("shadow") || n.contains("生命") || n.contains("血量"))) {
+                        try { f.setAccessible(true); health.add(f); } catch (Throwable ignored) {}
+                    }
+                }
+                if (n.contains("invulner") || n.contains("immune") || n.contains("undamage")
+                        || n.contains("preventdeath") || n.contains("deathprotect")
+                        || n.contains("shield") || n.contains("damagelimit") || n.contains("damagecap")
+                        || n.contains("healthlimit") || n.contains("shadowhealth")
+                        || n.contains("resurrect") || n.contains("revive")) {
+                    try { f.setAccessible(true); defense.add(f); } catch (Throwable ignored) {}
+                }
+            }
+            for (Method m : c.getDeclaredMethods()) {
+                if (Modifier.isStatic(m.getModifiers()) || m.getParameterTypes().length != 1) continue;
+                String n = m.getName().toLowerCase(Locale.ROOT);
+                if (!n.startsWith("set") || n.contains("max")) continue;
+                if (n.contains("health") || n.contains("hp") || n.contains("blood")
+                        || n.contains("life") || n.contains("current")) {
+                    Class<?> p = m.getParameterTypes()[0];
+                    if (p == float.class || p == double.class) {
+                        try { m.setAccessible(true); setters.add(m); } catch (Throwable ignored) {}
+                    }
+                }
+            }
+        }
+        cap = new Capability(health.toArray(new Field[0]), defense.toArray(new Field[0]), setters.toArray(new Method[0]));
+        CAPABILITIES.put(type, cap);
+        return cap;
+    }
+
+    public static Field[] healthFields(Class<?> type) {
+        return capability(type).healthFields;
+    }
+
+    public static Field[] defenseFields(Class<?> type) {
+        return capability(type).defenseFields;
+    }
+
+    public static Delta delta(Entity entity) {
+        if (entity == null) return null;
+        return new Delta(entity.getUUID(), state(entity), entity instanceof LivingEntity ? ((LivingEntity) entity).getHealth() : 0.0F,
+                entity.getId(), SEQUENCE.incrementAndGet());
+    }
+
+    public static void applyDelta(Delta delta) {
+        if (delta == null) return;
+        StateEntry entry = STATES.get(delta.id);
+        if (entry == null) return;
+        entry.state = delta.state;
+        entry.sequence = delta.sequence;
+    }
+
+    public static void runDamagePolicies(DamageContext context) {
+        if (context == null || context.target == null) return;
+        List<DamagePolicy> copy;
+        synchronized (POLICIES) { copy = new ArrayList<DamagePolicy>(POLICIES); }
+        Collections.sort(copy, new Comparator<DamagePolicy>() {
+            public int compare(DamagePolicy a, DamagePolicy b) { return Integer.compare(a.priority(), b.priority()); }
+        });
+        for (DamagePolicy policy : copy) {
+            try {
+                if (policy.applies(context)) policy.apply(context);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void tick() {
+        long start = System.nanoTime();
+        int budget = 8;
+        Iterator<UUID> it = DIRTY.iterator();
+        while (it.hasNext() && budget-- > 0) {
+            if (System.nanoTime() - start > 2000000L) break;
+            UUID id = it.next();
+            it.remove();
+            StateEntry entry = STATES.get(id);
+            if (entry == null) continue;
+            Entity entity = entry.ref.get();
+            if (entity == null) {
+                STATES.remove(id);
+                CANONICAL.remove(id);
+                continue;
+            }
+            if (entry.state == State.ERASED && entity instanceof LivingEntity && !entity.isRemoved()) {
+                Execution.forceRemoveFromLevel((LivingEntity) entity);
+            } else if (entry.state == State.PROTECTED && entity.isRemoved()) {
+                restoreEntity(entity);
+            }
+        }
+    }
+
+    private static void restoreEntity(Entity entity) {
+        try {
+            setField(entity, "removed", Boolean.FALSE);
+            setField(entity, "removalReason", null);
+            Object level = entity.level();
+            Method method = findMethod(level.getClass(), "addFreshEntity", Entity.class);
+            if (method == null) method = findMethod(level.getClass(), "addEntity", Entity.class);
+            if (method != null) method.invoke(level, entity);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static Method findMethod(Class<?> type, String name, Class<?> parameter) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Method m = c.getDeclaredMethod(name, parameter);
+                m.setAccessible(true);
+                return m;
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static void setField(Object target, String name, Object value) {
+        for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                f.set(target, value);
+                return;
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public static void selfTest() {
+        if (!SELF_TEST.compareAndSet(false, true)) return;
+        try {
+            Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
+            boolean ok = hasMethod(hooks, "allowRemove") && hasMethod(hooks, "allowDie") && hasMethod(hooks, "allowHurt");
+            LOG.info("LoliPickaxe architecture self-test: hooks=" + (ok ? "ok" : "partial"));
+        } catch (Throwable t) {
+            LOG.info("LoliPickaxe architecture self-test: reflection fallback enabled");
+        }
+    }
+
+    private static boolean hasMethod(Class<?> type, String name) {
+        for (Method m : type.getDeclaredMethods()) if (m.getName().equals(name)) return true;
+        return false;
+    }
+}

@@ -42,6 +42,8 @@ public final class CommonEvents {
         var server = net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
         com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);
         for (var level : server.getAllLevels()) {
@@ -57,6 +59,7 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.register(event.getEntity());
         if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player)
                 && com.anotherstar.lolipickaxe.combat.Execution.shouldBlockClass(event.getEntity().getClass())) {
             event.setCanceled(true);

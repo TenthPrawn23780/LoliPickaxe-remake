@@ -46,6 +46,8 @@ public final class CommonEvents {
         var server = net.neoforged.neoforge.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
         com.anotherstar.lolipickaxe.entity.LoliEntityRegistry.tick(server);
         for (var level : server.getAllLevels()) {

@@ -16,10 +16,10 @@ jobs:
       platform: fabric
       project_dir: platforms/fabric-1.21.4
       artifact_name: fabric-1.21.4-jars
-      jar_name: LoliPickaxe-fabric-1.21.4-2.0.9.jar
+      jar_name: LoliPickaxe-fabric-1.21.4-2.0.10.jar
       java_version: '21'
       gradle_version: '8.12'
       minecraft_version: ''
-      release_tag: v2.0.9
-      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.9
+      release_tag: v2.0.10
+      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.10
       warm_cache: ${{ inputs.warm_cache }}
