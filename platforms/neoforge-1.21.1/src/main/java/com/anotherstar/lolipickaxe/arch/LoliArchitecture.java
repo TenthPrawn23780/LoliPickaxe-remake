@@ -159,6 +159,7 @@ public final class LoliArchitecture {
         STATES.remove(uuid);
         CANONICAL.remove(uuid);
         DIRTY.remove(uuid);
+        HEALTH_BROADCAST.remove(uuid);
     }
 
     public static State state(Entity entity) {
@@ -191,6 +192,10 @@ public final class LoliArchitecture {
         STATES.remove(uuid);
         CANONICAL.remove(uuid);
         DIRTY.remove(uuid);
+    }
+
+    private static int id(Entity entity) {
+        return entity.getId();
     }
 
     private static UUID uuid(Entity entity) {
@@ -536,6 +541,63 @@ public final class LoliArchitecture {
 
     private static Object level(Entity entity) {
         try { return entity.level(); } catch (Throwable ignored) { return null; }
+    }
+
+
+    private static final class HealthBroadcast {
+        final float health;
+        final long time;
+        HealthBroadcast(float health, long time) { this.health = health; this.time = time; }
+    }
+
+    private static final Map<UUID, HealthBroadcast> HEALTH_BROADCAST = new ConcurrentHashMap<UUID, HealthBroadcast>();
+
+    private static Object invokeNoArg(Object target, String... names) {
+        for (String name : names) {
+            try {
+                Method m = findNoArg(target.getClass(), name);
+                if (m != null) return m.invoke(target);
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static void sendClientEffect(Object player, int type, int ticks) {
+        try {
+            Class<?> network = Class.forName("com.anotherstar.lolipickaxe.network.ModNetwork");
+            for (Method m : network.getMethods()) {
+                if (m.getName().equals("sendClientEffect") && m.getParameterTypes().length == 3) {
+                    m.setAccessible(true);
+                    m.invoke(null, player, type, ticks);
+                    return;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void broadcastHealth(Entity entity, float health) {
+        if (entity == null) return;
+        UUID uuid = uuid(entity);
+        long now = System.currentTimeMillis();
+        HealthBroadcast last = HEALTH_BROADCAST.get(uuid);
+        if (last != null && now - last.time < 50L) return;
+        if (last != null && Math.abs(last.health - health) < 0.01F && now - last.time < 500L) return;
+        HEALTH_BROADCAST.put(uuid, new HealthBroadcast(health, now));
+        try {
+            Object level = level(entity);
+            if (level == null) return;
+            Object server = invokeNoArg(level, "getServer");
+            if (server == null) return;
+            Object playerList = invokeNoArg(server, "getPlayerList");
+            if (playerList == null) return;
+            Object players = invokeNoArg(playerList, "getPlayers");
+            if (!(players instanceof java.util.Collection)) return;
+            int encoded = Math.min(Math.max((int) (health * 100.0F), 0), 2000000000);
+            for (Object p : (java.util.Collection<?>) players) sendClientEffect(p, 100000 + id(entity), encoded);
+        } catch (Throwable ignored) {
+        }
     }
 
     public static void selfTest() {

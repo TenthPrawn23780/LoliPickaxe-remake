@@ -28,6 +28,12 @@ public final class ClientEffects {
 
     public static void show(int type, int ticks) {
         Minecraft mc = Minecraft.getInstance();
+        if (type >= 100000) {
+            final int entityId = type - 100000;
+            final float health = ticks / 100.0F;
+            mc.execute(() -> setEntityHealthById(mc, entityId, health));
+            return;
+        }
         if (type == REMOVE_ENTITY) {
             mc.execute(() -> removeEntityById(mc, ticks));
             return;
@@ -173,6 +179,41 @@ public final class ClientEffects {
                         m.invoke(entity);
                         return;
                     }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+
+    private static void setEntityHealthById(Minecraft mc, int id, float health) {
+        try {
+            Object world = null;
+            for (String name : new String[]{"level", "world"}) {
+                try {
+                    java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
+                    f.setAccessible(true);
+                    world = f.get(mc);
+                    if (world != null) break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (world == null) return;
+            Object entity = null;
+            for (java.lang.reflect.Method m : world.getClass().getMethods()) {
+                if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class
+                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID"))) {
+                    try { entity = m.invoke(world, id); } catch (Throwable ignored) {}
+                    if (entity != null) break;
+                }
+            }
+            if (entity == null) return;
+            for (java.lang.reflect.Method m : entity.getClass().getMethods()) {
+                if (m.getName().equals("setHealth") && m.getParameterCount() == 1
+                        && m.getParameterTypes()[0] == float.class) {
+                    m.setAccessible(true);
+                    m.invoke(entity, health);
+                    return;
                 }
             }
         } catch (Throwable ignored) {

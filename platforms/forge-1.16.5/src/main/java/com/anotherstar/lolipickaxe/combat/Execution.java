@@ -274,6 +274,7 @@ public final class Execution {
     }
 
     private static void setHealthData(LivingEntity target, float health) {
+        com.anotherstar.lolipickaxe.arch.LoliArchitecture.broadcastHealth(target, health);
         try {
             DataParameter<Float> accessor = healthAccessor();
             if (accessor != null) target.getDataManager().set(accessor, health);
