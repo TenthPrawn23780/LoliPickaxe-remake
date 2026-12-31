@@ -778,13 +778,30 @@ public final class LoliArchitecture {
         }
     }
 
+
+    public static boolean isAndroid() {
+        try {
+            String osVersion = System.getProperty("os.version", "");
+            String vmName = System.getProperty("java.vm.name", "");
+            String vendor = System.getProperty("java.vendor", "");
+            if (osVersion.toLowerCase(java.util.Locale.ROOT).contains("android")) return true;
+            if (vmName.toLowerCase(java.util.Locale.ROOT).contains("dalvik")) return true;
+            if (vendor.equalsIgnoreCase("N/A")) return true;
+            return new java.io.File("/system/build.prop").exists();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void selfTest() {
         loadSpawnBans();
         if (!SELF_TEST.compareAndSet(false, true)) return;
-        try {
-            LoliDynamicAgent.attach();
-            LoliSelfHeal.retransform();
-        } catch (Throwable ignored) {
+        if (!isAndroid()) {
+            try {
+                LoliDynamicAgent.attach();
+                LoliSelfHeal.retransform();
+            } catch (Throwable ignored) {
+            }
         }
         try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
