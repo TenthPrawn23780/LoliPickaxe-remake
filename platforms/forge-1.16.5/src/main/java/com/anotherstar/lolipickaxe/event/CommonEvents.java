@@ -64,7 +64,7 @@ public final class CommonEvents {
         if (event.getWorld().isRemote) return;
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.register(event.getEntity());
         if (!(event.getEntity() instanceof net.minecraft.entity.player.PlayerEntity)
-                && com.anotherstar.lolipickaxe.combat.Execution.shouldBlockClass(event.getEntity().getClass())) {
+                && com.anotherstar.lolipickaxe.arch.LoliArchitecture.shouldBlockSpawn(event.getEntity())) {
             event.setCanceled(true);
             return;
         }

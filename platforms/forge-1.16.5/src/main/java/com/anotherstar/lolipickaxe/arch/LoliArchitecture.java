@@ -104,6 +104,18 @@ public final class LoliArchitecture {
     private static final AtomicBoolean SELF_TEST = new AtomicBoolean(false);
     private static final List<DamagePolicy> POLICIES = new ArrayList<DamagePolicy>();
     private static final PlatformAdapter PLATFORM = new GenericPlatformAdapter();
+    static {
+        POLICIES.add(new DamagePolicy() {
+            public int priority() { return 0; }
+            public boolean applies(DamageContext context) { return context != null && context.bypassDefense && context.target instanceof LivingEntity; }
+            public void apply(DamageContext context) {
+                LivingEntity target = (LivingEntity) context.target;
+                clearDefenses(target);
+                applyHealth(target, 0.0F);
+            }
+        });
+    }
+
 
     private LoliArchitecture() {}
 
@@ -532,6 +544,64 @@ public final class LoliArchitecture {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+
+    public static final class SpawnBan {
+        final Class<?> type;
+        final Object level;
+        final double x, y, z, radius;
+        final long expiresAt;
+        SpawnBan(Class<?> type, Object level, double x, double y, double z, double radius, long expiresAt) {
+            this.type = type; this.level = level; this.x = x; this.y = y; this.z = z; this.radius = radius; this.expiresAt = expiresAt;
+        }
+    }
+
+    private static final java.util.List<SpawnBan> SPAWN_BANS = new java.util.concurrent.CopyOnWriteArrayList<SpawnBan>();
+
+    public static void banSpawn(Class<?> type, Object level, double x, double y, double z, double radius, long ttlMillis) {
+        if (type == null) return;
+        long expires = ttlMillis <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + ttlMillis;
+        SPAWN_BANS.add(new SpawnBan(type, level, x, y, z, Math.max(0.0D, radius), expires));
+    }
+
+    public static boolean shouldBlockSpawn(Entity entity) {
+        if (entity == null) return false;
+        try {
+            if (Execution.shouldBlockClass(entity.getClass())) return true;
+        } catch (Throwable ignored) {
+        }
+        long now = System.currentTimeMillis();
+        for (SpawnBan ban : SPAWN_BANS) {
+            if (ban.expiresAt < now) {
+                SPAWN_BANS.remove(ban);
+                continue;
+            }
+            try {
+                if (!ban.type.isInstance(entity)) continue;
+                if (ban.level != null && ban.level != level(entity)) continue;
+                double dx = coord(entity, "getX", "getPosX") - ban.x;
+                double dy = coord(entity, "getY", "getPosY") - ban.y;
+                double dz = coord(entity, "getZ", "getPosZ") - ban.z;
+                if (dx * dx + dy * dy + dz * dz <= ban.radius * ban.radius) return true;
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static double coord(Entity entity, String... names) {
+        for (String name : names) {
+            try {
+                Method m = findNoArg(entity.getClass(), name);
+                if (m != null) {
+                    Object v = m.invoke(entity);
+                    if (v instanceof Number) return ((Number) v).doubleValue();
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return 0.0D;
     }
 
     public static void selfTest() {

@@ -59,7 +59,7 @@ public final class CommonEvents {
     public static void onEntityJoin(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
         if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player)
-                && com.anotherstar.lolipickaxe.combat.Execution.shouldBlockClass(event.getEntity().getClass())) {
+                && com.anotherstar.lolipickaxe.arch.LoliArchitecture.shouldBlockSpawn(event.getEntity())) {
             event.setCanceled(true);
             return;
         }

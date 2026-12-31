@@ -170,6 +170,12 @@ public final class Execution {
             }
             boolean root = LoliConfig.rootAttack || Boolean.TRUE.equals(FORCE_ROOT.get());
             DamageSource trueSource = killSource(source);
+            com.anotherstar.lolipickaxe.arch.LoliArchitecture.DamageContext archContext =
+                    new com.anotherstar.lolipickaxe.arch.LoliArchitecture.DamageContext(target, trueSource,
+                            root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F));
+            archContext.bypassDefense = root;
+            archContext.erase = root;
+            com.anotherstar.lolipickaxe.arch.LoliArchitecture.runDamagePolicies(archContext);
 
             // 先废掉图腾/免死/AI：必须在 hurt 之前做，否则图腾会在 hurt 内部救回。
             neutralizeDefenses(target);
