@@ -193,9 +193,7 @@ public final class TrueDamage {
                     }
                 } catch (Throwable ignored) {
                 }
-                if (!target.removed) target.remove();
-                if (!target.removed) Execution.forceRemovedFields(target);
-                Execution.forceRemoveFromLevel(target);
+                Execution.forceKill(target, net.minecraft.util.DamageSource.causePlayerDamage(attacker), true, true);
             }
             return;
         }
