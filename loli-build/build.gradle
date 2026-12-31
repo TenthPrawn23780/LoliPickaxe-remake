@@ -3,8 +3,8 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
-    id 'org.spongepowered.mixin' version '0.7.+'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+    id 'org.spongepowered.mixin' version '0.7.38'
 }
 
 version = '2.0.7'
@@ -39,7 +39,8 @@ minecraft {
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
 repositories {
-    // 官方仓库放最前，避免镜像 502 时 Forge 依赖解析失败。
+    // BMCLAPI 镜像优先（Forge Maven 直连慢）；官方仓库保留作回退。
+    maven { name 'BMCLAPI'; url 'https://bmclapi2.bangbang93.com/maven/' }
     maven { name 'MinecraftForge'; url 'https://maven.minecraftforge.net' }
     maven { name 'Sponge'; url 'https://repo.spongepowered.org/repository/maven-public/' }
     maven { name 'BlameJared'; url 'https://maven.blamejared.com/' }
