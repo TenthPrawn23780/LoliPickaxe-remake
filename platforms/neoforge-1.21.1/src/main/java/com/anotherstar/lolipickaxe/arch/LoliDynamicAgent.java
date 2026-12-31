@@ -91,4 +91,19 @@ public final class LoliDynamicAgent {
             return out.toByteArray();
         }
     }
+
+    public static java.lang.instrument.Instrumentation instrumentation() {
+        try {
+            Class<?> bridge = Class.forName("com.anotherstar.lolipickaxe.arch.LoliAgentBridge", true,
+                    ClassLoader.getSystemClassLoader());
+            Field field = bridge.getField("instrumentation");
+            Object value = field.get(null);
+            if (value instanceof java.lang.instrument.Instrumentation) {
+                return (java.lang.instrument.Instrumentation) value;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
 }

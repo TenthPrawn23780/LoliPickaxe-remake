@@ -697,6 +697,7 @@ public final class LoliArchitecture {
         if (!SELF_TEST.compareAndSet(false, true)) return;
         try {
             LoliDynamicAgent.attach();
+            LoliSelfHeal.retransform();
         } catch (Throwable ignored) {
         }
         try {

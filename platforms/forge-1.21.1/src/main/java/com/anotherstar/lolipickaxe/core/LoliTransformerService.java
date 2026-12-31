@@ -2,6 +2,8 @@ package com.anotherstar.lolipickaxe.core;
 
 import cpw.mods.modlauncher.serviceapi.ILaunchPluginService;
 import org.objectweb.asm.Type;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.tree.ClassNode;
 
 import java.util.EnumSet;
@@ -30,4 +32,19 @@ public final class LoliTransformerService implements ILaunchPluginService {
         if (phase != Phase.BEFORE) return false;
         return LoliAsmPatcher.patch(classNode);
     }
+
+    public static byte[] transformBytes(String className, byte[] bytes) {
+        try {
+            ClassReader reader = new ClassReader(bytes);
+            ClassNode node = new ClassNode();
+            reader.accept(node, 0);
+            if (!LoliAsmPatcher.patch(node)) return null;
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+            node.accept(writer);
+            return writer.toByteArray();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
 }
