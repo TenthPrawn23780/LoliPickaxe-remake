@@ -87,8 +87,9 @@ class LegacyLoliConfigScreen extends Screen {
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.range", null,
                 new String[]{"killRange", "leftKillRange"}, true, false));
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.root", "rootAttack",
-                new String[]{"attackAllEntities", "antiEntityTicks", "kickPlayer", "kickMessage",
-                        "reincarnation", "blueScreenAttack", "exitAttack", "failRespondAttack"}, false, false));
+                new String[]{"attackAllEntities", "antiEntity", "antiEntityTicks",
+                        "blueScreenAttack", "exitAttack", "failRespondAttack",
+                        "kickPlayer", "kickMessage", "reincarnation"}, false, false));
         if (held().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
             groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.digging", "diggingRange",
                     new String[]{"areaBreakLimit"}, false, true));
@@ -179,7 +180,12 @@ class LegacyLoliConfigScreen extends Screen {
             return;
         }
         pageLabel = new TranslationTextComponent("gui.loliPage", page + 1, groups.size());
-        optionLabel = new TranslationTextComponent(currentGroup().labelKey);
+        LegacyLoliConfigGroup g = currentGroup();
+        if (g.detailKeys.length == 0 && g.mainKey != null) {
+            optionLabel = new TranslationTextComponent("config.lolipickaxe.opt." + g.mainKey);
+        } else {
+            optionLabel = new TranslationTextComponent(g.labelKey);
+        }
     }
 
     private void refreshControls() {

@@ -45,6 +45,8 @@ public final class LoliConfig {
     @Option(name = "reincarnation", type = Type.BOOLEAN, category = "combat") public static boolean reincarnation = true;
     /** 按类封杀已并入完全体攻击（rootAttack）；本配置项不再单独存在。 */
     /** 按类封杀持续 tick；0 表示永久。 */
+    /** 实体类持续清除：开启后击杀记录实体类并持续阻止该类生成。 */
+    @Option(name = "antiEntity", type = Type.BOOLEAN, category = "combat") public static boolean antiEntity = false;
     @Option(name = "antiEntityTicks", category = "combat") public static int antiEntityTicks = 0;
 
 
@@ -125,6 +127,7 @@ public final class LoliConfig {
         COMMENTS.put("kickPlayer", "踢出玩家");
         COMMENTS.put("kickMessage", "踢出玩家时显示的消息");
         COMMENTS.put("reincarnation", "击杀清空玩家数据");
+        COMMENTS.put("antiEntity", "实体类持续清除");
         COMMENTS.put("antiEntityTicks", "按类封杀持续 tick（0=永久）");
         COMMENTS.put("entitySoulDropProbability", "生物灵魂掉落概率");
         COMMENTS.put("autoFurnaceEnabled", "自动熔炼");
@@ -350,6 +353,7 @@ public final class LoliConfig {
                 "exitAttack",
                 "failRespondAttack",
                 "reincarnation",
+                "antiEntity",
                 "antiEntityTicks",
                 "areaBreakLimit",
                 "loliPickaxeDiggingRange",
