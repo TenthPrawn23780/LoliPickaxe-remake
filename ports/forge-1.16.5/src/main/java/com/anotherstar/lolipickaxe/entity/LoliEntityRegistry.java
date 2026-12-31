@@ -113,8 +113,8 @@ public final class LoliEntityRegistry {
     }    /** 每 20 tick 调用：写盘、按配置重建丢失的实体、删除没有配置的多余实体。 */
     public static void tick(MinecraftServer server) {
         if (server == null) return;
-        if (server.getTickCounter() % 20 != 0) return;
-        flush();
+        // 每 tick 检查实体是否被外部按类清理并立即补回；写盘仍保持 20 tick 一次。
+        if (server.getTickCounter() % 20 == 0) flush();
         // 1) 有配置但实体不在（且所在区块已加载）→ 在记录位置重建。
         for (UUID id : new java.util.ArrayList<>(CACHE.keySet())) {
             CompoundNBT data = CACHE.get(id);

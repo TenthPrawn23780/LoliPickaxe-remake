@@ -42,72 +42,121 @@ final class LegacyTextures {
     private LegacyTextures() {}
 }
 
-/** 原版 GUILoliConfig：220x120 背景，每页一个配置项，< > 翻页，布尔按钮或输入框，完成保存。 */
+/** 氪金萝莉配置：按类别分组，每页一个类别；右上角齿轮进入详细配置。 */
+final class LegacyLoliConfigGroup {
+    final String labelKey;
+    final String mainKey;
+    final String[] detailKeys;
+    final boolean aggregateRanges;
+    final boolean perItem;
+
+    LegacyLoliConfigGroup(String labelKey, String mainKey, String[] detailKeys, boolean aggregateRanges, boolean perItem) {
+        this.labelKey = labelKey;
+        this.mainKey = mainKey;
+        this.detailKeys = detailKeys;
+        this.aggregateRanges = aggregateRanges;
+        this.perItem = perItem;
+    }
+}
+
 class LegacyLoliConfigScreen extends Screen {
 
-    /** 储物室链接方块的传输参数只在配置文件里改，不再出现在游戏内配置页。 */
-    private static final Set<String> HIDDEN_OPTIONS = Set.of(
-            "linkItemPerTick", "linkFluidPerTick", "linkGasPerTick", "linkEnergyPerTick",
-            "linkHeatPerTick", "linkAttackSpeedExponent", "linkFactorialDivisor");
-
-    private final List<String> names = guiNames();
+    private final List<LegacyLoliConfigGroup> groups = new ArrayList<>();
     private int page;
     private Button booleanButton;
     private EditBox valueField;
-
-    /** 当前页文案缓存：避免每帧拼 key、新建 Component。 */
+    private Button gearButton;
     private Component pageLabel = Component.empty();
-    private Component optionTitle = Component.empty();
-    private Component optionComment = Component.empty();
-    private boolean showTitle;
+    private Component optionLabel = Component.empty();
+    private String initialValue = "";
 
     LegacyLoliConfigScreen() {
         super(Component.translatable("screen.lolipickaxe.config"));
+        buildGroups();
     }
 
-    /** 过滤掉不允许在界面里显示的项，其它顺序完全沿用 LoliConfig 的定义。 */
-    private static List<String> guiNames() {
-        List<String> all = LoliConfig.guiOptionNames();
-        List<String> out = new ArrayList<>(all.size());
-        for (String name : all) {
-            if (!HIDDEN_OPTIONS.contains(name)) out.add(name);
+    private static ItemStack held() {
+        return Minecraft.getInstance().player == null
+                ? ItemStack.EMPTY : Minecraft.getInstance().player.getMainHandItem();
+    }
+
+    /** 同类功能归为一组；主页面只显示主控项，齿轮进入详细配置。 */
+    private void buildGroups() {
+        groups.clear();
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.range", null,
+                new String[]{"killRange", "leftKillRange"}, true, false));
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.root", "rootAttack",
+                new String[]{"attackAllEntities", "antiEntityTicks", "kickPlayer", "kickMessage",
+                        "reincarnation", "blueScreenAttack", "exitAttack", "failRespondAttack"}, false, false));
+        if (held().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
+            groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.digging", "diggingRange",
+                    new String[]{"areaBreakLimit"}, false, true));
         }
-        return out;
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.pickup", "loliPickaxeAutoAccept",
+                new String[]{"loliPickaxeMandatoryDrop", "loliPickaxeInfiniteBattery"}, false, false));
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.defense", "counterAttack",
+                new String[]{"debuffImmunity"}, false, false));
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.display", "objectOutline",
+                new String[]{}, false, false));
+        groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.entity", "clearAllLolis",
+                new String[]{}, false, false));
+    }
+
+    private LegacyLoliConfigGroup currentGroup() {
+        return groups.get(page);
+    }
+
+    private boolean isBooleanGroup() {
+        LegacyLoliConfigGroup g = currentGroup();
+        if (g.aggregateRanges || g.perItem) return false;
+        return LoliConfig.optionType(g.mainKey) == com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Type.BOOLEAN;
+    }
+
+    private String currentValue() {
+        LegacyLoliConfigGroup g = currentGroup();
+        if (g.aggregateRanges) return LoliConfig.get("killRange");
+        if (g.perItem) {
+            return com.anotherstar.lolipickaxe.config.LegacyLoliSettings.get(held(), "diggingRange");
+        }
+        return LoliConfig.get(g.mainKey);
     }
 
     @Override
     public void init() {
         clearWidgets();
-        if (names.isEmpty()) return;
-        if (page >= names.size()) page = names.size() - 1;
+        if (groups.isEmpty()) return;
+        if (page >= groups.size()) page = groups.size() - 1;
         if (page < 0) page = 0;
 
         int cx = width / 2;
         int cy = height / 2;
-
         addRenderableWidget(Button.builder(Component.literal("<"), b -> turnPage(-1))
                 .bounds(cx - 100, cy - 40, 20, 20).build());
         addRenderableWidget(Button.builder(Component.literal(">"), b -> turnPage(1))
                 .bounds(cx + 80, cy - 40, 20, 20).build());
 
         booleanButton = addRenderableWidget(Button.builder(Component.literal("false"), b -> {
-            String name = currentName();
-            if ("clearAllLolis".equals(name)) {
-                // 一次性动作：触发清出后立即恢复 false，由服务端回报清出数量。
+            LegacyLoliConfigGroup g = currentGroup();
+            if ("clearAllLolis".equals(g.mainKey)) {
                 ModNetwork.sendClearAllLolis();
-                LoliConfig.set(name, "false");
+                LoliConfig.set("clearAllLolis", "false");
                 b.setMessage(Component.literal("false"));
                 return;
             }
-            boolean value = !Boolean.parseBoolean(LoliConfig.get(name));
-            LoliConfig.set(name, String.valueOf(value));
-            ModNetwork.sendGlobalConfig(name, String.valueOf(value));
+            boolean value = !Boolean.parseBoolean(LoliConfig.get(g.mainKey));
+            LoliConfig.set(g.mainKey, String.valueOf(value));
+            ModNetwork.sendGlobalConfig(g.mainKey, String.valueOf(value));
             b.setMessage(Component.literal(String.valueOf(value)));
         }).bounds(cx - 40, cy - 10, 80, 20).build());
 
         valueField = new EditBox(font, cx - 80, cy - 10, 160, 20, Component.empty());
         valueField.setMaxLength(100);
         addRenderableWidget(valueField);
+
+        int panelX = (width - 220) / 2;
+        int panelY = (height - 140) / 2;
+        gearButton = addRenderableWidget(Button.builder(Component.literal("⚙"), b -> openDetail())
+                .bounds(panelX + 198, panelY + 10, 16, 16).build());
 
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
             applyValue();
@@ -118,55 +167,70 @@ class LegacyLoliConfigScreen extends Screen {
         refreshTexts();
     }
 
-    private String currentName() {
-        return names.get(page);
+    private void openDetail() {
+        applyValue();
+        Minecraft.getInstance().setScreen(new LegacyLoliConfigDetailScreen(this, currentGroup()));
     }
 
-    /** 只在初始化/翻页时重建当前页的文案组件。 */
     private void refreshTexts() {
-        if (names.isEmpty()) {
+        if (groups.isEmpty()) {
             pageLabel = Component.empty();
-            optionTitle = Component.empty();
-            optionComment = Component.empty();
-            showTitle = false;
+            optionLabel = Component.empty();
             return;
         }
-        String name = currentName();
-        pageLabel = Component.translatable("gui.loliPage", page + 1, names.size());
-        // 选项名走 opt 键；翻译缺失时不显示原始键名，等语言文件补齐后自动出现。
-        String titleKey = "config.lolipickaxe.opt." + name;
-        Component title = Component.translatable(titleKey);
-        showTitle = !title.getString().equals(titleKey);
-        optionTitle = showTitle ? title : Component.empty();
-        optionComment = Component.translatable("config.lolipickaxe.desc." + name);
+        pageLabel = Component.translatable("gui.loliPage", page + 1, groups.size());
+        optionLabel = Component.translatable(currentGroup().labelKey);
     }
 
     private void refreshControls() {
-        if (names.isEmpty() || booleanButton == null || valueField == null) return;
-        String name = currentName();
-        boolean bool = LoliConfig.optionType(name) == com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Type.BOOLEAN;
+        if (groups.isEmpty() || booleanButton == null || valueField == null || gearButton == null) return;
+        boolean bool = isBooleanGroup();
         booleanButton.visible = bool;
         booleanButton.active = bool;
         valueField.visible = !bool;
         valueField.active = !bool;
         if (bool) {
-            booleanButton.setMessage(Component.literal(String.valueOf(Boolean.parseBoolean(LoliConfig.get(name)))));
+            booleanButton.setMessage(Component.literal(String.valueOf(Boolean.parseBoolean(currentValue()))));
         } else {
-            valueField.setValue(LoliConfig.get(name));
+            initialValue = currentValue();
+            valueField.setValue(initialValue);
         }
+        LegacyLoliConfigGroup g = currentGroup();
+        boolean hasDetail = g.detailKeys.length > 0;
+        gearButton.visible = hasDetail;
+        gearButton.active = hasDetail;
     }
 
     private void turnPage(int delta) {
         applyValue();
-        if (names.isEmpty()) return;
-        page = Math.floorMod(page + delta, names.size());
+        if (groups.isEmpty()) return;
+        page = Math.floorMod(page + delta, groups.size());
         init();
     }
 
     private void applyValue() {
-        if (names.isEmpty() || valueField == null || !valueField.visible) return;
-        LoliConfig.set(currentName(), valueField.getValue());
-        ModNetwork.sendGlobalConfig(currentName(), valueField.getValue());
+        if (groups.isEmpty() || valueField == null || !valueField.visible) return;
+        LegacyLoliConfigGroup g = currentGroup();
+        String text = valueField.getValue().trim();
+        if (g.aggregateRanges) {
+            if (text.isEmpty() || text.equals(initialValue)) return;
+            try { Integer.parseInt(text); } catch (Exception e) { return; }
+            for (String key : g.detailKeys) {
+                LoliConfig.set(key, text);
+                ModNetwork.sendGlobalConfig(key, text);
+            }
+            initialValue = text;
+            return;
+        }
+        if (g.perItem) {
+            if (text.isEmpty() || text.equals(initialValue)) return;
+            ModNetwork.sendSmallLoliConfig("diggingRange", text);
+            initialValue = text;
+            return;
+        }
+        if (text.isEmpty()) return;
+        LoliConfig.set(g.mainKey, text);
+        ModNetwork.sendGlobalConfig(g.mainKey, text);
     }
 
     @Override
@@ -179,12 +243,142 @@ class LegacyLoliConfigScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == 257) { // Enter
+        if (keyCode == 257) {
             applyValue();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
+
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
+        int x = (width - 220) / 2;
+        int y = (height - 140) / 2;
+        graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
+        if (!groups.isEmpty()) {
+            graphics.drawCenteredString(font, optionLabel, width / 2, height / 2 - 60, 0xFFFFFFFF);
+            graphics.drawCenteredString(font, pageLabel, width / 2, height / 2 - 84, 0xFF8899AA);
+        }
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override public boolean isPauseScreen() { return false; }
+}
+
+/** 类别详细配置：列出该类别下的逐项开关/数值，顶部返回主配置页。 */
+class LegacyLoliConfigDetailScreen extends Screen {
+
+    private final Screen parent;
+    private final LegacyLoliConfigGroup group;
+    private final List<String> names = new ArrayList<>();
+    private int page;
+    private Button booleanButton;
+    private EditBox valueField;
+    private Component pageLabel = Component.empty();
+    private Component optionLabel = Component.empty();
+
+    LegacyLoliConfigDetailScreen(Screen parent, LegacyLoliConfigGroup group) {
+        super(Component.translatable(group.labelKey));
+        this.parent = parent;
+        this.group = group;
+        for (String name : group.detailKeys) names.add(name);
+    }
+
+    private String currentName() {
+        return names.get(page);
+    }
+
+    @Override
+    public void init() {
+        clearWidgets();
+        if (names.isEmpty()) return;
+        if (page >= names.size()) page = names.size() - 1;
+        if (page < 0) page = 0;
+
+        int cx = width / 2;
+        int cy = height / 2;
+        addRenderableWidget(Button.builder(Component.literal("<"), b -> turnPage(-1))
+                .bounds(cx - 100, cy - 40, 20, 20).build());
+        addRenderableWidget(Button.builder(Component.literal(">"), b -> turnPage(1))
+                .bounds(cx + 80, cy - 40, 20, 20).build());
+
+        booleanButton = addRenderableWidget(Button.builder(Component.literal("false"), b -> {
+            String name = currentName();
+            boolean value = !Boolean.parseBoolean(LoliConfig.get(name));
+            LoliConfig.set(name, String.valueOf(value));
+            ModNetwork.sendGlobalConfig(name, String.valueOf(value));
+            b.setMessage(Component.literal(String.valueOf(value)));
+        }).bounds(cx - 40, cy - 10, 80, 20).build());
+
+        valueField = new EditBox(font, cx - 80, cy - 10, 160, 20, Component.empty());
+        valueField.setMaxLength(100);
+        addRenderableWidget(valueField);
+
+        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
+            applyValue();
+            Minecraft.getInstance().setScreen(parent);
+        }).bounds(cx - 100, cy + 20, 200, 20).build());
+
+        refreshControls();
+        refreshTexts();
+    }
+
+    private void refreshTexts() {
+        if (names.isEmpty()) {
+            pageLabel = Component.empty();
+            optionLabel = Component.empty();
+            return;
+        }
+        String name = currentName();
+        pageLabel = Component.translatable("gui.loliPage", page + 1, names.size());
+        optionLabel = Component.translatable("config.lolipickaxe.opt." + name);
+    }
+
+    private void refreshControls() {
+        if (names.isEmpty() || booleanButton == null || valueField == null) return;
+        String name = currentName();
+        boolean bool = LoliConfig.optionType(name) == com.anotherstar.lolipickaxe.config.LegacyGuiConfig.Type.BOOLEAN;
+        booleanButton.visible = bool;
+        booleanButton.active = bool;
+        valueField.visible = !bool;
+        valueField.active = !bool;
+        if (bool) booleanButton.setMessage(Component.literal(String.valueOf(Boolean.parseBoolean(LoliConfig.get(name)))));
+        else valueField.setValue(LoliConfig.get(name));
+    }
+
+    private void turnPage(int delta) {
+        applyValue();
+        if (names.isEmpty()) return;
+        page = Math.floorMod(page + delta, names.size());
+        init();
+    }
+
+    private void applyValue() {
+        if (names.isEmpty() || valueField == null || !valueField.visible) return;
+        String value = valueField.getValue();
+        LoliConfig.set(currentName(), value);
+        ModNetwork.sendGlobalConfig(currentName(), value);
+    }
+
+    @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean wasFocused = valueField != null && valueField.isFocused();
+        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+        if (wasFocused && valueField != null && !valueField.isFocused()) applyValue();
+        return handled;
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (keyCode == 257) {
+            applyValue();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
@@ -193,11 +387,7 @@ class LegacyLoliConfigScreen extends Screen {
         int y = (height - 140) / 2;
         graphics.blit(LegacyTextures.CONFIG, x, y, 0, 0, 220, 120);
         if (!names.isEmpty()) {
-            // 选项名（opt）在描述上方，和 1.12 原版配置页一致。
-            if (showTitle) {
-                graphics.drawCenteredString(font, optionTitle, width / 2, height / 2 - 72, 0xFFFFFFFF);
-            }
-            graphics.drawCenteredString(font, optionComment, width / 2, height / 2 - 60, 0xFFFFFFFF);
+            graphics.drawCenteredString(font, optionLabel, width / 2, height / 2 - 60, 0xFFFFFFFF);
             graphics.drawCenteredString(font, pageLabel, width / 2, height / 2 - 84, 0xFF8899AA);
         }
         super.render(graphics, mouseX, mouseY, partialTick);

@@ -17,7 +17,10 @@ public final class SetSmallLoliConfigPacket {
     public void handle(com.anotherstar.lolipickaxe.api.PacketContext ctx) {
         PacketHelper.work(ctx, player -> {
             ItemStack stack = ModNetwork.heldPickaxe(player);
-            if (stack.isEmpty() || stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) return;
+            if (stack.isEmpty()) return;
+            // 氪金萝莉只允许修改自己的单件挖掘范围；其余单件配置仍只属于普通萝莉。
+            if (stack.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem
+                    && !"diggingRange".equals(key)) return;
             // 「非制作者使用」开关只有制作者能改。
             if ("creatorOnly".equals(key)) {
                 java.util.UUID creator = com.anotherstar.lolipickaxe.core.Factorial.creator(stack);

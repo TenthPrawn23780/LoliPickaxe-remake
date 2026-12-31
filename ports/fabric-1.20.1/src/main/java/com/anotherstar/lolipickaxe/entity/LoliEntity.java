@@ -104,7 +104,7 @@ public class LoliEntity extends Monster implements DispersibleLoli {
         // 配置：实体萝莉是否进行攻击行为。
         if (!com.anotherstar.lolipickaxe.config.LoliConfig.loliEntityAttack) return false;
         if (target instanceof LivingEntity living) {
-            LoliCombat.forceKill(living, this.damageSources().mobAttack(this));
+            com.anotherstar.lolipickaxe.combat.Execution.forceKillFull(living, this.damageSources().mobAttack(this));
             return true;
         }
         return false;

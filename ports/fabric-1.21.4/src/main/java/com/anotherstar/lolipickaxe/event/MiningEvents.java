@@ -104,50 +104,108 @@ public final class MiningEvents {
         breakArea(level, player, stack, pos);
     }
 
+    /**
+     * 挖掘区域仍以点击方块为中心；但扫描顺序以玩家为中心由近到远。
+     * 这样即使达到一次性方块上限，前后左右也是均衡截断，不会只挖到面前一侧。
+     */
+    private static final class AreaScan {
+        final ServerLevel level;
+        final ServerPlayer player;
+        final ItemStack stack;
+        final BreakContext ctx;
+        final BlockPos center;
+        final BlockPos origin;
+        final int range;
+        final int limit;
+        final int maxScan;
+        int broken;
+        int scanned;
+        boolean truncated;
+        final java.util.List<BlockPos> fluidPositions = new java.util.ArrayList<>();
+        final java.util.List<FluidState> fluidStates = new java.util.ArrayList<>();
+
+        AreaScan(ServerLevel level, ServerPlayer player, ItemStack stack, BreakContext ctx, BlockPos center, int range, int limit, int maxScan) {
+            this.level = level;
+            this.player = player;
+            this.stack = stack;
+            this.ctx = ctx;
+            this.center = center;
+            this.origin = new BlockPos((int) Math.floor(player.getX()), (int) Math.floor(player.getY()), (int) Math.floor(player.getZ()));
+            this.range = range;
+            this.limit = limit;
+            this.maxScan = maxScan;
+        }
+
+        void run() {
+            int maxD = range + Math.max(Math.abs(origin.getX() - center.getX()),
+                    Math.max(Math.abs(origin.getY() - center.getY()), Math.abs(origin.getZ() - center.getZ())));
+            if (!visit(0, 0, 0)) return;
+            for (int d = 1; d <= maxD; d++) {
+                for (int x = -d; x <= d; x++) {
+                    for (int y = -d; y <= d; y++) {
+                        if (!visit(x, y, -d) || !visit(x, y, d)) return;
+                    }
+                }
+                for (int x = -d; x <= d; x++) {
+                    for (int z = -d + 1; z <= d - 1; z++) {
+                        if (!visit(x, -d, z) || !visit(x, d, z)) return;
+                    }
+                }
+                for (int y = -d + 1; y <= d - 1; y++) {
+                    for (int z = -d + 1; z <= d - 1; z++) {
+                        if (!visit(-d, y, z) || !visit(d, y, z)) return;
+                    }
+                }
+            }
+        }
+
+        private boolean visit(int sx, int sy, int sz) {
+            BlockPos pos = origin.offset(sx, sy, sz);
+            if (Math.abs(pos.getX() - center.getX()) > range
+                    || Math.abs(pos.getY() - center.getY()) > range
+                    || Math.abs(pos.getZ() - center.getZ()) > range) return true;
+            if (pos.equals(center)) return true;
+            if (++scanned > maxScan) {
+                truncated = true;
+                return false;
+            }
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir()) return true;
+            if (state.liquid()) {
+                if (!ctx.canMineLiquid) return true;
+                if (++broken > limit) {
+                    truncated = true;
+                    return false;
+                }
+                fluidPositions.add(pos);
+                fluidStates.add(state.getFluidState());
+                return true;
+            }
+            if (state.getDestroySpeed(level, pos) < 0 && !ctx.loli) return true;
+            if (++broken > limit) {
+                truncated = true;
+                return false;
+            }
+            breakBlock(level, player, stack, pos, state, ctx);
+            return true;
+        }
+    }
+
     private static void breakArea(ServerLevel level, ServerPlayer player, ItemStack stack, BlockPos center) {
         if (!LoliConfig.areaBreakEnabled) return;
         int range = Math.min(rangeOf(stack), maxRangeOf(stack));
         if (range <= 0) return;
+        // 整轮范围挖掘只读一次物品状态：单件设置、自动熔炼、自动收纳、黑名单都在这里定型。
         BreakContext ctx = BreakContext.of(stack);
-
-        int broken = 0;
-        int scanned = 0;
         int limit = Math.max(1, LoliConfig.areaBreakLimit);
         int maxScan = Math.max(200_000, limit * 8);
-        boolean truncated = false;
-        List<BlockPos> fluidPositions = new ArrayList<>();
-        List<FluidState> fluidStates = new ArrayList<>();
-        scan:
-        for (int dx = -range; dx <= range; dx++) {
-            for (int dy = -range; dy <= range; dy++) {
-                for (int dz = -range; dz <= range; dz++) {
-                    if (++scanned > maxScan) {
-                        truncated = true;
-                        break scan;
-                    }
-                    if (dx == 0 && dy == 0 && dz == 0) continue;
-                    BlockPos pos = center.offset(dx, dy, dz);
-                    BlockState state = level.getBlockState(pos);
-                    if (state.isAir()) continue;
-                    if (state.liquid()) {
-                        if (!ctx.canMineLiquid) continue;
-                        if (++broken > limit) {
-                            truncated = true;
-                            break scan;
-                        }
-                        fluidPositions.add(pos);
-                        fluidStates.add(state.getFluidState());
-                        continue;
-                    }
-                    if (state.getDestroySpeed(level, pos) < 0 && !ctx.loli) continue;
-                    if (++broken > limit) {
-                        truncated = true;
-                        break scan;
-                    }
-                    breakBlock(level, player, stack, pos, state, ctx);
-                }
-            }
-        }
+        AreaScan scan = new AreaScan(level, player, stack, ctx, center, range, limit, maxScan);
+        scan.run();
+        int broken = scan.broken;
+        int scanned = scan.scanned;
+        boolean truncated = scan.truncated;
+        java.util.List<BlockPos> fluidPositions = scan.fluidPositions;
+        java.util.List<FluidState> fluidStates = scan.fluidStates;
         flushBatch(level, player, stack, ctx);
         if (truncated) return;
         for (int i = 0; i < fluidPositions.size(); i++) {
@@ -218,6 +276,10 @@ public final class MiningEvents {
             return;
         }
 
+        // 首次自动收纳前必须给萝莉补建储物编号；否则数据只进内存缓存，
+        // 第一次打开储物室时重新生成编号会读到空文件，之前挖到的物品就消失了。
+        CompoundTag tagBefore = tagCopy(stack);
+        com.anotherstar.lolipickaxe.storage.LoliStoreRepository.ensureId(stack, player.getUUID());
         boolean multi = !positions.get(0).equals(positions.get(positions.size() - 1));
         CompoundTag snapshot = null;
         if (multi) {
@@ -226,7 +288,8 @@ public final class MiningEvents {
         }
 
         List<ItemStack> left = PagedPickaxeStorage.insert(stack, drops);
-        player.getInventory().setChanged();
+        // 储物数据在外部文件里，只有物品 NBT 确实变化（例如刚补建编号）才需要同步物品。
+        if (tagDiffers(stack, tagBefore)) player.getInventory().setChanged();
         if (left.isEmpty()) return;
 
         if (!multi) {
@@ -247,9 +310,19 @@ public final class MiningEvents {
             for (ItemStack item : rest) {
                 Block.popResource(level, pos, item);
             }
-            player.getInventory().setChanged();
+            if (tagDiffers(stack, tagBefore)) player.getInventory().setChanged();
             start = end;
         }
+    }
+
+
+    private static CompoundTag tagCopy(ItemStack stack) {
+        CompoundTag tag = com.anotherstar.lolipickaxe.api.ItemDataHolder.get().tag(stack);
+        return tag == null ? null : tag.copy();
+    }
+
+    private static boolean tagDiffers(ItemStack stack, CompoundTag before) {
+        return !java.util.Objects.equals(before, tagCopy(stack));
     }
 
     private static final class BreakContext {
@@ -358,6 +431,8 @@ public final class MiningEvents {
         BlockState state = player.serverLevel().getBlockState(pos);
         if (!state.liquid()) return;
         breakFluid(player.serverLevel(), pos, state, stack);
+        // 与点击方块一致：液体被挖掉后同样触发一次范围挖掘。
+        breakArea(player.serverLevel(), player, stack, pos);
     }
 
     public static boolean isBlacklisted(ItemStack pickaxe, BlockState state) {

@@ -126,7 +126,7 @@ public final class Execution {
                 return;
             }
 
-            boolean root = LoliConfig.rootAttack;
+            boolean root = LoliConfig.rootAttack || Boolean.TRUE.equals(FORCE_ROOT.get());
             DamageSource trueSource = killSource(source);
 
             // 先废掉图腾/免死/AI：必须在 hurt 之前做，否则图腾会在 hurt 内部救回。
@@ -333,12 +333,33 @@ public final class Execution {
         }
     }
 
+    /** 实体萝莉的完全体攻击：本次调用按完全体处理，不受玩家配置开关影响。 */
+    private static final ThreadLocal<Boolean> FORCE_ROOT = ThreadLocal.withInitial(() -> false);
+
+    /** 实体萝莉攻击入口：固定按氪金萝莉完全体强度判死。 */
+    public static void forceKillFull(LivingEntity target, DamageSource source) {
+        boolean previous = FORCE_ROOT.get();
+        FORCE_ROOT.set(true);
+        try {
+            forceKill(target, source);
+        } finally {
+            FORCE_ROOT.set(previous);
+        }
+    }
+
     /** 击杀后按类封杀后续生成；0 tick 表示永久。 */
     private static final java.util.Map<String, Long> BLOCKED_CLASSES = new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void recordKilledClass(Class<?> type) {
+        // 按类封杀已并入完全体攻击：只有完全体攻击开启时才记录。
+        if (!com.anotherstar.lolipickaxe.config.LoliConfig.rootAttack
+                && !Boolean.TRUE.equals(FORCE_ROOT.get())) return;
+        recordKilledClassForced(type);
+    }
+
+    /** 实体萝莉的完全体攻击固定按类封杀，不受玩家配置的完全体攻击开关影响。 */
+    public static void recordKilledClassForced(Class<?> type) {
         if (type == null) return;
-        if (!com.anotherstar.lolipickaxe.config.LoliConfig.antiEntity) return;
         int ticks = com.anotherstar.lolipickaxe.config.LoliConfig.antiEntityTicks;
         long until = ticks <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + ticks * 50L;
         BLOCKED_CLASSES.put(type.getName(), until);
@@ -346,7 +367,6 @@ public final class Execution {
 
     public static boolean shouldBlockClass(Class<?> type) {
         if (type == null) return false;
-        if (!com.anotherstar.lolipickaxe.config.LoliConfig.antiEntity) return false;
         Long until = BLOCKED_CLASSES.get(type.getName());
         if (until == null) return false;
         if (until < System.currentTimeMillis()) {

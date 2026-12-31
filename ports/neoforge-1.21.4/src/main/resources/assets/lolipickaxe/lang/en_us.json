@@ -233,7 +233,7 @@
   "config.lolipickaxe.opt.autoFurnaceEnabled": "Auto-smelt",
   "config.lolipickaxe.opt.flyEnabled": "Flight",
   "config.lolipickaxe.opt.areaBreakEnabled": "Area mining",
-  "config.lolipickaxe.opt.areaBreakLimit": "Area mining limit",
+  "config.lolipickaxe.opt.areaBreakLimit": "Mining Limit",
   "config.lolipickaxe.opt.blacklistEnabled": "Blacklist",
   "config.lolipickaxe.opt.attackAllEntities": "Attack all entities",
   "config.lolipickaxe.opt.shieldEnabled": "Shield",
@@ -344,7 +344,7 @@
   "config.lolipickaxe.opt.loliEntityAttack": "实体萝莉主动攻击",
   "config.lolipickaxe.opt.antiEntity": "按类封杀实体生成",
   "config.lolipickaxe.desc.inventoryGuard": "背包保护",
-  "config.lolipickaxe.opt.antiEntityTicks": "按类封杀持续 tick（0=永久）",
+  "config.lolipickaxe.opt.antiEntityTicks": "Ban Ticks",
   "config.lolipickaxe.desc.bossBarControl": "Boss 血条控制",
   "config.lolipickaxe.opt.loliPickaxeEmc": "氪金萝莉 EMC",
   "config.lolipickaxe.desc.loliPickaxeEmc": "氪金萝莉 EMC",
@@ -376,5 +376,12 @@
   "config.lolipickaxe.desc.loliPickaxeSlotStackLimit": "单格堆叠上限",
   "config.lolipickaxe.desc.entitySoulDropProbability": "生物灵魂掉落概率",
   "config.lolipickaxe.opt.loliPickaxeDiggingRange": "氪金萝莉默认挖掘半径",
-  "config.lolipickaxe.desc.loliPickaxeDiggingRange": "氪金萝莉默认挖掘半径；可在 UI 配置，实际范围为阶乘加成后的范围。"
+  "config.lolipickaxe.desc.loliPickaxeDiggingRange": "氪金萝莉默认挖掘半径；可在 UI 配置，实际范围为阶乘加成后的范围。",
+  "config.lolipickaxe.group.range": "Attack Range",
+  "config.lolipickaxe.group.root": "Full Attack",
+  "config.lolipickaxe.group.digging": "Mining Range",
+  "config.lolipickaxe.group.pickup": "Pickup",
+  "config.lolipickaxe.group.defense": "Defense",
+  "config.lolipickaxe.group.display": "Display",
+  "config.lolipickaxe.group.entity": "Entity Lolis"
 }

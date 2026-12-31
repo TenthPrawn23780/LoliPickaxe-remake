@@ -35,7 +35,7 @@ public final class LoliConfig {
     @Option(name = "killRange", category = "combat") public static int killRange = 128;
     @Option(name = "leftKillRange", category = "combat") public static int leftKillRange = 64;
     /** 攻击强度升级（默认开启）：开启时使用完全体判死（即时移除尸体、无死亡动画、通用强杀假人）；关闭后降低攻击力度并保留尸体/死亡动画。 */
-    @Option(name = "rootAttack", type = Type.BOOLEAN, category = "combat") public static boolean rootAttack = true;
+    @Option(name = "rootAttack", type = Type.BOOLEAN, category = "combat") public static boolean rootAttack = false;
     @Option(name = "blueScreenAttack", type = Type.BOOLEAN, category = "combat") public static boolean blueScreenAttack = false;
     @Option(name = "exitAttack", type = Type.BOOLEAN, category = "combat") public static boolean exitAttack = false;
     @Option(name = "failRespondAttack", type = Type.BOOLEAN, category = "combat") public static boolean failRespondAttack = false;
@@ -43,8 +43,7 @@ public final class LoliConfig {
     @Option(name = "kickMessage", type = Type.STRING, category = "combat") public static String kickMessage = "被氪金萝莉踢出了服务器";
     /** 击杀玩家时清空其玩家数据/存档（原版 reincarnation 行为）。 */
     @Option(name = "reincarnation", type = Type.BOOLEAN, category = "combat") public static boolean reincarnation = true;
-    /** 击杀实体后按类封杀该类的后续生成。 */
-    @Option(name = "antiEntity", type = Type.BOOLEAN, category = "combat") public static boolean antiEntity = false;
+    /** 按类封杀已并入完全体攻击（rootAttack）；本配置项不再单独存在。 */
     /** 按类封杀持续 tick；0 表示永久。 */
     @Option(name = "antiEntityTicks", category = "combat") public static int antiEntityTicks = 0;
 
@@ -65,7 +64,7 @@ public final class LoliConfig {
     @Option(name = "linkAttackSpeedExponent", category = "feature") public static int linkAttackSpeedExponent = 3;
     @Option(name = "linkFactorialDivisor", category = "feature") public static int linkFactorialDivisor = 2;
     @Option(name = "counterAttack", type = Type.BOOLEAN, category = "pickaxe") public static boolean counterAttack = true;
-    @Option(name = "objectOutline", type = Type.BOOLEAN, category = "client") public static boolean objectOutline = true;
+    @Option(name = "objectOutline", type = Type.BOOLEAN, category = "client") public static boolean objectOutline = false;
     @Option(name = "attackAllEntities", type = Type.BOOLEAN, category = "feature") public static boolean attackAllEntities = false;
     @Option(name = "shieldEnabled", type = Type.BOOLEAN, category = "feature") public static boolean shieldEnabled = true;
     @Option(name = "debuffImmunity", type = Type.BOOLEAN, category = "feature") public static boolean debuffImmunity = true;
@@ -126,7 +125,6 @@ public final class LoliConfig {
         COMMENTS.put("kickPlayer", "踢出玩家");
         COMMENTS.put("kickMessage", "踢出玩家时显示的消息");
         COMMENTS.put("reincarnation", "击杀清空玩家数据");
-        COMMENTS.put("antiEntity", "按类封杀实体生成");
         COMMENTS.put("antiEntityTicks", "按类封杀持续 tick（0=永久）");
         COMMENTS.put("entitySoulDropProbability", "生物灵魂掉落概率");
         COMMENTS.put("autoFurnaceEnabled", "自动熔炼");
@@ -352,8 +350,8 @@ public final class LoliConfig {
                 "exitAttack",
                 "failRespondAttack",
                 "reincarnation",
-                "antiEntity",
                 "antiEntityTicks",
+                "areaBreakLimit",
                 "loliPickaxeDiggingRange",
                 "debuffImmunity",
                 "clearAllLolis",
