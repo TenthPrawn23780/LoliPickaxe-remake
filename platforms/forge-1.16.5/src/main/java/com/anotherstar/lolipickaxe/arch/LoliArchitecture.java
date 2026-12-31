@@ -759,6 +759,10 @@ public final class LoliArchitecture {
         loadSpawnBans();
         if (!SELF_TEST.compareAndSet(false, true)) return;
         try {
+            LoliDynamicAgent.attach();
+        } catch (Throwable ignored) {
+        }
+        try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
             boolean ok = hasMethod(hooks, "allowRemove") && hasMethod(hooks, "allowDie") && hasMethod(hooks, "allowHurt");
             LOG.info("LoliPickaxe architecture self-test: hooks=" + (ok ? "ok" : "partial"));

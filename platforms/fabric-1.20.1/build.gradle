@@ -18,6 +18,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly files('../libs/jna/jna-5.14.0.jar')
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -46,6 +47,7 @@ java {
 }
 
 jar {
+    from zipTree('../libs/jna/jna-5.14.0.jar')
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }
     }

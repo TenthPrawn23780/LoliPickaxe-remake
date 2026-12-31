@@ -52,6 +52,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly files('../libs/jna/jna-5.14.0.jar')
     minecraft "net.minecraftforge:forge:${project.forge_version}"
     // 本版本完全独立、无任何外部模组前置：编译期与运行期都不依赖 JEI / Curios / Mekanism / ProjectE。
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
@@ -81,6 +82,7 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 jar {
+    from zipTree('../libs/jna/jna-5.14.0.jar')
     manifest {
         attributes([
             "Specification-Title"     : "lolipickaxe",

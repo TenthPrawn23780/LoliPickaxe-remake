@@ -53,6 +53,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly files('../libs/jna/jna-5.14.0.jar')
     // NeoForge 运行环境（含 Mixin、DataComponents、Capabilities）由 moddev 插件按 neoForge.version 提供。
     // 本模组不引入任何硬依赖：Curios / Mekanism / ProjectE / JEI 全部走软兼容。
 }
@@ -67,6 +68,7 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 tasks.named('jar', Jar) {
+    from zipTree('../libs/jna/jna-5.14.0.jar')
     manifest {
         attributes([
             "Specification-Title"     : "lolipickaxe",

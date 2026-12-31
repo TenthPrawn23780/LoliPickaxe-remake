@@ -52,6 +52,7 @@ repositories {
 }
 
 dependencies {
+    compileOnly files('../libs/jna/jna-5.14.0.jar')
     // forge_version 见 gradle.properties：1.21.1-52.0.20
     minecraft "net.minecraftforge:forge:${project.forge_version}"
     // JEI / Curios / Mekanism 为可选依赖，1.21.1 版本的 jar 需放到 libs/：
@@ -77,6 +78,7 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 jar {
+    from zipTree('../libs/jna/jna-5.14.0.jar')
     manifest {
         attributes([
             "Specification-Title"     : "lolipickaxe",
