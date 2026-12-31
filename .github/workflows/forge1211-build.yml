@@ -18,6 +18,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.8'
+      - name: 创建本地 MC client 占位 POM
+        run: |
+          mkdir -p "$HOME/.m2/repository/net/minecraft/client/1.21.1"
+          cat > "$HOME/.m2/repository/net/minecraft/client/1.21.1/client-1.21.1.pom" <<'EOF'
+          <project><modelVersion>4.0.0</modelVersion><groupId>net.minecraft</groupId><artifactId>client</artifactId><version>1.21.1</version></project>
+          EOF
       - name: 恢复预构建依赖缓存
         run: |
           mkdir -p "$HOME/.gradle/caches"
