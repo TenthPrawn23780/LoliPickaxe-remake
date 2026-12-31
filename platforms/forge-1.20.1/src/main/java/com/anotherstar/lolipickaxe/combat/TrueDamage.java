@@ -54,7 +54,7 @@ public final class TrueDamage {
             writeHealthBig(target, after);
         }
         // 只扣血，然后走原版 die（正常死亡动画/掉落）；不做 finalizeDeath、不强制 remove。
-        if (after.signum() <= 0 && !target.isRemoved()) {
+        if (after.signum() <= 0) {
             DamageSource source = attacker != null
                     ? attacker.damageSources().playerAttack(attacker)
                     : target.damageSources().genericKill();
@@ -62,14 +62,12 @@ public final class TrueDamage {
                     && com.anotherstar.lolipickaxe.config.LoliConfig.reincarnation) {
                 Execution.clearPlayerData(player);
             }
-            target.die(source);
+            if (!target.isRemoved()) target.die(source);
             if (!(target instanceof net.minecraft.world.entity.player.Player)) {
                 Execution.recordKilledClass(target.getClass());
             }
             if (!target.isRemoved()) Execution.startDeathCompletion(target, source);
-            if (!target.isRemoved() && target.isAlive()) {
-                Execution.forceKill(target, source);
-            }
+            Execution.forceKill(target, source);
         }
     }
 

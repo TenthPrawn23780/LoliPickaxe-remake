@@ -86,8 +86,6 @@ public final class Execution {
 
     public static void forceKill(LivingEntity target, DamageSource source, boolean skipHurt, boolean skipDie) {
         if (target == null || target.world.isRemote) return;
-        boolean rootRequested = LoliConfig.rootAttack || Boolean.TRUE.equals(FORCE_ROOT.get());
-        if (target.removed && !rootRequested) return;
         if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);
             return;
