@@ -169,7 +169,7 @@ class LegacyLoliConfigScreen extends Screen {
 
     private void openDetail() {
         applyValue();
-        ClientScreens.open(new LegacyLoliConfigDetailScreen(this, currentGroup()));
+        Minecraft.getInstance().displayGuiScreen(new LegacyLoliConfigDetailScreen(this, currentGroup()));
     }
 
     private void refreshTexts() {
@@ -316,7 +316,7 @@ class LegacyLoliConfigDetailScreen extends Screen {
 
         addButton(new Button(cx - 100, cy + 20, 200, 20, new TranslationTextComponent("gui.done"), b -> {
             applyValue();
-            ClientScreens.open(parent);
+            Minecraft.getInstance().displayGuiScreen(parent);
         }));
 
         refreshControls();
