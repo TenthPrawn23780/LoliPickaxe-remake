@@ -115,6 +115,11 @@ public final class LoliArchitecture {
         StateEntry old = STATES.get(uuid);
         State state = old == null ? State.NORMAL_DEATH : old.state;
         if (entity instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) state = State.PROTECTED;
+        if (state == State.NORMAL_DEATH) {
+            STATES.remove(uuid);
+            CANONICAL.remove(uuid);
+            return;
+        }
         StateEntry entry = new StateEntry(entity, state);
         STATES.put(uuid, entry);
         CANONICAL.put(uuid, entry);
@@ -138,7 +143,10 @@ public final class LoliArchitecture {
 
     public static void markNormal(Entity entity) {
         if (entity == null) return;
-        entry(entity, State.NORMAL_DEATH).state = State.NORMAL_DEATH;
+        UUID uuid = uuid(entity);
+        STATES.remove(uuid);
+        CANONICAL.remove(uuid);
+        DIRTY.remove(uuid);
     }
 
     public static State state(Entity entity) {
