@@ -87,22 +87,11 @@ jobs:
         with:
           name: ${{ inputs.artifact_name }}
           path: ${{ inputs.project_dir }}/build/libs/*.jar
-
-  release:
-    needs: [build]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: ${{ inputs.artifact_name }}
-          path: dist
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag }}
           name: ${{ inputs.release_name }}
           make_latest: true
-          files: |
-            dist/${{ inputs.jar_name }}
+          files: ${{ inputs.project_dir }}/build/libs/${{ inputs.jar_name }}
           fail_on_unmatched_files: false
+
