@@ -185,6 +185,7 @@ public final class ClientEffects {
                 }
             }
             if (entity == null) return;
+            forceClientRemove(world, entity);
             for (String name : new String[]{"discard", "remove"}) {
                 for (java.lang.reflect.Method m : entity.getClass().getMethods()) {
                     if (m.getParameterCount() == 0 && m.getName().equals(name)) {
@@ -198,6 +199,120 @@ public final class ClientEffects {
         }
     }
 
+
+
+    private static void forceClientRemove(Object world, Object entity) {
+        try {
+            Object id = invokeNoArg(entity, "getId", "getEntityId");
+            java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+            deepRemove(world, entity, id, 3, seen);
+        } catch (Throwable ignored) {
+        }
+        setField(entity, "removed", Boolean.TRUE);
+        try {
+            Class<?> reason = Class.forName("net.minecraft.world.entity.Entity$RemovalReason");
+            Object killed = null;
+            for (Object c : reason.getEnumConstants()) {
+                if ("KILLED".equals(((Enum<?>) c).name())) killed = c;
+            }
+            if (killed != null) setField(entity, "removalReason", killed);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void deepRemove(Object root, Object target, Object id, int depth, java.util.Set<Object> seen) {
+        if (root == null || depth < 0 || root == target || !seen.add(root)) return;
+        if (root instanceof java.util.Map) {
+            java.util.Map<?, ?> map = (java.util.Map<?, ?>) root;
+            try { map.remove(target); } catch (Throwable ignored) {}
+            if (id != null) try { map.remove(id); } catch (Throwable ignored) {}
+            try {
+                java.util.Iterator<?> it = map.entrySet().iterator();
+                while (it.hasNext()) {
+                    java.util.Map.Entry<?, ?> entry = (java.util.Map.Entry<?, ?>) it.next();
+                    if (entry.getValue() == target) it.remove();
+                }
+            } catch (Throwable ignored) {}
+            if (depth > 0 && map.size() <= 4096) {
+                for (Object value : new java.util.ArrayList<>(map.values())) {
+                    if (value == null || value == target) continue;
+                    if (value instanceof java.util.Map || value instanceof java.util.Collection) {
+                        deepRemove(value, target, id, depth - 1, seen);
+                    } else if (depth > 1 && !(value instanceof Class) && !(value instanceof String)
+                            && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
+                        deepRemove(value, target, id, depth - 1, seen);
+                    }
+                }
+            }
+            return;
+        }
+        if (root instanceof java.util.Collection) {
+            try { ((java.util.Collection<?>) root).remove(target); } catch (Throwable ignored) {}
+            if (depth > 0) {
+                for (java.lang.reflect.Field f : allFields(root.getClass())) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                    try {
+                        f.setAccessible(true);
+                        Object value = f.get(root);
+                        if (value != null && value != target && value != root) {
+                            if (value instanceof java.util.Map || value instanceof java.util.Collection) {
+                                deepRemove(value, target, id, depth - 1, seen);
+                            } else if (depth > 1 && !(value instanceof Class) && !(value instanceof String)
+                                    && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
+                                deepRemove(value, target, id, depth - 1, seen);
+                            }
+                        }
+                    } catch (Throwable ignored) {}
+                }
+            }
+            return;
+        }
+        if (depth == 0) return;
+        for (java.lang.reflect.Field f : allFields(root.getClass())) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            try {
+                f.setAccessible(true);
+                Object value = f.get(root);
+                if (value == null || value == target || value == root) continue;
+                if (value instanceof java.util.Map || value instanceof java.util.Collection) {
+                    deepRemove(value, target, id, depth - 1, seen);
+                } else if (depth > 1 && !(value instanceof Class) && !(value instanceof String)
+                        && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
+                    deepRemove(value, target, id, depth - 1, seen);
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static Object invokeNoArg(Object target, String... names) {
+        for (String name : names) {
+            try {
+                java.lang.reflect.Method m = target.getClass().getMethod(name);
+                m.setAccessible(true);
+                return m.invoke(target);
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    private static void setField(Object target, String name, Object value) {
+        for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                java.lang.reflect.Field f = c.getDeclaredField(name);
+                f.setAccessible(true);
+                f.set(target, value);
+                return;
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static java.util.List<java.lang.reflect.Field> allFields(Class<?> type) {
+        java.util.List<java.lang.reflect.Field> list = new java.util.ArrayList<>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) list.add(f);
+        }
+        return list;
+    }
 
     private static void setEntityHealthById(Minecraft mc, int id, float health) {
         try {
