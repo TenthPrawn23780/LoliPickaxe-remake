@@ -1,61 +1,18 @@
 name: forge1165-build
-
 on:
   workflow_dispatch:
 permissions:
-  contents: read
-
+  contents: write
 jobs:
-  forge1165:
-    name: Forge 1.16.5
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '8'
-      - uses: gradle/actions/setup-gradle@v3
-        with:
-          gradle-version: '7.6.4'
-      - name: 创建本地 MC client 占位 POM
-        run: |
-          mkdir -p "$HOME/.m2/repository/net/minecraft/client/1.16.5"
-          cat > "$HOME/.m2/repository/net/minecraft/client/1.16.5/client-1.16.5.pom" <<'EOF'
-          <project><modelVersion>4.0.0</modelVersion><groupId>net.minecraft</groupId><artifactId>client</artifactId><version>1.16.5</version></project>
-          EOF
-      - name: 恢复预构建依赖缓存
-        run: |
-          mkdir -p "$HOME/.gradle/caches"
-          curl -L --fail --retry 3 -o /tmp/gradle-cache.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache.tar.gz"
-          tar -xzf /tmp/gradle-cache.tar.gz -C "$HOME/.gradle/caches"
-          curl -L --fail --retry 3 -o /tmp/gradle-meta.tar.gz "https://github.com/TenthPrawn23780/LoliPickaxe-remake/releases/download/gradle-cache-v1/gradle-cache-meta.tar.gz"
-          tar -xzf /tmp/gradle-meta.tar.gz -C "$HOME/.gradle/caches"
-      - name: 构建 Forge 1.16.5 jar
-        working-directory: ports/forge-1.16.5
-        id: build
-        run: gradle clean build --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: forge-1.16.5-jars
-          path: ports/forge-1.16.5/build/libs/*.jar
-
-  release:
-    name: 发布到 v2.0.7
-    needs: [forge1165]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: forge-1.16.5-jars
-          path: dist
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v2.0.7
-          name: 氪金萝莉 LoliPickaxe-remake v2.0.7
-          make_latest: true
-          files: |
-            dist/LoliPickaxe-remake-1.16.5-2.0.7.jar
-          fail_on_unmatched_files: false
+  build:
+    uses: ./.github/workflows/_platform-build.yml
+    with:
+      platform: forge
+      project_dir: ports/forge-1.16.5
+      artifact_name: forge-1.16.5-jars
+      jar_name: LoliPickaxe-remake-1.16.5-2.0.7.jar
+      java_version: '8'
+      gradle_version: '7.6.4'
+      minecraft_version: '1.16.5'
+      release_tag: v2.0.7
+      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.7
