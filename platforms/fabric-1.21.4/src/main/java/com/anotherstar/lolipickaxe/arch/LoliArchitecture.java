@@ -397,6 +397,54 @@ public final class LoliArchitecture {
         }
     }
 
+
+    private static Method findMethodByArity(Class<?> type, String name, int arity) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (Method m : c.getDeclaredMethods()) {
+                if (m.getName().equals(name) && m.getParameterTypes().length == arity) {
+                    m.setAccessible(true);
+                    return m;
+                }
+            }
+        }
+        return null;
+    }
+
+    public static void registerPolicy(DamagePolicy policy) {
+        if (policy == null) return;
+        synchronized (POLICIES) { POLICIES.add(policy); }
+    }
+
+    public static void eraseArea(Object level, double x, double y, double z, double radius, DamageSource source) {
+        if (level == null || radius <= 0) return;
+        try {
+            Object aabb = null;
+            for (String name : new String[]{"net.minecraft.world.phys.AABB", "net.minecraft.util.math.AxisAlignedBB"}) {
+                try {
+                    Class<?> c = Class.forName(name);
+                    aabb = c.getConstructor(double.class, double.class, double.class, double.class, double.class, double.class)
+                            .newInstance(x - radius, y - radius, z - radius, x + radius, y + radius, z + radius);
+                    break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (aabb == null) return;
+            Method method = findMethodByArity(level.getClass(), "getEntitiesOfClass", 3);
+            if (method == null) method = findMethodByArity(level.getClass(), "getEntitiesWithinAABB", 3);
+            if (method == null) return;
+            Object result = method.invoke(level, LivingEntity.class, aabb, (java.util.function.Predicate<Entity>) e -> true);
+            if (!(result instanceof java.util.Collection)) return;
+            for (Object o : new ArrayList<Object>((java.util.Collection<?>) result)) {
+                if (!(o instanceof LivingEntity)) continue;
+                LivingEntity entity = (LivingEntity) o;
+                if (state(entity) == State.PROTECTED) continue;
+                if (entity.getClass().getName().contains("Player")) continue;
+                Execution.forceKill(entity, source);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void selfTest() {
         if (!SELF_TEST.compareAndSet(false, true)) return;
         try {
