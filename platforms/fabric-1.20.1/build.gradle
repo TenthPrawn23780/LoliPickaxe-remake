@@ -47,7 +47,6 @@ java {
 }
 
 jar {
-    from zipTree('../libs/jna/jna-5.14.0.jar')
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }
     }

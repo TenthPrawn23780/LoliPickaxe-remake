@@ -732,12 +732,10 @@ public final class LoliArchitecture {
     public static void selfTest() {
         loadSpawnBans();
         if (!SELF_TEST.compareAndSet(false, true)) return;
-        if (!isAndroid()) {
-            try {
-                LoliDynamicAgent.attach();
-                LoliSelfHeal.retransform();
-            } catch (Throwable ignored) {
-            }
+        try {
+            LoliDynamicAgent.attach();
+            LoliSelfHeal.retransform();
+        } catch (Throwable ignored) {
         }
         try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");

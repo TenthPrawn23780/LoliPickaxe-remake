@@ -78,7 +78,6 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 jar {
-    from zipTree('../libs/jna/jna-5.14.0.jar')
     manifest {
         attributes([
             "Specification-Title"     : "lolipickaxe",
