@@ -62,6 +62,10 @@ public abstract class ServerPacketFilterMixin {
         if (receiver == null) return;
         // 先做 O(1) 的受保护判定；普通玩家的每个出站包都不再走反射取 connection。
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
+        if (packet.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("disconnect")) {
+            ci.cancel();
+            return;
+        }
         Connection connection = connectionOf(self);
         if (connection == null) return;
 

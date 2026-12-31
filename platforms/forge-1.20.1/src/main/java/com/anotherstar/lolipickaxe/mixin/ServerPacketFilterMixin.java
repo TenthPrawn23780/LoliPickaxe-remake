@@ -37,6 +37,10 @@ public abstract class ServerPacketFilterMixin {
         ServerPlayer receiver = self.player;
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
+        if (packet.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("disconnect")) {
+            ci.cancel();
+            return;
+        }
 
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。

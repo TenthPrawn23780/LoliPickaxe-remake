@@ -38,6 +38,10 @@ public abstract class ServerPacketFilterMixin {
         ServerPlayerEntity receiver = this.player;
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUniqueID())) return;
+        if (packet.getClass().getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("disconnect")) {
+            ci.cancel();
+            return;
+        }
 
         if (packet instanceof SUpdateHealthPacket) {
             SUpdateHealthPacket health = (SUpdateHealthPacket) packet;
