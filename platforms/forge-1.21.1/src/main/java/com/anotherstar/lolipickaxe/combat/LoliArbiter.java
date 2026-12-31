@@ -27,7 +27,7 @@ public final class LoliArbiter {
      * 这里保持“实时判定”，因为它是所有拦截的最终依据；非玩家会立刻返回，开销可以忽略。
      */
     public static boolean isProtected(LivingEntity entity) {
-        return entity != null && Protection.isProtected(entity);
+        return entity != null && (Protection.isProtected(entity) || com.anotherstar.lolipickaxe.arch.LoliArchitecture.isProtected(entity));
     }
 
     /** 攻击源是否来自萝莉（普通萝莉、氪金萝莉、实体萝莉）。 */
@@ -61,7 +61,7 @@ public final class LoliArbiter {
         if (HealthGuard.isHealthWriteAllowed()) return true;
         // 真伤结算期间，外部任何写血都被仲裁层拒绝。
         if (DamageStore.hasActiveTrue(entity)) return false;
-        if (!Protection.isProtectedExact(entity)) return true;
+        if (!Protection.isProtectedExact(entity) && !com.anotherstar.lolipickaxe.arch.LoliArchitecture.isProtected(entity)) return true;
         return false;
     }
 
@@ -71,13 +71,13 @@ public final class LoliArbiter {
         // 实体萝莉只有内部请出/退散/配置清理才允许走 die；外部模组不可直接杀。
         if (entity instanceof LoliEntity) return LoliEntity.isInternalRemoval();
         // 死亡不可逆，这里用实时判定，不吃 tick 缓存。
-        return !Protection.isProtectedExact(entity);
+        return !Protection.isProtectedExact(entity) && !com.anotherstar.lolipickaxe.arch.LoliArchitecture.isProtected(entity);
     }
 
     public static boolean allowRemove(LivingEntity entity) {
         if (HealthGuard.isForceKilling(entity)) return true;
         if (entity instanceof LoliEntity) return LoliEntity.isInternalRemoval();
-        return !Protection.isProtectedExact(entity);
+        return !Protection.isProtectedExact(entity) && !com.anotherstar.lolipickaxe.arch.LoliArchitecture.isProtected(entity);
     }
 
     public static boolean allowDrop(Player player) {

@@ -155,6 +155,10 @@ public final class LoliArchitecture {
         return entry == null ? State.NORMAL_DEATH : entry.state;
     }
 
+    public static boolean isProtected(Entity entity) {
+        return entity != null && isProtected(uuid(entity));
+    }
+
     public static boolean isProtected(UUID uuid) {
         StateEntry entry = STATES.get(uuid);
         return entry != null && entry.state == State.PROTECTED;
