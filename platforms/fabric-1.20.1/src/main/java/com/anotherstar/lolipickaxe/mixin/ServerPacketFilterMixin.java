@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerCombatKillPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.protocol.game.ServerboundChatCommandPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import org.spongepowered.asm.mixin.Mixin;
@@ -102,4 +103,19 @@ public abstract class ServerPacketFilterMixin {
             }
         }
     }
+
+    @Inject(method = "handleChatCommand", at = @At("HEAD"), cancellable = true)
+    private void loli$guardCommand(ServerboundChatCommandPacket packet, CallbackInfo ci) {
+        ServerGamePacketListenerImpl self = (ServerGamePacketListenerImpl) (Object) this;
+        ServerPlayer receiver = self.player;
+        if (receiver == null || !VirtualEngine.serverProtected(receiver.getUUID())) return;
+        String command = packet.command();
+        if (command == null) return;
+        String c = command.trim().toLowerCase(java.util.Locale.ROOT);
+        if (c.startsWith("data ") || c.startsWith("tp ") || c.startsWith("teleport ")
+                || c.startsWith("kill ") || c.startsWith("clear ")) {
+            ci.cancel();
+        }
+    }
+
 }
