@@ -177,6 +177,10 @@ public final class LoliArchitecture {
         DIRTY.remove(uuid);
     }
 
+    private static UUID uuid(Entity entity) {
+        return entity.getUUID();
+    }
+
     private static StateEntry entry(Entity entity, State fallback) {
         UUID uuid = entity.getUUID();
         StateEntry entry = STATES.get(uuid);
