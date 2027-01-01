@@ -68,6 +68,11 @@ final class LoliUniversalPatcher {
                     wrapReturns(m, Opcodes.IRETURN, "finalizeInvulnerable", "(Ljava/lang/Object;Z)Z"); changed = true;
                 } else if ("(F)V".equals(m.desc) && isAny(m.name, "setHealth", "m_21153_")) {
                     injectSetHealth(m); changed = true;
+                } else if ("(F)V".equals(m.desc) && isAny(m.name, "setAbsorptionAmount", "m_7910_")) {
+                    injectAbsorptionGuard(m); changed = true;
+                } else if ("(Lnet/minecraft/world/damagesource/DamageSource;F)Z".equals(m.desc)
+                        && isAny(m.name, "hurt", "m_6469_")) {
+                    injectDamageSanitize(m); changed = true;
                 } else if ("(Lnet/minecraft/world/damagesource/DamageSource;)V".equals(m.desc)
                         && isAny(m.name, "die", "m_6667_")) {
                     injectVoidGuard(m, "allowDie"); changed = true;
@@ -360,5 +365,26 @@ final class LoliUniversalPatcher {
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static void injectAbsorptionGuard(MethodNode m) {
+        InsnList insns = new InsnList();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new VarInsnNode(Opcodes.FLOAD, 1));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "com/anotherstar/lolipickaxe/combat/LoliMathGuard", "clampAbsorptionFor",
+                "(Ljava/lang/Object;F)F", false));
+        insns.add(new VarInsnNode(Opcodes.FSTORE, 1));
+        m.instructions.insert(insns);
+    }
+
+    private static void injectDamageSanitize(MethodNode m) {
+        InsnList insns = new InsnList();
+        insns.add(new VarInsnNode(Opcodes.FLOAD, 2));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "com/anotherstar/lolipickaxe/combat/LoliMathGuard", "sanitizeDamage",
+                "(F)F", false));
+        insns.add(new VarInsnNode(Opcodes.FSTORE, 2));
+        m.instructions.insert(insns);
     }
 }
