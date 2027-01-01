@@ -96,38 +96,61 @@ public final class AreaAttackEvents {
         java.math.BigDecimal extraBig = trueDmg
                 ? com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack)
                 : java.math.BigDecimal.ZERO;
-        for (LivingEntity target : player.world.getEntitiesWithinAABB(LivingEntity.class,
+        final double fDamage = damage;
+        final java.math.BigDecimal fExtra = extraBig;
+        final boolean fLoli = loli;
+        final boolean fAllowed = allowed;
+        java.util.List<LivingEntity> targets = player.world.getEntitiesWithinAABB(LivingEntity.class,
                 player.getBoundingBox().grow(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
-                        && (allEntities || e instanceof net.minecraft.entity.monster.MonsterEntity))) {
-            // 实体萝莉不受伤、不被击杀，但仍计入攻击数量提示。
-            if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                count++;
-                continue;
-            }
-            if (loli && allowed) {
-                // 氪金萝莉：范围攻击直接判定死亡（掉线打击仅近战左键触发，不在范围内触发）。
-                LoliCombat.hitWithLoli(target, player, true);
-            } else if (loli) {
-                // 非制作者：只造成普通范围伤害，不触发萝莉真伤/处决。
-                target.hurtResistantTime = 0;
-                target.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), damageToFloat(damage));
-            } else {
-                // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
-                target.hurtResistantTime = 0;
-                target.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), damageToFloat(damage));
-                if (extraBig.signum() > 0) {
-                    com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,
-                            java.math.BigDecimal.ZERO, extraBig);
+                        && (allEntities || e instanceof net.minecraft.entity.monster.MonsterEntity));
+        if (targets.size() <= 32) {
+            for (LivingEntity target : targets) {
+                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
+                    count++;
+                    continue;
                 }
+                applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
+                setSwingCooldown(player, cooldown);
+                count++;
             }
-            setSwingCooldown(player, cooldown);
-            count++;
+        } else {
+            long gameTime = player.world.getGameTime();
+            for (LivingEntity target : targets) {
+                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
+                    count++;
+                    continue;
+                }
+                com.anotherstar.lolipickaxe.combat.LoliAreaKillScheduler.submit(() -> {
+                    if (player.removed || player.world.isRemote) return;
+                    if (target.removed || !target.isAlive()) return;
+                    applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
+                }, gameTime);
+                count++;
+            }
         }
         player.resetCooldown();
         setSwingCooldown(player, cooldown);
         return count;
     }
+
+    private static void applyAreaTarget(PlayerEntity player, LivingEntity target, boolean loli, boolean allowed,
+                                        double damage, java.math.BigDecimal extraBig) {
+        if (loli && allowed) {
+            LoliCombat.hitWithLoli(target, player, true);
+        } else if (loli) {
+            target.hurtResistantTime = 0;
+            target.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), damageToFloat(damage));
+        } else {
+            target.hurtResistantTime = 0;
+            target.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(player), damageToFloat(damage));
+            if (extraBig.signum() > 0) {
+                com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,
+                        java.math.BigDecimal.ZERO, extraBig);
+            }
+        }
+    }
+
 
     /**
      * 1.16.5 的 {@code LivingEntity#ticksSinceLastSwing} 是 protected 字段，没有公开读写方法，
