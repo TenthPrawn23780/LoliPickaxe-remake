@@ -29,6 +29,9 @@ public final class LoliRuntime {
         LoliPurgeState.prune(gameTime);
         LoliEventBusGuard.protectBus();
         LoliFieldBacktrack.prune();
+        LoliPlayerProtection.prune();
+        LoliVault.prune();
+        LoliAuthority.prune();
     }
 
     /**
@@ -51,6 +54,8 @@ public final class LoliRuntime {
     public static void onPlayerLeave(UUID id) {
         if (id == null) return;
         LoliProtectionRegistry.forget(id);
+        LoliPlayerProtection.forget(id);
+        LoliVault.remove(id);
         LoliStateGuard.forget(id);
     }
 
