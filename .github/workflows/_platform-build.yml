@@ -70,8 +70,8 @@ jobs:
           EOF
       - name: 构建 jar
         working-directory: ${{ inputs.project_dir }}
-        timeout-minutes: 12
-        run: gradle build --no-daemon --info
+        timeout-minutes: 45
+        run: gradle build --no-daemon
       - name: 上传 Forge 依赖缓存
         if: inputs.platform == 'forge' && inputs.warm_cache
         run: |
