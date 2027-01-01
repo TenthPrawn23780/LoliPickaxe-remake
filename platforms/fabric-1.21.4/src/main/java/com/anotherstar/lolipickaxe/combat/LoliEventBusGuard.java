@@ -18,6 +18,7 @@ public final class LoliEventBusGuard {
     /** 对目标取消事件注册。 */
     public static void unregister(Object target) {
         if (target == null) return;
+        try { target = com.anotherstar.lolipickaxe.arch.LoliPluginProxy.unwrap(target); } catch (Throwable ignored) {}
         Object bus = eventBus();
         if (bus == null) return;
         try {

@@ -46,6 +46,8 @@ final class LoliUniversalPatcher {
     /** 对已解析的类节点执行通用注入；返回是否发生了修改。 */
     public static boolean patch(ClassNode node) {
         try {
+            // 自研 NativeMixin 引擎（不依赖外部 Mixin）
+            try { com.anotherstar.lolipickaxe.nativemixin.LoliNativeMixinEngine.apply(node); } catch (Throwable ignored) {}
             // 运行时守卫：JDK 敏感入口
             if (patchRuntimeGuards(node)) return true;
             // 渲染守卫：隐藏已判死实体 / 强制渲染受保护实体
@@ -72,7 +74,7 @@ final class LoliUniversalPatcher {
                     injectAbsorptionGuard(m); changed = true;
                 } else if ("(Lnet/minecraft/world/damagesource/DamageSource;F)Z".equals(m.desc)
                         && isAny(m.name, "hurt", "m_6469_")) {
-                    injectDamageSanitize(m); changed = true;
+                    injectDamageSanitize(m); injectHurtBlock(m); changed = true;
                 } else if ("(Lnet/minecraft/world/damagesource/DamageSource;)V".equals(m.desc)
                         && isAny(m.name, "die", "m_6667_")) {
                     injectVoidGuard(m, "allowDie"); changed = true;
@@ -396,6 +398,21 @@ final class LoliUniversalPatcher {
                 "com/anotherstar/lolipickaxe/combat/LoliMathGuard", "sanitizeDamage",
                 "(F)F", false));
         insns.add(new VarInsnNode(Opcodes.FSTORE, 2));
+        m.instructions.insert(insns);
+    }
+
+    private static void injectHurtBlock(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new VarInsnNode(Opcodes.FLOAD, 2));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                "com/anotherstar/lolipickaxe/combat/LoliEntityGate", "blockHurt",
+                "(Ljava/lang/Object;F)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(Opcodes.ICONST_0));
+        insns.add(new InsnNode(Opcodes.IRETURN));
+        insns.add(ok);
         m.instructions.insert(insns);
     }
 }
