@@ -39,6 +39,7 @@ public final class LoliPermanentClear {
             if (id == null) return;
             if (CLEARED.containsKey(id)) return;
             CLEARED.put(id, 0L);
+            LoliPurgeState.mark(id);
             LoliEntityFloodGuard.track(target);
         } catch (Throwable ignored) {
         }
@@ -50,7 +51,7 @@ public final class LoliPermanentClear {
     public static boolean isCleared(LivingEntity target) {
         if (target == null) return false;
         try {
-            return CLEARED.containsKey(target.getUUID());
+            return CLEARED.containsKey(target.getUUID()) || LoliPurgeState.isDead(target.getUUID());
         } catch (Throwable ignored) {
             return false;
         }
@@ -60,7 +61,7 @@ public final class LoliPermanentClear {
      * 目标是否已被永久清除登记（按 UUID）。
      */
     public static boolean isCleared(UUID id) {
-        return id != null && CLEARED.containsKey(id);
+        return id != null && (CLEARED.containsKey(id) || LoliPurgeState.isDead(id));
     }
 
     /**
