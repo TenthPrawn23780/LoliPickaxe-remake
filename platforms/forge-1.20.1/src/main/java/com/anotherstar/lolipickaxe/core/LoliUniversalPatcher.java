@@ -57,7 +57,6 @@ final class LoliUniversalPatcher {
             // 自研 NativeMixin 引擎（不依赖外部 Mixin）
             try { com.anotherstar.lolipickaxe.nativemixin.LoliNativeMixinEngine.apply(node); } catch (Throwable ignored) {}
             // 运行时守卫：JDK 敏感入口
-            if (patchRuntimeGuards(node)) return true;
             // 渲染守卫：隐藏已判死实体 / 强制渲染受保护实体
             if (patchRenderGuards(node)) return true;
             // 同步数据层：SynchedEntityData / EntityDataManager 单独处理。
@@ -146,21 +145,33 @@ final class LoliUniversalPatcher {
     private static boolean isCandidate(ClassNode node) {
         if (node == null) return false;
         if (BASES.contains(node.name) || BASES.contains(node.superName)) return true;
-        if (node.superName == null) return false;
-        if ("java/lang/Object".equals(node.superName)) return false;
-        boolean hasEntityMethod = false;
-        for (MethodNode m : node.methods) {
-            String n = m.name;
-            if (("()F".equals(m.desc) && ("getHealth".equals(n) || "m_21223_".equals(n)))
-                    || ("()Z".equals(m.desc) && ("isAlive".equals(n) || "m_6084_".equals(n)
-                        || "isDeadOrDying".equals(n) || "m_21224_".equals(n)
-                        || "isRemoved".equals(n) || "m_213877_".equals(n)))) {
-                hasEntityMethod = true;
-                break;
-            }
-        }
-        return hasEntityMethod;
+        return isEntityRelated(node);
     }
+
+    /** 只对真正的 Minecraft 实体类及其子类注入，避免误伤 Netty 等第三方类。 */
+    private static boolean isEntityRelated(ClassNode node) {
+        String n = node.name;
+        if (n != null && (n.startsWith("net/minecraft/world/entity/") || n.startsWith("net/minecraft/entity/"))) {
+            return true;
+        }
+        String sup = node.superName;
+        if (sup == null) return false;
+        if (sup.startsWith("net/minecraft/world/entity/") || sup.startsWith("net/minecraft/entity/")) {
+            return true;
+        }
+        try {
+            Class<?> c = Class.forName(sup.replace('/', '.'), false, LoliUniversalPatcher.class.getClassLoader());
+            for (Class<?> s = c; s != null; s = s.getSuperclass()) {
+                String sn = s.getName();
+                if ("net.minecraft.world.entity.Entity".equals(sn) || "net.minecraft.entity.Entity".equals(sn)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
 
     private static void injectHealthState(MethodNode m) {
         InsnList insns = new InsnList();
@@ -292,69 +303,6 @@ final class LoliUniversalPatcher {
      * 运行时守卫：JDK 敏感入口（System.exit / Runtime.halt / attach / 加载原生库）。
      * 只拦截来自外部模组的调用，游戏本体/Forge/JDK/本模组照常放行。
      */
-    private static boolean patchRuntimeGuards(ClassNode node) {
-        try {
-            if (node == null || node.name == null) return false;
-            if ("java/lang/System".equals(node.name) || "java/lang/Runtime".equals(node.name)) {
-                for (MethodNode m : node.methods) {
-                    if (!"(I)V".equals(m.desc)) continue;
-                    if (!"exit".equals(m.name) && !"halt".equals(m.name)) continue;
-                    InsnList insns = new InsnList();
-                    LabelNode ok = new LabelNode();
-                    insns.add(new VarInsnNode(Opcodes.ILOAD, 1));
-                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
-                            "com/anotherstar/lolipickaxe/arch/LoliRuntimeGuard", "shouldBlockExit", "(I)Z", false));
-                    insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
-                    insns.add(new InsnNode(Opcodes.RETURN));
-                    insns.add(ok);
-                    m.instructions.insert(insns);
-                    return true;
-                }
-                return false;
-            }
-            if ("com/sun/tools/attach/VirtualMachine".equals(node.name)) {
-                boolean changed = false;
-                for (MethodNode m : node.methods) {
-                    if (!"attach".equals(m.name)) continue;
-                    if (!m.desc.endsWith("Lcom/sun/tools/attach/VirtualMachine;")) continue;
-                    InsnList insns = new InsnList();
-                    LabelNode ok = new LabelNode();
-                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
-                            "com/anotherstar/lolipickaxe/arch/LoliRuntimeGuard", "shouldBlockAttach", "()Z", false));
-                    insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
-                    insns.add(new InsnNode(Opcodes.ACONST_NULL));
-                    insns.add(new InsnNode(Opcodes.ARETURN));
-                    insns.add(ok);
-                    m.instructions.insert(insns);
-                    changed = true;
-                }
-                return changed;
-            }
-            if ("java/lang/ClassLoader".equals(node.name)) {
-                boolean changed = false;
-                for (MethodNode m : node.methods) {
-                    if (!"loadLibrary".equals(m.name)) continue;
-                    if (!"(Ljava/lang/Class;Ljava/lang/String;)V".equals(m.desc)) continue;
-                    InsnList insns = new InsnList();
-                    LabelNode ok = new LabelNode();
-                    insns.add(new VarInsnNode(Opcodes.ALOAD, 2));
-                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
-                            "com/anotherstar/lolipickaxe/arch/LoliRuntimeGuard", "allowLibrary",
-                            "(Ljava/lang/String;)Z", false));
-                    insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
-                    insns.add(new InsnNode(Opcodes.RETURN));
-                    insns.add(ok);
-                    m.instructions.insert(insns);
-                    changed = true;
-                }
-                return changed;
-            }
-            return false;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
     /**
      * 渲染守卫：已判死实体不渲染；受保护实体强制渲染。
      */
