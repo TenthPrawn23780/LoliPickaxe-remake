@@ -167,7 +167,7 @@ public final class LoliExistenceJudge {
         } catch (Throwable ignored) {
         }
         try {
-            Class<?> type = Class.forName("net.minecraft.entity.Entity$RemovalReason");
+            Class<?> type = Class.forName("net.minecraft.world.entity.Entity$RemovalReason");
             for (Object constant : type.getEnumConstants()) {
                 if (name.equals(((Enum<?>) constant).name())) return constant;
             }
@@ -178,7 +178,7 @@ public final class LoliExistenceJudge {
 
     private static Object noneCallback() {
         for (String name : new String[]{"net.minecraft.world.level.entity.EntityInLevelCallback",
-                "net.minecraft.entity.EntityInLevelCallback"}) {
+                "net.minecraft.world.entity.EntityInLevelCallback"}) {
             try {
                 Class<?> type = Class.forName(name);
                 try {

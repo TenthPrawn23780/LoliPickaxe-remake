@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.LivingEntity;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -101,9 +101,9 @@ public final class LoliPremiseBreaker {
             for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{
                     net.minecraft.inventory.EquipmentSlotType.MAINHAND,
                     net.minecraft.inventory.EquipmentSlotType.OFFHAND}) {
-                net.minecraft.world.item.ItemStack held = target.getItemStackFromSlot(slot);
+                net.minecraft.item.ItemStack held = target.getItemStackFromSlot(slot);
                 if (!held.isEmpty() && held.is(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
-                    target.setItemStackToSlot(slot, net.minecraft.world.item.ItemStack.EMPTY);
+                    target.setItemStackToSlot(slot, net.minecraft.item.ItemStack.EMPTY);
                     broken++;
                 }
             }
@@ -173,9 +173,9 @@ public final class LoliPremiseBreaker {
         int broken = 0;
         try {
             // 清掉手持与副手的图腾（已在 ③ 处理），这里清冷却。
-            net.minecraft.world.item.ItemStack main = target.getMainHandItem();
-            if (!main.isEmpty() && main.getItem() instanceof net.minecraft.world.item.Items.TotemOfUndying) {
-                target.setItemInHand(net.minecraft.world.entity.Hand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
+            net.minecraft.item.ItemStack main = target.getHeldItemMainhand();
+            if (!main.isEmpty() && main.getItem() instanceof net.minecraft.item.Items.TotemOfUndying) {
+                target.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
                 broken++;
             }
         } catch (Throwable ignored) {

@@ -1,7 +1,7 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -160,7 +160,7 @@ public final class LoliExistenceJudge {
 
     private static Object removalReason(String name) {
         try {
-            Class<?> type = Class.forName("net.minecraft.world.entity.Entity$RemovalReason");
+            Class<?> type = Class.forName("net.minecraft.entity.Entity$RemovalReason");
             for (Object constant : type.getEnumConstants()) {
                 if (name.equals(((Enum<?>) constant).name())) return constant;
             }
