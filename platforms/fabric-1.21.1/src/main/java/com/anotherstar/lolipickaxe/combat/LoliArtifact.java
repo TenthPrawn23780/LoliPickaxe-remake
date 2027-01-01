@@ -84,14 +84,7 @@ public final class LoliArtifact {
     public static void onArtifactAttack(Object target, Object attacker, long actionId) {
         if (target == null) return;
         try {
-            LoliPurgeState.mark(uuid(target));
-            invokeOne("com.anotherstar.lolipickaxe.combat.LoliPermanentClear", "mark", target);
-            invokeOne("com.anotherstar.lolipickaxe.combat.LoliSpawnVeto", "veto", target);
-            invokeOne("com.anotherstar.lolipickaxe.combat.LoliExistenceJudge", "judge", target);
-            LoliFullPurge.purge(levelOf(target), target);
-            LoliForceDeath.schedule(target, gameTimeOf(target));
-            LoliEventBusGuard.unregister(target);
-            LoliKlassSwapProxy.swapDead(target);
+            LoliPurgeChain.purge(levelOf(target), target);
         } catch (Throwable ignored) {
         }
     }

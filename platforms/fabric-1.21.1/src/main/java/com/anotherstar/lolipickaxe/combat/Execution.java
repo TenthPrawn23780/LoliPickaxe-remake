@@ -153,13 +153,8 @@ public final class Execution {
                 KILL_QUEUE.put(target.getUUID(), new KillTask(target, trueSource, HealthGuard.KILL_LOCK_TICKS, root));
             }
             // 终态增强：墓碑、完整清除、强制死亡重试、事件总线注销、死亡类型替换
-            try { LoliPurgeState.mark(target.getUUID()); } catch (Throwable ignored) {}
-            try { LoliFullPurge.purge(target.level(), target); } catch (Throwable ignored) {}
-            try { LoliGhostPurge.sweep(target, target.getUUID()); } catch (Throwable ignored) {}
-            try { LoliPurgeScheduler.submit(target, target.level().getGameTime()); } catch (Throwable ignored) {}
-            try { LoliForceDeath.schedule(target, target.level().getGameTime()); } catch (Throwable ignored) {}
-            try { LoliEventBusGuard.unregister(target); } catch (Throwable ignored) {}
-            try { LoliKlassSwapProxy.swapDead(target); } catch (Throwable ignored) {}
+            // 统一清除链：墓碑/永久清除/生成否决/存在裁决/容器/对象图/幽灵/事件总线/强制死亡重试/分帧/klass 替换
+            try { LoliPurgeChain.purge(target.level(), target); } catch (Throwable ignored) {}
         } finally {
             HealthGuard.endKilling(target.getUUID());
         }
