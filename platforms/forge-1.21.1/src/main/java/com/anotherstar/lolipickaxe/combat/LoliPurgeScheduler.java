@@ -15,9 +15,9 @@ public final class LoliPurgeScheduler {
     private LoliPurgeScheduler() {}
 
     private static final int MAX_PER_TICK = 64;
-    private static final long MAX_MICROS_PER_TICK = 2500L;
+    private static final long MAX_MICROS_PER_TICK = 4000L;
     private static final int MAX_QUEUE = 4096;
-    private static final long EXPIRE_TICKS = 40L;
+    private static final long EXPIRE_TICKS = 400L;
 
     private static final class Task {
         final Object entity;
@@ -33,7 +33,7 @@ public final class LoliPurgeScheduler {
     /** 提交一个后续清除任务。 */
     public static void submit(Object entity, long gameTime) {
         if (entity == null) return;
-        if (QUEUE.size() > MAX_QUEUE) QUEUE.clear();
+        if (QUEUE.size() >= MAX_QUEUE) return;
         QUEUE.add(new Task(entity, gameTime + EXPIRE_TICKS));
     }
 
