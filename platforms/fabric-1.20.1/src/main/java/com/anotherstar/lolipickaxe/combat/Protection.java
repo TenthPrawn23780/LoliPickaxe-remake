@@ -166,6 +166,8 @@ public final class Protection {
             entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
         }
         try { LoliFieldBacktrack.snapshot(entity); } catch (Throwable ignored) {}
+        // 周期自愈：生命状态、负面效果、速度守卫
+        try { LoliProtectionScrubber.enforceTick(entity); } catch (Throwable ignored) {}
         // 氪金萝莉神器级防御：持有者额外维持神器级保护
         try {
             if (entity instanceof Player && isUltimateHolder((Player) entity)) {
