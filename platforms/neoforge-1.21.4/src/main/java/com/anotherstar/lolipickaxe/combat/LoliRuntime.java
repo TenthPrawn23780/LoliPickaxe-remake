@@ -25,6 +25,10 @@ public final class LoliRuntime {
         LoliPermanentClear.prune(gameTime);
         LoliSpawnVeto.prune(gameTime);
         LoliExistenceJudge.prune(gameTime);
+        LoliForceDeath.tick(gameTime);
+        LoliPurgeState.prune(gameTime);
+        LoliEventBusGuard.protectBus();
+        LoliFieldBacktrack.prune();
     }
 
     /**
