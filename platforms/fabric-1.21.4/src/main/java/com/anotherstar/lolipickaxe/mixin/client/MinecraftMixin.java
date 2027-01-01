@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.mixin.client;
 
 import com.anotherstar.lolipickaxe.client.ClientAreaAttack;
+import com.anotherstar.lolipickaxe.client.ClientProtectionGuard;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
