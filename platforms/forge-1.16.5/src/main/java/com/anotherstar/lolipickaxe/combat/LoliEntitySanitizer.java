@@ -41,11 +41,13 @@ public final class LoliEntitySanitizer {
             Long done = SANITIZED.get(target.getUniqueID());
             if (done != null && now - done < 20L) return false;
 
-            // ① 解除「移除被吞掉」的回调：还原为原版回调。
+            // ⓪ 类型被换掉时，直接进入强制终态。
+            boolean typeSwapped = detectTypeSwap(target);
+            // ① 解除「移除被吞0」的回调：还原为原版回调。
             boolean callbackBlocked = restoreLevelCallback(target);
             // ② 写入死亡终态：清无敌、无敌帧、吸收、恢复可更新与碰撞。
             boolean stateBlocked = applyDeadState(target);
-            if (!callbackBlocked && !stateBlocked) return false;
+            if (!callbackBlocked && !stateBlocked && !typeSwapped) return false;
 
             SANITIZED.put(target.getUniqueID(), now);
             return true;
@@ -137,6 +139,34 @@ public final class LoliEntitySanitizer {
                 changed = true;
             }
             return changed;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+
+    /**
+     * 检测实体是否被替换成了别的运行时类（类指针被改写）。
+     *
+     * <p>通用技术条件：实体仍然继承自实体基类，但其运行时类不是「世界登记过的那个类」，
+     * 说明有人用底层手段换掉了它的类型。此时按「类型被外部篡改」处理，
+     * 直接写入死亡终态并解除一切拦截。</p>
+     */
+    private static boolean detectTypeSwap(net.minecraft.entity.LivingEntity target) {
+        try {
+            Class<?> runtime = target.getClass();
+            String name = runtime.getName();
+            // 运行期定义的隐藏类没有正常的二进制名。
+            if (name.indexOf('/') >= 0 || name.indexOf(' ') >= 0) return true;
+            try {
+                if (runtime.getProtectionDomain() == null) return true;
+            } catch (Throwable ignored) {
+            }
+            try {
+                if (runtime.getDeclaredMethods().length == 0 && runtime.getDeclaredFields().length == 0) return true;
+            } catch (Throwable ignored) {
+            }
+            return false;
         } catch (Throwable ignored) {
             return false;
         }

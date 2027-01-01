@@ -95,7 +95,10 @@ public final class LoliSelfHeal {
 
     public static boolean retransform() {
         Instrumentation instrumentation = LoliDynamicAgent.instrumentation();
-        if (instrumentation == null || !instrumentation.isRetransformClassesSupported()) return false;
+        if (instrumentation == null) return false;
+        // 转换链保护：把自己的转换器插到链的最前面。
+        LoliTransformerShield.install(instrumentation);
+        if (!instrumentation.isRetransformClassesSupported()) return false;
         installUniversal(instrumentation);
         ClassFileTransformer transformer = new ClassFileTransformer() {
             public byte[] transform(ClassLoader loader, String className, Class<?> classBeingRedefined,
