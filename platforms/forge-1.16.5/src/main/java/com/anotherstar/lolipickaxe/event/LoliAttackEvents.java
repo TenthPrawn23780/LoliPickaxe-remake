@@ -119,7 +119,7 @@ public final class LoliAttackEvents {
         if (LoliCombat.isForceKilling(event.getEntityLiving())) return;
         net.minecraft.util.DamageSource src = event.getSource();
         if (!(src.getTrueSource() instanceof net.minecraft.entity.player.PlayerEntity)) return;
-        if (src.getTrueSource() != src.getDirectEntity()) return;
+        if (src.getTrueSource() != src.getImmediateSource()) return;
         net.minecraft.entity.player.PlayerEntity attacker = (net.minecraft.entity.player.PlayerEntity) src.getTrueSource();
         if (attacker == event.getEntityLiving()) return;
         ItemStack weapon = attacker.getHeldItemMainhand();
