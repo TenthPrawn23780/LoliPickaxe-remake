@@ -2,10 +2,11 @@ package com.anotherstar.lolipickaxe.combat;
 
 import java.lang.reflect.Method;
 import java.util.Queue;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
- * 分帧调度：把后续清除任务摊到多个 tick，避免一次清除大量实体卡住主线程。
+ * 分帧调度：把重清除（容器/对象图/幽灵）摊到多个 tick，避免一次范围攻击把主线程拖死。
  *
  * <p>默认每 tick 最多 64 个、最多耗时 2500 微秒。</p>
  */
@@ -36,7 +37,7 @@ public final class LoliPurgeScheduler {
         QUEUE.add(new Task(entity, gameTime + EXPIRE_TICKS));
     }
 
-    /** 每 tick 推进。 */
+    /** 每 tick 推进：在时间预算内执行容器/对象图/幽灵清除。 */
     public static void tick(long gameTime) {
         long start = System.nanoTime();
         int done = 0;
@@ -52,7 +53,11 @@ public final class LoliPurgeScheduler {
                 Object level = invokeNoArg(entity, "level");
                 if (level == null) level = invokeNoArg(entity, "getLevel");
                 if (level == null) level = invokeNoArg(entity, "world");
-                if (level != null) LoliFullPurge.purge(level, entity);
+                if (level != null) {
+                    LoliContainerPurge.purge(level, entity);
+                    LoliFullPurge.purge(level, entity);
+                    LoliGhostPurge.sweep(entity, uuid(entity));
+                }
             } catch (Throwable ignored) {
             }
             done++;
@@ -70,6 +75,21 @@ public final class LoliPurgeScheduler {
                 if (m.getName().equals(name) && m.getParameterCount() == 0) {
                     m.setAccessible(true);
                     return m.invoke(obj);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static UUID uuid(Object entity) {
+        if (entity == null) return null;
+        try {
+            for (String n : new String[]{"getUUID", "getUniqueID"}) {
+                try {
+                    Object v = entity.getClass().getMethod(n).invoke(entity);
+                    if (v instanceof UUID) return (UUID) v;
+                } catch (Throwable ignored) {
                 }
             }
         } catch (Throwable ignored) {
