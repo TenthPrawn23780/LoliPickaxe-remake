@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.LivingEntity;
 
 import java.util.Map;
 import java.util.UUID;
@@ -99,12 +99,6 @@ public final class LoliEntityFloodGuard {
 
     private static UUID uuid(LivingEntity entity) {
         try {
-            if (entity instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) entity).getUUID();
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
             if (entity instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) entity).getUniqueID();
             }
@@ -114,12 +108,6 @@ public final class LoliEntityFloodGuard {
     }
 
     private static Object levelOf(LivingEntity entity) {
-        try {
-            if (entity instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) entity).level();
-            }
-        } catch (Throwable ignored) {
-        }
         try {
             if (entity instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) entity).world;

@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.LivingEntity;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -44,7 +44,7 @@ public final class LoliAuthorityJudge {
         if (synced != null) return synced > 0.0F;
         // ③ 退回状态字段。
         try {
-            if (target.isRemoved()) return false;
+            if (target.removed) return false;
         } catch (Throwable ignored) {
         }
         try {
@@ -84,7 +84,7 @@ public final class LoliAuthorityJudge {
     public static boolean isRemoved(LivingEntity target) {
         if (target == null) return true;
         try {
-            if (target.isRemoved()) return true;
+            if (target.removed) return true;
         } catch (Throwable ignored) {
         }
         try {
@@ -109,16 +109,6 @@ public final class LoliAuthorityJudge {
         Float value = LoliSynchedData.health(target);
         if (value != null) return value;
         try {
-            Class<?> living = Class.forName("net.minecraft.world.entity.LivingEntity");
-            Field field = living.getDeclaredField("DATA_HEALTH_ID");
-            field.setAccessible(true);
-            @SuppressWarnings("unchecked")
-            net.minecraft.network.syncher.EntityDataAccessor<Float> accessor =
-                    (net.minecraft.network.syncher.EntityDataAccessor<Float>) field.get(null);
-            return target.getEntityData().get(accessor);
-        } catch (Throwable ignored) {
-        }
-        try {
             Class<?> living = Class.forName("net.minecraft.entity.LivingEntity");
             Field field = living.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);
@@ -132,12 +122,6 @@ public final class LoliAuthorityJudge {
     }
 
     private static UUID uuid(LivingEntity target) {
-        try {
-            if (target instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) target).getUUID();
-            }
-        } catch (Throwable ignored) {
-        }
         try {
             if (target instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) target).getUniqueID();

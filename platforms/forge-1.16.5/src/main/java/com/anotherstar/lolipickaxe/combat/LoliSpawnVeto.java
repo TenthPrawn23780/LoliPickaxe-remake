@@ -1,5 +1,7 @@
 package com.anotherstar.lolipickaxe.combat;
 
+import net.minecraft.entity.LivingEntity;
+
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -93,12 +95,6 @@ public final class LoliSpawnVeto {
 
     private static Object levelOf(LivingEntity target) {
         try {
-            if (target instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) target).level();
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
             if (target instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) target).world;
             }
@@ -128,12 +124,6 @@ public final class LoliSpawnVeto {
 
     private static UUID uuid(LivingEntity target) {
         try {
-            if (target instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) target).getUUID();
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
             if (target instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) target).getUniqueID();
             }
@@ -143,12 +133,6 @@ public final class LoliSpawnVeto {
     }
 
     private static long now(LivingEntity target) {
-        try {
-            if (target instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) target).level().getGameTime();
-            }
-        } catch (Throwable ignored) {
-        }
         try {
             if (target instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) target).world.getGameTime();

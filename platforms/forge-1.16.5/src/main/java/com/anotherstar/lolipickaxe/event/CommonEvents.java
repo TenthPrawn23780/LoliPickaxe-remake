@@ -63,22 +63,20 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
         if (event.getWorld().isRemote) return;
-        // 执行层否决：已被撤销存在资格的目标，在它进入世界的瞬间就再次否决。
-        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living
-                && com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.isVetoed(living)) {
-            com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
-        }
-        // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界（默认开启，不可配置）。
-        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living
-                && com.anotherstar.lolipickaxe.combat.LoliPermanentClear.isCleared(living)) {
-            com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
-            return;
-        }
-
-        // 实体洪水保护：同一 UUID 短时间内被反复重建时，立刻清除当前实例。
-        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living) {
+        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity) {
+            net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) event.getEntity();
+            // 执行层否决：已被撤销存在资格的目标，在它进入世界的瞬间就再次否决。
+            if (com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.isVetoed(living)) {
+                com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+            }
+            // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界（默认开启，不可配置）。
+            if (com.anotherstar.lolipickaxe.combat.LoliPermanentClear.isCleared(living)) {
+                com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+                return;
+            }
+            // 实体洪水保护：同一 UUID 短时间内被反复重建时，立刻清除当前实例。
             try {
-                long gt = event.getLevel().getGameTime();
+                long gt = event.getWorld().getGameTime();
                 if (com.anotherstar.lolipickaxe.combat.LoliEntityFloodGuard.onJoin(living, gt)) {
                     com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
                     return;

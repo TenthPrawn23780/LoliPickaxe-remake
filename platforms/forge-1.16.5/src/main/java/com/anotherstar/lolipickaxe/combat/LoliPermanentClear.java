@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.LivingEntity;
 
 import java.util.Map;
 import java.util.UUID;
@@ -85,12 +85,6 @@ public final class LoliPermanentClear {
     private static final int MAX_RECORDS = 4096;
 
     private static UUID uuid(LivingEntity target) {
-        try {
-            if (target instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) target).getUUID();
-            }
-        } catch (Throwable ignored) {
-        }
         try {
             if (target instanceof net.minecraft.entity.LivingEntity) {
                 return ((net.minecraft.entity.LivingEntity) target).getUniqueID();

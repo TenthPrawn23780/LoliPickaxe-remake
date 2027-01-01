@@ -1,6 +1,6 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.entity.LivingEntity;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -95,6 +95,15 @@ public final class LoliSynchedData {
         return null;
     }
 
+    /** 取得实体的数据容器（1.16.5 为 getDataManager，现代版为 getEntityData）。 */
+    private static Object dataContainer(LivingEntity target) throws Exception {
+        try {
+            return target.getClass().getMethod("getDataManager").invoke(target);
+        } catch (Throwable ignored) {
+        }
+        return target.getClass().getMethod("getEntityData").invoke(target);
+    }
+
     /** 读取 accessor 对应的值。 */
     private static Object readValue(LivingEntity target, Object accessor) {
         try {
@@ -109,7 +118,7 @@ public final class LoliSynchedData {
         }
         // 通过实体的数据容器读取。
         try {
-            Object data = target.getClass().getMethod("getEntityData").invoke(target);
+            Object data = dataContainer(target);
             Method get = null;
             for (Method m : data.getClass().getMethods()) {
                 if (!m.getName().equals("get")) continue;
@@ -132,7 +141,7 @@ public final class LoliSynchedData {
         } catch (Throwable ignored) {
         }
         try {
-            Object data = target.getClass().getMethod("getEntityData").invoke(target);
+            Object data = dataContainer(target);
             for (Method m : data.getClass().getMethods()) {
                 if (!m.getName().equals("set")) continue;
                 if (m.getParameterCount() != 2) continue;
