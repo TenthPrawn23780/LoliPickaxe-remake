@@ -64,6 +64,17 @@ public final class LoliTransformHooks {
      * <p>用于让实体的所有读取路径一致地返回「已不存在」，
      * 而不是只有被攻击的那一条路径。</p>
      */
+    public static boolean finalizeCanUpdate(Object obj, boolean value) {
+        if (isCondemned(obj) || existenceRevoked(obj)) return false;
+        if (isProtected(obj)) return true;
+        return value;
+    }
+
+    public static boolean finalizeFireImmune(Object obj, boolean value) {
+        if (isProtected(obj)) return true;
+        return value;
+    }
+
     public static boolean existenceRevoked(Object obj) {
         try {
             if (obj instanceof net.minecraft.entity.LivingEntity) {
