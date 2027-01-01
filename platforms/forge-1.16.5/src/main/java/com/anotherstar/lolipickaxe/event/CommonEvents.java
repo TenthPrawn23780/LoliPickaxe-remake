@@ -63,6 +63,22 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
         if (event.getWorld().isRemote) return;
+        // 执行层否决：已被撤销存在资格的目标，在它进入世界的瞬间就再次否决。
+        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living
+                && com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.isVetoed(living)) {
+            com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+        }
+        // 实体洪水保护：同一 UUID 短时间内被反复重建时，立刻清除当前实例。
+        if (event.getEntity() instanceof net.minecraft.entity.LivingEntity living) {
+            try {
+                long gt = event.getLevel().getGameTime();
+                if (com.anotherstar.lolipickaxe.combat.LoliEntityFloodGuard.onJoin(living, gt)) {
+                    com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.register(event.getEntity());
         // 实体进入世界 = 进入一次新生命：生命代次递增，旧攻击任务自动作废。
         com.anotherstar.lolipickaxe.combat.LoliRuntime.onEntityJoin(

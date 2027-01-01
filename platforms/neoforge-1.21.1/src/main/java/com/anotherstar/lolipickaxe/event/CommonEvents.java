@@ -64,7 +64,24 @@ public final class CommonEvents {
             event.setCanceled(true);
             return;
         }
+                // 执行层否决：已被撤销存在资格的目标，在它进入世界的瞬间就再次否决。
+        // 这一层发生在任何「加入世界后」的复活逻辑之前，因此能真正阻止复活。
+        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living
+                && com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.isVetoed(living)) {
+            com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+        }
+        // 实体洪水保护：同一 UUID 短时间内被反复重建时，立刻清除当前实例。
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
+            try {
+                long gt = event.getLevel().getGameTime();
+                if (com.anotherstar.lolipickaxe.combat.LoliEntityFloodGuard.onJoin(living, gt)) {
+                    com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
         // 实体萝莉：登记配置文件（生成时即建，避免生物蛋生成被误删）。

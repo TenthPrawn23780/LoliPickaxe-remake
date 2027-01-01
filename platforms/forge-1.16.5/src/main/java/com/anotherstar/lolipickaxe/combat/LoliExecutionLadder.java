@@ -35,6 +35,9 @@ public final class LoliExecutionLadder {
         int current = stage(id);
         if (current >= MAX_STAGE) current = 0;
 
+            setStage(id, current);
+            return false;
+        }
         switch (current) {
             case 0:
                 LoliPremiseBreaker.breakAll(target);
@@ -46,6 +49,8 @@ public final class LoliExecutionLadder {
                 Execution.forceDeathFields(target);
                 break;
             case 2:
+                // 加入世界否决：让目标无法通过「重新加入世界」复活。
+                LoliSpawnVeto.veto(target);
                 LoliExistenceJudge.judge(target);
                 break;
             case 3:
@@ -57,6 +62,7 @@ public final class LoliExecutionLadder {
                 LoliExistenceJudge.judge(target);
                 break;
             case 5:
+                LoliSpawnVeto.veto(target);
                 LoliEntitySanitizer.sanitize(target);
                 LoliExistenceJudge.judge(target);
                 LoliContainerPurge.purge(target.world, target);

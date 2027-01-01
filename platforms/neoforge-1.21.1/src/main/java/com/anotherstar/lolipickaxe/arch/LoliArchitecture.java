@@ -643,9 +643,19 @@ public final class LoliArchitecture {
         try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
             boolean ok = hasMethod(hooks, "allowRemove") && hasMethod(hooks, "allowDie") && hasMethod(hooks, "allowSetHealth");
+            // 关键诊断：实际被成功转换的类数。
+            // hooks=ok 只说明钩子类存在，不代表 ASM 层真的执行过转换。
+            long transformed = -1L;
+            try {
+                Class<?> patcher = Class.forName("com.anotherstar.lolipickaxe.core.LoliUniversalPatcher");
+                java.lang.reflect.Method m = patcher.getMethod("transformedCount");
+                transformed = ((Number) m.invoke(null)).longValue();
+            } catch (Throwable ignored) {
+            }
             LOG.info("[LoliPickaxe] architecture self-test: jvmti=" + jvmti
                     + " agent=" + attached + " heal=" + healed
-                    + " hooks=" + (ok ? "ok" : "partial"));
+                    + " hooks=" + (ok ? "ok" : "partial")
+                    + " transformed=" + transformed);
         } catch (Throwable t) {
             LOG.info("[LoliPickaxe] architecture self-test: reflection fallback enabled");
         }
