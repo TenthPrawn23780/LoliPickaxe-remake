@@ -1,0 +1,131 @@
+package com.anotherstar.lolipickaxe.core;
+
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.LabelNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
+/** 对任意 LivingEntity/Player 子类统一注入保护/判死钩子；不按模组名或类名选择目标。 */
+final class LoliUniversalPatcher {
+    private static final String HOOKS = "com/anotherstar/lolipickaxe/core/LoliTransformHooks";
+    private static final Set<String> BASES = new HashSet<String>(Arrays.asList(
+            "net/minecraft/entity/Entity",
+            "net/minecraft/entity/LivingEntity",
+            "net/minecraft/entity/player/PlayerEntity",
+            "net/minecraft/entity/player/ServerPlayerEntity",
+            "net/minecraft/client/entity/player/ClientPlayerEntity",
+            "net/minecraft/client/entity/player/RemoteClientPlayerEntity",
+            "net/minecraft/entity/MobEntity",
+            "net/minecraft/entity/CreatureEntity"));
+    private LoliUniversalPatcher() {}
+
+    public static byte[] patch(byte[] bytes) {
+        try {
+            ClassReader reader = new ClassReader(bytes);
+            ClassNode node = new ClassNode();
+            reader.accept(node, ClassReader.SKIP_DEBUG);
+            if (!BASES.contains(node.superName)) return null;
+            boolean changed = false;
+            for (MethodNode m : node.methods) {
+                if ("()F".equals(m.desc) && isAny(m.name, "getHealth")) {
+                    injectHealthState(m); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "isAlive")) {
+                    injectLifeState(m, true); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "isDeadOrDying", "isDead")) {
+                    injectLifeState(m, false); changed = true;
+                } else if ("(F)V".equals(m.desc) && isAny(m.name, "setHealth")) {
+                    injectSetHealth(m); changed = true;
+                } else if ("(Lnet/minecraft/util/DamageSource;)V".equals(m.desc)
+                        && isAny(m.name, "onDeath", "die")) {
+                    injectVoidGuard(m, "allowDie"); changed = true;
+                } else if ("(Lnet/minecraft/entity/Entity$RemovalReason;)V".equals(m.desc)
+                        && isAny(m.name, "remove")) {
+                    injectVoidGuard(m, "allowRemove"); changed = true;
+                }
+            }
+            if (!changed) return null;
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+            node.accept(writer);
+            return writer.toByteArray();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean isAny(String value, String... names) {
+        for (String n : names) if (n.equals(value)) return true;
+        return false;
+    }
+
+    private static void injectHealthState(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode notProtected = new LabelNode();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isProtected", "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, notProtected));
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "maxHealth", "(Ljava/lang/Object;)F", false));
+        insns.add(new InsnNode(Opcodes.FRETURN));
+        insns.add(notProtected);
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isCondemned", "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(Opcodes.FCONST_0));
+        insns.add(new InsnNode(Opcodes.FRETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectLifeState(MethodNode m, boolean alive) {
+        InsnList insns = new InsnList();
+        LabelNode notCondemned = new LabelNode();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isCondemned", "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, notCondemned));
+        insns.add(new InsnNode(alive ? Opcodes.ICONST_0 : Opcodes.ICONST_1));
+        insns.add(new InsnNode(Opcodes.IRETURN));
+        insns.add(notCondemned);
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isProtected", "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(alive ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+        insns.add(new InsnNode(Opcodes.IRETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectSetHealth(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new VarInsnNode(Opcodes.FLOAD, 1));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "allowSetHealth", "(Ljava/lang/Object;F)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+        insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectVoidGuard(MethodNode m, String hook) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+        insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+}

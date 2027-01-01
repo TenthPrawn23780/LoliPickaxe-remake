@@ -39,6 +39,11 @@ public abstract class ServerPacketFilterMixin {
         ServerPlayerEntity receiver = this.player;
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUniqueID())) return;
+        String packetClass = packet.getClass().getName();
+        if (!packetClass.startsWith("net.minecraft.") && !packetClass.startsWith("com.anotherstar.lolipickaxe.")) {
+            ci.cancel();
+            return;
+        }
         if (packet instanceof SDisconnectPacket) {
             ci.cancel();
             return;

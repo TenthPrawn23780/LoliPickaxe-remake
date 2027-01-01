@@ -20,6 +20,14 @@ public final class LoliTransformHooks {
         return false;
     }
 
+    public static float maxHealth(Object obj) {
+        try {
+            if (obj instanceof LivingEntity living) return living.getMaxHealth();
+        } catch (Throwable ignored) {
+        }
+        return 0.0F;
+    }
+
     public static boolean isProtected(Object obj) {
         try {
             if (obj instanceof LivingEntity living) {

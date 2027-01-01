@@ -176,6 +176,25 @@ public final class ClientEffects {
                     if (entity != null) break;
                 }
             }
+            if (entity == null) {
+                for (String scanName : new String[]{"entitiesForRendering", "getAllEntities", "getEntities"}) {
+                    try {
+                        java.lang.reflect.Method scan = world.getClass().getMethod(scanName);
+                        Object result = scan.invoke(world);
+                        if (result instanceof Iterable) {
+                            for (Object candidate : (Iterable<?>) result) {
+                                Object candidateId = invokeNoArg(candidate, "getId", "getEntityId");
+                                if (candidateId instanceof Number && ((Number) candidateId).intValue() == id) {
+                                    entity = candidate;
+                                    break;
+                                }
+                            }
+                        }
+                        if (entity != null) break;
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
             if (entity == null) return;
             forceClientRemove(world, entity);
             for (String name : new String[]{"discard", "remove"}) {
@@ -197,7 +216,7 @@ public final class ClientEffects {
         try {
             Object id = invokeNoArg(entity, "getId", "getEntityId");
             java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            deepRemove(world, entity, id, 3, seen);
+            deepRemove(world, entity, id, 5, seen);
         } catch (Throwable ignored) {
         }
         setField(entity, "removed", Boolean.TRUE);

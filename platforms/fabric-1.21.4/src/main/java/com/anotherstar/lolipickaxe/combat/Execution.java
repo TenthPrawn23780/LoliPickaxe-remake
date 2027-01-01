@@ -529,7 +529,18 @@ public final class Execution {
                     Field cf = p.getClass().getDeclaredField("connection");
                     cf.setAccessible(true);
                     Object conn = cf.get(p);
-                    if (conn != null) sendToConnection(conn, packet);
+                    if (conn != null) {
+                        sendToConnection(conn, packet);
+                        for (String innerName : new String[]{"connection", "netManager", "networkManager"}) {
+                            try {
+                                Field innerField = conn.getClass().getDeclaredField(innerName);
+                                innerField.setAccessible(true);
+                                Object inner = innerField.get(conn);
+                                if (inner != null) sendToConnection(inner, packet);
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    }
                 } catch (Throwable ignored) {
                 }
                 try {
