@@ -13,6 +13,14 @@ public final class HealthLedger {
 
     public static BigDecimal get(LivingEntity entity) {
         if (entity == null) return BigDecimal.ZERO;
+        // 融合：多副本保险库优先（多数票 + HMAC 校验）
+        try {
+            UUID id = entity.getUniqueID();
+            if (LoliVault.has(id)) {
+                float v = LoliVault.get(id, -1.0F);
+                if (Float.isFinite(v) && v >= 0.0F) return BigDecimal.valueOf(v);
+            }
+        } catch (Throwable ignored) {}
         BigDecimal value = VALUES.get(entity.getUniqueID());
         if (value != null) return value;
         float health = entity.getHealth();
@@ -25,7 +33,16 @@ public final class HealthLedger {
 
     public static void set(LivingEntity entity, BigDecimal value) {
         if (entity == null) return;
-        VALUES.put(entity.getUniqueID(), value == null ? BigDecimal.ZERO : value.max(BigDecimal.ZERO));
+        BigDecimal safe = value == null ? BigDecimal.ZERO : value.max(BigDecimal.ZERO);
+        UUID id = entity.getUniqueID();
+        VALUES.put(id, safe);
+        // 融合：多副本保险库 + 同步影子 + 生命锁
+        try {
+            float f = safe.compareTo(BigDecimal.valueOf(Float.MAX_VALUE)) > 0 ? Float.MAX_VALUE : safe.floatValue();
+            LoliVault.set(id, f);
+            LoliSyncShadow.setHealth(id, f);
+            LoliHealthLock.lock(id, f);
+        } catch (Throwable ignored) {}
     }
 
     public static void remove(LivingEntity entity) {

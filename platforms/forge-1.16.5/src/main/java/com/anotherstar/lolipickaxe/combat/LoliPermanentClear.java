@@ -40,6 +40,7 @@ public final class LoliPermanentClear {
             if (id == null) return;
             if (CLEARED.containsKey(id)) return;
             CLEARED.put(id, 0L);
+            LoliPurgeState.mark(id);
             // 同步登记到洪水保护的跟踪集合。
             LoliEntityFloodGuard.track(target);
         } catch (Throwable ignored) {
@@ -53,7 +54,7 @@ public final class LoliPermanentClear {
         if (target == null) return false;
         try {
             UUID id = uuid(target);
-            return id != null && CLEARED.containsKey(id);
+            return id != null && (CLEARED.containsKey(id) || LoliPurgeState.isDead(id));
         } catch (Throwable ignored) {
             return false;
         }
@@ -63,7 +64,7 @@ public final class LoliPermanentClear {
      * 目标是否已被永久清除登记（按 UUID）。
      */
     public static boolean isCleared(UUID id) {
-        return id != null && CLEARED.containsKey(id);
+        return id != null && (CLEARED.containsKey(id) || LoliPurgeState.isDead(id));
     }
 
     /**

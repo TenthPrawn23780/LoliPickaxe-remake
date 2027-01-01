@@ -42,6 +42,7 @@ public final class LoliSpawnVeto {
         try {
             long now = now(target);
             VETO.put(uuid(target), PERMANENT);
+            LoliPurgeState.mark(uuid(target));
         } catch (Throwable ignored) {
         }
     }
@@ -53,7 +54,7 @@ public final class LoliSpawnVeto {
         if (target == null) return false;
         try {
             Long until = VETO.get(uuid(target));
-            return until != null && until > 0L;
+            return (until != null && until > 0L) || LoliPurgeState.isDead(uuid(target));
         } catch (Throwable ignored) {
             return false;
         }
@@ -75,20 +76,8 @@ public final class LoliSpawnVeto {
     public static void deny(LivingEntity target) {
         if (target == null) return;
         try {
-            veto(target);
-            LoliExistenceJudge.judge(target);
-            try {
-                LoliContainerPurge.purge(levelOf(target), target);
-            } catch (Throwable ignored) {
-            }
-            try {
-                LoliEntitySanitizer.sanitize(target);
-            } catch (Throwable ignored) {
-            }
-            try {
-                LoliExistenceJudge.judge(target);
-            } catch (Throwable ignored) {
-            }
+            LoliPurgeChain.purge(levelOf(target), target);
+            LoliEntitySanitizer.sanitize(target);
         } catch (Throwable ignored) {
         }
     }

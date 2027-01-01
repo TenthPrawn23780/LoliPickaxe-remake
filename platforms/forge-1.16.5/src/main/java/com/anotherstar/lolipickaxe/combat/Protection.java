@@ -131,8 +131,8 @@ public final class Protection {
      * 不动 AI、背包与交互状态。
      */
     public static void keepAlive(LivingEntity entity) {
-        // 字段回溯：先恢复被外部改坏的关键字段（不含位置，避免影响正常移动）。
-        try { LoliFieldBacktrack.restore(entity); } catch (Throwable ignored) {}
+        // 统一防御流水线：字段回溯 → 周期自愈/保险库/影子/Guard/生命锁 → 快照
+        try { LoliDefensePipeline.tick(entity); } catch (Throwable ignored) {}
         // 必须读真实血量：虚拟读层会让 getHealth() 恒为满血，否则这里永远不会回血。
         float max = Math.max(1.0F, entity.getMaxHealth());
         float raw = Execution.readHealthRaw(entity);
@@ -155,9 +155,7 @@ public final class Protection {
             entity.setPosition(entity.getPosX(), -60.0D, entity.getPosZ());
             entity.setMotion(0.0D, 0.0D, 0.0D);
         }
-        try { LoliFieldBacktrack.snapshot(entity); } catch (Throwable ignored) {}
-        // 周期自愈：生命状态、负面效果、速度守卫
-        try { LoliProtectionScrubber.enforceTick(entity); } catch (Throwable ignored) {}
+
         // 氪金萝莉神器级防御：持有者额外维持神器级保护
         try {
             if (entity instanceof PlayerEntity && isUltimateHolder((PlayerEntity) entity)) {
