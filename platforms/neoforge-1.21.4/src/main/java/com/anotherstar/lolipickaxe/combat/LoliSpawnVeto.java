@@ -1,5 +1,7 @@
 package com.anotherstar.lolipickaxe.combat;
 
+import net.minecraft.world.entity.LivingEntity;
+
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
