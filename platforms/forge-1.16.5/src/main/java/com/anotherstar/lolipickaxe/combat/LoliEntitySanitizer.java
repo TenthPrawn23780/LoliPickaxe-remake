@@ -34,7 +34,7 @@ public final class LoliEntitySanitizer {
      *
      * @return true 表示确实做了净化。
      */
-    public static boolean sanitize(net.minecraft.world.entity.LivingEntity target) {
+    public static boolean sanitize(net.minecraft.entity.LivingEntity target) {
         if (target == null || target.world.isRemote) return false;
         try {
             long now = target.world.getGameTime();
@@ -60,7 +60,7 @@ public final class LoliEntitySanitizer {
      * <p>通用技术条件：回调对象不是原版的 NONE / 正常回调实现，
      * 且调用它的移除通知方法没有任何效果。</p>
      */
-    private static boolean restoreLevelCallback(net.minecraft.world.entity.Entity target) {
+    private static boolean restoreLevelCallback(net.minecraft.entity.Entity target) {
         try {
             Field field = findField(target.getClass(), "levelCallback");
             if (field == null) return false;
@@ -81,7 +81,7 @@ public final class LoliEntitySanitizer {
     }
 
     /** 取得原版「无回调」常量。 */
-    private static Object noneCallback(net.minecraft.world.entity.Entity target) {
+    private static Object noneCallback(net.minecraft.entity.Entity target) {
         try {
             Class<?> type = Class.forName("net.minecraft.entity.Entity$RemovalReason");
             return null;
@@ -93,7 +93,7 @@ public final class LoliEntitySanitizer {
     /**
      * 检测实体的存活/移除状态是否被锁定，并写回死亡终态。
      */
-    private static boolean applyDeadState(net.minecraft.world.entity.LivingEntity target) {
+    private static boolean applyDeadState(net.minecraft.entity.LivingEntity target) {
         try {
             boolean changed = false;
             // 无敌帧与硬直：任何「限伤/无敌」都靠这两个字段。

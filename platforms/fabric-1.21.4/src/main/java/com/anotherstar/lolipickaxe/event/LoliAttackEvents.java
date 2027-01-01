@@ -106,6 +106,7 @@ public final class LoliAttackEvents {
         }
     }
 
+    @SubscribeEvent(priority = com.anotherstar.lolipickaxe.bridge.EventPriority.HIGHEST, receiveCanceled = true)
     public static void onLoliAttackEarly(com.anotherstar.lolipickaxe.bridge.LivingAttackEvent event) {
         handleEarly(event.getEntity(), event.getSource(), event);
     }

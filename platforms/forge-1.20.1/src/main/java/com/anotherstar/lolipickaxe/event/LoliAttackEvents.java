@@ -120,6 +120,7 @@ public final class LoliAttackEvents {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onLoliAttackEarly(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         handleEarly(event.getEntity(), event.getSource(), event);
     }

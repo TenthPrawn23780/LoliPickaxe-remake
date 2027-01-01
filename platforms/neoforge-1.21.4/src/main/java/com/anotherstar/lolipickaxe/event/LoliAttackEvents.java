@@ -126,6 +126,7 @@ public final class LoliAttackEvents {
         }
     }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     public static void onHurt(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (DamageStore.isSettling()) return;
