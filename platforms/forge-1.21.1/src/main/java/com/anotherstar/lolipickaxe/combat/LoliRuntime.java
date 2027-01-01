@@ -19,6 +19,7 @@ public final class LoliRuntime {
         LoliLifeState.prune();
         LoliStateGuard.prune();
         LoliProtectionRegistry.prune();
+        LoliEntitySanitizer.prune();
     }
 
     /**

@@ -134,8 +134,12 @@ public final class Execution {
             try { target.discard(); } catch (Throwable ignored) {}
             try { target.setRemoved(Entity.RemovalReason.KILLED); } catch (Throwable ignored) {}
             forceRemovedFields(target);
+            // ③.4 净化：解除「移除被吞掉」的回调与被冻结的状态，让终态真正成立。
+            LoliEntitySanitizer.sanitize(target);
             // ③.5 直接清理实体管理器/查找表/客户端追踪；即使服务端已标记移除也要发送 despawn，修复客户端残留。
             forceRemoveFromLevel(target);
+            // ③.6 再净化一次：移除拦截解除后，实体才真的离开世界。
+            LoliEntitySanitizer.sanitize(target);
             if (!(target instanceof net.minecraft.world.entity.player.Player)) recordKilledClass(target.getClass());
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);

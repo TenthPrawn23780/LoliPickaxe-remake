@@ -102,7 +102,6 @@ public final class LoliAttackEvents {
 
     /** 氪金萝莉近战提前处理：在目标自定义 hurt/免疫判定之前直接执行，避免目标拒绝伤害后连事件都不触发。 */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void loli$unconditionalMelee(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
