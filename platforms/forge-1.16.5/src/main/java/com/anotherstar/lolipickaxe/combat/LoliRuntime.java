@@ -22,6 +22,7 @@ public final class LoliRuntime {
         LoliEntitySanitizer.prune();
         LoliExecutionLadder.prune();
         LoliEntityFloodGuard.prune(gameTime);
+        LoliPermanentClear.prune(gameTime);
         LoliSpawnVeto.prune(gameTime);
         LoliExistenceJudge.prune(gameTime);
     }

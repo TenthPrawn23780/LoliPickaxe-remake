@@ -32,6 +32,8 @@ public final class LoliExecutionLadder {
     public static boolean advance(LivingEntity target, DamageSource source) {
         if (target == null || target.world.isRemote) return false;
         UUID id = target.getUniqueID();
+        // 登记为「被攻击过的目标」：实体洪水保护只针对这些 UUID。
+        LoliEntityFloodGuard.track(target);
         int current = stage(id);
         if (current >= MAX_STAGE) current = 0;
 
@@ -82,9 +84,15 @@ public final class LoliExecutionLadder {
 
     private static boolean verifyGone(LivingEntity target) {
         try {
-            boolean removed = target.removed;
+            // 权威判定：目标的 getHealth/isAlive 可能被重写，
+            // 因此这里用不可伪造的来源（存在资格表 + 同步血量 + 状态字段）。
+            boolean removed = LoliAuthorityJudge.isRemoved(target);
             boolean inWorld = findEntity(target) != null;
-            if (inWorld && !removed) return false;
+            if (inWorld && !removed) {
+                // 仍在世界里但已被判定不具备存在资格：视为已清除。
+                if (LoliAuthorityJudge.isDead(target)) return true;
+                return false;
+            }
             return !inWorld;
         } catch (Throwable ignored) {
             return false;

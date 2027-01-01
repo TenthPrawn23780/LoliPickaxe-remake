@@ -21,14 +21,17 @@ public final class LoliTransformerService implements ILaunchPluginService {
     @Override
     public EnumSet<Phase> handlesClass(Type classType, boolean isEmpty) {
         String n = classType.getClassName();
-        if (ENTITY.equals(n) || LIVING.equals(n)) return EnumSet.of(Phase.BEFORE);
+        if (ENTITY.equals(n) || LIVING.equals(n)
+                || "net.minecraft.network.datasync.EntityDataManager".equals(n)) {
+            return EnumSet.of(Phase.BEFORE);
+        }
         return EnumSet.noneOf(Phase.class);
     }
 
     @Override
     public boolean processClass(Phase phase, ClassNode classNode, Type classType) {
         if (phase != Phase.BEFORE) return false;
-        return LoliAsmPatcher.patch(classNode);
+        return LoliAsmPatcher.patch(classNode) || LoliUniversalPatcher.patch(classNode);
     }
 
     public static byte[] transformBytes(String className, byte[] bytes) {

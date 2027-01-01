@@ -112,4 +112,97 @@ public final class LoliTransformHooks {
             return true;
         }
     }
+
+    public static Object fixSynchedGet(Object data, Object accessor, Object value) {
+        try {
+            if (!isHealthAccessor(accessor)) return value;
+            Object owner = synchedOwner(data);
+            if (owner instanceof LivingEntity) {
+                LivingEntity living = (LivingEntity) owner;
+                if (isProtected(living)) {
+                    float max = maxHealth(living);
+                    if (value instanceof Number && ((Number) value).floatValue() > 0.0F) return value;
+                    return Float.valueOf(max);
+                }
+                if (isCondemned(living) || existenceRevoked(living)) {
+                    return Float.valueOf(0.0F);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return value;
+    }
+
+    public static boolean allowSynchedSet(Object data, Object accessor, Object value) {
+        try {
+            if (!isHealthAccessor(accessor)) return true;
+            Object owner = synchedOwner(data);
+            if (owner instanceof LivingEntity) {
+                LivingEntity living = (LivingEntity) owner;
+                if (isProtected(living)) {
+                    if (value instanceof Number && ((Number) value).floatValue() <= 0.0F) return false;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    private static volatile Object HEALTH_ACCESSOR;
+    private static volatile boolean HEALTH_ACCESSOR_LOOKED_UP;
+
+    private static Object healthAccessor() {
+        if (HEALTH_ACCESSOR_LOOKED_UP) return HEALTH_ACCESSOR;
+        HEALTH_ACCESSOR_LOOKED_UP = true;
+        for (String className : new String[]{"net.minecraft.entity.LivingEntity",
+                "net.minecraft.world.entity.LivingEntity"}) {
+            try {
+                Class<?> living = Class.forName(className);
+                for (String name : new String[]{"DATA_HEALTH_ID", "field_21132_I", "f_20961_"}) {
+                    try {
+                        java.lang.reflect.Field f = living.getDeclaredField(name);
+                        f.setAccessible(true);
+                        Object v = f.get(null);
+                        if (v != null) {
+                            HEALTH_ACCESSOR = v;
+                            return v;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static boolean isHealthAccessor(Object accessor) {
+        if (accessor == null) return false;
+        Object health = healthAccessor();
+        return health != null && health == accessor;
+    }
+
+    private static Object synchedOwner(Object data) {
+        if (data == null) return null;
+        try {
+            Class<?> entityType = null;
+            for (String name : new String[]{"net.minecraft.entity.Entity", "net.minecraft.world.entity.Entity"}) {
+                try {
+                    entityType = Class.forName(name);
+                    break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (entityType == null) return null;
+            for (java.lang.reflect.Field f : data.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (!entityType.isAssignableFrom(f.getType())) continue;
+                f.setAccessible(true);
+                Object v = f.get(data);
+                if (v != null) return v;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
 }
