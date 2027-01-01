@@ -35,11 +35,13 @@ public final class LoliSelfProtect {
                 if (ORIGINAL.size() > MAX_ENTRIES) ORIGINAL.clear();
                 ORIGINAL.put(name, current.clone());
                 HASH.put(name, hash);
+                try { LoliIntegrity.seal(name, current); } catch (Throwable ignored) {}
                 return null;
             }
             String expected = HASH.get(name);
             if (expected != null && expected.equals(hash)) return null;
             // 被改过：恢复原始字节
+            try { LoliIntegrity.verify(name, current); } catch (Throwable ignored) {}
             return stored.clone();
         } catch (Throwable ignored) {
             return null;
