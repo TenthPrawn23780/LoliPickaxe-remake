@@ -136,7 +136,9 @@ public final class LoliCombat {
     /** 玩家近战入口：在目标自定义 hurt/免疫判定之前直接执行萝莉攻击。 */
     public static boolean handleMeleeAttack(PlayerEntity attacker, Entity target) {
         if (attacker == null || target == null || attacker.world.isRemote) return false;
-        if (!(target instanceof LivingEntity living) || living == attacker) return false;
+        if (!(target instanceof LivingEntity)) return false;
+        LivingEntity living = (LivingEntity) target;
+        if (living == attacker) return false;
         ItemStack weapon = attacker.getHeldItemMainhand();
         if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return false;
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return false;

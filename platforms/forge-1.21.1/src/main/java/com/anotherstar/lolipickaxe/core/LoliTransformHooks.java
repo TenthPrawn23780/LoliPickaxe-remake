@@ -13,7 +13,7 @@ public final class LoliTransformHooks {
     public static boolean isCondemned(Object obj) {
         try {
             if (obj instanceof LivingEntity) {
-                return AbsoluteAttack.isCondemned(((LivingEntity) obj).getUniqueID());
+                return AbsoluteAttack.isCondemned(((LivingEntity) obj).getUUID());
             }
         } catch (Throwable ignored) {
         }

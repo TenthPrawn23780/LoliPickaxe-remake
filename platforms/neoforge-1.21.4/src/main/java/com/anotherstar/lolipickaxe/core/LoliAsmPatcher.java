@@ -110,6 +110,40 @@ final class LoliAsmPatcher {
         m.instructions.insert(insns);
     }
 
+    private static void injectCondemnedHealth(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isCondemned",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(Opcodes.FCONST_0));
+        insns.add(new InsnNode(Opcodes.FRETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    private static void injectLifeState(MethodNode m, boolean alive) {
+        InsnList insns = new InsnList();
+        LabelNode notCondemned = new LabelNode();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isCondemned",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, notCondemned));
+        insns.add(new InsnNode(alive ? Opcodes.ICONST_0 : Opcodes.ICONST_1));
+        insns.add(new InsnNode(Opcodes.IRETURN));
+        insns.add(notCondemned);
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isProtected",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+        insns.add(new InsnNode(alive ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
+        insns.add(new InsnNode(Opcodes.IRETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
     private static void injectProtectedReturn(MethodNode m, boolean value) {
         InsnList insns = new InsnList();
         LabelNode ok = new LabelNode();

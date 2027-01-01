@@ -91,8 +91,8 @@ public final class Execution {
             return;
         }
         prepareTargetForKill(target);
-        if (source != null && source.getTrueSource() instanceof PlayerEntity attacker) {
-            AbsoluteAttack.start(target, attacker);
+        if (source != null && source.getTrueSource() instanceof PlayerEntity) {
+            AbsoluteAttack.start(target, (PlayerEntity) source.getTrueSource());
         }
         if (!HealthGuard.beginKilling(target.getUniqueID())) return;
         try {
