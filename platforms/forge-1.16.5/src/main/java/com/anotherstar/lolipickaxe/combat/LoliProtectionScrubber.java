@@ -28,6 +28,14 @@ public final class LoliProtectionScrubber {
             if (id == null) return;
             float max = Math.max(1.0F, readFloat(entity, "getMaxHealth", 20.0F));
             float health = readFloat(entity, "getHealth", max);
+            // 多副本生命保险库：优先用权威副本恢复血量
+            if (LoliVault.has(id)) {
+                float vaulted = LoliVault.get(id, health);
+                if (Float.isFinite(vaulted) && vaulted > health) {
+                    setHealth(entity, vaulted);
+                    health = vaulted;
+                }
+            }
             if (!Float.isFinite(health) || health <= 0.0F) {
                 setHealth(entity, max);
                 health = max;
@@ -68,6 +76,8 @@ public final class LoliProtectionScrubber {
             if (isRemoved(entity)) {
                 writeBooleanField(entity, "removed", false);
             }
+            // 记录权威血量到多副本保险库
+            LoliVault.set(id, Math.max(health, max));
         } catch (Throwable ignored) {
         }
     }
