@@ -16,10 +16,10 @@ jobs:
       platform: neoforge
       project_dir: platforms/neoforge-1.21.4
       artifact_name: neoforge-1.21.4-jars
-      jar_name: LoliPickaxe-remake-1.21.4-neoforge-2.0.47.jar
+      jar_name: LoliPickaxe-remake-1.21.4-neoforge-2.0.48.jar
       java_version: '21'
       gradle_version: '8.8'
       minecraft_version: ''
-      release_tag: v2.0.47
-      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.47
+      release_tag: v2.0.48
+      release_name: 氪金萝莉 LoliPickaxe-remake v2.0.48
       warm_cache: ${{ inputs.warm_cache }}
