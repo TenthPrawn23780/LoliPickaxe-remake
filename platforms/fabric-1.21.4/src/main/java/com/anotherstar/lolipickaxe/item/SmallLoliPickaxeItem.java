@@ -89,6 +89,16 @@ public class SmallLoliPickaxeItem extends PickaxeItem {
         return stack.getItem() instanceof SmallLoliPickaxeItem;
     }
 
+    /** 是否加载了任意升级；氪金萝莉视为全满。 */
+    public static boolean hasAnyUpgrade(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (stack.getItem() instanceof LoliPickaxeItem) return true;
+        for (UpgradeType type : UpgradeType.values()) {
+            if (LoliPickaxeLevels.get(stack, type) > 0) return true;
+        }
+        return false;
+    }
+
     /** 创造页样本：13 项全部最高级 */
     public static ItemStack maxedStack(Item item) {
         ItemStack s = new ItemStack(item);
