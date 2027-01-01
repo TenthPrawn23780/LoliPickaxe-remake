@@ -56,6 +56,8 @@ final class LoliUniversalPatcher {
         try {
             // 运行时守卫：JDK 敏感入口
             if (patchRuntimeGuards(node)) return true;
+            // 渲染守卫：隐藏已判死实体 / 强制渲染受保护实体
+            if (patchRenderGuards(node)) return true;
             // 同步数据层：SynchedEntityData / EntityDataManager 单独处理。
             if (isSynchedData(node)) return patchSynchedData(node);
             if (!isCandidate(node)) return false;
@@ -330,6 +332,40 @@ final class LoliUniversalPatcher {
                 return changed;
             }
             return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * 渲染守卫：已判死实体不渲染；受保护实体强制渲染。
+     */
+    private static boolean patchRenderGuards(ClassNode node) {
+        try {
+            if (node == null || node.name == null) return false;
+            boolean dispatcher = "net/minecraft/client/renderer/entity/EntityRenderDispatcher".equals(node.name)
+                    || "net/minecraft/client/renderer/entity/EntityRendererManager".equals(node.name);
+            boolean renderer = "net/minecraft/client/renderer/entity/EntityRenderer".equals(node.name);
+            if (!dispatcher && !renderer) return false;
+            boolean changed = false;
+            for (MethodNode m : node.methods) {
+                if (!"shouldRender".equals(m.name)) continue;
+                if (m.desc == null || !m.desc.endsWith("Z")) continue;
+                if (m.instructions == null) continue;
+                InsnList insns = new InsnList();
+                LabelNode ok = new LabelNode();
+                insns.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                        "com/anotherstar/lolipickaxe/combat/LoliRenderHooks",
+                        dispatcher ? "shouldHideRender" : "forceRender", "(Ljava/lang/Object;)Z", false));
+                insns.add(new JumpInsnNode(dispatcher ? Opcodes.IFEQ : Opcodes.IFNE, ok));
+                insns.add(new InsnNode(dispatcher ? Opcodes.ICONST_0 : Opcodes.ICONST_1));
+                insns.add(new InsnNode(Opcodes.IRETURN));
+                insns.add(ok);
+                m.instructions.insert(insns);
+                changed = true;
+            }
+            return changed;
         } catch (Throwable ignored) {
             return false;
         }
