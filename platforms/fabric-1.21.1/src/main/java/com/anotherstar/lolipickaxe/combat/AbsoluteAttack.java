@@ -89,33 +89,19 @@ public final class AbsoluteAttack {
                 it.remove();
                 continue;
             }
-            // 观察结果 → 选择下一步原理（多态处决）。
+            // 处决阶梯：每一 tick 升一级，直到确认目标真的不存在。
+            boolean gone = LoliExecutionLadder.advance(target, target.damageSources().genericKill());
+            if (gone) {
+                it.remove();
+                continue;
+            }
+            // 观察结果 → 决定是否转为功能压制（杀不死则剥夺其战斗能力）。
             float health = Execution.readHealthRaw(target);
             boolean presentInWorld = level != null && level.getEntity(task.target) != null;
             LoliOutcome.Kind kind = LoliOutcome.classify(health, target.getMaxHealth(),
                     target.isAlive(), target.isDeadOrDying(), target.isRemoved(), presentInWorld);
-            LoliOutcome.Path path = LoliOutcome.next(kind);
-            if (path == LoliOutcome.Path.DONE) {
-                it.remove();
-                continue;
-            }
-            if (path == LoliOutcome.Path.SUPPRESSION) {
-                // 目标无法被消灭：转为剥夺其战斗能力（零交互制胜）。
+            if (LoliOutcome.next(kind) == LoliOutcome.Path.SUPPRESSION) {
                 LoliSuppression.suppress(task.target, level == null ? 0L : level.getGameTime());
-                Execution.forceKill(target, target.damageSources().genericKill(), false, false,
-                        task.actionId, task.epoch);
-            } else {
-                // 不改创造模式：直接走原版 die/血量写入，创造模式也不能免疫。
-                target.setInvulnerable(false);
-                target.setInvisible(false);
-                target.invulnerableTime = 0;
-                target.hurtTime = 0;
-                target.setAbsorptionAmount(0.0F);
-                Execution.forceKill(target, target.damageSources().genericKill(), false, false,
-                        task.actionId, task.epoch);
-                Execution.setHealthRaw(target, 0.0F);
-                Execution.forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
-                Execution.forceDeathFields(target);
             }
             if (--task.ticks <= 0) it.remove();
         }
