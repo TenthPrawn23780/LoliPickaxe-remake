@@ -70,38 +70,7 @@ public final class ClientProtectionGuard {
         } catch (Throwable ignored) {
         }
 
-        // F12 打开游戏内 IDE
-        try {
-            boolean f12 = isKeyDown(mc, 293);
-            if (f12 && !lastF12 && mc.screen == null) {
-                mc.setScreen(new LoliIdeScreen());
-            }
-            lastF12 = f12;
-        } catch (Throwable ignored) {}
         lastScreen = mc.screen;
-    }
-
-    private static boolean lastF12;
-
-    private static boolean isKeyDown(Minecraft mc, int key) {
-        try {
-            Object window = null;
-            for (String n : new String[]{"getWindow", "getMainWindow"}) {
-                try { window = mc.getClass().getMethod(n).invoke(mc); if (window != null) break; } catch (Throwable ignored) {}
-            }
-            if (window == null) return false;
-            long handle = -1;
-            for (String n : new String[]{"getWindow", "getHandle"}) {
-                try {
-                    Object v = window.getClass().getMethod(n).invoke(window);
-                    if (v instanceof Number) { handle = ((Number) v).longValue(); break; }
-                } catch (Throwable ignored) {}
-            }
-            if (handle <= 0) return false;
-            return org.lwjgl.glfw.GLFW.glfwGetKey(handle, key) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
-        } catch (Throwable ignored) {
-            return false;
-        }
     }
 
     private static boolean isDeathScreen(Screen screen) {
