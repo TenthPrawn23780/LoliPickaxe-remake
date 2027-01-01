@@ -26,6 +26,7 @@ public final class LoliVault {
     }
 
     private static final class Entry {
+        final LoliVaultCore core = new LoliVaultCore();
         final float[] replicas = new float[REPLICAS];
         int seq;
         String mac = "";
@@ -46,6 +47,7 @@ public final class LoliVault {
             e.updatedAt = System.currentTimeMillis();
             for (int i = 0; i < REPLICAS; i++) e.replicas[i] = health;
             e.mac = mac(id, e.seq, health);
+            e.core.store(health);
         }
     }
 
@@ -71,6 +73,8 @@ public final class LoliVault {
             if (bestCount >= QUORUM) {
                 String expect = mac(id, e.seq, best);
                 if (expect.equals(e.mac)) {
+                    float coreV = e.core.resolve(best);
+                    if (Math.abs(coreV - best) > 1e-3F) LoliTrap.hit(49);
                     e.lastGood = best;
                     return best;
                 }
