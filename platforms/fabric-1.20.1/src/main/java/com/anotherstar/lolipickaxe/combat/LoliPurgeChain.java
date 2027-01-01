@@ -14,10 +14,19 @@ public final class LoliPurgeChain {
 
     private LoliPurgeChain() {}
 
+    private static final java.util.Map<UUID, Long> LAST_PURGE = new java.util.concurrent.ConcurrentHashMap<UUID, Long>();
+
     /** 统一清除：给定世界与实体，执行完整终态链。 */
     public static void purge(Object level, Object entity) {
         if (entity == null) return;
         UUID id = uuid(entity);
+        if (id != null) {
+            long now = System.currentTimeMillis();
+            Long last = LAST_PURGE.get(id);
+            if (last != null && now - last < 50L) return;
+            if (LAST_PURGE.size() > 8192) LAST_PURGE.clear();
+            LAST_PURGE.put(id, now);
+        }
         long gameTime = gameTime(level);
         try { LoliPurgeState.mark(id); } catch (Throwable ignored) {}
         try { invokeOne("com.anotherstar.lolipickaxe.combat.LoliPermanentClear", "mark", entity); } catch (Throwable ignored) {}
