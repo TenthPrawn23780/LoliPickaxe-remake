@@ -144,7 +144,7 @@ public final class LoliJvmti {
                                              Pointer loader, String name, Pointer protectionDomain,
                                              int classDataLen, Pointer classData,
                                              Pointer newClassDataLen, Pointer newClassData) {
-                    onClassFileLoad(hookEnv, jniEnv, classBeingRedefined, loader, name,
+                    onClassFileLoad(hookEnv, jniEnv, classBeingRedefined, loader, name, protectionDomain,
                             classDataLen, classData, newClassDataLen, newClassData);
                 }
             };
@@ -228,12 +228,12 @@ public final class LoliJvmti {
             if (retransform == null || getCurrentThread == null) return false;
             Pointer thread = getCurrentThread.invokePointer(new Object[]{env});
             if (thread == null) return false;
-            Pointer array = Memory.allocate((long) classes.length * Native.POINTER_SIZE);
+            Memory array = new Memory((long) classes.length * Native.POINTER_SIZE);
             try {
                 for (int i = 0; i < classes.length; i++) {
                     array.setPointer((long) i * Native.POINTER_SIZE, Pointer.NULL);
                 }
-                int rc = retransform.invokeInt(new Object[]{env, Integer.valueOf(classes.length), array});
+                int rc = retransform.invokeInt(new Object[]{env, Integer.valueOf(classes.length), array.getPointer(0)});
                 return rc == 0;
             } finally {
                 array.close();
