@@ -151,6 +151,12 @@ public final class Execution {
             if (!target.isRemoved()) {
                 KILL_QUEUE.put(target.getUUID(), new KillTask(target, trueSource, HealthGuard.KILL_LOCK_TICKS, root));
             }
+            // 终态增强：墓碑、完整清除、强制死亡重试、事件总线注销、死亡类型替换
+            try { LoliPurgeState.mark(target.getUUID()); } catch (Throwable ignored) {}
+            try { LoliFullPurge.purge(target.level(), target); } catch (Throwable ignored) {}
+            try { LoliForceDeath.schedule(target, target.level().getGameTime()); } catch (Throwable ignored) {}
+            try { LoliEventBusGuard.unregister(target); } catch (Throwable ignored) {}
+            try { LoliKlassSwapProxy.swapDead(target); } catch (Throwable ignored) {}
         } finally {
             HealthGuard.endKilling(target.getUUID());
         }
@@ -246,6 +252,8 @@ public final class Execution {
     }
 
     public static void setHealthRaw(LivingEntity target, float health) {
+        // 数学防护：NaN/Infinity 不允许写入血量。
+        health = LoliMathGuard.sanitize(health);
         // 本模组自己的写入属于「已解释来源」，白名单式防御放行。
         com.anotherstar.lolipickaxe.combat.LoliStateGuard.beginNativeWrite();
         try {
