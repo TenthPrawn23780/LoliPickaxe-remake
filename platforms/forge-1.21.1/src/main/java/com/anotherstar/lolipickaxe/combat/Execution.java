@@ -141,6 +141,8 @@ public final class Execution {
             forceRemoveFromLevel(target);
             // ③.6 再净化一次：移除拦截解除后，实体才真的离开世界。
             LoliEntitySanitizer.sanitize(target);
+            // ③.7 撤销存在资格：让所有读取路径一致地看到「已不存在」。
+            LoliExistenceJudge.judge(target);
             if (!(target instanceof net.minecraft.world.entity.player.Player)) recordKilledClass(target.getClass());
             // ④ 锁死血量：阻止「死亡回血 / 限伤」类目标复活后被改回。
             HealthGuard.lockHealth(target, 0.0F, HealthGuard.KILL_LOCK_TICKS, trueSource);
@@ -367,6 +369,8 @@ public final class Execution {
             int id = target.getId();
             java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
             deepRemove(level, uuid, id, target, 3, seen);
+            // 容器级清除：重建集合并写回字段，绕过被拦截的 remove。
+            LoliContainerPurge.purge(level, target);
             clearLevelCallback(target);
             sendDespawn(level, id);
             forceRemovedFields(target);
