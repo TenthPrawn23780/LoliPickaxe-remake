@@ -6,9 +6,9 @@ import java.util.UUID;
 /**
  * 统一清除链：所有处决/移除路径的唯一终态入口。
  *
- * <p>合并原先分散在 Execution / LoliArtifact / LoliSpawnVeto 中的
- * 墓碑登记、永久清除、生成否决、存在裁决、容器清除、对象图清除、幽灵清除、
- * 事件总线注销、强制死亡重试、分帧调度与死亡类型替换。</p>
+ * <p>热路径只做 O(1) 的登记与入队（墓碑、永久清除、生成否决、存在裁决、事件总线注销、
+ * 强制死亡重试、分帧调度、死亡类型替换）；容器/对象图/幽灵等重清除交给
+ * {@link LoliPurgeScheduler} 每 tick 限额执行，避免一次范围攻击把主线程拖死。</p>
  */
 public final class LoliPurgeChain {
 
@@ -23,9 +23,6 @@ public final class LoliPurgeChain {
         try { invokeOne("com.anotherstar.lolipickaxe.combat.LoliPermanentClear", "mark", entity); } catch (Throwable ignored) {}
         try { invokeOne("com.anotherstar.lolipickaxe.combat.LoliSpawnVeto", "veto", entity); } catch (Throwable ignored) {}
         try { invokeOne("com.anotherstar.lolipickaxe.combat.LoliExistenceJudge", "judge", entity); } catch (Throwable ignored) {}
-        try { LoliContainerPurge.purge(level, entity); } catch (Throwable ignored) {}
-        try { LoliFullPurge.purge(level, entity); } catch (Throwable ignored) {}
-        try { LoliGhostPurge.sweep(entity, id); } catch (Throwable ignored) {}
         try { LoliEventBusGuard.unregister(entity); } catch (Throwable ignored) {}
         try { LoliForceDeath.schedule(entity, gameTime); } catch (Throwable ignored) {}
         try { LoliPurgeScheduler.submit(entity, gameTime); } catch (Throwable ignored) {}
