@@ -23,7 +23,11 @@ public final class LoliTransformerService implements ILaunchPluginService {
     @Override
     public EnumSet<Phase> handlesClass(Type classType, boolean isEmpty) {
         String n = classType.getClassName();
-        if (ENTITY.equals(n) || LIVING.equals(n) || LOOKUP.equals(n) || SECTION.equals(n)) return EnumSet.of(Phase.BEFORE);
+        if (ENTITY.equals(n) || LIVING.equals(n) || LOOKUP.equals(n) || SECTION.equals(n)
+                || "net.minecraft.network.syncher.SynchedEntityData".equals(n)
+                || "net.minecraft.network.datasync.EntityDataManager".equals(n)) {
+            return EnumSet.of(Phase.BEFORE);
+        }
         return EnumSet.noneOf(Phase.class);
     }
 

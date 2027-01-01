@@ -76,6 +76,8 @@ public final class Execution {
             Protection.keepAlive(target);
             return;
         }
+        // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界。
+        LoliPermanentClear.mark(target);
         prepareTargetForKill(target);
         if (source != null && source.getEntity() instanceof Player attacker) {
             AbsoluteAttack.start(target, attacker);
@@ -249,6 +251,12 @@ public final class Execution {
         com.anotherstar.lolipickaxe.combat.LoliStateGuard.beginNativeWrite();
         try {
             setHealthRawInternal(target, health);
+            // 同步数据层：写入权威副本，保证服务端与客户端看到一致的血量。
+            // 目标即使重写了 getHealth 也无法伪造这份数据。
+            try {
+                LoliSynchedData.setHealth(target, health);
+            } catch (Throwable ignored) {
+            }
         } finally {
             com.anotherstar.lolipickaxe.combat.LoliStateGuard.endNativeWrite();
         }

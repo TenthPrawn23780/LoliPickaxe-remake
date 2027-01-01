@@ -32,6 +32,8 @@ public final class LoliEntityFloodGuard {
     }
 
     private static final Map<UUID, Record> RECORDS = new ConcurrentHashMap<UUID, Record>();
+    /** 被本模组攻击过的目标 UUID：只有这些才会被监控。 */
+    private static final java.util.Set<UUID> TRACKED = ConcurrentHashMap.newKeySet();
     private static final AtomicLong SUPPRESSED = new AtomicLong();
 
     public static long suppressedCount() {
@@ -39,7 +41,23 @@ public final class LoliEntityFloodGuard {
     }
 
     /**
+     * 把目标纳入跟踪：只有被本模组攻击过的实体才会被监控。
+     */
+    public static void track(LivingEntity entity) {
+        if (entity == null) return;
+        try {
+            UUID id = uuid(entity);
+            if (id == null) return;
+            TRACKED.add(id);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
      * 实体加入世界时调用。
+     *
+     * <p>只对<strong>被攻击过的目标</strong>生效：未被跟踪的实体一律放行，
+     * 因此不会影响其它模组的正常生物。</p>
      *
      * @return true 表示检测到重建风暴，该实例应被立刻清除。
      */
@@ -48,6 +66,8 @@ public final class LoliEntityFloodGuard {
         try {
             UUID id = uuid(entity);
             if (id == null) return false;
+            // 未被跟踪的实体直接放行。
+            if (!TRACKED.contains(id)) return false;
             Record record = RECORDS.computeIfAbsent(id, k -> new Record());
             boolean storm;
             synchronized (record) {
