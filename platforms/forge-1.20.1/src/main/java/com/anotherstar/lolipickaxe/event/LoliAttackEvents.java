@@ -103,6 +103,24 @@ public final class LoliAttackEvents {
 
     /** 氪金萝莉近战提前处理：在目标自定义 hurt/免疫判定之前直接执行，避免目标拒绝伤害后连事件都不触发。 */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void loli$unconditionalMelee(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (LoliCombat.isForceKilling(event.getEntity())) return;
+        var src = event.getSource();
+        if (!(src.getEntity() instanceof Player attacker) || src.getDirectEntity() != attacker) return;
+        if (attacker == event.getEntity()) return;
+        ItemStack weapon = attacker.getMainHandItem();
+        if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
+        LivingEntity target = event.getEntity();
+        if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
+        long actionId = com.anotherstar.lolipickaxe.combat.LoliActionRegistry.nextActionId();
+        if (com.anotherstar.lolipickaxe.combat.LoliCombat.handleMeleeAttack(attacker, target, actionId)) {
+            try { event.setCanceled(true); } catch (Throwable ignored) {}
+        }
+    }
+
     public static void onLoliAttackEarly(net.minecraftforge.event.entity.living.LivingAttackEvent event) {
         handleEarly(event.getEntity(), event.getSource(), event);
     }

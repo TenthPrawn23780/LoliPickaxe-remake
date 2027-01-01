@@ -108,6 +108,24 @@ public final class LoliAttackEvents {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    public static void loli$unconditionalMelee(LivingIncomingDamageEvent event) {
+        if (event.getEntity().level().isClientSide()) return;
+        if (LoliCombat.isForceKilling(event.getEntity())) return;
+        var src = event.getSource();
+        if (!(src.getEntity() instanceof Player attacker) || src.getDirectEntity() != attacker) return;
+        if (attacker == event.getEntity()) return;
+        ItemStack weapon = attacker.getMainHandItem();
+        if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return;
+        if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return;
+        LivingEntity target = event.getEntity();
+        if (target == attacker || com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(target)) return;
+        long actionId = com.anotherstar.lolipickaxe.combat.LoliActionRegistry.nextActionId();
+        if (com.anotherstar.lolipickaxe.combat.LoliCombat.handleMeleeAttack(attacker, target, actionId)) {
+            try { event.setCanceled(true); } catch (Throwable ignored) {}
+        }
+    }
+
     public static void onHurt(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (DamageStore.isSettling()) return;

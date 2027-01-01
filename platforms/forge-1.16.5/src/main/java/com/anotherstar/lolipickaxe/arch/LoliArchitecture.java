@@ -20,14 +20,15 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.logging.Logger;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 /**
  * 通用架构底座：权威实体状态、能力图、影子注册表、增量对账、状态增量、伤害策略管线、平台适配、启动自检。
  * 所有判断基于运行时技术条件（字段/方法/状态/行为），不读取或比较任何特定模组身份。
  */
 public final class LoliArchitecture {
-    private static final Logger LOG = Logger.getLogger("lolipickaxe.arch");
+    private static final Logger LOG = LogUtils.getLogger();
 
     public enum State { NORMAL_DEATH, ERASED, PROTECTED, IGNORE }
 

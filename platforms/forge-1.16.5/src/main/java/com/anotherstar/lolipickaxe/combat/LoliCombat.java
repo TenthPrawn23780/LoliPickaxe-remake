@@ -155,10 +155,8 @@ public final class LoliCombat {
         if (DamageStore.isSettling() || HealthGuard.isResolvingLoliHit() || HealthGuard.isForceKilling(living)) return false;
         boolean ultimate = weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
         long epoch = LoliLifeState.epoch(living.getUniqueID());
-        if (target.removed) {
-            Execution.forceKill(living, DamageSource.causePlayerDamage(attacker), false, false, actionId, epoch);
-            return true;
-        }
+        // 直接判死：完全绕开对方的 hurt / 伤害事件 / 免疫判定链。
+        Execution.forceKill(living, DamageSource.causePlayerDamage(attacker), false, false, actionId, epoch);
         TrueDamage.hitWithLoli(living, attacker, ultimate, weapon, actionId, epoch);
         return true;
     }
