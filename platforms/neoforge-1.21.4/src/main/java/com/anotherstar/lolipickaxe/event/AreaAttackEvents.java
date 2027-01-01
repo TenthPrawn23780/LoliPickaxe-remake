@@ -92,38 +92,65 @@ public final class AreaAttackEvents {
         java.math.BigDecimal extraBig = trueDmg
                 ? com.anotherstar.lolipickaxe.core.Factorial.trueDamageBig(stack)
                 : java.math.BigDecimal.ZERO;
-        for (LivingEntity target : player.level().getEntitiesOfClass(LivingEntity.class,
+        final double fDamage = damage;
+        final java.math.BigDecimal fExtra = extraBig;
+        final boolean fLoli = loli;
+        final boolean fAllowed = allowed;
+        java.util.List<LivingEntity> targets = player.level().getEntitiesOfClass(LivingEntity.class,
                 player.getBoundingBox().inflate(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
-                        && (allEntities || e instanceof net.minecraft.world.entity.monster.Monster))) {
-            // 实体萝莉不受伤、不被击杀，但仍计入攻击数量提示。
-            if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                count++;
-                continue;
-            }
-            if (loli && allowed) {
-                // 氪金萝莉：范围攻击直接判定死亡（掉线打击仅近战左键触发，不在范围内触发）。
-                LoliCombat.hitWithLoli(target, player, true);
-            } else if (loli) {
-                // 非制作者：只造成普通范围伤害，不触发萝莉真伤/处决。
-                target.invulnerableTime = 0;
-                target.hurtServer((net.minecraft.server.level.ServerLevel) player.level(), player.damageSources().playerAttack(player), damageToFloat(damage));
-            } else {
-                // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
-                target.invulnerableTime = 0;
-                target.hurtServer((net.minecraft.server.level.ServerLevel) player.level(), player.damageSources().playerAttack(player), damageToFloat(damage));
-                if (extraBig.signum() > 0) {
-                    com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,
-                            java.math.BigDecimal.ZERO, extraBig);
+                        && (allEntities || e instanceof net.minecraft.world.entity.monster.Monster));
+        if (targets.size() <= 32) {
+            for (LivingEntity target : targets) {
+                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
+                    count++;
+                    continue;
                 }
+                applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
+                player.swingTime = cooldown;
+                count++;
             }
-            player.swingTime = cooldown;
-            count++;
+        } else {
+            // 目标多时按分帧批量处理，避免单 tick 卡死。
+            long gameTime = player.level().getGameTime();
+            for (LivingEntity target : targets) {
+                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
+                    count++;
+                    continue;
+                }
+                com.anotherstar.lolipickaxe.combat.LoliAreaKillScheduler.submit(() -> {
+                    if (player.isRemoved() || player.level().isClientSide()) return;
+                    if (target.isRemoved() || !target.isAlive()) return;
+                    applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
+                }, gameTime);
+                count++;
+            }
         }
         player.resetAttackStrengthTicker();
         player.swingTime = cooldown;
         return count;
     }
+
+    private static void applyAreaTarget(Player player, LivingEntity target, boolean loli, boolean allowed,
+                                        double damage, java.math.BigDecimal extraBig) {
+        if (loli && allowed) {
+            // 氪金萝莉：范围攻击直接判定死亡（掉线打击仅近战左键触发，不在范围内触发）。
+            LoliCombat.hitWithLoli(target, player, true);
+        } else if (loli) {
+            // 非制作者：只造成普通范围伤害，不触发萝莉真伤/处决。
+            target.invulnerableTime = 0;
+            target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
+        } else {
+            // 普通萝莉：每个目标都按满攻击力结算，不受连续攻击的蓄力衰减影响。
+            target.invulnerableTime = 0;
+            target.hurt(player.damageSources().playerAttack(player), damageToFloat(damage));
+            if (extraBig.signum() > 0) {
+                com.anotherstar.lolipickaxe.combat.DamageStore.submit(player, target,
+                        java.math.BigDecimal.ZERO, extraBig);
+            }
+        }
+    }
+
 
     /** double 伤害转 float 时钳制：NaN / 溢出统一按 Float.MAX_VALUE 处理，避免假死。 */
     private static float damageToFloat(double value) {
