@@ -128,6 +128,9 @@ public final class DefenseCore {
             player.noClip = false;
             player.setNoGravity(false);
             LoliCombat.keepAlive(player);
+            // 记录一次确认正常的生命状态，供最小修复使用。
+            com.anotherstar.lolipickaxe.combat.LoliRuntime.rememberHealthy(id,
+                    Execution.readHealthRaw(player), player.getMaxHealth(), player.world.getGameTime());
 
             if (wasRemoved && player.connection != null && level.getEntityByID(player.getEntityId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。

@@ -84,6 +84,9 @@ public final class DefenseCore {
             player.noPhysics = false;
             player.setNoGravity(false);
             LoliCombat.keepAlive(player);
+            // 记录一次确认正常的生命状态，供最小修复使用。
+            com.anotherstar.lolipickaxe.combat.LoliRuntime.rememberHealthy(id,
+                    Execution.readHealthRaw(player), player.getMaxHealth(), player.level().getGameTime());
 
             if (wasRemoved && player.connection != null && level.getEntity(player.getId()) == null) {
                 // 只在服务端实体索引里真的找不到时才补一次，避免重复生成包打乱客户端实体。
@@ -106,6 +109,13 @@ public final class DefenseCore {
 
         // 离线/失去保护的玩家从快照里移除，避免残留判定。
         VirtualEngine.serverRetain(onlineIds);
+        // 保护资格独立生命周期：只有明确失去资格时才撤销，一次检查失败不撤销。
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            UUID id = player.getUUID();
+            if (!Protection.isProtectedExact(player)) {
+                com.anotherstar.lolipickaxe.combat.LoliProtectionRegistry.revoke(id);
+            }
+        }
         WATCHED.entrySet().removeIf(entry -> entry.getValue().player()
                 && !protectedPlayers.contains(entry.getKey()));
         WAS_FLYING.keySet().removeIf(id -> !protectedPlayers.contains(id));

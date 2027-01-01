@@ -25,11 +25,31 @@ public final class LoliDefenseEvents {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void onAttack(LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
-        if (!Protection.isProtectedExact(event.getEntity())) return;
-        if (event.getEntity() instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
+        LivingEntity target = event.getEntity();
+        // 功能压制：被压制的目标发出的伤害对受保护方无效（零交互制胜）。
+        if (isSuppressedSource(event.getSource(), target)) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!Protection.isProtectedExact(target)) return;
+        if (target instanceof ServerPlayer sp) AbsoluteDefenseEvents.markRestore(sp);
         event.setCanceled(true);
-        LoliCombat.keepAlive(event.getEntity());
-        resync(event.getEntity());
+        LoliCombat.keepAlive(target);
+        resync(target);
+    }
+
+    /**
+     * 判断这次伤害是否来自被功能压制的目标。
+     *
+     * <p>只依据通用的「攻击来源」与压制记录，不识别任何模组身份。</p>
+     */
+    private static boolean isSuppressedSource(net.minecraft.world.damagesource.DamageSource source,
+                                             LivingEntity target) {
+        if (source == null || target == null) return false;
+        if (!Protection.isProtectedExact(target)) return false;
+        if (!(source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker)) return false;
+        return com.anotherstar.lolipickaxe.combat.LoliRuntime.isSuppressed(
+                attacker.getUUID(), target.level().getGameTime());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)

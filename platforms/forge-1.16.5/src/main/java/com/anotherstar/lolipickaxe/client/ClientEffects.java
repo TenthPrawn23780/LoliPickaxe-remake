@@ -205,6 +205,7 @@ public final class ClientEffects {
             }
             if (entity == null) return;
             forceClientRemove(world, entity);
+            clearRenderReferences(world, entity);
             for (String name : new String[]{"discard", "remove"}) {
                 for (java.lang.reflect.Method m : entity.getClass().getMethods()) {
                     if (m.getParameterCount() == 0 && m.getName().equals(name)) {
@@ -235,6 +236,31 @@ public final class ClientEffects {
                 if ("KILLED".equals(((Enum<?>) c).name())) killed = c;
             }
             if (killed != null) setField(entity, "removalReason", killed);
+        } catch (Throwable ignored) {
+        }
+    }
+
+
+    /** 清理渲染层与区块缓存里的残留引用，避免服务端已清除但客户端仍显示。 */
+    private static void clearRenderReferences(Object world, Object entity) {
+        try {
+            for (String name : new String[]{"renderers", "entityRenderDispatcher"}) {
+                java.lang.reflect.Field field = world.getClass().getDeclaredField(name);
+                field.setAccessible(true);
+                Object value = field.get(world);
+                if (value == null) continue;
+                for (java.lang.reflect.Field inner : allFields(value.getClass())) {
+                    if (java.lang.reflect.Modifier.isStatic(inner.getModifiers())) continue;
+                    inner.setAccessible(true);
+                    Object innerValue = inner.get(value);
+                    if (innerValue instanceof java.util.Map) {
+                        java.util.Map<?, ?> map = (java.util.Map<?, ?>) innerValue;
+                        try { map.values().removeIf(v -> v == entity); } catch (Throwable ignored) {}
+                    } else if (innerValue instanceof java.util.Collection) {
+                        try { ((java.util.Collection<?>) innerValue).remove(entity); } catch (Throwable ignored) {}
+                    }
+                }
+            }
         } catch (Throwable ignored) {
         }
     }

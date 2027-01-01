@@ -50,9 +50,13 @@ public final class LoliArbiter {
     public static boolean allowHealthWrite(LivingEntity entity) {
         // 本模组自己的写血放行，避免递归。
         if (HealthGuard.isHealthWriteAllowed()) return true;
+        // 原版系统或玩家主动操作产生的写入视为合法。
+        if (LoliStateGuard.isNativeWrite()) return true;
         // 真伤结算期间，外部任何写血都被仲裁层拒绝。
         if (DamageStore.hasActiveTrue(entity)) return false;
         if (!isProtected(entity)) return true;
+        // 白名单式防御：这次写入无法解释来源，记录并拒绝。
+        LoliStateGuard.markForeignWrite(entity.getUUID(), entity.level().getGameTime());
         return false;
     }
 
@@ -61,6 +65,11 @@ public final class LoliArbiter {
         if (HealthGuard.isHealthWriteAllowed()) return true;
         // 真伤结算期间，外部任何写血都被仲裁层拒绝。
         if (DamageStore.hasActiveTrue(entity)) return false;
+        // 功能压制：被压制的目标发出的伤害对受保护方无效（零交互制胜）。
+        if (source != null && source.getEntity() instanceof net.minecraft.world.entity.LivingEntity attacker
+                && isProtected(entity)) {
+            if (LoliRuntime.isSuppressed(attacker.getUUID(), entity.level().getGameTime())) return false;
+        }
         if (!Protection.isProtectedExact(entity) && !com.anotherstar.lolipickaxe.arch.LoliArchitecture.isProtected(entity)) return true;
         return false;
     }

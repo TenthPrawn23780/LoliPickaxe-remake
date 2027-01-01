@@ -85,7 +85,25 @@ public final class Execution {
     }
 
     public static void forceKill(LivingEntity target, DamageSource source, boolean skipHurt, boolean skipDie) {
+        forceKill(target, source, skipHurt, skipDie, 0L, -1L);
+    }
+
+    /**
+     * 统一判死入口（带动作编号与生命代次）。
+     *
+     * @param actionId 本次动作的唯一编号；0 表示不参与去重。
+     * @param epoch   目标生命代次；负数表示不校验。
+     */
+    public static void forceKill(LivingEntity target, DamageSource source, boolean skipHurt, boolean skipDie,
+                                 long actionId, long epoch) {
         if (target == null || target.world.isRemote) return;
+        // 一次性结算：同一动作对同一目标的同一生命只允许结算一次。
+        if (actionId != 0L && epoch >= 0L) {
+            String key = LoliActionRegistry.key(actionId, target.getUniqueID(), epoch);
+            if (!LoliActionRegistry.begin(key, target.world.getGameTime())) return;
+        }
+        // 生命代次校验：目标若已进入新生命，本次结算不再作用。
+        if (epoch >= 0L && !LoliLifeState.sameEpoch(target.getUniqueID(), epoch)) return;
         if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);
             return;
@@ -250,6 +268,16 @@ public final class Execution {
     }
 
     public static void setHealthRaw(LivingEntity target, float health) {
+        // 本模组自己的写入属于「已解释来源」，白名单式防御放行。
+        com.anotherstar.lolipickaxe.combat.LoliStateGuard.beginNativeWrite();
+        try {
+            setHealthRawInternal(target, health);
+        } finally {
+            com.anotherstar.lolipickaxe.combat.LoliStateGuard.endNativeWrite();
+        }
+    }
+
+    private static void setHealthRawInternal(LivingEntity target, float health) {
         if (target == null || target.world.isRemote) return;
         float safe = Math.max(0.0F, health);
         HealthLedger.set(target, BigDecimal.valueOf(safe));

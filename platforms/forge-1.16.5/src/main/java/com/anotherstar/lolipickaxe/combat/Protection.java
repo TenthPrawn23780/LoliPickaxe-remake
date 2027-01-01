@@ -31,7 +31,19 @@ public final class Protection {
         if (!(entity instanceof PlayerEntity)) return false;
         PlayerEntity player = (PlayerEntity) entity;
         if (player.inventory == null) return false;
-        return computeProtected(player);
+        // 保护资格独立生命周期：已授予的资格不因一次读取失败而消失。
+        if (LoliProtectionRegistry.has(player.getUniqueID())) return true;
+        if (computeProtected(player)) {
+            LoliProtectionRegistry.grant(player.getUniqueID(), player.world.getGameTime());
+            return true;
+        }
+        return false;
+    }
+
+    /** 明确的解除入口：撤销保护资格。 */
+    public static void revokeProtection(PlayerEntity player) {
+        if (player == null) return;
+        LoliProtectionRegistry.revoke(player.getUniqueID());
     }
 
     /**
@@ -119,7 +131,9 @@ public final class Protection {
     public static void keepAlive(LivingEntity entity) {
         // 必须读真实血量：虚拟读层会让 getHealth() 恒为满血，否则这里永远不会回血。
         float max = Math.max(1.0F, entity.getMaxHealth());
-        if (Execution.readHealthRaw(entity) < max) {
+        float raw = Execution.readHealthRaw(entity);
+        // 最小修复原则：只修异常的那一部分，正常部分不动。
+        if (!Float.isFinite(raw) || raw < max) {
             Execution.setHealthRaw(entity, max);
         }
         entity.hurtTime = 0;

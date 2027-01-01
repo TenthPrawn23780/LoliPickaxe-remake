@@ -88,7 +88,20 @@ public final class TrueDamage {
     }
 
     public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate, ItemStack weapon) {
+        hitWithLoli(target, attacker, ultimate, weapon, 0L, -1L);
+    }
+
+    /**
+     * 带动作编号与生命代次的攻击入口。
+     *
+     * @param actionId 本次动作编号；0 表示不参与去重。
+     * @param epoch    目标生命代次；负数表示不校验。
+     */
+    public static void hitWithLoli(LivingEntity target, Player attacker, boolean ultimate, ItemStack weapon,
+                                   long actionId, long epoch) {
         if (target == null || attacker == null) return;
+        // 生命代次校验：目标已进入新生命则本次攻击不再作用。
+        if (epoch >= 0L && !LoliLifeState.sameEpoch(target.getUUID(), epoch)) return;
         if (Protection.isProtectedExact(target)) {
             Protection.keepAlive(target);
             return;
@@ -138,7 +151,7 @@ public final class TrueDamage {
                     }
                 } catch (Throwable ignored) {
                 }
-                Execution.forceKill(target, attacker.damageSources().playerAttack(attacker), root, root);
+                Execution.forceKill(target, attacker.damageSources().playerAttack(attacker), root, root, actionId, epoch);
             }
             return;
         }

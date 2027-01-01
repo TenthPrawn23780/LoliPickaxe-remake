@@ -45,6 +45,7 @@ public final class CommonEvents {
         MinecraftServer server = net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(server.getTickCount());
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
@@ -63,11 +64,9 @@ public final class CommonEvents {
     public static void onEntityJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
         if (event.getWorld().isRemote) return;
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.register(event.getEntity());
-        if (!(event.getEntity() instanceof net.minecraft.entity.player.PlayerEntity)
-                && com.anotherstar.lolipickaxe.arch.LoliArchitecture.shouldBlockSpawn(event.getEntity())) {
-            event.setCanceled(true);
-            return;
-        }
+        // 实体进入世界 = 进入一次新生命：生命代次递增，旧攻击任务自动作废。
+        com.anotherstar.lolipickaxe.combat.LoliRuntime.onEntityJoin(
+                event.getEntity().getUniqueID(), event.getEntity().ticksExisted == 0);
         if (event.getEntity() instanceof net.minecraft.entity.LivingEntity) { net.minecraft.entity.LivingEntity living = (net.minecraft.entity.LivingEntity) event.getEntity();
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }

@@ -135,19 +135,31 @@ public final class LoliCombat {
 
     /** 玩家近战入口：在目标自定义 hurt/免疫判定之前直接执行萝莉攻击，避免目标拒绝伤害后事件不触发。 */
     public static boolean handleMeleeAttack(Player attacker, Entity target) {
+        return handleMeleeAttack(attacker, target, 0L);
+    }
+
+    /**
+     * 带动作编号的近战入口。
+     *
+     * <p>动作编号保证同一次玩家动作只结算一次；生命代次保证旧动作不作用到新生命。</p>
+     */
+    public static boolean handleMeleeAttack(Player attacker, Entity target, long actionId) {
         if (attacker == null || target == null || attacker.level().isClientSide()) return false;
-        if (!(target instanceof LivingEntity living) || living == attacker) return false;
+        if (!(target instanceof LivingEntity)) return false;
+        LivingEntity living = (LivingEntity) target;
+        if (living == attacker) return false;
         ItemStack weapon = attacker.getMainHandItem();
         if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return false;
         if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return false;
         if (Protection.isProtectedExact(living)) return false;
         if (DamageStore.isSettling() || HealthGuard.isResolvingLoliHit() || HealthGuard.isForceKilling(living)) return false;
         boolean ultimate = weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+        long epoch = LoliLifeState.epoch(living.getUUID());
         if (target.isRemoved()) {
-            Execution.forceKill(living, attacker.damageSources().playerAttack(attacker));
+            Execution.forceKill(living, attacker.damageSources().playerAttack(attacker), false, false, actionId, epoch);
             return true;
         }
-        TrueDamage.hitWithLoli(living, attacker, ultimate, weapon);
+        TrueDamage.hitWithLoli(living, attacker, ultimate, weapon, actionId, epoch);
         return true;
     }
 }

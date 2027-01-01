@@ -45,6 +45,7 @@ public final class CommonEvents {
             // 判死清理与绝对攻击账本各只调用一次：AbsoluteAttack 已由 AbsoluteAttackTickEvent 注册，
             // 这里重复调用会让每 tick 的击杀结算执行两遍（移植遗漏，造成卡顿）。
             com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
+        com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(server.getTickCount());
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
             com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);
@@ -72,11 +73,9 @@ public final class CommonEvents {
     @SubscribeEvent
     public static void onEntityJoin(com.anotherstar.lolipickaxe.bridge.EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide()) return;
-        if (!(event.getEntity() instanceof net.minecraft.world.entity.player.Player)
-                && com.anotherstar.lolipickaxe.arch.LoliArchitecture.shouldBlockSpawn(event.getEntity())) {
-            event.setCanceled(true);
-            return;
-        }
+        // 实体进入世界 = 进入一次新生命：生命代次递增，旧攻击任务自动作废。
+        com.anotherstar.lolipickaxe.combat.LoliRuntime.onEntityJoin(
+                event.getEntity().getUUID(), event.getEntity().tickCount == 0);
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }
