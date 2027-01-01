@@ -66,13 +66,6 @@ public final class LoliTransformHooks {
      */
     public static boolean existenceRevoked(Object obj) {
         try {
-            if (obj instanceof net.minecraft.world.entity.LivingEntity) {
-                return com.anotherstar.lolipickaxe.combat.LoliExistenceJudge.isCondemned(
-                        ((net.minecraft.world.entity.LivingEntity) obj).getUUID());
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
             if (obj instanceof net.minecraft.entity.LivingEntity) {
                 return com.anotherstar.lolipickaxe.combat.LoliExistenceJudge.isCondemned(
                         ((net.minecraft.entity.LivingEntity) obj).getUniqueID());

@@ -91,10 +91,10 @@ public final class AbsoluteAttack {
                 continue;
             }
             // 观察结果 → 选择下一步原理（多态处决）。
-            float health = Execution.readHealthRaw(target);
-            boolean presentInWorld = level != null && level.getEntityByUuid(task.target) != null;
-            LoliOutcome.Kind kind = LoliOutcome.classify(health, target.getMaxHealth(),
-                    target.isAlive(), target.deathTime > 0, target.removed, presentInWorld);
+            float observedHealth = Execution.readHealthRaw(target);
+            boolean observedPresent = level != null && level.getEntity(task.target) != null;
+            LoliOutcome.Kind kind = LoliOutcome.classify(observedHealth, target.getMaxHealth(),
+                    target.isAlive(), target.deathTime > 0, target.removed, observedPresent);
             LoliOutcome.Path path = LoliOutcome.next(kind);
             if (path == LoliOutcome.Path.DONE) {
                 it.remove();

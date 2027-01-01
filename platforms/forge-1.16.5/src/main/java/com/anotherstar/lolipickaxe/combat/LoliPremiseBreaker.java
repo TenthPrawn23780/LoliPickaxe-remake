@@ -1,41 +1,25 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.inventory.EquipmentSlotType;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 前提拆解：系统性解除「防御成立所依赖的前提」，而不是逐个应对具体防御。
+ * 前提拆解（1.16.5）：系统性解除「防御成立所依赖的前提」。
  *
- * <p><b>核心思想</b>：任何防御要成立，都必须依赖某些前提，例如：</p>
- * <ul>
- *   <li>它能读到自己的血量 → 前提是同步血量可写；</li>
- *   <li>它能保持存在 → 前提是移除回调不吞、索引里有它；</li>
- *   <li>它能免伤 → 前提是无敌时间/无敌标记/伤害拦截；</li>
- *   <li>它能复活 → 前提是移除流程会走完、复活资格没被消耗；</li>
- *   <li>它能锁血 → 前提是它的写入不被拒绝。</li>
- * </ul>
- *
- * <p>本类不判断「对方是谁」，而是<strong>无条件地把上述前提全部解除</strong>：
- * 无敌帧归零、吸收清零、免死字段归零、复活资格耗尽、锁定写入被拒绝、
- * 移除回调还原、冻结状态复位、冷却与无敌时间清空。</p>
- *
- * <p>依据的是「防御成立必须依赖的前提」这一通用结构，
- * 属于通用技术条件，不识别任何实现身份。</p>
+ * <p>无条件解除：无敌帧与无敌标记、伤害吸收、免死标记与图腾、
+ * 复活计数、抗性效果、攻击冷却。</p>
  */
 public final class LoliPremiseBreaker {
 
     private LoliPremiseBreaker() {}
 
-    /**
-     * 解除目标防御所依赖的全部前提。
-     *
-     * @return 实际被解除的前提数量。
-     */
     public static int breakAll(LivingEntity target) {
         if (target == null || target.world.isRemote) return 0;
         int broken = 0;
@@ -44,18 +28,16 @@ public final class LoliPremiseBreaker {
         broken += breakDeathPrevention(target);
         broken += breakRevival(target);
         broken += breakResistance(target);
-        broken += breakTotem(target);
         broken += breakCooldown(target);
         broken += breakEffectResistance(target);
         return broken;
     }
 
-    /** ① 无敌帧与无敌标记。 */
     private static int breakInvulnerability(LivingEntity target) {
         int broken = 0;
         try {
-            if (target.invulnerableTime != 0) {
-                target.invulnerableTime = 0;
+            if (target.hurtResistantTime != 0) {
+                target.hurtResistantTime = 0;
                 broken++;
             }
         } catch (Throwable ignored) {
@@ -81,7 +63,6 @@ public final class LoliPremiseBreaker {
         return broken;
     }
 
-    /** ② 伤害吸收。 */
     private static int breakAbsorption(LivingEntity target) {
         try {
             if (target.getAbsorptionAmount() > 0.0F) {
@@ -93,30 +74,25 @@ public final class LoliPremiseBreaker {
         return 0;
     }
 
-    /** ③ 免死与死亡保护标记。 */
     private static int breakDeathPrevention(LivingEntity target) {
         int broken = 0;
-        // 图腾是最常见的免死手段：清掉手上的图腾。
         try {
-            for (net.minecraft.inventory.EquipmentSlotType slot : new net.minecraft.inventory.EquipmentSlotType[]{
-                    net.minecraft.inventory.EquipmentSlotType.MAINHAND,
-                    net.minecraft.inventory.EquipmentSlotType.OFFHAND}) {
-                net.minecraft.item.ItemStack held = target.getItemStackFromSlot(slot);
-                if (!held.isEmpty() && held.is(net.minecraft.item.Items.TOTEM_OF_UNDYING)) {
-                    target.setItemStackToSlot(slot, net.minecraft.item.ItemStack.EMPTY);
+            for (EquipmentSlotType slot : new EquipmentSlotType[]{
+                    EquipmentSlotType.MAINHAND, EquipmentSlotType.OFFHAND}) {
+                ItemStack held = target.getItemStackFromSlot(slot);
+                if (!held.isEmpty() && held.getItem() == Items.TOTEM_OF_UNDYING) {
+                    target.setItemStackToSlot(slot, ItemStack.EMPTY);
                     broken++;
                 }
             }
         } catch (Throwable ignored) {
         }
-        // 清除所有「死亡/免死」语义的布尔字段（依据字段语义类型，不依据名字）。
         for (Field field : allFields(target.getClass())) {
             if (Modifier.isStatic(field.getModifiers())) continue;
             if (field.getType() != boolean.class) continue;
             try {
                 field.setAccessible(true);
                 if (!field.getBoolean(target)) continue;
-                // 只清「与死亡保护相关」的布尔：字段名或注解里出现死亡/免死语义。
                 String name = field.getName().toLowerCase(java.util.Locale.ROOT);
                 boolean deathGuard = name.contains("death") || name.contains("immortal")
                         || name.contains("undying") || name.contains("protect")
@@ -132,7 +108,6 @@ public final class LoliPremiseBreaker {
         return broken;
     }
 
-    /** ④ 复活资格：把复活计数与冷却耗尽。 */
     private static int breakRevival(LivingEntity target) {
         int broken = 0;
         for (Field field : allFields(target.getClass())) {
@@ -157,49 +132,28 @@ public final class LoliPremiseBreaker {
         return broken;
     }
 
-    /** ⑤ 抗性与减伤：把抗性效果清掉。 */
     private static int breakResistance(LivingEntity target) {
-        int broken = 0;
         try {
-            target.removeAllEffects();
-            broken++;
+            target.clearActivePotions();
+            return 1;
         } catch (Throwable ignored) {
         }
-        return broken;
+        return 0;
     }
 
-    /** ⑥ 图腾冷却与不灭效果。 */
-    private static int breakTotem(LivingEntity target) {
-        int broken = 0;
-        try {
-            // 清掉手持与副手的图腾（已在 ③ 处理），这里清冷却。
-            net.minecraft.item.ItemStack main = target.getHeldItemMainhand();
-            if (!main.isEmpty() && main.getItem() instanceof net.minecraft.item.Items.TotemOfUndying) {
-                target.setItemInHand(net.minecraft.util.Hand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
-                broken++;
-            }
-        } catch (Throwable ignored) {
-        }
-        return broken;
-    }
-
-    /** ⑦ 冷却与攻击速度。 */
     private static int breakCooldown(LivingEntity target) {
-        int broken = 0;
         try {
-            // 攻击冷却满时无法再次攻击；清掉它保证下一次攻击立即生效。
             Field field = findField(target.getClass(), "attackCooldown");
             if (field != null && field.getType() == int.class) {
                 field.setAccessible(true);
                 field.setInt(target, 0);
-                broken++;
+                return 1;
             }
         } catch (Throwable ignored) {
         }
-        return broken;
+        return 0;
     }
 
-    /** ⑧ 效果抗性字段。 */
     private static int breakEffectResistance(LivingEntity target) {
         int broken = 0;
         for (Field field : allFields(target.getClass())) {
@@ -217,8 +171,6 @@ public final class LoliPremiseBreaker {
         }
         return broken;
     }
-
-    /* ---------------- 反射工具 ---------------- */
 
     private static Field findField(Class<?> type, String name) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {

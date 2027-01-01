@@ -12,35 +12,12 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * 容器级实体清除：用「重建集合 + 写回字段」的方式把实体从世界索引中彻底抹掉。
- *
- * <p><b>为什么必须重建集合</b>：某些实现会替换实体的集合容器（换成自己的
- * {@code Map}/{@code Set} 子类）并在其中拦截 {@code remove}，
- * 使常规的 {@code collection.remove(entity)} 静默失效。
- * 只调用 {@code remove} 会出现「服务端已标记移除，但实体仍在世界里」的假清除。</p>
- *
- * <p><b>本类的做法</b>：遍历世界对象图，对每一个持有目标的容器，
- * 构造一个<strong>新的同类容器</strong>（不含目标），再把新容器
- * <strong>写回持有它的字段</strong>。
- * 这样无论原容器是否拦截 {@code remove}，目标都不在其中。</p>
- *
- * <p>依据的是「实体必须从所有索引结构中消失」这一通用技术条件，
- * 不识别任何实现的身份，也不引用其它模组的类。</p>
+ * 容器级实体清除（1.16.5）：重建世界索引容器并写回字段，绕过被拦截的 remove。
  */
 public final class LoliContainerPurge {
 
     private LoliContainerPurge() {}
 
-    private static final java.util.concurrent.atomic.AtomicLong PURGED =
-            new java.util.concurrent.atomic.AtomicLong();
-
-    public static long purgedCount() {
-        return PURGED.get();
-    }
-
-    /**
-     * 把目标实体从世界的一切索引结构中抹掉。
-     */
     public static void purge(Object level, Object target) {
         if (level == null || target == null) return;
         try {
@@ -48,14 +25,10 @@ public final class LoliContainerPurge {
             int id = readId(target);
             Set<Object> seen = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
             purgeObject(level, uuid, id, target, 5, seen);
-            PURGED.incrementAndGet();
         } catch (Throwable ignored) {
         }
     }
 
-    /**
-     * 遍历一个对象：把它的集合/映射字段重建为不含目标的版本。
-     */
     private static void purgeObject(Object root, UUID uuid, int id, Object target,
                                     int depth, Set<Object> seen) {
         if (root == null || depth < 0 || root == target || !seen.add(root)) return;
@@ -78,11 +51,9 @@ public final class LoliContainerPurge {
                 continue;
             }
             if (value == null || value == target || value == root) continue;
-
             if (value instanceof Map) {
                 Map<?, ?> map = (Map<?, ?>) value;
                 if (!containsTarget(map, uuid, id, target)) {
-                    // 映射本身不含目标，但它的值里可能还装着含目标的容器。
                     purgeObject(map, uuid, id, target, depth - 1, seen);
                     continue;
                 }
@@ -113,20 +84,18 @@ public final class LoliContainerPurge {
                 writeBack(field, root, copy);
                 continue;
             }
-            // 沿对象图继续下钻，但只走可能通向实体索引的分支。
             Class<?> type = value.getClass();
             String name = type.getName();
             if (!name.startsWith("net.minecraft.") && !name.startsWith("com.anotherstar.")) continue;
-            if (name.contains("Chunk") || name.contains("Entity") || name.contains("Level")
-                    || name.contains("Section") || name.contains("Storage") || name.contains("Manager")
-                    || name.contains("Map") || name.contains("Set") || name.contains("List")
-                    || name.contains("Getter") || name.contains("Cache")) {
+            if (name.contains("Chunk") || name.contains("Entity") || name.contains("World")
+                    || name.contains("Level") || name.contains("Section") || name.contains("Storage")
+                    || name.contains("Manager") || name.contains("Map") || name.contains("Set")
+                    || name.contains("List") || name.contains("Getter") || name.contains("Cache")) {
                 purgeObject(value, uuid, id, target, depth - 1, seen);
             }
         }
     }
 
-    /** 集合/映射的兜底重建（用于顶层传入的容器）。 */
     private static void rebuildMap(Map<?, ?> map, UUID uuid, int id, Object target) {
         if (!containsTarget(map, uuid, id, target)) return;
         Object copy = newMapLike(map);
@@ -161,8 +130,6 @@ public final class LoliContainerPurge {
         }
     }
 
-    /* ---------------- 判定 ---------------- */
-
     private static boolean containsTarget(Map<?, ?> map, UUID uuid, int id, Object target) {
         for (Map.Entry<?, ?> entry : map.entrySet()) {
             Object key = entry.getKey();
@@ -182,15 +149,12 @@ public final class LoliContainerPurge {
         return false;
     }
 
-    /** 该对象（可能是容器）内部是否直接装着目标。 */
     private static boolean holdsTarget(Object value, UUID uuid, int id, Object target) {
         if (value == target) return true;
         if (value instanceof Map) return containsTarget((Map<?, ?>) value, uuid, id, target);
         if (value instanceof Collection) return containsTarget((Collection<?>) value, uuid, id, target);
         return false;
     }
-
-    /* ---------------- 容器构造与写回 ---------------- */
 
     private static Object newMapLike(Map<?, ?> source) {
         try {
@@ -206,9 +170,6 @@ public final class LoliContainerPurge {
             } catch (Throwable ignored) {
             }
             if (source instanceof java.util.LinkedHashMap) return new java.util.LinkedHashMap<Object, Object>();
-            if (source instanceof java.util.concurrent.ConcurrentHashMap) {
-                return new java.util.concurrent.ConcurrentHashMap<Object, Object>();
-            }
             return new java.util.HashMap<Object, Object>();
         } catch (Throwable ignored) {
             return null;
@@ -260,7 +221,6 @@ public final class LoliContainerPurge {
         }
     }
 
-    /** 把新容器写回字段。 */
     private static void writeBack(Field field, Object owner, Object copy) {
         try {
             field.set(owner, copy);
@@ -268,42 +228,32 @@ public final class LoliContainerPurge {
         }
     }
 
-    /* ---------------- 反射工具 ---------------- */
-
     private static UUID readUuid(Object entity) {
-        try {
-            Method m = entity.getClass().getMethod("getUUID");
-            Object v = m.invoke(entity);
-            return v instanceof UUID ? (UUID) v : null;
-        } catch (Throwable ignored) {
-        }
-        try {
-            Method m = entity.getClass().getMethod("getUniqueID");
-            Object v = m.invoke(entity);
-            return v instanceof UUID ? (UUID) v : null;
-        } catch (Throwable ignored) {
+        for (String name : new String[]{"getUniqueID", "getUUID"}) {
+            try {
+                Method m = entity.getClass().getMethod(name);
+                Object v = m.invoke(entity);
+                if (v instanceof UUID) return (UUID) v;
+            } catch (Throwable ignored) {
+            }
         }
         return null;
     }
 
     private static int readId(Object entity) {
-        try {
-            Method m = entity.getClass().getMethod("getId");
-            Object v = m.invoke(entity);
-            return v instanceof Number ? ((Number) v).intValue() : -1;
-        } catch (Throwable ignored) {
-        }
-        try {
-            Method m = entity.getClass().getMethod("getEntityId");
-            Object v = m.invoke(entity);
-            return v instanceof Number ? ((Number) v).intValue() : -1;
-        } catch (Throwable ignored) {
+        for (String name : new String[]{"getEntityId", "getId"}) {
+            try {
+                Method m = entity.getClass().getMethod(name);
+                Object v = m.invoke(entity);
+                if (v instanceof Number) return ((Number) v).intValue();
+            } catch (Throwable ignored) {
+            }
         }
         return -1;
     }
 
-    private static java.util.List<Field> allFields(Class<?> type) {
-        java.util.List<Field> list = new ArrayList<Field>();
+    private static List<Field> allFields(Class<?> type) {
+        List<Field> list = new ArrayList<Field>();
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
                 for (Field f : c.getDeclaredFields()) list.add(f);
