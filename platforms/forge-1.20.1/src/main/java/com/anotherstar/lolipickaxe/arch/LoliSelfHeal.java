@@ -46,6 +46,33 @@ public final class LoliSelfHeal {
         }
     }
 
+    /** 把所有已加载的 LivingEntity/Player 子类一起重转换，覆盖运行期定义的隐藏类。 */
+    private static void retransformSubclasses(Instrumentation instrumentation) {
+        try {
+            java.util.List<Class<?>> targets = new ArrayList<Class<?>>();
+            for (Class<?> type : instrumentation.getAllLoadedClasses()) {
+                if (type == null) continue;
+                if (type.isInterface() || type.isPrimitive() || type.isArray()) continue;
+                Class<?> superClass = type.getSuperclass();
+                boolean derived = false;
+                for (Class<?> c = superClass; c != null && c != Object.class; c = c.getSuperclass()) {
+                    String n = c.getName();
+                    if ("net.minecraft.world.entity.LivingEntity".equals(n)
+                            || "net.minecraft.entity.LivingEntity".equals(n)
+                            || "net.minecraft.world.entity.player.Player".equals(n)
+                            || "net.minecraft.entity.player.PlayerEntity".equals(n)) { derived = true; break; }
+                }
+                if (!derived) continue;
+                if (!instrumentation.isModifiableClass(type)) continue;
+                targets.add(type);
+                if (targets.size() >= 512) break;
+            }
+            if (targets.isEmpty()) return;
+            instrumentation.retransformClasses(targets.toArray(new Class<?>[0]));
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static boolean retransform() {
         Instrumentation instrumentation = LoliDynamicAgent.instrumentation();
         if (instrumentation == null || !instrumentation.isRetransformClassesSupported()) return false;
@@ -73,6 +100,9 @@ public final class LoliSelfHeal {
             for (String name : new String[]{
                     "net.minecraft.world.entity.Entity", "net.minecraft.entity.Entity",
                     "net.minecraft.world.entity.LivingEntity", "net.minecraft.entity.LivingEntity",
+                    "net.minecraft.world.entity.player.Player", "net.minecraft.entity.player.PlayerEntity",
+                    "net.minecraft.server.level.ServerPlayer", "net.minecraft.entity.player.ServerPlayerEntity",
+                    "net.minecraft.client.player.LocalPlayer", "net.minecraft.client.entity.player.ClientPlayerEntity",
                     "net.minecraft.world.level.entity.EntityLookup", "net.minecraft.world.level.entity.EntitySection"}) {
                 try {
                     Class<?> type = Class.forName(name);
@@ -82,6 +112,7 @@ public final class LoliSelfHeal {
             }
             if (classes.isEmpty()) return false;
             instrumentation.retransformClasses(classes.toArray(new Class<?>[0]));
+            retransformSubclasses(instrumentation);
             return true;
         } catch (Throwable ignored) {
             return false;

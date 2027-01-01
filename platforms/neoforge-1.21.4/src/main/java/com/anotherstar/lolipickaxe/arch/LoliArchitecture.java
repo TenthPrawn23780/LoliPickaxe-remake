@@ -614,17 +614,25 @@ public final class LoliArchitecture {
     public static void selfTest() {
         loadSpawnBans();
         if (!SELF_TEST.compareAndSet(false, true)) return;
+        boolean attached = false;
+        boolean healed = false;
         try {
-            LoliDynamicAgent.attach();
-            LoliSelfHeal.retransform();
-        } catch (Throwable ignored) {
+            attached = LoliDynamicAgent.attach();
+        } catch (Throwable t) {
+            LOG.info("[LoliPickaxe] agent attach failed: " + t);
+        }
+        try {
+            healed = LoliSelfHeal.retransform();
+        } catch (Throwable t) {
+            LOG.info("[LoliPickaxe] self-heal failed: " + t);
         }
         try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
-            boolean ok = hasMethod(hooks, "allowRemove") && hasMethod(hooks, "allowDie") && hasMethod(hooks, "allowHurt");
-            LOG.info("LoliPickaxe architecture self-test: hooks=" + (ok ? "ok" : "partial"));
+            boolean ok = hasMethod(hooks, "allowRemove") && hasMethod(hooks, "allowDie") && hasMethod(hooks, "allowSetHealth");
+            LOG.info("[LoliPickaxe] architecture self-test: agent=" + attached
+                    + " heal=" + healed + " hooks=" + (ok ? "ok" : "partial"));
         } catch (Throwable t) {
-            LOG.info("LoliPickaxe architecture self-test: reflection fallback enabled");
+            LOG.info("[LoliPickaxe] architecture self-test: reflection fallback enabled");
         }
     }
 
