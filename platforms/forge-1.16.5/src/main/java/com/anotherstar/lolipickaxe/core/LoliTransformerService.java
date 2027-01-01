@@ -40,6 +40,10 @@ public final class LoliTransformerService implements ILaunchPluginService {
             byte[] guarded = com.anotherstar.lolipickaxe.combat.LoliSelfProtect.guard(
                     className == null ? null : className.replace('.', '/'), bytes);
             if (guarded != null) return guarded;
+            // 运行时类替换：注册的替换字节码优先
+            byte[] replaced = com.anotherstar.lolipickaxe.core.LoliMethodPatcher.apply(
+                    className == null ? null : className.replace('.', '/'), bytes);
+            if (replaced != null) return replaced;
             ClassReader reader = new ClassReader(bytes);
             ClassNode node = new ClassNode();
             reader.accept(node, 0);
