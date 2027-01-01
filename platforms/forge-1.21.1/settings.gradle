@@ -1,8 +1,6 @@
 pluginManagement {
     repositories {
-        // 官方仓库放最前，避免镜像 502 导致依赖解析卡住（老问题）。
         maven { url = 'https://maven.minecraftforge.net/' }
-        maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
         gradlePluginPortal()
     }
 }
