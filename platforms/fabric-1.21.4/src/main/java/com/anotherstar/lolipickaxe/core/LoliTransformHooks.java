@@ -117,4 +117,109 @@ public final class LoliTransformHooks {
             return true;
         }
     }
+
+    /**
+     * 同步数据层：读取生命值时修正。
+     *
+     * <p>受保护实体永远读到有效生命值；已被判定不具备存在资格的实体永远读到 0。
+     * 这一层覆盖的是 {@code SynchedEntityData} 这条网络同步路径，
+     * 因此即使目标重写了 {@code getHealth} 也无法伪造同步数据。</p>
+     */
+    public static Object fixSynchedGet(Object data, Object accessor, Object value) {
+        try {
+            if (!isHealthAccessor(accessor)) return value;
+            Object owner = synchedOwner(data);
+            if (owner instanceof LivingEntity living) {
+                if (isProtected(living)) {
+                    float max = maxHealth(living);
+                    if (value instanceof Number && ((Number) value).floatValue() > 0.0F) return value;
+                    return Float.valueOf(max);
+                }
+                if (isCondemned(living) || existenceRevoked(living)) {
+                    return Float.valueOf(0.0F);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return value;
+    }
+
+    /**
+     * 同步数据层：写入生命值时拦截。
+     *
+     * <p>受保护实体的生命值不允许被同步成 0 或负数；
+     * 已被判定不具备存在资格的实体则允许写入 0，让客户端一致显示死亡。</p>
+     */
+    public static boolean allowSynchedSet(Object data, Object accessor, Object value) {
+        try {
+            if (!isHealthAccessor(accessor)) return true;
+            Object owner = synchedOwner(data);
+            if (owner instanceof LivingEntity living) {
+                if (isProtected(living)) {
+                    if (value instanceof Number && ((Number) value).floatValue() <= 0.0F) return false;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
+    private static volatile Object HEALTH_ACCESSOR;
+    private static volatile boolean HEALTH_ACCESSOR_LOOKED_UP;
+
+    private static Object healthAccessor() {
+        if (HEALTH_ACCESSOR_LOOKED_UP) return HEALTH_ACCESSOR;
+        HEALTH_ACCESSOR_LOOKED_UP = true;
+        for (String className : new String[]{"net.minecraft.world.entity.LivingEntity",
+                "net.minecraft.entity.LivingEntity"}) {
+            try {
+                Class<?> living = Class.forName(className);
+                for (String name : new String[]{"DATA_HEALTH_ID", "f_20961_", "field_21132_I"}) {
+                    try {
+                        java.lang.reflect.Field f = living.getDeclaredField(name);
+                        f.setAccessible(true);
+                        Object v = f.get(null);
+                        if (v != null) {
+                            HEALTH_ACCESSOR = v;
+                            return v;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static boolean isHealthAccessor(Object accessor) {
+        if (accessor == null) return false;
+        Object health = healthAccessor();
+        return health != null && health == accessor;
+    }
+
+    /** 找到 SynchedEntityData 持有的实体对象（按字段类型查找，不依赖字段名）。 */
+    private static Object synchedOwner(Object data) {
+        if (data == null) return null;
+        try {
+            Class<?> entityType = null;
+            for (String name : new String[]{"net.minecraft.world.entity.Entity", "net.minecraft.entity.Entity"}) {
+                try {
+                    entityType = Class.forName(name);
+                    break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (entityType == null) return null;
+            for (java.lang.reflect.Field f : data.getClass().getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+                if (!entityType.isAssignableFrom(f.getType())) continue;
+                f.setAccessible(true);
+                Object v = f.get(data);
+                if (v != null) return v;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
 }
