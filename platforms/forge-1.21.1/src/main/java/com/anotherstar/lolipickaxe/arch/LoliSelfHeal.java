@@ -26,7 +26,7 @@ public final class LoliSelfHeal {
                     if (className.startsWith("com/anotherstar/lolipickaxe/")) return null;
                     try {
                         if (new String(classfileBuffer, java.nio.charset.StandardCharsets.ISO_8859_1)
-                                .contains("LoliTransformHooks")) return null;
+                                .contains("finalizeHealth")) return null;
                         java.lang.reflect.Method method = universalPatch;
                         if (method == null) {
                             Class<?> patcher = Class.forName("com.anotherstar.lolipickaxe.core.LoliUniversalPatcher",

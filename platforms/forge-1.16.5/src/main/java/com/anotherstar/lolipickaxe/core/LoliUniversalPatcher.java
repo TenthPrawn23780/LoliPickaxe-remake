@@ -34,15 +34,19 @@ final class LoliUniversalPatcher {
             ClassReader reader = new ClassReader(bytes);
             ClassNode node = new ClassNode();
             reader.accept(node, ClassReader.SKIP_DEBUG);
-            if (!BASES.contains(node.superName)) return null;
+            if (!BASES.contains(node.superName) && !BASES.contains(node.name)) return null;
             boolean changed = false;
             for (MethodNode m : node.methods) {
                 if ("()F".equals(m.desc) && isAny(m.name, "getHealth")) {
-                    injectHealthState(m); changed = true;
+                    wrapReturns(m, Opcodes.FRETURN, "finalizeHealth", "(Ljava/lang/Object;F)F"); changed = true;
                 } else if ("()Z".equals(m.desc) && isAny(m.name, "isAlive")) {
-                    injectLifeState(m, true); changed = true;
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeAlive", "(Ljava/lang/Object;Z)Z"); changed = true;
                 } else if ("()Z".equals(m.desc) && isAny(m.name, "isDeadOrDying", "isDead")) {
-                    injectLifeState(m, false); changed = true;
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeDead", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "isRemoved")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeRemoved", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("(Lnet/minecraft/util/DamageSource;)Z".equals(m.desc) && isAny(m.name, "isInvulnerableTo", "func_180431_b")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeInvulnerable", "(Ljava/lang/Object;Z)Z"); changed = true;
                 } else if ("(F)V".equals(m.desc) && isAny(m.name, "setHealth")) {
                     injectSetHealth(m); changed = true;
                 } else if ("(Lnet/minecraft/util/DamageSource;)V".equals(m.desc)

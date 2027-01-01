@@ -28,6 +28,36 @@ public final class LoliTransformHooks {
         return 0.0F;
     }
 
+    public static float finalizeHealth(Object obj, float value) {
+        if (isProtected(obj)) return maxHealth(obj);
+        if (isCondemned(obj)) return 0.0F;
+        return value;
+    }
+
+    public static boolean finalizeAlive(Object obj, boolean value) {
+        if (isCondemned(obj)) return false;
+        if (isProtected(obj)) return true;
+        return value;
+    }
+
+    public static boolean finalizeDead(Object obj, boolean value) {
+        if (isCondemned(obj)) return true;
+        if (isProtected(obj)) return false;
+        return value;
+    }
+
+    public static boolean finalizeRemoved(Object obj, boolean value) {
+        if (isCondemned(obj)) return true;
+        if (isProtected(obj)) return false;
+        return value;
+    }
+
+    public static boolean finalizeInvulnerable(Object obj, boolean value) {
+        if (isCondemned(obj)) return false;
+        if (isProtected(obj)) return true;
+        return value;
+    }
+
     public static boolean isProtected(Object obj) {
         try {
             if (obj instanceof LivingEntity living) {

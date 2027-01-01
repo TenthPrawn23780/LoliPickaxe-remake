@@ -34,15 +34,20 @@ final class LoliUniversalPatcher {
             ClassReader reader = new ClassReader(bytes);
             ClassNode node = new ClassNode();
             reader.accept(node, ClassReader.SKIP_DEBUG);
-            if (!BASES.contains(node.superName)) return null;
+            if (!BASES.contains(node.superName) && !BASES.contains(node.name)) return null;
             boolean changed = false;
             for (MethodNode m : node.methods) {
                 if ("()F".equals(m.desc) && isAny(m.name, "getHealth", "m_21223_")) {
-                    injectHealthState(m); changed = true;
+                    wrapReturns(m, Opcodes.FRETURN, "finalizeHealth", "(Ljava/lang/Object;F)F"); changed = true;
                 } else if ("()Z".equals(m.desc) && isAny(m.name, "isAlive", "m_6084_")) {
-                    injectLifeState(m, true); changed = true;
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeAlive", "(Ljava/lang/Object;Z)Z"); changed = true;
                 } else if ("()Z".equals(m.desc) && isAny(m.name, "isDeadOrDying", "m_21224_")) {
-                    injectLifeState(m, false); changed = true;
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeDead", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "isRemoved", "m_213877_")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeRemoved", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("(Lnet/minecraft/world/damagesource/DamageSource;)Z".equals(m.desc)
+                        && isAny(m.name, "isInvulnerableTo", "m_6673_")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeInvulnerable", "(Ljava/lang/Object;Z)Z"); changed = true;
                 } else if ("(F)V".equals(m.desc) && isAny(m.name, "setHealth", "m_21153_")) {
                     injectSetHealth(m); changed = true;
                 } else if ("(Lnet/minecraft/world/damagesource/DamageSource;)V".equals(m.desc)
