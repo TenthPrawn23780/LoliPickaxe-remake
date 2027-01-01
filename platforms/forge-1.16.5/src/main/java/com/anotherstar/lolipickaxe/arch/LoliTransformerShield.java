@@ -63,7 +63,7 @@ public final class LoliTransformerShield {
         try {
             // ② 抢到链的最前面：直接操作 TransformerManager 的私有数组。
             //    数组顺序即执行顺序，把自己放在 index 0 即可先于所有其它转换器执行。
-            Object impl = instrumentation.getClass();
+            Class<?> impl = instrumentation.getClass();
             Field managerField = findField(impl, "mTransformerManager");
             if (managerField == null) managerField = findField(impl, "mRetransfomableTransformerManager");
             if (managerField == null) return false;
