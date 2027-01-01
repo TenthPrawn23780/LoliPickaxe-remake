@@ -63,6 +63,14 @@ public final class LoliMethodPatcher {
     private static void retransform(String className) {
         try {
             Class<?> c = Class.forName(className);
+            byte[] bytes = REPLACEMENTS.get(className.replace('.', '/'));
+            // 双通道：优先 redefine；失败回退 retransform
+            if (bytes != null) {
+                try {
+                    if (com.anotherstar.lolipickaxe.arch.LoliNativeBridge.redefineClass(c, bytes)) return;
+                } catch (Throwable ignored) {
+                }
+            }
             com.anotherstar.lolipickaxe.arch.LoliNativeBridge.requestRetransform(c);
         } catch (Throwable ignored) {
         }
