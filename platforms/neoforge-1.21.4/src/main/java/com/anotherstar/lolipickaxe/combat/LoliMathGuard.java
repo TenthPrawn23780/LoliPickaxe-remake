@@ -23,6 +23,31 @@ public final class LoliMathGuard {
         return damage;
     }
 
+    /** 吸收值夹取（按实体当前血量/最大生命）。 */
+    public static float clampAbsorptionFor(Object entity, float absorption) {
+        try {
+            float health = readFloat(entity, "getHealth", 20.0F);
+            float max = readFloat(entity, "getMaxHealth", 20.0F);
+            return clampAbsorption(absorption, health, max);
+        } catch (Throwable ignored) {
+            return absorption;
+        }
+    }
+
+    private static float readFloat(Object obj, String method, float def) {
+        try {
+            for (java.lang.reflect.Method m : obj.getClass().getMethods()) {
+                if (m.getName().equals(method) && m.getParameterCount() == 0
+                        && m.getReturnType() == float.class) {
+                    m.setAccessible(true);
+                    return ((Number) m.invoke(obj)).floatValue();
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return def;
+    }
+
     /** 吸收值夹取：不允许超过 maxHealth - health。 */
     public static float clampAbsorption(float absorption, float health, float maxHealth) {
         if (Float.isNaN(absorption) || absorption < 0.0F) return 0.0F;
