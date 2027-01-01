@@ -38,6 +38,12 @@ public final class LoliSynchedData {
      */
     public static Float health(LivingEntity target) {
         if (target == null) return null;
+        // 影子表：服务端权威血量优先
+        try {
+            Float shadow = LoliSyncShadow.health(target.getUniqueID());
+            if (shadow != null) return shadow;
+        } catch (Throwable ignored) {
+        }
         try {
             Field field = findDataField(target.getClass());
             if (field != null) {
@@ -65,6 +71,7 @@ public final class LoliSynchedData {
             Object accessor = field.get(null);
             if (accessor == null) return false;
             writeValue(target, accessor, value);
+            try { LoliSyncShadow.setHealth(target.getUniqueID(), value); } catch (Throwable ignored) {}
             return true;
         } catch (Throwable ignored) {
             return false;

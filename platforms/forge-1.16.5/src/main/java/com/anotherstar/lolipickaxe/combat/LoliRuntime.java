@@ -32,6 +32,9 @@ public final class LoliRuntime {
         LoliPlayerProtection.prune();
         LoliVault.prune();
         LoliAuthority.prune();
+        LoliGuards.prune();
+        LoliHealthLock.prune();
+        LoliSyncShadow.prune();
     }
 
     /**
@@ -56,6 +59,9 @@ public final class LoliRuntime {
         LoliProtectionRegistry.forget(id);
         LoliPlayerProtection.forget(id);
         LoliVault.remove(id);
+        LoliGuards.forget(id);
+        LoliHealthLock.forget(id);
+        LoliSyncShadow.remove(id);
         LoliStateGuard.forget(id);
     }
 
