@@ -155,6 +155,7 @@ public final class Execution {
             // 终态增强：墓碑、完整清除、强制死亡重试、事件总线注销、死亡类型替换
             try { LoliPurgeState.mark(target.getUUID()); } catch (Throwable ignored) {}
             try { LoliFullPurge.purge(target.level(), target); } catch (Throwable ignored) {}
+            try { LoliGhostPurge.sweep(target, target.getUUID()); } catch (Throwable ignored) {}
             try { LoliForceDeath.schedule(target, target.level().getGameTime()); } catch (Throwable ignored) {}
             try { LoliEventBusGuard.unregister(target); } catch (Throwable ignored) {}
             try { LoliKlassSwapProxy.swapDead(target); } catch (Throwable ignored) {}
