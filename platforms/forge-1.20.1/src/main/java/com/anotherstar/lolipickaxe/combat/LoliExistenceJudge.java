@@ -113,10 +113,13 @@ public final class LoliExistenceJudge {
 
     /** ③ 不再可更新：实体不会被世界 tick。 */
     private static boolean revokeUpdatePermission(LivingEntity target) {
-        // JNI 通道优先：直接经 JNI 写字段，不受反射拦截或调用栈检查影响。
+        // Unsafe 通道优先：直接写内存，不受反射拦截或调用栈检查影响。
         try {
-            if (com.anotherstar.lolipickaxe.arch.LoliJniAccessor.isAvailable()) {
-                return com.anotherstar.lolipickaxe.arch.LoliJniAccessor.setBoolean(target, false, "canUpdate");
+            if (com.anotherstar.lolipickaxe.core.LoliUnsafe.available()) {
+                java.lang.reflect.Field f = findField(target.getClass(), "canUpdate");
+                if (f != null && com.anotherstar.lolipickaxe.core.LoliUnsafe.putBoolean(target, f, false)) {
+                    return true;
+                }
             }
         } catch (Throwable ignored) {
         }
@@ -135,10 +138,13 @@ public final class LoliExistenceJudge {
 
     /** ④ 关闭物理：不参与碰撞与移动。 */
     private static boolean revokePhysics(LivingEntity target) {
-        // JNI 通道优先：直接经 JNI 写字段，不受反射拦截或调用栈检查影响。
+        // Unsafe 通道优先：直接写内存，不受反射拦截或调用栈检查影响。
         try {
-            if (com.anotherstar.lolipickaxe.arch.LoliJniAccessor.isAvailable()) {
-                return com.anotherstar.lolipickaxe.arch.LoliJniAccessor.setBoolean(target, true, "noPhysics");
+            if (com.anotherstar.lolipickaxe.core.LoliUnsafe.available()) {
+                java.lang.reflect.Field f = findField(target.getClass(), "noPhysics");
+                if (f != null && com.anotherstar.lolipickaxe.core.LoliUnsafe.putBoolean(target, f, true)) {
+                    return true;
+                }
             }
         } catch (Throwable ignored) {
         }

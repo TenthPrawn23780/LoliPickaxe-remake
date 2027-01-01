@@ -29,6 +29,14 @@ final class LoliUniversalPatcher {
             "net/minecraft/world/entity/PathfinderMob"));
     private LoliUniversalPatcher() {}
 
+    /** 累计成功转换的类数：用于确认 ASM 层是否真的在运行。 */
+    private static final java.util.concurrent.atomic.AtomicLong TRANSFORMED =
+            new java.util.concurrent.atomic.AtomicLong();
+
+    public static long transformedCount() {
+        return TRANSFORMED.get();
+    }
+
     public static byte[] patch(byte[] bytes) {
         try {
             ClassReader reader = new ClassReader(bytes);
@@ -46,6 +54,8 @@ final class LoliUniversalPatcher {
     /** 对已解析的类节点执行通用注入；返回是否发生了修改。 */
     public static boolean patch(ClassNode node) {
         try {
+            // 同步数据层：SynchedEntityData / EntityDataManager 单独处理。
+            if (isSynchedData(node)) return patchSynchedData(node);
             if (!isCandidate(node)) return false;
             boolean changed = false;
             for (MethodNode m : node.methods) {
@@ -70,6 +80,7 @@ final class LoliUniversalPatcher {
                     injectVoidGuard(m, "allowRemove"); changed = true;
                 }
             }
+            if (changed) TRANSFORMED.incrementAndGet();
             return changed;
         } catch (Throwable ignored) {
             return false;
@@ -185,6 +196,70 @@ final class LoliUniversalPatcher {
         LabelNode ok = new LabelNode();
         insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
         insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+        insns.add(new InsnNode(Opcodes.RETURN));
+        insns.add(ok);
+        m.instructions.insert(insns);
+    }
+
+    /** 同步数据容器类：SynchedEntityData（1.17+）与 EntityDataManager（1.16.5）。 */
+    private static boolean isSynchedData(ClassNode node) {
+        return "net/minecraft/network/syncher/SynchedEntityData".equals(node.name)
+                || "net/minecraft/network/datasync/EntityDataManager".equals(node.name);
+    }
+
+    /**
+     * 同步数据层：对 SynchedEntityData.get / set 注入钩子。
+     *
+     * <p>读取生命值时经 {@code fixSynchedGet} 修正（受保护 → 满血；已判死 → 0），
+     * 写入生命值时经 {@code allowSynchedSet} 拦截（受保护实体不允许被写成 0）。
+     * 这一层覆盖网络同步路径，目标重写 getHealth 也无法绕过。</p>
+     */
+    private static boolean patchSynchedData(ClassNode node) {
+        boolean changed = false;
+        for (MethodNode m : node.methods) {
+            if (m.desc == null) continue;
+            boolean isGet = m.desc.startsWith("(Lnet/minecraft/network/")
+                    && m.desc.endsWith(";)Ljava/lang/Object;");
+            boolean isSet = m.desc.startsWith("(Lnet/minecraft/network/")
+                    && m.desc.endsWith(";Ljava/lang/Object;)V");
+            if (isGet) {
+                wrapSynchedGet(m);
+                changed = true;
+            } else if (isSet) {
+                injectSynchedSetGuard(m);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static void wrapSynchedGet(MethodNode m) {
+        int local = m.maxLocals;
+        m.maxLocals += 1;
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions.toArray()) {
+            if (insn.getOpcode() != Opcodes.ARETURN) continue;
+            InsnList list = new InsnList();
+            list.add(new VarInsnNode(Opcodes.ASTORE, local));
+            list.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            list.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            list.add(new VarInsnNode(Opcodes.ALOAD, local));
+            list.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "fixSynchedGet",
+                    "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false));
+            list.add(new InsnNode(Opcodes.ARETURN));
+            m.instructions.insertBefore(insn, list);
+            m.instructions.remove(insn);
+        }
+    }
+
+    private static void injectSynchedSetGuard(MethodNode m) {
+        InsnList insns = new InsnList();
+        LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "allowSynchedSet",
+                "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z", false));
         insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
         insns.add(new InsnNode(Opcodes.RETURN));
         insns.add(ok);

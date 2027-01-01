@@ -48,6 +48,9 @@ public final class LoliJvmti {
     private static final int JVMTI_GET_CURRENT_THREAD = 17;
     private static final int JVMTI_IS_MODIFIABLE_CLASS = 44;
     private static final int JVMTI_ALLOCATE = 45;
+    private static final int JVMTI_DEALLOCATE = 46;
+    private static final int JVMTI_GET_CLASS_SIGNATURE = 47;
+    private static final int JVMTI_GET_LOADED_CLASSES = 77;
     private static final int JVMTI_SET_EVENT_CALLBACKS = 121;
     private static final int JVMTI_GET_POTENTIAL_CAPABILITIES = 139;
     private static final int JVMTI_ADD_CAPABILITIES = 141;
@@ -341,24 +344,74 @@ public final class LoliJvmti {
     /**
      * 让 JVMTI 重新转换指定类（若该 JVM 支持）。
      *
-     * <p>用于把已加载但未转换的类补上钩子。</p>
+     * <p><b>实现要点</b>：不能把 Java {@code Class} 对象直接当 jclass 传给 JVMTI
+     * （JNA 无法把 Java 对象转换成合法 JNI 句柄）。因此先调用
+     * {@code GetLoadedClasses} 取得虚拟机自己给出的 jclass 句柄，
+     * 再用 {@code GetClassSignature} 把句柄映射到类名，最后用匹配到的句柄
+     * 调用 {@code RetransformClasses}。</p>
      */
     public static boolean retransform(Class<?>... classes) {
+        if (classes == null || classes.length == 0) return false;
         try {
             Pointer env = jvmtiEnv;
-            if (env == null || classes == null || classes.length == 0) return false;
+            if (env == null) return false;
             Function retransform = jvmtiFunction(JVMTI_RETRANSFORM_CLASSES);
-            Function getCurrentThread = jvmtiFunction(JVMTI_GET_CURRENT_THREAD);
-            if (retransform == null || getCurrentThread == null) return false;
-            Pointer thread = getCurrentThread.invokePointer(new Object[]{env});
-            if (thread == null) return false;
-            Memory array = new Memory((long) classes.length * Native.POINTER_SIZE);
-            try {
-                for (int i = 0; i < classes.length; i++) {
-                    array.setPointer((long) i * Native.POINTER_SIZE, Pointer.NULL);
+            Function getLoaded = jvmtiFunction(JVMTI_GET_LOADED_CLASSES);
+            Function getSignature = jvmtiFunction(JVMTI_GET_CLASS_SIGNATURE);
+            Function deallocate = jvmtiFunction(JVMTI_DEALLOCATE);
+            if (retransform == null || getLoaded == null || getSignature == null) return false;
+
+            // 目标类名（内部名形式，例如 net/minecraft/world/entity/Entity）
+            java.util.Set<String> wanted = new java.util.HashSet<String>();
+            for (Class<?> c : classes) {
+                if (c != null) wanted.add(c.getName().replace('.', '/'));
+            }
+            if (wanted.isEmpty()) return false;
+
+            Memory count = new Memory(4);
+            PointerByReference listRef = new PointerByReference();
+            int rc = getLoaded.invokeInt(new Object[]{env, count, listRef});
+            if (rc != 0) return false;
+            int n = count.getInt(0);
+            Pointer list = listRef.getValue();
+            if (list == null || n <= 0) return false;
+
+            java.util.List<Pointer> matched = new java.util.ArrayList<Pointer>();
+            for (int i = 0; i < n; i++) {
+                Pointer jclass = list.getPointer((long) i * Native.POINTER_SIZE);
+                if (jclass == null) continue;
+                PointerByReference sigRef = new PointerByReference();
+                PointerByReference genRef = new PointerByReference();
+                int sigRc = getSignature.invokeInt(new Object[]{env, jclass, sigRef, genRef});
+                if (sigRc != 0) continue;
+                Pointer sigPtr = sigRef.getValue();
+                if (sigPtr == null) continue;
+                try {
+                    String sig = sigPtr.getString(0);
+                    if (sig != null && sig.startsWith("L") && sig.endsWith(";")) {
+                        String internal = sig.substring(1, sig.length() - 1);
+                        if (wanted.contains(internal)) matched.add(jclass);
+                    }
+                } finally {
+                    if (deallocate != null) {
+                        try { deallocate.invokeInt(new Object[]{env, sigPtr}); } catch (Throwable ignored) {}
+                    }
                 }
-                int rc = retransform.invokeInt(new Object[]{env, Integer.valueOf(classes.length), array.getPointer(0)});
-                return rc == 0;
+            }
+            // 释放 GetLoadedClasses 分配的数组
+            if (deallocate != null && list != null) {
+                try { deallocate.invokeInt(new Object[]{env, list}); } catch (Throwable ignored) {}
+            }
+            if (matched.isEmpty()) return false;
+
+            Memory array = new Memory((long) matched.size() * Native.POINTER_SIZE);
+            try {
+                for (int i = 0; i < matched.size(); i++) {
+                    array.setPointer((long) i * Native.POINTER_SIZE, matched.get(i));
+                }
+                int rrc = retransform.invokeInt(new Object[]{
+                        env, Integer.valueOf(matched.size()), array});
+                return rrc == 0;
             } finally {
                 array.close();
             }

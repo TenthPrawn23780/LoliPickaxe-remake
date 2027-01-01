@@ -618,20 +618,26 @@ public final class LoliArchitecture {
         boolean attached = false;
         boolean healed = false;
         boolean jvmti = false;
-        // 第一优先：JVMTI via JNA。它不依赖 retransform 能力，
-        // 能覆盖所有运行期定义的类（包括隐藏类）。
+        // Native 层走窄命令桥接（LoliNativeBridge）：ping / init / retransformClasses /
+        // redefineClassesBatch / restore。不向游戏代码泄漏任何原生指针或内部状态。
         try {
             LoliJvmti.setTransformer(new LoliJvmti.ClassTransformer() {
                 public byte[] transform(String className, byte[] classData) {
                     return LoliSelfHeal.transformBytes(className, classData);
                 }
             });
-            jvmti = LoliJvmti.install();
+            LoliNativeBridge.init();
+            jvmti = LoliJvmti.isInstalled();
             if (!jvmti) {
                 LOG.info("[LoliPickaxe] JVMTI unavailable: " + LoliJvmti.lastError());
             }
         } catch (Throwable t) {
-            LOG.info("[LoliPickaxe] JVMTI install failed: " + t);
+            LOG.info("[LoliPickaxe] native bridge init failed: " + t);
+        }
+        try {
+            LOG.info("[LoliPickaxe] native bridge: " + LoliNativeBridge.ping());
+        } catch (Throwable t) {
+            LOG.info("[LoliPickaxe] native bridge ping failed: " + t);
         }
         try {
             attached = LoliDynamicAgent.attach();
