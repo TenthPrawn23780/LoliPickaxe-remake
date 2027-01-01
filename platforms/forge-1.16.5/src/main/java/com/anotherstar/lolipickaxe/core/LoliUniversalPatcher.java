@@ -71,6 +71,28 @@ final class LoliUniversalPatcher {
         return false;
     }
 
+    private static void wrapReturns(MethodNode m, int returnOpcode, String hookName, String hookDesc) {
+        int local = m.maxLocals;
+        m.maxLocals += 1;
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions.toArray()) {
+            if (insn.getOpcode() != returnOpcode) continue;
+            InsnList list = new InsnList();
+            if (returnOpcode == Opcodes.FRETURN) {
+                list.add(new VarInsnNode(Opcodes.FSTORE, local));
+                list.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                list.add(new VarInsnNode(Opcodes.FLOAD, local));
+            } else {
+                list.add(new VarInsnNode(Opcodes.ISTORE, local));
+                list.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                list.add(new VarInsnNode(Opcodes.ILOAD, local));
+            }
+            list.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hookName, hookDesc, false));
+            list.add(new InsnNode(returnOpcode));
+            m.instructions.insertBefore(insn, list);
+            m.instructions.remove(insn);
+        }
+    }
+
     private static void injectHealthState(MethodNode m) {
         InsnList insns = new InsnList();
         LabelNode notProtected = new LabelNode();
