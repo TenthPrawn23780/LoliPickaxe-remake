@@ -77,17 +77,9 @@ public final class LoliExecutionLadder {
     private static boolean verifyGone(LivingEntity target) {
         try {
             boolean removed = target.removed;
-            boolean inWorld = false;
-            try {
-                inWorld = target.world.getEntityByUuid(target.getUniqueID()) != null;
-            } catch (Throwable ignored) {
-            }
+            boolean inWorld = findEntity(target) != null;
             if (inWorld && !removed) return false;
-            try {
-                if (target.world.getEntityByUuid(target.getUniqueID()) != null) return false;
-            } catch (Throwable ignored) {
-            }
-            return true;
+            return !inWorld;
         } catch (Throwable ignored) {
             return false;
         }
@@ -95,5 +87,28 @@ public final class LoliExecutionLadder {
 
     public static void prune() {
         if (STAGE.size() > 4096) STAGE.clear();
+    }
+
+    /** 兼容不同版本的实体查询：先按 UUID 查，再按 id 查。 */
+    public static net.minecraft.entity.Entity findEntity(net.minecraft.entity.LivingEntity target) {
+        Object world = target.world;
+        if (world == null) return null;
+        for (String name : new String[]{"getEntityByUuid", "getEntity"}) {
+            try {
+                for (java.lang.reflect.Method m : world.getClass().getMethods()) {
+                    if (!m.getName().equals(name)) continue;
+                    if (m.getParameterCount() != 1) continue;
+                    Class<?> p = m.getParameterTypes()[0];
+                    Object key;
+                    if (p == java.util.UUID.class) key = target.getUniqueID();
+                    else if (p == int.class) key = target.getEntityId();
+                    else continue;
+                    Object entity = m.invoke(world, key);
+                    if (entity != null) return (net.minecraft.entity.Entity) entity;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
     }
 }

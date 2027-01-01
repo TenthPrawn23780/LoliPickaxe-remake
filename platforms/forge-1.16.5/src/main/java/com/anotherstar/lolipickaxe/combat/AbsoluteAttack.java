@@ -98,7 +98,7 @@ public final class AbsoluteAttack {
             }
             // 观察结果 → 决定是否转为功能压制（杀不死则剥夺其战斗能力）。
             float observedHealth = Execution.readHealthRaw(target);
-            boolean observedPresent = level != null && level.getEntityByUuid(task.target) != null;
+            boolean observedPresent = level != null && LoliExecutionLadder.findEntity(target) != null;
             LoliOutcome.Kind observedKind = LoliOutcome.classify(observedHealth, target.getMaxHealth(),
                     target.isAlive(), target.deathTime > 0, target.removed, observedPresent);
             if (LoliOutcome.next(observedKind) == LoliOutcome.Path.SUPPRESSION) {
