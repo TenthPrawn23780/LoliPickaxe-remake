@@ -34,6 +34,7 @@ public final class Protection {
         if (LoliProtectionRegistry.has(player.getUUID())) return true;
         if (computeProtected(player)) {
             LoliProtectionRegistry.grant(player.getUUID(), player.level().getGameTime());
+            LoliPlayerProtection.set(player.getUUID(), isUltimateHolder(player) ? 3.0F : 2.0F);
             return true;
         }
         return false;
@@ -46,6 +47,7 @@ public final class Protection {
     public static void revokeProtection(Player player) {
         if (player == null) return;
         LoliProtectionRegistry.revoke(player.getUUID());
+        LoliPlayerProtection.forget(player.getUUID());
     }
 
     /**
