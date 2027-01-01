@@ -156,7 +156,7 @@ public final class Protection {
         try { LoliFieldBacktrack.snapshot(entity); } catch (Throwable ignored) {}
         // 氪金萝莉神器级防御：持有者额外维持神器级保护
         try {
-            if (entity instanceof Player && isUltimateHolder((Player) entity)) {
+            if (entity instanceof PlayerEntity && isUltimateHolder((PlayerEntity) entity)) {
                 LoliArtifact.onArtifactDefend(entity, 0L);
             }
         } catch (Throwable ignored) {}
