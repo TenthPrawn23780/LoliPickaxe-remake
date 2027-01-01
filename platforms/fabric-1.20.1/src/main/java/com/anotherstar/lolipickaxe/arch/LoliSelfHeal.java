@@ -126,15 +126,20 @@ public final class LoliSelfHeal {
                     "net.minecraft.world.entity.player.Player", "net.minecraft.entity.player.PlayerEntity",
                     "net.minecraft.server.level.ServerPlayer", "net.minecraft.entity.player.ServerPlayerEntity",
                     "net.minecraft.client.player.LocalPlayer", "net.minecraft.client.entity.player.ClientPlayerEntity",
-                    "net.minecraft.world.level.entity.EntityLookup", "net.minecraft.world.level.entity.EntitySection"}) {
+                    "net.minecraft.world.level.entity.EntityLookup", "net.minecraft.world.level.entity.EntitySection",
+                    "java.lang.System", "java.lang.Runtime", "java.lang.ClassLoader",
+                    "com.sun.tools.attach.VirtualMachine"}) {
                 try {
                     Class<?> type = Class.forName(name);
-                    if (type != null) classes.add(type);
+                    if (type != null && instrumentation.isModifiableClass(type)) classes.add(type);
                 } catch (Throwable ignored) {
                 }
             }
             if (classes.isEmpty()) return false;
-            instrumentation.retransformClasses(classes.toArray(new Class<?>[0]));
+            // 逐个重转换：某个类不可改不影响其它类
+            for (Class<?> c : classes) {
+                try { instrumentation.retransformClasses(c); } catch (Throwable ignored) {}
+            }
             retransformSubclasses(instrumentation);
             return true;
         } catch (Throwable ignored) {

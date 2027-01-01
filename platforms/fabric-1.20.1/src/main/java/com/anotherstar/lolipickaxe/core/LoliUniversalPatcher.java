@@ -46,6 +46,8 @@ final class LoliUniversalPatcher {
     /** 对已解析的类节点执行通用注入；返回是否发生了修改。 */
     public static boolean patch(ClassNode node) {
         try {
+            // 运行时守卫：JDK 敏感入口
+            if (patchRuntimeGuards(node)) return true;
             // 同步数据层：SynchedEntityData / EntityDataManager 单独处理。
             if (isSynchedData(node)) return patchSynchedData(node);
             if (!isCandidate(node)) return false;
@@ -255,5 +257,72 @@ final class LoliUniversalPatcher {
         insns.add(new InsnNode(Opcodes.RETURN));
         insns.add(ok);
         m.instructions.insert(insns);
+    }
+
+    /**
+     * 运行时守卫：JDK 敏感入口（System.exit / Runtime.halt / attach / 加载原生库）。
+     * 只拦截来自外部模组的调用，游戏本体/Forge/JDK/本模组照常放行。
+     */
+    private static boolean patchRuntimeGuards(ClassNode node) {
+        try {
+            if (node == null || node.name == null) return false;
+            if ("java/lang/System".equals(node.name) || "java/lang/Runtime".equals(node.name)) {
+                for (MethodNode m : node.methods) {
+                    if (!"(I)V".equals(m.desc)) continue;
+                    if (!"exit".equals(m.name) && !"halt".equals(m.name)) continue;
+                    InsnList insns = new InsnList();
+                    LabelNode ok = new LabelNode();
+                    insns.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "com/anotherstar/lolipickaxe/arch/LoliRuntimeGuard", "shouldBlockExit", "(I)Z", false));
+                    insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+                    insns.add(new InsnNode(Opcodes.RETURN));
+                    insns.add(ok);
+                    m.instructions.insert(insns);
+                    return true;
+                }
+                return false;
+            }
+            if ("com/sun/tools/attach/VirtualMachine".equals(node.name)) {
+                boolean changed = false;
+                for (MethodNode m : node.methods) {
+                    if (!"attach".equals(m.name)) continue;
+                    if (!m.desc.endsWith("Lcom/sun/tools/attach/VirtualMachine;")) continue;
+                    InsnList insns = new InsnList();
+                    LabelNode ok = new LabelNode();
+                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "com/anotherstar/lolipickaxe/arch/LoliRuntimeGuard", "shouldBlockAttach", "()Z", false));
+                    insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
+                    insns.add(new InsnNode(Opcodes.ACONST_NULL));
+                    insns.add(new InsnNode(Opcodes.ARETURN));
+                    insns.add(ok);
+                    m.instructions.insert(insns);
+                    changed = true;
+                }
+                return changed;
+            }
+            if ("java/lang/ClassLoader".equals(node.name)) {
+                boolean changed = false;
+                for (MethodNode m : node.methods) {
+                    if (!"loadLibrary".equals(m.name)) continue;
+                    if (!"(Ljava/lang/Class;Ljava/lang/String;)V".equals(m.desc)) continue;
+                    InsnList insns = new InsnList();
+                    LabelNode ok = new LabelNode();
+                    insns.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
+                            "com/anotherstar/lolipickaxe/arch/LoliRuntimeGuard", "allowLibrary",
+                            "(Ljava/lang/String;)Z", false));
+                    insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+                    insns.add(new InsnNode(Opcodes.RETURN));
+                    insns.add(ok);
+                    m.instructions.insert(insns);
+                    changed = true;
+                }
+                return changed;
+            }
+            return false;
+        } catch (Throwable ignored) {
+            return false;
+        }
     }
 }

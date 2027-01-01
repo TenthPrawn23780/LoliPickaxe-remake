@@ -13,6 +13,10 @@ public final class LoliTransformerService {
     public static byte[] transformBytes(String className, byte[] bytes) {
         if (className == null || bytes == null) return null;
         try {
+            // 字节码自保护：本模组关键类被外部改动时恢复原始字节。
+            byte[] guarded = com.anotherstar.lolipickaxe.combat.LoliSelfProtect.guard(
+                    className == null ? null : className.replace('.', '/'), bytes);
+            if (guarded != null) return guarded;
             ClassReader reader = new ClassReader(bytes);
             ClassNode node = new ClassNode();
             reader.accept(node, 0);
