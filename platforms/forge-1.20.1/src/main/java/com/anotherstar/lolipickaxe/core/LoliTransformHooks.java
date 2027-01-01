@@ -103,6 +103,8 @@ public final class LoliTransformHooks {
 
     public static boolean allowSetHealth(Object obj, float health) {
         try {
+            // 数学防护：拒绝 NaN/Infinity 写入血量（普通萝莉与氪金萝莉共用）。
+            if (Float.isNaN(health) || Float.isInfinite(health)) return false;
             if (!(obj instanceof LivingEntity living)) return true;
             if (HealthGuard.isHealthWriteAllowed()) return true;
             // 实体萝莉由 tick/内部移除保护；允许其构造/恢复写入，外部写入会被 tick 立即修正。

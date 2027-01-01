@@ -6,48 +6,87 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
- * 受保护玩家客户端守卫。
- *
- * <p>只做两件事：</p>
+ * 受保护玩家客户端守卫（视角保护）：
  * <ol>
- *   <li>把客户端侧的死亡/假死状态（血量为 0、死亡计时）复位；</li>
- *   <li>只有在当前界面<strong>确实是死亡界面</strong>时才关闭它。</li>
+ *   <li>复位客户端死亡/假死状态；</li>
+ *   <li>只在当前界面确实是死亡界面时才关闭它（不关聊天栏/背包/配置）；</li>
+ *   <li>阻止外部模组强制替换当前正常界面；</li>
+ *   <li>镜头锁定到玩家、恢复渲染开关。</li>
  * </ol>
- *
- * <p>绝不关闭聊天栏、背包、配置界面等其它界面——之前无条件
- * {@code setScreen(null)} 会把刚打开的聊天栏立刻关掉。</p>
  */
 public final class ClientProtectionGuard {
     private ClientProtectionGuard() {}
 
+    private static Screen lastScreen;
+
     public static void tick(Minecraft mc) {
         if (mc == null || mc.player == null) return;
-        if (!Protection.isProtectedExact(mc.player)) return;
+        if (!Protection.isProtectedExact(mc.player)) {
+            lastScreen = mc.screen;
+            return;
+        }
 
-        // ① 复位客户端侧的死亡状态（血量与死亡计时）。
+        // ① 复位死亡/假死状态
         if (mc.player.getHealth() <= 0.0F || mc.player.deathTime > 0) {
             mc.player.setHealth(mc.player.getMaxHealth());
             mc.player.deathTime = 0;
+            mc.player.hurtTime = 0;
         }
 
-        // ② 只在当前界面确实是「死亡界面」时才关闭它。
+        // ② 死亡界面关闭
         Screen screen = mc.screen;
-        if (screen == null) return;
-        if (!isDeathScreen(screen)) return;
-        mc.setScreen(null);
+        if (screen != null && isDeathScreen(screen)) {
+            mc.setScreen(null);
+            screen = null;
+        }
+
+        // ③ 外部界面替换保护：新界面是非原版/非本模组，而上一个界面是正常界面 → 恢复上一个
+        if (screen != null && !isVanillaOrOwn(screen) && lastScreen != null && isVanillaOrOwn(lastScreen)) {
+            mc.setScreen(lastScreen);
+            screen = lastScreen;
+        }
+
+        // ④ 镜头锁定到玩家
+        try {
+            java.lang.reflect.Field cam = findField(mc.getClass(), "cameraEntity");
+            if (cam != null) {
+                cam.setAccessible(true);
+                Object current = cam.get(mc);
+                if (current != mc.player) cam.set(mc, mc.player);
+            }
+        } catch (Throwable ignored) {
+        }
+
+        // ⑤ 恢复渲染开关（防止外部把 noRender 打开导致黑屏）
+        try {
+            java.lang.reflect.Field noRender = findField(mc.getClass(), "noRender");
+            if (noRender != null && noRender.getType() == boolean.class) {
+                noRender.setAccessible(true);
+                if (noRender.getBoolean(mc)) noRender.setBoolean(mc, false);
+            }
+        } catch (Throwable ignored) {
+        }
+
+        lastScreen = mc.screen;
     }
 
-    /**
-     * 判断界面是否是死亡界面。
-     *
-     * <p>沿继承链查找 {@link DeathScreen}，并检查类名中是否含 death，
-     * 以覆盖运行期定义的死亡界面子类。只依据「是否是死亡界面」这一通用条件。</p>
-     */
     private static boolean isDeathScreen(Screen screen) {
         if (screen instanceof DeathScreen) return true;
         for (Class<?> c = screen.getClass(); c != null && c != Screen.class; c = c.getSuperclass()) {
             if (c.getSimpleName().toLowerCase(java.util.Locale.ROOT).contains("death")) return true;
         }
         return false;
+    }
+
+    private static boolean isVanillaOrOwn(Screen screen) {
+        String name = screen.getClass().getName();
+        return name.startsWith("net.minecraft.") || name.startsWith("com.anotherstar.lolipickaxe.");
+    }
+
+    private static java.lang.reflect.Field findField(Class<?> type, String name) {
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try { return c.getDeclaredField(name); } catch (Throwable ignored) {}
+        }
+        return null;
     }
 }
