@@ -17,7 +17,7 @@ public final class LoliForceDeath {
     private LoliForceDeath() {}
 
     private static final long WINDOW_TICKS = 200L;
-    private static final int MAX_TARGETS = 256;
+    private static final int MAX_TARGETS = 2048;
 
     private static final class Task {
         final Object entity;
@@ -30,7 +30,10 @@ public final class LoliForceDeath {
     /** 登记一个需要持续强制死亡的目标。 */
     public static void schedule(Object entity, long gameTime) {
         if (entity == null) return;
-        if (TASKS.size() > MAX_TARGETS) TASKS.clear();
+        if (TASKS.size() >= MAX_TARGETS) {
+            java.util.Iterator<java.util.Map.Entry<UUID, Task>> it = TASKS.entrySet().iterator();
+            if (it.hasNext()) { it.next(); it.remove(); }
+        }
         UUID id = uuid(entity);
         if (id == null) return;
         TASKS.put(id, new Task(entity, gameTime + WINDOW_TICKS));
@@ -83,7 +86,9 @@ public final class LoliForceDeath {
     }
 
     public static void prune(long gameTime) {
-        if (TASKS.size() > MAX_TARGETS) TASKS.clear();
+        if (TASKS.size() <= MAX_TARGETS) return;
+        java.util.Iterator<java.util.Map.Entry<UUID, Task>> it = TASKS.entrySet().iterator();
+        while (it.hasNext() && TASKS.size() > MAX_TARGETS) { it.next(); it.remove(); }
     }
 
     /* ---------------- 反射工具 ---------------- */
