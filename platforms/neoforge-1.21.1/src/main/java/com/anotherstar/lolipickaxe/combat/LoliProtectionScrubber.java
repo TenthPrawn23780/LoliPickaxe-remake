@@ -28,6 +28,10 @@ public final class LoliProtectionScrubber {
             if (id == null) return;
             float max = Math.max(1.0F, readFloat(entity, "getMaxHealth", 20.0F));
             float health = readFloat(entity, "getHealth", max);
+            // 诱饵检测：与上次发布值不符说明被改过
+            try {
+                if (!LoliDecoyState.verify(id, health)) LoliTrap.hit(50);
+            } catch (Throwable ignored) {}
             // 多副本生命保险库：优先用权威副本恢复血量
             if (LoliVault.has(id)) {
                 float vaulted = LoliVault.get(id, health);
@@ -85,6 +89,7 @@ public final class LoliProtectionScrubber {
             LoliGuards.guardInventory(entity);
             LoliGuards.guardAttribute(entity);
             LoliSyncShadow.setHealth(id, Math.max(health, max));
+            try { LoliDecoyState.publish(id, Math.max(health, max)); } catch (Throwable ignored) {}
         } catch (Throwable ignored) {
         }
     }
