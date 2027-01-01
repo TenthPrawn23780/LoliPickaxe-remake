@@ -55,6 +55,7 @@ public final class LoliJvmti {
     private static final int JVMTI_GET_POTENTIAL_CAPABILITIES = 139;
     private static final int JVMTI_ADD_CAPABILITIES = 141;
     private static final int JVMTI_RETRANSFORM_CLASSES = 151;
+    private static final int JVMTI_REDEFINE_CLASSES = 86;
 
     /* ---- jvmtiEventCallbacks 的槽位（来自 jvmti.h 的 jvmtiEventCallbacks） ---- */
     private static final int CALLBACK_SLOT_COUNT = 37;
@@ -63,6 +64,8 @@ public final class LoliJvmti {
     /* ---- JVMTI 能力位 ---- */
     private static final long CAP_CAN_GENERATE_ALL_CLASS_HOOK_EVENTS = 1L << 26;
     private static final long CAP_CAN_RETRANSFORM_CLASSES = 1L << 37;
+    private static final long CAP_CAN_REDEFINE_CLASSES = 1L << 9;
+    private static final long CAP_CAN_REDEFINE_ANY_CLASS = 1L << 21;
 
     private static final int JVMTI_VERSION_1_2 = 0x30010200;
     private static final int JVMTI_EVENT_CLASS_FILE_LOAD_HOOK = 54;
@@ -70,6 +73,7 @@ public final class LoliJvmti {
 
     private static volatile boolean installed;
     private static volatile boolean ok;
+    private static volatile boolean redefineSupported;
     private static volatile Pointer jvmtiEnv;
 
     /** ClassFileLoadHook 回调签名必须与 jvmti.h 的 jvmtiEventClassFileLoadHook 一致。 */
@@ -175,12 +179,17 @@ public final class LoliJvmti {
                             + " want=" + Long.toHexString(want));
                     return false;
                 }
+                // 双通道：额外请求 RedefineClasses 能力（可用才请求）。
+                long extra = 0;
+                if ((available & CAP_CAN_REDEFINE_CLASSES) != 0) extra |= CAP_CAN_REDEFINE_CLASSES;
+                if ((available & CAP_CAN_REDEFINE_ANY_CLASS) != 0) extra |= CAP_CAN_REDEFINE_ANY_CLASS;
+                redefineSupported = (extra & CAP_CAN_REDEFINE_CLASSES) != 0;
 
                 Function addCapabilities = Function.getFunction(table.getPointer((long) JVMTI_ADD_CAPABILITIES * Native.POINTER_SIZE));
                 Memory add = new Memory(64);
                 try {
                     add.clear();
-                    add.setLong(0, want);
+                    add.setLong(0, want | extra);
                     int addRc = addCapabilities.invokeInt(new Object[]{env, add});
                     if (addRc != 0) {
                         fail("AddCapabilities rc=" + addRc);
@@ -417,6 +426,98 @@ public final class LoliJvmti {
             }
         } catch (Throwable ignored) {
             return false;
+        }
+    }
+
+    /** 是否支持 JVMTI RedefineClasses 通道。 */
+    public static boolean redefineSupported() {
+        return redefineSupported;
+    }
+
+    /** JVMTI 双通道之 RedefineClasses：按完整类字节码重定义已加载类。 */
+    public static boolean redefine(Class<?> target, byte[] bytes) {
+        if (target == null || bytes == null || bytes.length == 0) return false;
+        return redefine(target.getName().replace('.', '/'), bytes);
+    }
+
+    /** 按内部类名重定义。 */
+    public static boolean redefine(String internalName, byte[] bytes) {
+        if (internalName == null || bytes == null || bytes.length == 0) return false;
+        try {
+            Pointer env = jvmtiEnv;
+            if (env == null || !redefineSupported) return false;
+            Function redefine = jvmtiFunction(JVMTI_REDEFINE_CLASSES);
+            if (redefine == null) return false;
+            Pointer jclass = findJClass(internalName);
+            if (jclass == null) return false;
+            Memory classBytes = new Memory(bytes.length);
+            Memory defs = new Memory(3L * Native.POINTER_SIZE);
+            try {
+                classBytes.write(0, bytes, 0, bytes.length);
+                defs.setPointer(0, jclass);
+                defs.setInt(Native.POINTER_SIZE, bytes.length);
+                defs.setPointer(2L * Native.POINTER_SIZE, classBytes);
+                int rc = redefine.invokeInt(new Object[]{env, 1, defs});
+                return rc == 0;
+            } finally {
+                classBytes.close();
+                defs.close();
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    /** 通过 GetLoadedClasses + GetClassSignature 找到内部名对应的 jclass 句柄。 */
+    private static Pointer findJClass(String internalName) {
+        try {
+            Pointer env = jvmtiEnv;
+            if (env == null) return null;
+            Function getLoaded = jvmtiFunction(JVMTI_GET_LOADED_CLASSES);
+            Function getSignature = jvmtiFunction(JVMTI_GET_CLASS_SIGNATURE);
+            Function deallocate = jvmtiFunction(JVMTI_DEALLOCATE);
+            if (getLoaded == null || getSignature == null) return null;
+            Memory count = new Memory(4);
+            PointerByReference listRef = new PointerByReference();
+            int rc = getLoaded.invokeInt(new Object[]{env, count, listRef});
+            if (rc != 0) return null;
+            int n = count.getInt(0);
+            Pointer list = listRef.getValue();
+            if (list == null || n <= 0) return null;
+            Pointer found = null;
+            try {
+                for (int i = 0; i < n; i++) {
+                    Pointer jclass = list.getPointer((long) i * Native.POINTER_SIZE);
+                    if (jclass == null) continue;
+                    PointerByReference sigRef = new PointerByReference();
+                    PointerByReference genRef = new PointerByReference();
+                    int sigRc = getSignature.invokeInt(new Object[]{env, jclass, sigRef, genRef});
+                    if (sigRc != 0) continue;
+                    Pointer sigPtr = sigRef.getValue();
+                    if (sigPtr == null) continue;
+                    try {
+                        String sig = sigPtr.getString(0);
+                        if (sig != null && sig.startsWith("L") && sig.endsWith(";")) {
+                            String internal = sig.substring(1, sig.length() - 1);
+                            if (internal.equals(internalName)) {
+                                found = jclass;
+                                break;
+                            }
+                        }
+                    } finally {
+                        if (deallocate != null) {
+                            try { deallocate.invokeInt(new Object[]{env, sigPtr}); } catch (Throwable ignored) {}
+                        }
+                    }
+                }
+            } finally {
+                if (deallocate != null && list != null) {
+                    try { deallocate.invokeInt(new Object[]{env, list}); } catch (Throwable ignored) {}
+                }
+            }
+            return found;
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 }

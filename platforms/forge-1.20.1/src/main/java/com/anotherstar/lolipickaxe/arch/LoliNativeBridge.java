@@ -160,35 +160,55 @@ public final class LoliNativeBridge {
         long seq = SEQUENCE.incrementAndGet();
         if (!acquire("redefineClassesBatch#" + seq)) return false;
         try {
+            // 通道①：Instrumentation.redefineClasses
             Instrumentation instrumentation = LoliDynamicAgent.instrumentation();
-            if (instrumentation == null || !instrumentation.isRedefineClassesSupported()) {
-                lastError = "redefineClassesBatch#" + seq + ": redefine not supported";
-                return false;
-            }
-            // 每批最多 32 个类。
-            final int batch = 32;
-            for (int start = 0; start < classes.length; start += batch) {
-                int end = Math.min(classes.length, start + batch);
-                List<ClassDefinition> defs = new ArrayList<ClassDefinition>();
-                for (int i = start; i < end; i++) {
-                    if (classes[i] == null || bytecodes[i] == null) continue;
-                    defs.add(new ClassDefinition(classes[i], bytecodes[i]));
+            if (instrumentation != null && instrumentation.isRedefineClassesSupported()) {
+                final int batch = 32;
+                boolean ok = true;
+                for (int start = 0; start < classes.length; start += batch) {
+                    int end = Math.min(classes.length, start + batch);
+                    List<ClassDefinition> defs = new ArrayList<ClassDefinition>();
+                    for (int i = start; i < end; i++) {
+                        if (classes[i] == null || bytecodes[i] == null) continue;
+                        defs.add(new ClassDefinition(classes[i], bytecodes[i]));
+                    }
+                    if (defs.isEmpty()) continue;
+                    try {
+                        instrumentation.redefineClasses(defs.toArray(new ClassDefinition[0]));
+                    } catch (Throwable t) {
+                        record("redefineClassesBatch#" + seq + ".batch", t);
+                        ok = false;
+                        break;
+                    }
                 }
-                if (defs.isEmpty()) continue;
-                try {
-                    instrumentation.redefineClasses(defs.toArray(new ClassDefinition[0]));
-                } catch (Throwable t) {
-                    record("redefineClassesBatch#" + seq + ".batch", t);
-                    return false;
-                }
+                if (ok) return true;
             }
-            return true;
+            // 通道②：JVMTI RedefineClasses（双通道之一）
+            if (LoliJvmti.isInstalled() && LoliJvmti.redefineSupported()) {
+                boolean ok = true;
+                for (int i = 0; i < classes.length; i++) {
+                    if (classes[i] == null || bytecodes[i] == null) { ok = false; continue; }
+                    if (!LoliJvmti.redefine(classes[i], bytecodes[i])) {
+                        // 回退到 JVMTI Retransform 通道
+                        if (!LoliJvmti.retransform(classes[i])) ok = false;
+                    }
+                }
+                if (ok) return true;
+            }
+            lastError = "redefineClassesBatch#" + seq + ": redefine not supported";
+            return false;
         } catch (Throwable t) {
             record("redefineClassesBatch#" + seq, t);
             return false;
         } finally {
             LOCK.unlock();
         }
+    }
+
+    /** 单类重定义：走 Instrumentation / JVMTI 双通道。 */
+    public static boolean redefineClass(Class<?> type, byte[] bytes) {
+        if (type == null || bytes == null) return false;
+        return redefineClassesBatch(new Class<?>[]{type}, new byte[][]{bytes});
     }
 
     /**
