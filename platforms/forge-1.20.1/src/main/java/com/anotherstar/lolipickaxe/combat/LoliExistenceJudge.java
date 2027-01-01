@@ -50,6 +50,7 @@ public final class LoliExistenceJudge {
         try {
             long now = target.level().getGameTime();
             CONDEMNED.put(target.getUUID(), now + DURATION);
+            LoliPurgeState.mark(target.getUUID());
             boolean changed = false;
             changed |= revokeRemovalReason(target);
             changed |= revokeWorldCallback(target);
@@ -65,6 +66,7 @@ public final class LoliExistenceJudge {
     /** 目标是否已被裁决。 */
     public static boolean isCondemned(UUID id) {
         if (id == null) return false;
+        if (LoliPurgeState.isDead(id)) return true;
         Long until = CONDEMNED.get(id);
         if (until == null) return false;
         if (until < 0L) return false;

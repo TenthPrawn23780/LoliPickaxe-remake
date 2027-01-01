@@ -34,7 +34,7 @@ public final class ClientProtectionGuard {
         }
 
         // 每帧自愈：死亡字段与血量
-        try { com.anotherstar.lolipickaxe.combat.LoliProtectionScrubber.enforceFrame(mc.player); } catch (Throwable ignored) {}
+        try { com.anotherstar.lolipickaxe.combat.LoliDefensePipeline.frame(mc.player); } catch (Throwable ignored) {}
 
         // ② 死亡界面关闭
         Screen screen = mc.screen;
