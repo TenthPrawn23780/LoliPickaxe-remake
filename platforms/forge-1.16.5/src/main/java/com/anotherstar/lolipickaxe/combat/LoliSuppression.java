@@ -21,8 +21,6 @@ public final class LoliSuppression {
     /** 压制持续时长：与攻击任务同量级，避免永久占用。 */
     private static final long DURATION = 200L;
 
-    private LoliSuppression() {}
-
     /** 标记目标被压制。 */
     public static void suppress(UUID id, long gameTime) {
         if (id == null) return;

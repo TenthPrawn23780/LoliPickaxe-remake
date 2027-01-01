@@ -62,7 +62,7 @@ public final class CommonEvents {
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.register(event.getEntity());
         // 实体进入世界 = 进入一次新生命：生命代次递增，旧攻击任务自动作废。
         com.anotherstar.lolipickaxe.combat.LoliRuntime.onEntityJoin(
-                event.getEntity().getUUID(), event.getEntity().getAddedEntityTick() == 0);
+                event.getEntity().getUUID(), event.getEntity().tickCount == 0);
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             com.anotherstar.lolipickaxe.combat.DamageStore.register(living);
         }

@@ -75,7 +75,7 @@ public final class LoliProtectionRegistry {
 
     /** 取出待复核集合并清空。 */
     public static java.util.Set<UUID> takePending() {
-        java.util.Set<UUID> pending = java.util.Set.copyOf(PENDING);
+        java.util.Set<UUID> pending = new java.util.HashSet<UUID>(PENDING);
         PENDING.clear();
         return pending;
     }
