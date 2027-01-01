@@ -38,7 +38,8 @@ public final class LoliTransformerService implements ILaunchPluginService {
             ClassReader reader = new ClassReader(bytes);
             ClassNode node = new ClassNode();
             reader.accept(node, 0);
-            if (!LoliAsmPatcher.patch(node)) return null;
+            // 基类走专用注入，其余实体/玩家子类走通用注入。
+            if (!LoliAsmPatcher.patch(node) && !LoliUniversalPatcher.patch(node)) return null;
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
             return writer.toByteArray();

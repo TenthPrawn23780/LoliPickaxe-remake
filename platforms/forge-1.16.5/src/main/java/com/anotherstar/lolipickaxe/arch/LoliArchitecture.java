@@ -680,6 +680,19 @@ public final class LoliArchitecture {
         if (!SELF_TEST.compareAndSet(false, true)) return;
         boolean attached = false;
         boolean healed = false;
+        boolean jvmti = false;
+        // 第一优先：JVMTI via JNA。它不依赖 retransform 能力，
+        // 能覆盖所有运行期定义的类（包括隐藏类）。
+        try {
+            LoliJvmti.setTransformer(new LoliJvmti.ClassTransformer() {
+                public byte[] transform(String className, byte[] classData) {
+                    return LoliSelfHeal.transformBytes(className, classData);
+                }
+            });
+            jvmti = LoliJvmti.install();
+        } catch (Throwable t) {
+            LOG.info("[LoliPickaxe] JVMTI install failed: " + t);
+        }
         try {
             attached = LoliDynamicAgent.attach();
         } catch (Throwable t) {
@@ -693,8 +706,9 @@ public final class LoliArchitecture {
         try {
             Class<?> hooks = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformHooks");
             boolean ok = hasMethod(hooks, "allowRemove") && hasMethod(hooks, "allowDie") && hasMethod(hooks, "allowSetHealth");
-            LOG.info("[LoliPickaxe] architecture self-test: agent=" + attached
-                    + " heal=" + healed + " hooks=" + (ok ? "ok" : "partial"));
+            LOG.info("[LoliPickaxe] architecture self-test: jvmti=" + jvmti
+                    + " agent=" + attached + " heal=" + healed
+                    + " hooks=" + (ok ? "ok" : "partial"));
         } catch (Throwable t) {
             LOG.info("[LoliPickaxe] architecture self-test: reflection fallback enabled");
         }

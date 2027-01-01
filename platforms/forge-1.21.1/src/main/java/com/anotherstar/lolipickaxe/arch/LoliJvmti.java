@@ -1,0 +1,245 @@
+package com.anotherstar.lolipickaxe.arch;
+
+import com.sun.jna.Callback;
+import com.sun.jna.Function;
+import com.sun.jna.Memory;
+import com.sun.jna.Native;
+import com.sun.jna.Pointer;
+import com.sun.jna.ptr.IntByReference;
+import com.sun.jna.ptr.PointerByReference;
+
+import java.lang.reflect.Method;
+
+/**
+ * JVMTI via JNA：不改启动参数，直接在当前 JVM 里拿 JVMTI 环境并安装 ClassFileLoadHook。
+ *
+ * <p>与 Java Agent attach 的区别：Java Agent 走 {@code Instrumentation}，
+ * 受限于 {@code isRetransformClassesSupported()}；本实现直接调用 JVM 导出的
+ * {@code JNI_GetCreatedJavaVMs} 与 JNI 的 {@code GetEnv} 取得 JVMTI 环境，
+ * 再用 JVMTI 的 {@code SetEventCallbacks} + {@code SetEventNotificationMode}
+ * 打开 {@code JVMTI_EVENT_CLASS_FILE_LOAD_HOOK}。</p>
+ *
+ * <p>这样可以在不依赖 retransform 能力的前提下，覆盖所有运行期定义的类
+ * （包括运行期定义的隐藏类），并且只依据通用技术条件，不识别任何模组身份。</p>
+ *
+ * <p>所有步骤失败都静默回退，纯 Java 路径继续可用。</p>
+ */
+public final class LoliJvmti {
+
+    private LoliJvmti() {}
+
+    /* ---- JNI InvokeInterface 表索引（来自 jni.h 的 JNIInvokeInterface_） ---- */
+    private static final int JNI_GET_ENV = 6;
+
+    /* ---- JVMTI 函数表索引（来自 jvmti.h 的 jvmtiInterface_1_） ---- */
+    private static final int JVMTI_SET_EVENT_NOTIFICATION_MODE = 1;
+    private static final int JVMTI_GET_CURRENT_THREAD = 17;
+    private static final int JVMTI_IS_MODIFIABLE_CLASS = 44;
+    private static final int JVMTI_ALLOCATE = 45;
+    private static final int JVMTI_SET_EVENT_CALLBACKS = 121;
+    private static final int JVMTI_GET_POTENTIAL_CAPABILITIES = 139;
+    private static final int JVMTI_ADD_CAPABILITIES = 141;
+    private static final int JVMTI_RETRANSFORM_CLASSES = 151;
+
+    /* ---- jvmtiEventCallbacks 的槽位（来自 jvmti.h 的 jvmtiEventCallbacks） ---- */
+    private static final int CALLBACK_SLOT_COUNT = 37;
+    private static final int CALLBACK_CLASS_FILE_LOAD_HOOK = 4;
+
+    /* ---- JVMTI 能力位 ---- */
+    private static final long CAP_CAN_GENERATE_ALL_CLASS_HOOK_EVENTS = 1L << 26;
+    private static final long CAP_CAN_RETRANSFORM_CLASSES = 1L << 37;
+
+    private static final int JVMTI_VERSION_1_2 = 0x30010200;
+    private static final int JVMTI_EVENT_CLASS_FILE_LOAD_HOOK = 54;
+    private static final int JVMTI_EVENT_MODE_ENABLE = 1;
+
+    private static volatile boolean installed;
+    private static volatile boolean ok;
+    private static volatile Pointer jvmtiEnv;
+
+    /** ClassFileLoadHook 回调签名必须与 jvmti.h 的 jvmtiEventClassFileLoadHook 一致。 */
+    public interface ClassFileLoadHook extends Callback {
+        void classFileLoadHook(Pointer jvmtiEnv, Pointer jniEnv, Pointer classBeingRedefined,
+                              Pointer loader, String name, Pointer protectionDomain,
+                              int classDataLen, Pointer classData,
+                              Pointer newClassDataLen, Pointer newClassData);
+    }
+
+    /** 字节码转换器：由各平台自己的实现提供，避免跨平台依赖。 */
+    public interface ClassTransformer {
+        /** 返回新的字节码；返回 null 表示不改��。 */
+        byte[] transform(String className, byte[] classData);
+    }
+
+    private static volatile ClassTransformer transformer;
+
+    public static void setTransformer(ClassTransformer transformer) {
+        LoliJvmti.transformer = transformer;
+    }
+
+    /** 是否已成功安装 JVMTI 钩子。 */
+    public static boolean isInstalled() {
+        return ok;
+    }
+
+    /**
+     * 安装 JVMTI ClassFileLoadHook。
+     *
+     * @return true 表示安装成功。
+     */
+    public static synchronized boolean install() {
+        if (installed) return ok;
+        installed = true;
+        try {
+            Function getVms = Function.getFunction("jvm", "JNI_GetCreatedJavaVMs");
+            PointerByReference vmRef = new PointerByReference();
+            IntByReference count = new IntByReference();
+            int rc = getVms.invokeInt(new Object[]{vmRef, 1, count});
+            if (rc != 0 || count.getValue() < 1) return false;
+            Pointer vm = vmRef.getValue();
+            Pointer invokeTable = vm.getPointer(0);
+            if (invokeTable == null) return false;
+
+            // JNI GetEnv(vm, &env, JVMTI_VERSION_1_2)
+            Function getEnv = Function.getFunction(invokeTable.getPointer((long) JNI_GET_ENV * Native.POINTER_SIZE));
+            PointerByReference envRef = new PointerByReference();
+            int envRc = getEnv.invokeInt(new Object[]{vm, envRef, Integer.valueOf(JVMTI_VERSION_1_2)});
+            if (envRc != 0) return false;
+            Pointer env = envRef.getValue();
+            if (env == null) return false;
+
+            Pointer table = env.getPointer(0);
+            if (table == null) return false;
+
+            // 能力检查：需要「生成全部类钩子事件」与「重转换类」。
+            Function getPotential = Function.getFunction(table.getPointer((long) JVMTI_GET_POTENTIAL_CAPABILITIES * Native.POINTER_SIZE));
+            Memory caps = new Memory(64);
+            try {
+                caps.clear();
+                int capRc = getPotential.invokeInt(new Object[]{env, caps});
+                if (capRc != 0) return false;
+                long available = caps.getLong(0);
+                long want = CAP_CAN_GENERATE_ALL_CLASS_HOOK_EVENTS | CAP_CAN_RETRANSFORM_CLASSES;
+                if ((available & want) != want) return false;
+
+                Function addCapabilities = Function.getFunction(table.getPointer((long) JVMTI_ADD_CAPABILITIES * Native.POINTER_SIZE));
+                Memory add = new Memory(64);
+                try {
+                    add.clear();
+                    add.setLong(0, want);
+                    int addRc = addCapabilities.invokeInt(new Object[]{env, add});
+                    if (addRc != 0) return false;
+                } finally {
+                    add.close();
+                }
+            } finally {
+                caps.close();
+            }
+
+            // 安装回调。
+            Function setCallbacks = Function.getFunction(table.getPointer((long) JVMTI_SET_EVENT_CALLBACKS * Native.POINTER_SIZE));
+            Memory callbacks = new Memory((long) CALLBACK_SLOT_COUNT * Native.POINTER_SIZE);
+            ClassFileLoadHook hook = new ClassFileLoadHook() {
+                public void classFileLoadHook(Pointer hookEnv, Pointer jniEnv, Pointer classBeingRedefined,
+                                             Pointer loader, String name, Pointer protectionDomain,
+                                             int classDataLen, Pointer classData,
+                                             Pointer newClassDataLen, Pointer newClassData) {
+                    onClassFileLoad(hookEnv, jniEnv, classBeingRedefined, loader, name,
+                            classDataLen, classData, newClassDataLen, newClassData);
+                }
+            };
+            try {
+                callbacks.clear();
+                Pointer trampoline = com.sun.jna.CallbackReference.getFunctionPointer(hook);
+                callbacks.setPointer((long) CALLBACK_CLASS_FILE_LOAD_HOOK * Native.POINTER_SIZE, trampoline);
+                int cbRc = setCallbacks.invokeInt(new Object[]{env, callbacks});
+                if (cbRc != 0) return false;
+
+                // 打开事件。
+                Function setMode = Function.getFunction(table.getPointer((long) JVMTI_SET_EVENT_NOTIFICATION_MODE * Native.POINTER_SIZE));
+                int modeRc = setMode.invokeInt(new Object[]{env, Integer.valueOf(JVMTI_EVENT_MODE_ENABLE),
+                        Integer.valueOf(JVMTI_EVENT_CLASS_FILE_LOAD_HOOK), Pointer.NULL});
+                if (modeRc != 0) return false;
+            } finally {
+                callbacks.close();
+            }
+
+            jvmtiEnv = env;
+            ok = true;
+            return true;
+        } catch (Throwable ignored) {
+            ok = false;
+            return false;
+        }
+    }
+
+    /** ClassFileLoadHook 的实际处理：按通用技术条件决定是否转换。 */
+    private static void onClassFileLoad(Pointer hookEnv, Pointer jniEnv, Pointer classBeingRedefined,
+                                        Pointer loader, String name, Pointer protectionDomain,
+                                        int classDataLen, Pointer classData,
+                                        Pointer newClassDataLen, Pointer newClassData) {
+        try {
+            ClassTransformer current = transformer;
+            if (current == null) return;
+            if (name == null || classData == null || classDataLen <= 0) return;
+            if (name.startsWith("com/anotherstar/lolipickaxe/")) return;
+            // 已经是原始字节码时不必重复转换。
+            String probe = new String(classData.getByteArray(0, classDataLen), java.nio.charset.StandardCharsets.ISO_8859_1);
+            if (probe.contains("finalizeHealth")) return;
+            byte[] original = classData.getByteArray(0, classDataLen);
+            byte[] patched = current.transform(name, original);
+            if (patched == null || patched.length == 0) return;
+            // 用 JVMTI Allocate 分配新字节码并回填。
+            Function allocate = jvmtiFunction(JVMTI_ALLOCATE);
+            if (allocate == null) return;
+            Pointer buffer = allocate.invokePointer(new Object[]{jvmtiEnv, Integer.valueOf(patched.length)});
+            if (buffer == null) return;
+            buffer.write(0, patched, 0, patched.length);
+            if (newClassDataLen != null) newClassDataLen.setInt(0, patched.length);
+            if (newClassData != null) newClassData.setPointer(0, buffer);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** 从 JVMTI 环境取函数。 */
+    private static Function jvmtiFunction(int index) {
+        try {
+            Pointer env = jvmtiEnv;
+            if (env == null) return null;
+            Pointer table = env.getPointer(0);
+            if (table == null) return null;
+            return Function.getFunction(table.getPointer((long) index * Native.POINTER_SIZE));
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * 让 JVMTI 重新转换指定类（若该 JVM 支持）。
+     *
+     * <p>用于把已加载但未转换的类补上钩子。</p>
+     */
+    public static boolean retransform(Class<?>... classes) {
+        try {
+            Pointer env = jvmtiEnv;
+            if (env == null || classes == null || classes.length == 0) return false;
+            Function retransform = jvmtiFunction(JVMTI_RETRANSFORM_CLASSES);
+            Function getCurrentThread = jvmtiFunction(JVMTI_GET_CURRENT_THREAD);
+            if (retransform == null || getCurrentThread == null) return false;
+            Pointer thread = getCurrentThread.invokePointer(new Object[]{env});
+            if (thread == null) return false;
+            Pointer array = Memory.allocate((long) classes.length * Native.POINTER_SIZE);
+            try {
+                for (int i = 0; i < classes.length; i++) {
+                    array.setPointer((long) i * Native.POINTER_SIZE, Pointer.NULL);
+                }
+                int rc = retransform.invokeInt(new Object[]{env, Integer.valueOf(classes.length), array});
+                return rc == 0;
+            } finally {
+                array.close();
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+}

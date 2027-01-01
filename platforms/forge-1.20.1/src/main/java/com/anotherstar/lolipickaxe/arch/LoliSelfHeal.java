@@ -73,6 +73,26 @@ public final class LoliSelfHeal {
         }
     }
 
+    /**
+     * 按通用技术条件转换字节码：只处理实体/玩家相关的类，不识别任何模组身份。
+     *
+     * <p>返回 null 表示不需要转换。</p>
+     */
+    public static byte[] transformBytes(String className, byte[] bytes) {
+        if (className == null || bytes == null) return null;
+        try {
+            String probe = new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1);
+            if (probe.contains("finalizeHealth")) return null;
+            Class<?> service = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformerService",
+                    false, LoliSelfHeal.class.getClassLoader());
+            Method method = service.getMethod("transformBytes", String.class, byte[].class);
+            Object result = method.invoke(null, className.replace('/', '.'), bytes);
+            return (byte[]) result;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     public static boolean retransform() {
         Instrumentation instrumentation = LoliDynamicAgent.instrumentation();
         if (instrumentation == null || !instrumentation.isRetransformClassesSupported()) return false;

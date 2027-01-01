@@ -34,7 +34,19 @@ final class LoliUniversalPatcher {
             ClassReader reader = new ClassReader(bytes);
             ClassNode node = new ClassNode();
             reader.accept(node, ClassReader.SKIP_DEBUG);
-            if (!BASES.contains(node.superName) && !BASES.contains(node.name)) return null;
+            if (!patch(node)) return null;
+            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+            node.accept(writer);
+            return writer.toByteArray();
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /** 对已解析的类节点执行通用注入；返回是否发生了修改。 */
+    public static boolean patch(ClassNode node) {
+        try {
+            if (!isCandidate(node)) return false;
             boolean changed = false;
             for (MethodNode m : node.methods) {
                 if ("()F".equals(m.desc) && isAny(m.name, "getHealth")) {
@@ -57,12 +69,9 @@ final class LoliUniversalPatcher {
                     injectVoidGuard(m, "allowRemove"); changed = true;
                 }
             }
-            if (!changed) return null;
-            ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
-            node.accept(writer);
-            return writer.toByteArray();
+            return changed;
         } catch (Throwable ignored) {
-            return null;
+            return false;
         }
     }
 
@@ -91,6 +100,32 @@ final class LoliUniversalPatcher {
             m.instructions.insertBefore(insn, list);
             m.instructions.remove(insn);
         }
+    }
+
+    /**
+     * 判断这个类是否可能是实体/玩家子类。
+     *
+     * <p>依据的是「类里是否声明了实体相关方法」与「父类不是 Object」，
+     * 属于通用技术条件，不识别任何模组身份。这样可以覆盖
+     * 直接继承 LivingEntity 的第三方实体，以及运行期定义的隐藏类。</p>
+     */
+    private static boolean isCandidate(ClassNode node) {
+        if (node == null) return false;
+        if (BASES.contains(node.name) || BASES.contains(node.superName)) return true;
+        if (node.superName == null) return false;
+        if ("java/lang/Object".equals(node.superName)) return false;
+        boolean hasEntityMethod = false;
+        for (MethodNode m : node.methods) {
+            String n = m.name;
+            if (("()F".equals(m.desc) && ("getHealth".equals(n) || "m_21223_".equals(n)))
+                    || ("()Z".equals(m.desc) && ("isAlive".equals(n) || "m_6084_".equals(n)
+                        || "isDeadOrDying".equals(n) || "m_21224_".equals(n)
+                        || "isRemoved".equals(n) || "m_213877_".equals(n)))) {
+                hasEntityMethod = true;
+                break;
+            }
+        }
+        return hasEntityMethod;
     }
 
     private static void injectHealthState(MethodNode m) {
