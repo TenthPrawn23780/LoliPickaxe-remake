@@ -87,7 +87,7 @@ class LegacyLoliConfigScreen extends Screen {
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.range", null,
                 new String[]{"killRange", "leftKillRange"}, true, false));
         groups.add(new LegacyLoliConfigGroup("config.lolipickaxe.group.root", "rootAttack",
-                new String[]{"attackAllEntities", "antiEntity", "antiEntityTicks",
+                new String[]{"attackAllEntities",
                         "blueScreenAttack", "exitAttack", "failRespondAttack",
                         "kickPlayer", "kickMessage", "reincarnation"}, false, false));
         if (held().getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {

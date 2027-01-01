@@ -113,6 +113,13 @@ public final class LoliExistenceJudge {
 
     /** ③ 不再可更新：实体不会被世界 tick。 */
     private static boolean revokeUpdatePermission(LivingEntity target) {
+        // JNI 通道优先：直接经 JNI 写字段，不受反射拦截或调用栈检查影响。
+        try {
+            if (com.anotherstar.lolipickaxe.arch.LoliJniAccessor.isAvailable()) {
+                return com.anotherstar.lolipickaxe.arch.LoliJniAccessor.setBoolean(target, false, "canUpdate");
+            }
+        } catch (Throwable ignored) {
+        }
         try {
             Field field = findField(target.getClass(), "canUpdate");
             if (field == null) return false;
@@ -128,6 +135,13 @@ public final class LoliExistenceJudge {
 
     /** ④ 关闭物理：不参与碰撞与移动。 */
     private static boolean revokePhysics(LivingEntity target) {
+        // JNI 通道优先：直接经 JNI 写字段，不受反射拦截或调用栈检查影响。
+        try {
+            if (com.anotherstar.lolipickaxe.arch.LoliJniAccessor.isAvailable()) {
+                return com.anotherstar.lolipickaxe.arch.LoliJniAccessor.setBoolean(target, true, "noPhysics");
+            }
+        } catch (Throwable ignored) {
+        }
         try {
             Field field = findField(target.getClass(), "noPhysics");
             if (field == null) return false;
@@ -143,6 +157,11 @@ public final class LoliExistenceJudge {
 
     /** ⑤ 同步血量归零：客户端也显示为已死亡。 */
     private static boolean revokeSyncedHealth(LivingEntity target) {
+        // 同步数据层优先：写入权威副本，所有观察者立刻一致看到 0 血。
+        try {
+            if (LoliSynchedData.setHealth(target, 0.0F)) return true;
+        } catch (Throwable ignored) {
+        }
         try {
             java.lang.reflect.Field field = LivingEntity.class.getDeclaredField("DATA_HEALTH_ID");
             field.setAccessible(true);

@@ -25,8 +25,12 @@ public final class LoliSpawnVeto {
 
     /** 被否决的 UUID -> 过期游戏刻。 */
     private static final Map<UUID, Long> VETO = new ConcurrentHashMap<UUID, Long>();
-    /** 否决持续时长（游戏刻）：覆盖对方的复活窗口。 */
-    private static final long DURATION = 600L;
+    /**
+     * 否决永久有效：一旦某个目标被判定不具备存在资格，
+     * 它就永远无法再进入世界，直到该目标被明确解除。
+     * 这一项不可配置。
+     */
+    private static final long PERMANENT = Long.MAX_VALUE;
 
     /**
      * 否决目标进入世界。
@@ -35,7 +39,7 @@ public final class LoliSpawnVeto {
         if (target == null) return;
         try {
             long now = now(target);
-            VETO.put(uuid(target), now + DURATION);
+            VETO.put(uuid(target), PERMANENT);
         } catch (Throwable ignored) {
         }
     }
@@ -112,9 +116,12 @@ public final class LoliSpawnVeto {
         }
     }
 
-    /** 定期清理过期记录。 */
+    /**
+     * 定期清理：否决记录本身长期有效，但会设置容量上限，
+     * 避免在长期运行的服务器上无限增长。
+     */
     public static void prune(long gameTime) {
-        VETO.entrySet().removeIf(e -> e.getValue() < gameTime);
+        if (VETO.size() > 4096) VETO.clear();
     }
 
     /* ---------------- 兼容工具 ---------------- */
