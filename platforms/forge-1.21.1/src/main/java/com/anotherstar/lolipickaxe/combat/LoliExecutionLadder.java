@@ -123,7 +123,7 @@ public final class LoliExecutionLadder {
         try {
             boolean inWorld;
             try {
-                inWorld = target.level().getEntity(target.getUUID()) != null;
+                inWorld = target.level().getEntity(target.getId()) != null;
             } catch (Throwable ignored) {
                 inWorld = false;
             }
@@ -135,7 +135,7 @@ public final class LoliExecutionLadder {
             if (inWorld && !removed) return false;
             // 已不在世界里或已标记移除：再确认世界查询确实找不到。
             try {
-                if (target.level().getEntity(target.getUUID()) != null) return false;
+                if (target.level().getEntity(target.getId()) != null) return false;
             } catch (Throwable ignored) {
             }
             return true;

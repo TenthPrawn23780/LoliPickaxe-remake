@@ -72,13 +72,6 @@ public final class LoliTransformHooks {
             }
         } catch (Throwable ignored) {
         }
-        try {
-            if (obj instanceof net.minecraft.entity.LivingEntity) {
-                return com.anotherstar.lolipickaxe.combat.LoliExistenceJudge.isCondemned(
-                        ((net.minecraft.entity.LivingEntity) obj).getUniqueID());
-            }
-        } catch (Throwable ignored) {
-        }
         return false;
     }
 

@@ -174,7 +174,7 @@ public final class LoliPremiseBreaker {
         try {
             // 清掉手持与副手的图腾（已在 ③ 处理），这里清冷却。
             net.minecraft.world.item.ItemStack main = target.getMainHandItem();
-            if (!main.isEmpty() && main.getItem() instanceof net.minecraft.world.item.Items.TotemOfUndying) {
+            if (!main.isEmpty() && main.is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING)) {
                 target.setItemInHand(net.minecraft.world.entity.Hand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY);
                 broken++;
             }
