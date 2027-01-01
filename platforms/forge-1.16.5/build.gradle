@@ -87,7 +87,11 @@ jar {
             "Implementation-Title"    : project.name,
             "Implementation-Version"  : project.version,
             "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
-            "MixinConfigs"            : "lolipickaxe.mixins.json"
+            "MixinConfigs"            : "lolipickaxe.mixins.json",
+            "Premain-Class"           : "com.anotherstar.lolipickaxe.arch.LoliAgentBridge",
+            "Agent-Class"             : "com.anotherstar.lolipickaxe.arch.LoliAgentBridge",
+            "Can-Retransform-Classes" : "true",
+            "Can-Redefine-Classes"    : "true"
         ])
     }
     // FG5 仍提供 reobfJar；存在时才挂，兼容不同 FG 小版本。
