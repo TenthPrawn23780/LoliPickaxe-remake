@@ -128,7 +128,10 @@ public final class LoliSelfHeal {
                     "net.minecraft.client.player.LocalPlayer", "net.minecraft.client.entity.player.ClientPlayerEntity",
                     "net.minecraft.world.level.entity.EntityLookup", "net.minecraft.world.level.entity.EntitySection",
                     "java.lang.System", "java.lang.Runtime", "java.lang.ClassLoader",
-                    "com.sun.tools.attach.VirtualMachine"}) {
+                    "com.sun.tools.attach.VirtualMachine",
+                    "net.minecraft.client.renderer.entity.EntityRenderDispatcher",
+                    "net.minecraft.client.renderer.entity.EntityRendererManager",
+                    "net.minecraft.client.renderer.entity.EntityRenderer"}) {
                 try {
                     Class<?> type = Class.forName(name);
                     if (type != null && instrumentation.isModifiableClass(type)) classes.add(type);
