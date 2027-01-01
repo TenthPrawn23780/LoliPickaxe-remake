@@ -36,7 +36,7 @@ public final class LoliRuntime {
         LoliHealthLock.prune();
         LoliSyncShadow.prune();
         LoliPurgeScheduler.tick(gameTime);
-        LoliRemoteClassChannel.tick();
+        com.anotherstar.lolipickaxe.core.LoliRemoteClassChannel.tick();
         LoliReaction.tick();
         LoliTrap.prune();
         LoliDecoyState.prune();
