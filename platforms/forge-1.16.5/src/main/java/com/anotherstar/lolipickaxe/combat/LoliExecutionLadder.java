@@ -79,12 +79,12 @@ public final class LoliExecutionLadder {
             boolean removed = target.removed;
             boolean inWorld = false;
             try {
-                inWorld = target.world.getEntity(target.getId()) != null;
+                inWorld = target.world.getEntityByUuid(target.getUniqueID()) != null;
             } catch (Throwable ignored) {
             }
             if (inWorld && !removed) return false;
             try {
-                if (target.world.getEntity(target.getId()) != null) return false;
+                if (target.world.getEntityByUuid(target.getUniqueID()) != null) return false;
             } catch (Throwable ignored) {
             }
             return true;

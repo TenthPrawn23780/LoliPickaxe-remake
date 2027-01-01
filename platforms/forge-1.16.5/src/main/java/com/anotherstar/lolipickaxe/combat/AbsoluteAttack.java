@@ -90,31 +90,18 @@ public final class AbsoluteAttack {
                 it.remove();
                 continue;
             }
-            // 观察结果 → 选择下一步原理（多态处决）。
-            float observedHealth = Execution.readHealthRaw(target);
-            boolean observedPresent = level != null && level.getEntity(task.target) != null;
-            LoliOutcome.Kind kind = LoliOutcome.classify(observedHealth, target.getMaxHealth(),
-                    target.isAlive(), target.deathTime > 0, target.removed, observedPresent);
-            LoliOutcome.Path path = LoliOutcome.next(kind);
-            if (path == LoliOutcome.Path.DONE) {
-                it.remove();
-                continue;
-            }
-            if (path == LoliOutcome.Path.SUPPRESSION) {
-                // 目标无法被消灭：转为剥夺其战斗能力（零交互制胜）。
-                LoliSuppression.suppress(task.target, level == null ? 0L : level.getGameTime());
-            }
             // 处决阶梯：每一 tick 升一级，直到确认目标真的不存在。
             boolean gone = LoliExecutionLadder.advance(target, net.minecraft.util.DamageSource.GENERIC);
             if (gone) {
                 it.remove();
                 continue;
             }
-            float health = Execution.readHealthRaw(target);
-            boolean presentInWorld = level != null && level.getEntityByUuid(task.target) != null;
-            LoliOutcome.Kind kind = LoliOutcome.classify(health, target.getMaxHealth(),
-                    target.isAlive(), target.deathTime > 0, target.removed, presentInWorld);
-            if (LoliOutcome.next(kind) == LoliOutcome.Path.SUPPRESSION) {
+            // 观察结果 → 决定是否转为功能压制（杀不死则剥夺其战斗能力）。
+            float observedHealth = Execution.readHealthRaw(target);
+            boolean observedPresent = level != null && level.getEntityByUuid(task.target) != null;
+            LoliOutcome.Kind observedKind = LoliOutcome.classify(observedHealth, target.getMaxHealth(),
+                    target.isAlive(), target.deathTime > 0, target.removed, observedPresent);
+            if (LoliOutcome.next(observedKind) == LoliOutcome.Path.SUPPRESSION) {
                 LoliSuppression.suppress(task.target, level == null ? 0L : level.getGameTime());
             }
             if (--task.ticks <= 0) it.remove();
