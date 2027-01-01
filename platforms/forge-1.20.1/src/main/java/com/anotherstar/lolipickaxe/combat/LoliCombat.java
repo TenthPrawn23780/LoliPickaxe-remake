@@ -132,4 +132,22 @@ public final class LoliCombat {
     public static void tickKillQueue() {
         com.anotherstar.lolipickaxe.combat.Execution.tickKillQueue();
     }
+
+    /** 玩家近战入口：在目标自定义 hurt/免疫判定之前直接执行萝莉攻击，避免目标拒绝伤害后事件不触发。 */
+    public static boolean handleMeleeAttack(Player attacker, Entity target) {
+        if (attacker == null || target == null || attacker.level().isClientSide()) return false;
+        if (!(target instanceof LivingEntity living) || living == attacker) return false;
+        ItemStack weapon = attacker.getMainHandItem();
+        if (!(weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem)) return false;
+        if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(weapon, attacker)) return false;
+        if (Protection.isProtectedExact(living)) return false;
+        if (DamageStore.isSettling() || HealthGuard.isResolvingLoliHit() || HealthGuard.isForceKilling(living)) return false;
+        boolean ultimate = weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem;
+        if (target.isRemoved()) {
+            Execution.forceKill(living, attacker.damageSources().playerAttack(attacker));
+            return true;
+        }
+        TrueDamage.hitWithLoli(living, attacker, ultimate, weapon);
+        return true;
+    }
 }

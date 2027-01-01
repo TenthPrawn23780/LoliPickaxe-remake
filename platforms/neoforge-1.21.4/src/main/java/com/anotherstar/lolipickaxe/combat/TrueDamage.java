@@ -103,11 +103,12 @@ public final class TrueDamage {
             if (!Double.isFinite(attack) || attack <= 0.0D) attack = 1.0D;
             base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         }
-        BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
+        BigDecimal damage = ultimate ? Factorial.MAX_BIG : base;
         // 完全体攻击：直接移出目标并强制生成战利品（吃抢夺），跳过死亡动画。
         // 这是 1.20.1 源本修复，所有平台统一使用同一方法。
-        if (ultimate && LoliConfig.rootAttack) {
+        if (ultimate) {
             if (target.level() instanceof net.minecraft.server.level.ServerLevel serverLevel) {
+                boolean root = LoliConfig.rootAttack;
                 target.setLastHurtByPlayer(attacker);
                 Execution.prepareTargetForKill(target);
                 if (target instanceof net.minecraft.server.level.ServerPlayer player
@@ -137,7 +138,7 @@ public final class TrueDamage {
                     }
                 } catch (Throwable ignored) {
                 }
-                Execution.forceKill(target, attacker.damageSources().playerAttack(attacker), true, true);
+                Execution.forceKill(target, attacker.damageSources().playerAttack(attacker), root, root);
             }
             return;
         }
@@ -146,7 +147,10 @@ public final class TrueDamage {
         BigDecimal truth = weapon != null
                 && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 ? Factorial.trueDamageBig(weapon) : BigDecimal.ZERO;
-        // 氪金萝莉关闭完全体时也必须走真实伤害；普通萝莉则叠加阶乘真伤。
+        // 所有萝莉镐攻击都附带真实伤害；普通萝莉按本次伤害，氪金萝莉固定最高档。
+        if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) {
+            truth = truth.max(damage);
+        }
         if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
             truth = truth.max(damage).max(Factorial.MAX_BIG);
         }

@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "refmap": "lolipickaxe-1211.refmap.json",
   "mixins": [
+    "PlayerAttackMixin",
     "EntityMixin",
     "LivingEntityInvoker",
     "LivingEntityMixin",

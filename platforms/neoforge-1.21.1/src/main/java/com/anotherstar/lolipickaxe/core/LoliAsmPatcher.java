@@ -30,6 +30,10 @@ final class LoliAsmPatcher {
                 injectVoidGuard(m, "allowRemove", "(Ljava/lang/Object;)Z", false);
                 changed = true;
             }
+            if (living && "()F".equals(m.desc) && isAny(m.name, "getHealth", "m_21223_")) {
+                injectCondemnedHealth(m);
+                changed = true;
+            }
             if (living && "(F)V".equals(m.desc) && isAny(m.name, "setHealth", "m_21153_")) {
                 injectSetHealth(m);
                 changed = true;
@@ -61,12 +65,12 @@ final class LoliAsmPatcher {
             }
             if ((entity || living) && "()Z".equals(m.desc)
                     && isAny(m.name, "isAlive", "m_6084_")) {
-                injectProtectedReturn(m, true);
+                injectLifeState(m, true);
                 changed = true;
             }
             if (living && "()Z".equals(m.desc)
                     && isAny(m.name, "isDeadOrDying", "m_21224_")) {
-                injectProtectedReturn(m, false);
+                injectLifeState(m, false);
                 changed = true;
             }
         }

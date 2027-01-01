@@ -4,6 +4,7 @@
   "package": "com.anotherstar.lolipickaxe.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "PlayerAttackMixin",
     "ContainerHelperMixin",
     "EntityLavaMixin",
     "ItemEntityHurtMixin",

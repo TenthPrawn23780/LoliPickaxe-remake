@@ -41,7 +41,7 @@ public final class AbsoluteAttack {
     }
 
     public static void start(LivingEntity target, PlayerEntity attacker) {
-        if (target == null || target.world.isRemote || target.removed) return;
+        if (target == null || target.world.isRemote) return;
         if (attacker == null || attacker.world.isRemote || target == attacker) return;
         // 受保护目标（含本模组的实体萝莉与萝莉持有者）永远不进击杀账本。
         if (Protection.isProtectedExact(target)) return;

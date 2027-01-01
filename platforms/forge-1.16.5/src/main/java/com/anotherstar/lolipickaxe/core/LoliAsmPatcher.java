@@ -26,6 +26,18 @@ final class LoliAsmPatcher {
                 injectVoidGuard(m, "allowRemove");
                 changed = true;
             }
+            if (living && "()F".equals(m.desc) && "getHealth".equals(m.name)) {
+                injectCondemnedHealth(m);
+                changed = true;
+            }
+            if ((entity || living) && "()Z".equals(m.desc) && "isAlive".equals(m.name)) {
+                injectLifeState(m, true);
+                changed = true;
+            }
+            if (living && "()Z".equals(m.desc) && ("isDeadOrDying".equals(m.name) || "isDead".equals(m.name))) {
+                injectLifeState(m, false);
+                changed = true;
+            }
             if (living && "(F)V".equals(m.desc) && "setHealth".equals(m.name)) {
                 injectSetHealth(m);
                 changed = true;

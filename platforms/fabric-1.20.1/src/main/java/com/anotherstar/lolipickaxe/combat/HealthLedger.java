@@ -16,7 +16,11 @@ public final class HealthLedger {
         BigDecimal value = VALUES.get(entity.getUUID());
         if (value != null) return value;
         float health = entity.getHealth();
-        return Float.isFinite(health) && health >= 0.0F ? BigDecimal.valueOf(health) : BigDecimal.ZERO;
+        if (Float.isFinite(health) && health > 0.0F) return BigDecimal.valueOf(health);
+        float max = entity.getMaxHealth();
+        if (Float.isFinite(max) && max > 0.0F) return BigDecimal.valueOf(max);
+        // 目标血量读取为 NaN/Infinity/0 时不能当作已死，否则一次真伤都打不进去。
+        return com.anotherstar.lolipickaxe.core.Factorial.MAX_BIG;
     }
 
     public static void set(LivingEntity entity, BigDecimal value) {

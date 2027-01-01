@@ -107,10 +107,11 @@ public final class TrueDamage {
             if (!Double.isFinite(attack) || attack <= 0.0D) attack = 1.0D;
             base = BigDecimal.valueOf(Math.min(attack, Factorial.MAX));
         }
-        BigDecimal damage = ultimate && LoliConfig.rootAttack ? Factorial.MAX_BIG : base;
+        BigDecimal damage = ultimate ? Factorial.MAX_BIG : base;
         // 完全体攻击：直接移出目标并强制生成战利品（吃抢夺），跳过死亡动画。
-        if (ultimate && LoliConfig.rootAttack) {
+        if (ultimate) {
             if (target.world instanceof net.minecraft.world.server.ServerWorld) {
+                boolean root = LoliConfig.rootAttack;
                 net.minecraft.world.server.ServerWorld serverLevel = (net.minecraft.world.server.ServerWorld) target.world;
                 target.setRevengeTarget(attacker);
                 Execution.prepareTargetForKill(target);
@@ -142,7 +143,7 @@ public final class TrueDamage {
                     }
                 } catch (Throwable ignored) {
                 }
-                Execution.forceKill(target, net.minecraft.util.DamageSource.causePlayerDamage(attacker), true, true);
+                Execution.forceKill(target, net.minecraft.util.DamageSource.causePlayerDamage(attacker), root, root);
             }
             return;
         }
@@ -151,7 +152,9 @@ public final class TrueDamage {
         BigDecimal truth = weapon != null
                 && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem
                 ? Factorial.trueDamageBig(weapon) : BigDecimal.ZERO;
-        // 氪金萝莉关闭完全体时也必须走真实伤害；普通萝莉则叠加阶乘真伤。
+        if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.SmallLoliPickaxeItem) {
+            truth = truth.max(damage);
+        }
         if (weapon != null && weapon.getItem() instanceof com.anotherstar.lolipickaxe.item.LoliPickaxeItem) {
             truth = truth.max(damage).max(Factorial.MAX_BIG);
         }

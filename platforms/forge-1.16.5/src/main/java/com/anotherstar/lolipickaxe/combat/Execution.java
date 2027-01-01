@@ -90,6 +90,10 @@ public final class Execution {
             Protection.keepAlive(target);
             return;
         }
+        prepareTargetForKill(target);
+        if (source != null && source.getTrueSource() instanceof PlayerEntity attacker) {
+            AbsoluteAttack.start(target, attacker);
+        }
         if (!HealthGuard.beginKilling(target.getUniqueID())) return;
         try {
             // 标记“被玩家击杀”：头颅、经验、部分 Boss 限定战利品都依赖此记录。
@@ -127,31 +131,20 @@ public final class Execution {
             // 先废掉图腾/免死/AI：必须在 hurt 之前做，否则图腾会在 hurt 内部救回。
             neutralizeDefenses(target);
             if (root) com.anotherstar.lolipickaxe.arch.LoliArchitecture.eraseRelated(target, trueSource);
-            // 目标已经 0 血/已死时只做移除，不再重复 hurt，避免重复掉落。
-            if (target.isAlive() && !skipHurt) {
+            // 不依赖目标是否虚拟化 isAlive/removed：统一执行伤害、死亡、清零与终态移除。
+            boolean wasAlive = HealthLedger.get(target).signum() > 0 || target.getHealth() > 0.0F;
+            if (wasAlive && !skipHurt) {
                 float amount = root ? Float.MAX_VALUE : Math.max(1.0F, target.getMaxHealth() * 100.0F);
-                // 先 hurt（保留掉落/经验/事件），再在同一个 tick 内强制压 0。
                 target.attackEntityFrom(trueSource, amount);
-                if (!target.removed && target.isAlive()) {
-                    setHealthRaw(target, 0.0F);
-                    if (!skipDie) target.onDeath(trueSource);
-                    forceDeathFields(target);
-                }
-            } else if (!target.removed && target.isAlive()) {
-                setHealthRaw(target, 0.0F);
-                if (!skipDie) target.onDeath(trueSource);
+            }
+            if (!skipDie) {
+                target.onDeath(trueSource);
                 forceDeathFields(target);
             }
-            // 通用生物：血量可能被存进自定义 double 字段，再按 BigDecimal 压 0 一次。
-            if (!target.removed && target.isAlive()) {
-                forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
-                if (!skipDie) target.onDeath(trueSource);
-            }
-            // ③ 根源级：强制移除，保证任何目标都不残留、没有倒地动画。
-            if (root) {
-                if (!target.removed) target.remove();
-                if (!target.removed) forceRemovedFields(target);
-            }
+            setHealthRaw(target, 0.0F);
+            forceCustomHealthBig(target, java.math.BigDecimal.ZERO);
+            try { target.remove(); } catch (Throwable ignored) {}
+            forceRemovedFields(target);
             // ③.5 直接清理实体管理器/查找表/客户端追踪，绕过自定义 remove/discard 拦截。
             forceRemoveFromLevel(target);
             if (!(target instanceof net.minecraft.entity.player.PlayerEntity)) recordKilledClass(target.getClass());
