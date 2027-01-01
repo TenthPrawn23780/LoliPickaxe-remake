@@ -74,7 +74,7 @@ public final class LoliHotCompile {
             for (Diagnostic<? extends JavaFileObject> d : diagnostics.getDiagnostics()) {
                 sb.append("\n").append(d.getMessage(null));
             }
-            sb.append("\n").append(writer.text);
+            sb.append("\n").append(writer.toString());
             throw new IllegalStateException(sb.toString());
         }
         for (Map.Entry<String, ByteArrayOutputStream> e : outputs.entrySet()) {
