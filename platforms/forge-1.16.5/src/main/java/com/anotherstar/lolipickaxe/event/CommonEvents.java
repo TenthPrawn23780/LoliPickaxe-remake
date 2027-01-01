@@ -45,7 +45,7 @@ public final class CommonEvents {
         MinecraftServer server = net.minecraftforge.fml.server.ServerLifecycleHooks.getCurrentServer();
         if (server == null) return;
         com.anotherstar.lolipickaxe.combat.LoliCombat.tickKillQueue();
-        com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(server.getTicks());
+        com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(server.getTickCounter());
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.tick();
         com.anotherstar.lolipickaxe.arch.LoliArchitecture.selfTest();
         com.anotherstar.lolipickaxe.combat.DamageStore.tick(server);

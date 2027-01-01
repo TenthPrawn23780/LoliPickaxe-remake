@@ -94,7 +94,7 @@ public final class AbsoluteAttack {
             float health = Execution.readHealthRaw(target);
             boolean presentInWorld = level != null && level.getEntityByUuid(task.target) != null;
             LoliOutcome.Kind kind = LoliOutcome.classify(health, target.getMaxHealth(),
-                    target.isAlive(), target.isDead(), target.removed, presentInWorld);
+                    target.isAlive(), target.deathTime > 0, target.removed, presentInWorld);
             LoliOutcome.Path path = LoliOutcome.next(kind);
             if (path == LoliOutcome.Path.DONE) {
                 it.remove();
