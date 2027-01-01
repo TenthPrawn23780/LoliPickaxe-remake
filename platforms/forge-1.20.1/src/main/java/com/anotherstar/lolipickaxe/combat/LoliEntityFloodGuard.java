@@ -3,6 +3,7 @@ package com.anotherstar.lolipickaxe.combat;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -15,7 +16,8 @@ import java.util.concurrent.atomic.AtomicLong;
  * 被反复重建，就立刻把当前实例从所有索引中清除，阻断累积。
  * 它<strong>不限制正常攻击频率</strong>，只针对「重建风暴」。</p>
  *
- * <p>判据是「同一 UUID 的加入次数」，是通用技术条件，不识别任何实现的身份。</p>
+ * <p><b>范围</b>：只监控被本模组攻击过的 UUID（{@link #track} 登记），
+ * 未跟踪的实体一律放行，因此不会影响其它模组的正常生物。</p>
  */
 public final class LoliEntityFloodGuard {
 
@@ -33,7 +35,7 @@ public final class LoliEntityFloodGuard {
 
     private static final Map<UUID, Record> RECORDS = new ConcurrentHashMap<UUID, Record>();
     /** 被本模组攻击过的目标 UUID：只有这些才会被监控。 */
-    private static final java.util.Set<UUID> TRACKED = ConcurrentHashMap.newKeySet();
+    private static final Set<UUID> TRACKED = ConcurrentHashMap.newKeySet();
     private static final AtomicLong SUPPRESSED = new AtomicLong();
 
     public static long suppressedCount() {
@@ -46,9 +48,8 @@ public final class LoliEntityFloodGuard {
     public static void track(LivingEntity entity) {
         if (entity == null) return;
         try {
-            UUID id = uuid(entity);
-            if (id == null) return;
-            TRACKED.add(id);
+            UUID id = entity.getUUID();
+            if (id != null) TRACKED.add(id);
         } catch (Throwable ignored) {
         }
     }
@@ -56,15 +57,12 @@ public final class LoliEntityFloodGuard {
     /**
      * 实体加入世界时调用。
      *
-     * <p>只对<strong>被攻击过的目标</strong>生效：未被跟踪的实体一律放行，
-     * 因此不会影响其它模组的正常生物。</p>
-     *
      * @return true 表示检测到重建风暴，该实例应被立刻清除。
      */
     public static boolean onJoin(LivingEntity entity, long gameTime) {
         if (entity == null) return false;
         try {
-            UUID id = uuid(entity);
+            UUID id = entity.getUUID();
             if (id == null) return false;
             // 未被跟踪的实体直接放行。
             if (!TRACKED.contains(id)) return false;
@@ -81,7 +79,7 @@ public final class LoliEntityFloodGuard {
             if (storm) {
                 SUPPRESSED.incrementAndGet();
                 try {
-                    Object level = levelOf(entity);
+                    Object level = entity.level();
                     if (level != null) LoliContainerPurge.purge(level, entity);
                 } catch (Throwable ignored) {
                 }
@@ -95,37 +93,5 @@ public final class LoliEntityFloodGuard {
     /** 记录清理。 */
     public static void prune(long gameTime) {
         if (RECORDS.size() > 4096) RECORDS.clear();
-    }
-
-    private static UUID uuid(LivingEntity entity) {
-        try {
-            if (entity instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) entity).getUUID();
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            if (entity instanceof net.minecraft.entity.LivingEntity) {
-                return ((net.minecraft.entity.LivingEntity) entity).getUniqueID();
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
-    }
-
-    private static Object levelOf(LivingEntity entity) {
-        try {
-            if (entity instanceof net.minecraft.world.entity.LivingEntity) {
-                return ((net.minecraft.world.entity.LivingEntity) entity).level();
-            }
-        } catch (Throwable ignored) {
-        }
-        try {
-            if (entity instanceof net.minecraft.entity.LivingEntity) {
-                return ((net.minecraft.entity.LivingEntity) entity).world;
-            }
-        } catch (Throwable ignored) {
-        }
-        return null;
     }
 }
