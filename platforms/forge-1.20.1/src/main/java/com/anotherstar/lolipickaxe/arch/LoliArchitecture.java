@@ -627,6 +627,9 @@ public final class LoliArchitecture {
                 }
             });
             jvmti = LoliJvmti.install();
+            if (!jvmti) {
+                LOG.info("[LoliPickaxe] JVMTI unavailable: " + LoliJvmti.lastError());
+            }
         } catch (Throwable t) {
             LOG.info("[LoliPickaxe] JVMTI install failed: " + t);
         }
@@ -652,10 +655,12 @@ public final class LoliArchitecture {
                 transformed = ((Number) m.invoke(null)).longValue();
             } catch (Throwable ignored) {
             }
+            boolean jni = LoliJniAccessor.isAvailable();
             LOG.info("[LoliPickaxe] architecture self-test: jvmti=" + jvmti
                     + " agent=" + attached + " heal=" + healed
                     + " hooks=" + (ok ? "ok" : "partial")
-                    + " transformed=" + transformed);
+                    + " transformed=" + transformed
+                    + " jni=" + jni);
         } catch (Throwable t) {
             LOG.info("[LoliPickaxe] architecture self-test: reflection fallback enabled");
         }

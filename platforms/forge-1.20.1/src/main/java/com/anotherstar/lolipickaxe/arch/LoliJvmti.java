@@ -4,6 +4,7 @@ import com.sun.jna.Callback;
 import com.sun.jna.Function;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
+import com.sun.jna.NativeLibrary;
 import com.sun.jna.Pointer;
 import com.sun.jna.ptr.IntByReference;
 import com.sun.jna.ptr.PointerByReference;
@@ -27,6 +28,17 @@ import java.lang.reflect.Method;
 public final class LoliJvmti {
 
     private LoliJvmti() {}
+
+    /* ---- 诊断：记录失败原因，便于在日志中确认 JVMTI 为何不可用 ---- */
+    private static volatile String lastError = "";
+
+    public static String lastError() {
+        return lastError;
+    }
+
+    private static void fail(String reason) {
+        lastError = reason == null ? "unknown" : reason;
+    }
 
     /* ---- JNI InvokeInterface 表索引（来自 jni.h 的 JNIInvokeInterface_） ---- */
     private static final int JNI_GET_ENV = 6;
@@ -91,25 +103,57 @@ public final class LoliJvmti {
         if (installed) return ok;
         installed = true;
         try {
-            Function getVms = Function.getFunction("jvm", "JNI_GetCreatedJavaVMs");
+            Function getVms = findGetCreatedJavaVMs();
+            if (getVms == null) {
+                fail("JNI_GetCreatedJavaVMs not found in process/libjvm/libart");
+                return false;
+            }
             PointerByReference vmRef = new PointerByReference();
             IntByReference count = new IntByReference();
             int rc = getVms.invokeInt(new Object[]{vmRef, 1, count});
-            if (rc != 0 || count.getValue() < 1) return false;
+            if (rc != 0 || count.getValue() < 1) {
+                fail("JNI_GetCreatedJavaVMs rc=" + rc + " count=" + count.getValue());
+                return false;
+            }
             Pointer vm = vmRef.getValue();
             Pointer invokeTable = vm.getPointer(0);
-            if (invokeTable == null) return false;
+            if (invokeTable == null) {
+                fail("invoke table is null");
+                return false;
+            }
 
             // JNI GetEnv(vm, &env, JVMTI_VERSION_1_2)
             Function getEnv = Function.getFunction(invokeTable.getPointer((long) JNI_GET_ENV * Native.POINTER_SIZE));
             PointerByReference envRef = new PointerByReference();
             int envRc = getEnv.invokeInt(new Object[]{vm, envRef, Integer.valueOf(JVMTI_VERSION_1_2)});
-            if (envRc != 0) return false;
+            if (envRc != 0) {
+                fail("JNI GetEnv rc=" + envRc);
+                return false;
+            }
             Pointer env = envRef.getValue();
-            if (env == null) return false;
+            if (env == null) {
+                fail("jvmti env is null");
+                return false;
+            }
 
             Pointer table = env.getPointer(0);
-            if (table == null) return false;
+            if (table == null) {
+                fail("jvmti function table is null");
+                return false;
+            }
+
+            // 取得 JNIEnv：让 JNI 原生访问层立即可用（无需等类加载回调）。
+            // JNI 的 GetEnv 在 JNIInvokeInterface_ 中同样是第 6 号（与 JVMTI 共用同一张表）。
+            try {
+                Function jniGetEnv = Function.getFunction(
+                        invokeTable.getPointer((long) JNI_GET_ENV * Native.POINTER_SIZE));
+                PointerByReference jniEnvRef = new PointerByReference();
+                int jniRc = jniGetEnv.invokeInt(new Object[]{vm, jniEnvRef, Integer.valueOf(0x00010004)});
+                if (jniRc == 0 && jniEnvRef.getValue() != null) {
+                    LoliJniAccessor.bind(jniEnvRef.getValue());
+                }
+            } catch (Throwable ignored) {
+            }
 
             // 能力检查：需要「生成全部类钩子事件」与「重转换类」。
             Function getPotential = Function.getFunction(table.getPointer((long) JVMTI_GET_POTENTIAL_CAPABILITIES * Native.POINTER_SIZE));
@@ -117,10 +161,17 @@ public final class LoliJvmti {
             try {
                 caps.clear();
                 int capRc = getPotential.invokeInt(new Object[]{env, caps});
-                if (capRc != 0) return false;
+                if (capRc != 0) {
+                    fail("GetPotentialCapabilities rc=" + capRc);
+                    return false;
+                }
                 long available = caps.getLong(0);
                 long want = CAP_CAN_GENERATE_ALL_CLASS_HOOK_EVENTS | CAP_CAN_RETRANSFORM_CLASSES;
-                if ((available & want) != want) return false;
+                if ((available & want) != want) {
+                    fail("capabilities missing: have=" + Long.toHexString(available)
+                            + " want=" + Long.toHexString(want));
+                    return false;
+                }
 
                 Function addCapabilities = Function.getFunction(table.getPointer((long) JVMTI_ADD_CAPABILITIES * Native.POINTER_SIZE));
                 Memory add = new Memory(64);
@@ -128,7 +179,10 @@ public final class LoliJvmti {
                     add.clear();
                     add.setLong(0, want);
                     int addRc = addCapabilities.invokeInt(new Object[]{env, add});
-                    if (addRc != 0) return false;
+                    if (addRc != 0) {
+                        fail("AddCapabilities rc=" + addRc);
+                        return false;
+                    }
                 } finally {
                     add.close();
                 }
@@ -153,24 +207,87 @@ public final class LoliJvmti {
                 Pointer trampoline = com.sun.jna.CallbackReference.getFunctionPointer(hook);
                 callbacks.setPointer((long) CALLBACK_CLASS_FILE_LOAD_HOOK * Native.POINTER_SIZE, trampoline);
                 int cbRc = setCallbacks.invokeInt(new Object[]{env, callbacks});
-                if (cbRc != 0) return false;
+                if (cbRc != 0) {
+                    fail("SetEventCallbacks rc=" + cbRc);
+                    return false;
+                }
 
                 // 打开事件。
                 Function setMode = Function.getFunction(table.getPointer((long) JVMTI_SET_EVENT_NOTIFICATION_MODE * Native.POINTER_SIZE));
                 int modeRc = setMode.invokeInt(new Object[]{env, Integer.valueOf(JVMTI_EVENT_MODE_ENABLE),
                         Integer.valueOf(JVMTI_EVENT_CLASS_FILE_LOAD_HOOK), Pointer.NULL});
-                if (modeRc != 0) return false;
+                if (modeRc != 0) {
+                    fail("SetEventNotificationMode rc=" + modeRc);
+                    return false;
+                }
             } finally {
                 callbacks.close();
             }
 
             jvmtiEnv = env;
             ok = true;
+            lastError = "";
             return true;
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            fail(t.getClass().getSimpleName() + ": " + t.getMessage());
             ok = false;
             return false;
         }
+    }
+
+    /**
+     * 定位 {@code JNI_GetCreatedJavaVMs}。
+     *
+     * <p>不同运行时的 libjvm 位置不同，因此按可靠性依次尝试：</p>
+     * <ol>
+     *   <li>当前进程已加载的符号（Android 的 libart 与桌面 libjvm 都在进程内）；</li>
+     *   <li>按常见名字加载共享库；</li>
+     *   <li>扫描 {@code java.library.path} 与常见 JVM 安装目录。</li>
+     * </ol>
+     */
+    private static Function findGetCreatedJavaVMs() {
+        // ① 当前进程符号句柄：Android / 已加载 libjvm 的场景最可靠。
+        try {
+            NativeLibrary process = NativeLibrary.getProcess();
+            Pointer fn = process.getFunction("JNI_GetCreatedJavaVMs");
+            if (fn != null) return Function.getFunction(fn);
+        } catch (Throwable ignored) {
+        }
+        // ② 按名字加载共享库。
+        for (String name : new String[]{"jvm", "art", "dvm", "libjvm.so", "libart.so", "libdvm.so"}) {
+            try {
+                NativeLibrary lib = NativeLibrary.getInstance(name);
+                Pointer fn = lib.getFunction("JNI_GetCreatedJavaVMs");
+                if (fn != null) return Function.getFunction(fn);
+            } catch (Throwable ignored) {
+            }
+        }
+        // ③ 扫描目录。
+        java.util.List<String> dirs = new java.util.ArrayList<String>();
+        String path = System.getProperty("java.library.path", "");
+        for (String part : path.split(java.io.File.pathSeparator)) {
+            if (!part.isEmpty()) dirs.add(part);
+        }
+        String home = System.getProperty("java.home", "");
+        if (!home.isEmpty()) {
+            dirs.add(home + "/lib");
+            dirs.add(home + "/lib/server");
+            dirs.add(home + "/lib/aarch64");
+            dirs.add(home + "/lib/arm");
+        }
+        for (String dir : dirs) {
+            for (String file : new String[]{"libjvm.so", "libart.so", "libdvm.so", "jvm.dll"}) {
+                try {
+                    java.io.File f = new java.io.File(dir, file);
+                    if (!f.isFile()) continue;
+                    NativeLibrary lib = NativeLibrary.getInstance(f.getAbsolutePath());
+                    Pointer fn = lib.getFunction("JNI_GetCreatedJavaVMs");
+                    if (fn != null) return Function.getFunction(fn);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
     }
 
     /** ClassFileLoadHook 的实际处理：按通用技术条件决定是否转换。 */
@@ -183,6 +300,13 @@ public final class LoliJvmti {
             if (current == null) return;
             if (name == null || classData == null || classDataLen <= 0) return;
             if (name.startsWith("com/anotherstar/lolipickaxe/")) return;
+            // 绑定 JNIEnv：让 JNI 原生访问层可用（跨桌面与移动端，无需改启动参数）。
+            if (!LoliJniAccessor.bound()) {
+                try {
+                    LoliJniAccessor.bind(jniEnv);
+                } catch (Throwable ignored) {
+                }
+            }
             // 已经是原始字节码时不必重复转换。
             String probe = new String(classData.getByteArray(0, classDataLen), java.nio.charset.StandardCharsets.ISO_8859_1);
             if (probe.contains("finalizeHealth")) return;

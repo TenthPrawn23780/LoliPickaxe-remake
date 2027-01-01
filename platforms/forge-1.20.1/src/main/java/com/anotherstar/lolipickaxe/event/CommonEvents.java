@@ -65,6 +65,13 @@ public final class CommonEvents {
                 && com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.isVetoed(living)) {
             com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
         }
+        // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界（默认开启，不可配置）。
+        if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living
+                && com.anotherstar.lolipickaxe.combat.LoliPermanentClear.isCleared(living)) {
+            com.anotherstar.lolipickaxe.combat.LoliSpawnVeto.deny(living);
+            return;
+        }
+
         // 实体洪水保护：同一 UUID 短时间内被反复重建时，立刻清除当前实例。
         if (event.getEntity() instanceof net.minecraft.world.entity.LivingEntity living) {
             try {
