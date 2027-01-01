@@ -49,6 +49,14 @@ java {
 }
 
 jar {
+    manifest {
+        attributes([
+            "Premain-Class"           : "com.anotherstar.lolipickaxe.arch.LoliAgentBridge",
+            "Agent-Class"             : "com.anotherstar.lolipickaxe.arch.LoliAgentBridge",
+            "Can-Retransform-Classes" : "true",
+            "Can-Redefine-Classes"    : "true"
+        ])
+    }
     from("LICENSE") {
         rename { "${it}_${project.base.archivesName.get()}" }
     }

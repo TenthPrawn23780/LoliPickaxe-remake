@@ -17,12 +17,25 @@ import java.util.jar.JarOutputStream;
 import java.util.jar.Manifest;
 
 /**
- * 不改启动参数的动态 Java Agent attach：JNA 调 JNI_GetCreatedJavaVMs + Agent_OnAttach。
- * 失败时静默回退纯 Java；不加载外部 native 文件。
+ * 双入口 Java Agent：
+ * <ol>
+ *   <li>premain：启动参数 {@code -javaagent:mods/LoliPickaxe.jar} 时由 JVM 直接调用；</li>
+ *   <li>agentmain：运行期自附着（{@code VirtualMachine.attach(自身 pid)} → {@code loadAgent}）。</li>
+ * </ol>
+ *
+ * <p>自附着失败时回退到 JNA 直接调用 {@code Agent_OnAttach}；再失败则静默回退纯 Java。</p>
  */
 public final class LoliDynamicAgent {
     private static final AtomicBoolean TRIED = new AtomicBoolean(false);
     private static volatile boolean attached;
+
+    static {
+        // 允许 Java 9+ 自附着（必须在 VirtualMachine 类加载前设置）。
+        try {
+            System.setProperty("jdk.attach.allowAttachSelf", "true");
+        } catch (Throwable ignored) {
+        }
+    }
 
     private LoliDynamicAgent() {}
 
@@ -33,6 +46,23 @@ public final class LoliDynamicAgent {
     public static synchronized boolean attach() {
         if (attached) return true;
         if (!TRIED.compareAndSet(false, true)) return attached;
+        // 入口①：premain 已通过 -javaagent 注入 Instrumentation。
+        try {
+            if (instrumentation() != null) {
+                attached = true;
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        // 入口②：agentmain 自附着（VirtualMachine.attach 自己）。
+        try {
+            if (selfAttach()) {
+                attached = true;
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        // 入口③：JNA 直接调用 Agent_OnAttach。
         try {
             Function getVms = Function.getFunction("jvm", "JNI_GetCreatedJavaVMs");
             PointerByReference vmRef = new PointerByReference();
@@ -44,22 +74,49 @@ public final class LoliDynamicAgent {
             Function attach = Function.getFunction("instrument", "Agent_OnAttach");
             int arc = attach.invokeInt(new Object[]{vm, agentJar.toString(), Pointer.NULL});
             if (arc != 0) return false;
-            for (int i = 0; i < 30; i++) {
-                try {
-                    Class<?> bridge = Class.forName("com.anotherstar.lolipickaxe.arch.LoliAgentBridge", true,
-                            ClassLoader.getSystemClassLoader());
-                    Field field = bridge.getField("instrumentation");
-                    if (field.get(null) != null) {
-                        attached = true;
-                        return true;
-                    }
-                } catch (Throwable ignored) {
-                }
-                Thread.sleep(100L);
-            }
+            if (waitForBridge()) attached = true;
         } catch (Throwable ignored) {
         }
         return attached;
+    }
+
+    /** 自附着：通过 JDK 的 VirtualMachine API 加载自身 agent jar。 */
+    private static boolean selfAttach() {
+        try {
+            String name = java.lang.management.ManagementFactory.getRuntimeMXBean().getName();
+            int at = name.indexOf('@');
+            String pid = at > 0 ? name.substring(0, at) : name;
+            Path agentJar = createAgentJar();
+            Class<?> vmClass = Class.forName("com.sun.tools.attach.VirtualMachine");
+            Object vm = vmClass.getMethod("attach", String.class).invoke(null, pid);
+            try {
+                vmClass.getMethod("loadAgent", String.class).invoke(vm, agentJar.toString());
+            } finally {
+                try {
+                    vmClass.getMethod("detach").invoke(vm);
+                } catch (Throwable ignored) {
+                }
+            }
+            return waitForBridge();
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static boolean waitForBridge() {
+        for (int i = 0; i < 30; i++) {
+            try {
+                if (instrumentation() != null) return true;
+            } catch (Throwable ignored) {
+            }
+            try {
+                Thread.sleep(100L);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }
+        return false;
     }
 
     private static Path createAgentJar() throws Exception {
@@ -68,6 +125,7 @@ public final class LoliDynamicAgent {
         Manifest manifest = new Manifest();
         Attributes attributes = manifest.getMainAttributes();
         attributes.put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        attributes.putValue("Premain-Class", "com.anotherstar.lolipickaxe.arch.LoliAgentBridge");
         attributes.putValue("Agent-Class", "com.anotherstar.lolipickaxe.arch.LoliAgentBridge");
         attributes.putValue("Can-Retransform-Classes", "true");
         attributes.putValue("Can-Redefine-Classes", "true");
