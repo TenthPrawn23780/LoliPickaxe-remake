@@ -37,9 +37,6 @@ public final class LoliExecutionLadder {
         int current = stage(id);
         if (current >= MAX_STAGE) current = 0;
 
-            setStage(id, current);
-            return false;
-        }
         switch (current) {
             case 0:
                 LoliPremiseBreaker.breakAll(target);

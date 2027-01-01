@@ -67,10 +67,6 @@ public final class LoliExecutionLadder {
         if (current >= MAX_STAGE) current = 0;
 
         // ① 走到当前级别对应的动作。
-        //    重型级别受节流控制，避免与对方的重建机制形成正反馈循环。
-            setStage(id, current);
-            return false;
-        }
         switch (current) {
             case 0:
                 // 前提拆解：先解除防御依赖的全部前提，再请求死亡。
