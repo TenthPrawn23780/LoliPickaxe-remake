@@ -19,8 +19,8 @@ public final class LoliGhostPurge {
 
     private LoliGhostPurge() {}
 
-    private static final int MAX_CLASSES = 6000;
-    private static final int MAX_FIELDS = 8;
+    private static final int MAX_CLASSES = 1500;
+    private static final int MAX_FIELDS = 4;
     private static final long COOLDOWN_MS = 1000L;
     private static volatile long lastSweep;
 
@@ -74,6 +74,13 @@ public final class LoliGhostPurge {
         try {
             if (container instanceof Map) {
                 Map<?, ?> map = (Map<?, ?>) container;
+                if (map.size() > 512) {
+                    try {
+                        if (target != null) map.remove(target);
+                        if (uuid != null) map.remove(uuid);
+                    } catch (Throwable ignored) {}
+                    return;
+                }
                 Iterator<?> it = map.entrySet().iterator();
                 while (it.hasNext()) {
                     Map.Entry<?, ?> e = (Map.Entry<?, ?>) it.next();
@@ -83,6 +90,10 @@ public final class LoliGhostPurge {
                 }
             } else if (container instanceof Collection) {
                 Collection<?> col = (Collection<?>) container;
+                if (col.size() > 512) {
+                    try { if (target != null) col.remove(target); } catch (Throwable ignored) {}
+                    return;
+                }
                 Iterator<?> it = col.iterator();
                 while (it.hasNext()) {
                     if (matches(it.next(), target, uuid)) it.remove();
