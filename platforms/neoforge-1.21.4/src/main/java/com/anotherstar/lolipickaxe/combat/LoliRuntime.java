@@ -35,6 +35,7 @@ public final class LoliRuntime {
         LoliGuards.prune();
         LoliHealthLock.prune();
         LoliSyncShadow.prune();
+        LoliPurgeScheduler.tick(gameTime);
     }
 
     /**

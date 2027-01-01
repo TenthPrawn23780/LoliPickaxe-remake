@@ -79,6 +79,17 @@ final class LoliUniversalPatcher {
                 } else if ("(Lnet/minecraft/world/entity/Entity$RemovalReason;)V".equals(m.desc)
                         && isAny(m.name, "remove", "setRemoved", "m_142687_", "m_142467_")) {
                     injectVoidGuard(m, "allowRemove"); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "isInvulnerable")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeInvulnerable", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "canUpdate")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeCanUpdate", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("()Z".equals(m.desc) && isAny(m.name, "isImmuneToFire", "fireImmune")) {
+                    wrapReturns(m, Opcodes.IRETURN, "finalizeFireImmune", "(Ljava/lang/Object;Z)Z"); changed = true;
+                } else if ("(Lnet/minecraft/world/damagesource/DamageSource;F)V".equals(m.desc)
+                        && isAny(m.name, "actuallyHurt", "m_6475_")) {
+                    injectVoidGuard(m, "allowDie"); changed = true;
+                } else if ("()V".equals(m.desc) && isAny(m.name, "tickDeath")) {
+                    injectVoidGuard(m, "allowDie"); changed = true;
                 }
             }
             return changed;
