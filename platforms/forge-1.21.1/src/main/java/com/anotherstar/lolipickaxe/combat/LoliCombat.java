@@ -157,6 +157,9 @@ public final class LoliCombat {
         long epoch = LoliLifeState.epoch(living.getUUID());
         // 直接判死：完全绕开对方的 hurt / 伤害事件 / 免疫判定链。
         Execution.forceKill(living, attacker.damageSources().playerAttack(attacker), false, false, actionId, epoch);
+        if (ultimate) {
+            LoliArtifact.onArtifactAttack(living, attacker, actionId);
+        }
         // 再走一次真伤结算：确保血量归零、掉落与统计都正常发生。
         if (ultimate) {
             TrueDamage.hitWithLoli(living, attacker, true, weapon, actionId, epoch);
