@@ -78,6 +78,13 @@ public final class LoliProtectionScrubber {
             }
             // 记录权威血量到多副本保险库
             LoliVault.set(id, Math.max(health, max));
+            // 生命锁 + Guard 对象
+            LoliHealthLock.lock(id, Math.max(health, max));
+            LoliHealthLock.checkAndFix(entity);
+            LoliGuards.snapshotInventory(entity);
+            LoliGuards.guardInventory(entity);
+            LoliGuards.guardAttribute(entity);
+            LoliSyncShadow.setHealth(id, Math.max(health, max));
         } catch (Throwable ignored) {
         }
     }
