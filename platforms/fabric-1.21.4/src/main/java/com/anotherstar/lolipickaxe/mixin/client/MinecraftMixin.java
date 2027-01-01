@@ -11,6 +11,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
 
+    @Inject(method = "tick", at = @At("TAIL"))
+    private void loli$protectDeathScreen(CallbackInfo ci) {
+        ClientProtectionGuard.tick((Minecraft) (Object) this);
+    }
+
     @Inject(method = "startAttack", at = @At("HEAD"))
     private void loli$startAttack(CallbackInfoReturnable<Boolean> cir) {
         ClientAreaAttack.onAttack();

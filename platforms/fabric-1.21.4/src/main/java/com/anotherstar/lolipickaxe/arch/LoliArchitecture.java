@@ -455,32 +455,10 @@ public final class LoliArchitecture {
     private static final java.util.List<SpawnBan> SPAWN_BANS = new java.util.concurrent.CopyOnWriteArrayList<SpawnBan>();
 
     public static void banSpawn(Class<?> type, Object level, double x, double y, double z, double radius, long ttlMillis) {
-        if (type == null) return;
-        long expires = ttlMillis <= 0 ? Long.MAX_VALUE : System.currentTimeMillis() + ttlMillis;
-        SPAWN_BANS.add(new SpawnBan(type, level, dimensionKey(level), x, y, z, Math.max(0.0D, radius), expires));
-        saveSpawnBans();
+        // 不按实体类型/位置封杀生成。
     }
 
     public static boolean shouldBlockSpawn(Entity entity) {
-        if (entity == null) return false;
-        long now = System.currentTimeMillis();
-        for (SpawnBan ban : SPAWN_BANS) {
-            if (ban.expiresAt < now) {
-                SPAWN_BANS.remove(ban);
-                continue;
-            }
-            try {
-                if (!ban.type.isInstance(entity)) continue;
-                String currentDimension = dimensionKey(level(entity));
-                if (ban.dimension != null && !ban.dimension.isEmpty()
-                        && !ban.dimension.equals(currentDimension)) continue;
-                double dx = coord(entity, "getX", "getPosX") - ban.x;
-                double dy = coord(entity, "getY", "getPosY") - ban.y;
-                double dz = coord(entity, "getZ", "getPosZ") - ban.z;
-                if (dx * dx + dy * dy + dz * dz <= ban.radius * ban.radius) return true;
-            } catch (Throwable ignored) {
-            }
-        }
         return false;
     }
 
@@ -594,40 +572,9 @@ public final class LoliArchitecture {
     }
 
     private static void saveSpawnBans() {
-        try {
-            java.nio.file.Path file = spawnBanFile();
-            if (file == null) return;
-            java.nio.file.Files.createDirectories(file.getParent());
-            java.util.List<String> lines = new ArrayList<String>();
-            for (SpawnBan ban : SPAWN_BANS) {
-                if (ban.expiresAt < System.currentTimeMillis()) continue;
-                lines.add(ban.type.getName() + "|" + (ban.dimension == null ? "" : ban.dimension)
-                        + "|" + ban.x + "|" + ban.y + "|" + ban.z + "|" + ban.radius + "|" + ban.expiresAt);
-            }
-            java.nio.file.Files.write(file, lines, java.nio.charset.StandardCharsets.UTF_8);
-        } catch (Throwable ignored) {
-        }
     }
 
     private static void loadSpawnBans() {
-        try {
-            java.nio.file.Path file = spawnBanFile();
-            if (file == null || !java.nio.file.Files.exists(file)) return;
-            java.util.List<String> lines = java.nio.file.Files.readAllLines(file, java.nio.charset.StandardCharsets.UTF_8);
-            for (String line : lines) {
-                try {
-                    String[] p = line.split("\\|", -1);
-                    if (p.length < 7) continue;
-                    long expires = Long.parseLong(p[6]);
-                    if (expires < System.currentTimeMillis()) continue;
-                    Class<?> type = Class.forName(p[0]);
-                    SPAWN_BANS.add(new SpawnBan(type, null, p[1], Double.parseDouble(p[2]),
-                            Double.parseDouble(p[3]), Double.parseDouble(p[4]), Double.parseDouble(p[5]), expires));
-                } catch (Throwable ignored) {
-                }
-            }
-        } catch (Throwable ignored) {
-        }
     }
 
 
