@@ -32,6 +32,17 @@ public final class LoliTransformHooks {
     }
 
     /** 存在资格是否已被撤销。 */
+    public static boolean finalizeCanUpdate(Object obj, boolean value) {
+        if (isCondemned(obj) || existenceRevoked(obj)) return false;
+        if (isProtected(obj)) return true;
+        return value;
+    }
+
+    public static boolean finalizeFireImmune(Object obj, boolean value) {
+        if (isProtected(obj)) return true;
+        return value;
+    }
+
     public static boolean existenceRevoked(Object obj) {
         try {
             if (obj instanceof LivingEntity living) {
