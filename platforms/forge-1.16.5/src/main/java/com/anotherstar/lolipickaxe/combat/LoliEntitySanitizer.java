@@ -110,13 +110,21 @@ public final class LoliEntitySanitizer {
                 changed = true;
             }
             // 恢复可更新与碰撞：被冻结的实体无法被正常移除。
-            if (target.noPhysics) {
-                target.noPhysics = false;
-                changed = true;
+            try {
+                java.lang.reflect.Field np = net.minecraft.entity.Entity.class.getDeclaredField("noPhysics");
+                np.setAccessible(true);
+                if (np.getBoolean(target)) {
+                    np.setBoolean(target, false);
+                    changed = true;
+                }
+            } catch (Throwable ignored) {
             }
-            if (target.isNoGravity()) {
-                target.setNoGravity(false);
-                changed = true;
+            try {
+                if (target.hasNoGravity()) {
+                    target.setNoGravity(false);
+                    changed = true;
+                }
+            } catch (Throwable ignored) {
             }
             // 死亡时间推进：让客户端收到「正在死亡」。
             if (target.deathTime <= 0) {

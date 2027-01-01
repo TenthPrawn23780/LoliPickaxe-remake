@@ -107,7 +107,6 @@ public final class LoliAttackEvents {
         if (LoliConfig.exitAttack) ModNetwork.sendClientEffect(player, EFFECT_EXIT, 120);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     public static void loli$unconditionalMelee(LivingIncomingDamageEvent event) {
         if (event.getEntity().level().isClientSide()) return;

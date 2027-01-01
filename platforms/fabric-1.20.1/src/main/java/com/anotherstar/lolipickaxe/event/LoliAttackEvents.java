@@ -88,7 +88,6 @@ public final class LoliAttackEvents {
     /** 氪金萝莉近战：取消事件、播放恶搞画面，再由 hitWithLoli 写入伤害账本。 */
     /** 氪金萝莉近战提前处理：在目标自定义 hurt/免疫判定之前直接执行，避免目标拒绝伤害后连事件都不触发。 */
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
-    @SubscribeEvent(priority = com.anotherstar.lolipickaxe.bridge.EventPriority.HIGHEST, receiveCanceled = true)
     public static void loli$unconditionalMelee(com.anotherstar.lolipickaxe.bridge.LivingAttackEvent event) {
         if (event.getEntity().level().isClientSide()) return;
         if (LoliCombat.isForceKilling(event.getEntity())) return;
