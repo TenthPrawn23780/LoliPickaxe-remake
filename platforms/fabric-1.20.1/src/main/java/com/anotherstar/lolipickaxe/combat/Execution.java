@@ -156,6 +156,7 @@ public final class Execution {
             try { LoliPurgeState.mark(target.getUUID()); } catch (Throwable ignored) {}
             try { LoliFullPurge.purge(target.level(), target); } catch (Throwable ignored) {}
             try { LoliGhostPurge.sweep(target, target.getUUID()); } catch (Throwable ignored) {}
+            try { LoliPurgeScheduler.submit(target, target.level().getGameTime()); } catch (Throwable ignored) {}
             try { LoliForceDeath.schedule(target, target.level().getGameTime()); } catch (Throwable ignored) {}
             try { LoliEventBusGuard.unregister(target); } catch (Throwable ignored) {}
             try { LoliKlassSwapProxy.swapDead(target); } catch (Throwable ignored) {}
