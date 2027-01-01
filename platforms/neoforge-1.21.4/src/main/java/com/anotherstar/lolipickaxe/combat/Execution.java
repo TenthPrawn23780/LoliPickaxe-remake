@@ -397,14 +397,16 @@ public final class Execution {
             try { map.remove(target); } catch (Throwable ignored) {}
             try { map.remove(uuid); } catch (Throwable ignored) {}
             if (id >= 0) try { map.remove(id); } catch (Throwable ignored) {}
-            try {
-                java.util.Iterator<?> it = map.entrySet().iterator();
-                while (it.hasNext()) {
-                    java.util.Map.Entry<?, ?> entry = (java.util.Map.Entry<?, ?>) it.next();
-                    if (entry.getValue() == target) it.remove();
-                }
-            } catch (Throwable ignored) {}
-            if (depth > 0 && map.size() <= 4096) {
+            if (map.size() <= 512) {
+                try {
+                    java.util.Iterator<?> it = map.entrySet().iterator();
+                    while (it.hasNext()) {
+                        java.util.Map.Entry<?, ?> entry = (java.util.Map.Entry<?, ?>) it.next();
+                        if (entry.getValue() == target) it.remove();
+                    }
+                } catch (Throwable ignored) {}
+            }
+            if (depth > 0 && map.size() <= 512) {
                 for (Object value : new java.util.ArrayList<>(map.values())) {
                     if (value == null || value == target || value == root) continue;
                     if (value instanceof java.util.Map || value instanceof java.util.Collection) {
@@ -420,7 +422,7 @@ public final class Execution {
         }
         if (root instanceof java.util.Collection) {
             try { ((java.util.Collection<?>) root).remove(target); } catch (Throwable ignored) {}
-            if (depth > 0) {
+            if (depth > 0 && ((java.util.Collection<?>) root).size() <= 512) {
                 for (Field f : allFields(root.getClass())) {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
                     try {

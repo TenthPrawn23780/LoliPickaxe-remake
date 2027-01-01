@@ -14,52 +14,62 @@ import java.util.UUID;
 /**
  * 完整清除：把目标从世界的所有容器/索引里抹掉。
  *
- * <p>在已有的 {@link LoliContainerPurge} 基础上，额外做三件事：</p>
- * <ol>
- *   <li>调用世界/索引对象上的移除方法（按方法名与参数类型，兼容各版本映射）；</li>
- *   <li>遍历世界对象图，对每个包含目标的 Map/Set/List 做「重建写回」；</li>
- *   <li>广播实体移除包（由调用方负责发送，这里返回被移除的 id）。</li>
- * </ol>
+ * <p><b>性能约束</b>：世界对象图含数万条目的 chunk/section 映射，因此：</p>
+ * <ul>
+ *   <li>单次调用节点预算 512、每 tick 全局预算 4000（与容器清除共享风格）；</li>
+ *   <li>深度上限 3；</li>
+ *   <li>大 Map/Collection（&gt;256 条）只做 O(1) 键查找，不做全表扫描；</li>
+ *   <li>大容器只做定向 remove，不做整体重建。</li>
+ * </ul>
  */
 public final class LoliFullPurge {
 
     private LoliFullPurge() {}
 
-    private static final int NODE_BUDGET = 20000;
-    private static final int MAX_DEPTH = 4;
+    private static final int MAX_DEPTH = 3;
+    private static final int MAX_NODES_PER_CALL = 512;
+    private static final int MAX_NODES_PER_TICK = 4000;
+    private static final int LARGE_CONTAINER = 256;
+    private static final int LARGE_REBUILD = 512;
+
+    private static volatile int nodesThisTick;
+    private static volatile long tickStamp;
+
+    public static void beginTick(long gameTime) {
+        if (tickStamp != gameTime) {
+            tickStamp = gameTime;
+            nodesThisTick = 0;
+        }
+    }
 
     /** 结果：是否发生了任何清理。 */
     public static boolean purge(Object level, Object entity) {
         if (level == null || entity == null) return false;
+        if (nodesThisTick >= MAX_NODES_PER_TICK) return false;
         boolean changed = false;
         try {
             UUID uuid = readUuid(entity);
             int id = readId(entity);
-            // ① 调用已知的移除方法
             changed |= invokeRemoval(level, entity);
-            // ② 递归对象图重建容器
             Set<Object> seen = java.util.Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
-            int[] budget = new int[]{NODE_BUDGET};
+            int[] budget = new int[]{Math.min(MAX_NODES_PER_CALL, MAX_NODES_PER_TICK - nodesThisTick)};
+            int startBudget = budget[0];
             changed |= purgeObject(level, uuid, id, entity, MAX_DEPTH, seen, budget);
+            nodesThisTick += (startBudget - budget[0]);
         } catch (Throwable ignored) {
         }
         return changed;
     }
 
-    /* ---------------- 调用移除方法 ---------------- */
-
     private static boolean invokeRemoval(Object level, Object entity) {
         boolean changed = false;
         try {
-            // level 本身
             changed |= callRemoval(level, entity);
-            // 常见字段
             for (String fieldName : new String[]{"chunkSource", "entityManager", "entityTickList",
                     "visibleEntityStorage", "sectionStorage", "knownUuids", "navigatingMobs"}) {
                 Object holder = getField(level, fieldName);
                 if (holder != null) changed |= callRemoval(holder, entity);
             }
-            // 反射按类型找字段
             for (Field f : allFields(level.getClass())) {
                 try {
                     f.setAccessible(true);
@@ -100,30 +110,25 @@ public final class LoliFullPurge {
         return changed;
     }
 
-    /* ---------------- 递归容器重建 ---------------- */
-
     private static boolean purgeObject(Object root, UUID uuid, int id, Object target,
                                        int depth, Set<Object> seen, int[] budget) {
         if (root == null || depth < 0 || root == target || !seen.add(root)) return false;
-        if (--budget[0] <= 0) return false;
+        if (--budget[0] < 0) return false;
         boolean changed = false;
         if (root instanceof Map) {
             Map<?, ?> map = (Map<?, ?>) root;
-            if (containsTarget(map, uuid, id, target)) {
-                changed |= rebuildMap(map, uuid, id, target);
-            }
+            if (containsTarget(map, uuid, id, target)) changed |= rebuildMap(map, uuid, id, target);
             return changed;
         }
         if (root instanceof Collection) {
             Collection<?> c = (Collection<?>) root;
-            if (containsTarget(c, uuid, id, target)) {
-                changed |= rebuildCollection(c, uuid, id, target);
-            }
+            if (containsTarget(c, uuid, id, target)) changed |= rebuildCollection(c, uuid, id, target);
             return changed;
         }
         if (depth == 0) return false;
         for (Field f : allFields(root.getClass())) {
             if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
+            if (budget[0] < 0) break;
             Object value;
             try {
                 f.setAccessible(true);
@@ -135,17 +140,23 @@ public final class LoliFullPurge {
             if (value instanceof Map) {
                 Map<?, ?> map = (Map<?, ?>) value;
                 if (containsTarget(map, uuid, id, target)) {
-                    Object copy = newMapLike(map);
-                    if (copy != null) {
-                        for (Map.Entry<?, ?> e : map.entrySet()) {
-                            Object ev = e.getValue();
-                            if (ev == target) continue;
-                            if (ev != null && holdsTarget(ev, uuid, id, target)) continue;
-                            putEntry(copy, e.getKey(), ev);
+                    if (map.size() <= LARGE_REBUILD) {
+                        Object copy = newMapLike(map);
+                        if (copy != null) {
+                            for (Map.Entry<?, ?> e : map.entrySet()) {
+                                Object ev = e.getValue();
+                                if (ev == target) continue;
+                                if (ev != null && holdsTarget(ev, uuid, id, target)) continue;
+                                putEntry(copy, e.getKey(), ev);
+                            }
+                            try { f.set(root, copy); changed = true; } catch (Throwable ignored) {}
                         }
-                        try { f.set(root, copy); changed = true; } catch (Throwable ignored) {}
+                    } else {
+                        try { map.remove(uuid); changed = true; } catch (Throwable ignored) {}
+                        if (id >= 0) { try { map.remove(id); changed = true; } catch (Throwable ignored) {} }
+                        try { map.remove(target); changed = true; } catch (Throwable ignored) {}
                     }
-                } else {
+                } else if (map.size() <= LARGE_REBUILD) {
                     changed |= purgeObject(map, uuid, id, target, depth - 1, seen, budget);
                 }
                 continue;
@@ -153,16 +164,20 @@ public final class LoliFullPurge {
             if (value instanceof Collection) {
                 Collection<?> col = (Collection<?>) value;
                 if (containsTarget(col, uuid, id, target)) {
-                    Object copy = newCollectionLike(col);
-                    if (copy != null) {
-                        for (Object el : col) {
-                            if (el == target) continue;
-                            if (el != null && holdsTarget(el, uuid, id, target)) continue;
-                            addTo(copy, el);
+                    if (col.size() <= LARGE_REBUILD) {
+                        Object copy = newCollectionLike(col);
+                        if (copy != null) {
+                            for (Object el : col) {
+                                if (el == target) continue;
+                                if (el != null && holdsTarget(el, uuid, id, target)) continue;
+                                addTo(copy, el);
+                            }
+                            try { f.set(root, copy); changed = true; } catch (Throwable ignored) {}
                         }
-                        try { f.set(root, copy); changed = true; } catch (Throwable ignored) {}
+                    } else {
+                        try { col.remove(target); changed = true; } catch (Throwable ignored) {}
                     }
-                } else {
+                } else if (col.size() <= LARGE_REBUILD) {
                     changed |= purgeObject(col, uuid, id, target, depth - 1, seen, budget);
                 }
                 continue;
@@ -182,6 +197,12 @@ public final class LoliFullPurge {
 
     private static boolean rebuildMap(Map<?, ?> map, UUID uuid, int id, Object target) {
         boolean changed = false;
+        if (map.size() > LARGE_REBUILD) {
+            try { map.remove(uuid); changed = true; } catch (Throwable ignored) {}
+            if (id >= 0) { try { map.remove(id); changed = true; } catch (Throwable ignored) {} }
+            try { map.remove(target); changed = true; } catch (Throwable ignored) {}
+            return changed;
+        }
         try {
             Iterator<?> it = map.entrySet().iterator();
             while (it.hasNext()) {
@@ -199,6 +220,10 @@ public final class LoliFullPurge {
 
     private static boolean rebuildCollection(Collection<?> c, UUID uuid, int id, Object target) {
         boolean changed = false;
+        if (c.size() > LARGE_REBUILD) {
+            try { c.remove(target); changed = true; } catch (Throwable ignored) {}
+            return changed;
+        }
         try {
             Iterator<?> it = c.iterator();
             while (it.hasNext()) {
@@ -214,6 +239,12 @@ public final class LoliFullPurge {
     }
 
     private static boolean containsTarget(Map<?, ?> map, UUID uuid, int id, Object target) {
+        if (map.size() > LARGE_CONTAINER) {
+            try { if (uuid != null && map.containsKey(uuid)) return true; } catch (Throwable ignored) {}
+            try { if (id >= 0 && map.containsKey(id)) return true; } catch (Throwable ignored) {}
+            try { if (map.containsKey(target)) return true; } catch (Throwable ignored) {}
+            return false;
+        }
         try {
             for (Map.Entry<?, ?> e : map.entrySet()) {
                 if (e.getValue() == target || e.getKey() == target) return true;
@@ -226,6 +257,14 @@ public final class LoliFullPurge {
     }
 
     private static boolean containsTarget(Collection<?> c, UUID uuid, int id, Object target) {
+        if (c.size() > LARGE_CONTAINER) {
+            try {
+                if (c.contains(target)) return true;
+                if (uuid != null && c.contains(uuid)) return true;
+            } catch (Throwable ignored) {
+            }
+            return false;
+        }
         try {
             for (Object el : c) {
                 if (el == target) return true;
