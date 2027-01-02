@@ -137,6 +137,7 @@ public final class LoliNonEntity {
     /** 服务端清除一个非实体生物：标记移除、调用生命周期、从管理器映射移除，并通知客户端。 */
     public static boolean kill(Object level, Object target) {
         if (target == null || isRemoved(target)) return false;
+        try { LoliReflect.clearFilters(); } catch (Throwable ignored) {}
         int id = idOf(target);
         try { invokeOne(target, "setRemoved", boolean.class, Boolean.TRUE); } catch (Throwable ignored) {}
         try { writeRemovedField(target); } catch (Throwable ignored) {}
@@ -226,6 +227,7 @@ public final class LoliNonEntity {
         long now = System.currentTimeMillis();
         CacheEntry ce = CACHE.get(level);
         if (ce != null && now - ce.time < CACHE_TTL_MS) return ce.managers;
+        try { LoliReflect.clearFilters(); } catch (Throwable ignored) {}
         List<Object> found = new ArrayList<Object>();
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
         Object storage = null;
@@ -310,7 +312,8 @@ public final class LoliNonEntity {
             Class<?> agent = Class.forName("com.anotherstar.lolipickaxe.arch.LoliDynamicAgent");
             Object instrumentation = agent.getMethod("instrumentation").invoke(null);
             if (instrumentation == null) return;
-            Object classes = instrumentation.getClass().getMethod("getAllLoadedClasses").invoke(instrumentation);
+            Class<?> instType = Class.forName("java.lang.instrument.Instrumentation");
+            Object classes = instType.getMethod("getAllLoadedClasses").invoke(instrumentation);
             if (!(classes instanceof Class<?>[])) return;
             for (Class<?> c : (Class<?>[]) classes) {
                 if (c == null) continue;
@@ -323,13 +326,22 @@ public final class LoliNonEntity {
                         if (!(value instanceof Map)) continue;
                         Map<?, ?> map = (Map<?, ?>) value;
                         Object manager = map.get(level);
-                        if (manager != null && findNonEntityMap(manager) != null) {
+                        if (manager != null && (findNonEntityMap(manager) != null || hasMapField(manager))) {
                             if (!out.contains(manager)) out.add(manager);
                         }
                     } catch (Throwable ignored) {}
                 }
             }
         } catch (Throwable ignored) {}
+    }
+
+    private static boolean hasMapField(Object o) {
+        if (o == null) return false;
+        for (Field f : allFields(o.getClass())) {
+            if (Modifier.isStatic(f.getModifiers())) continue;
+            if (Map.class.isAssignableFrom(f.getType())) return true;
+        }
+        return false;
     }
 
     private static Map<?, ?> mapOf(Object manager) {
