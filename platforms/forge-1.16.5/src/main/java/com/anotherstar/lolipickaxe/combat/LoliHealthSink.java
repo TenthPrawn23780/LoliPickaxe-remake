@@ -110,7 +110,9 @@ public final class LoliHealthSink {
     /** 直接修复 SynchedEntityData 中血量 DataItem 的 value/dirty，不经过 set()。 */
     private static void patchDataItem(net.minecraft.entity.LivingEntity living, float max) {
         try {
-            Object data = living.getEntityData();
+            Object data = null;
+            try { data = living.getClass().getMethod("getDataManager").invoke(living); }
+            catch (Throwable ignored) { data = living.getClass().getMethod("getEntityData").invoke(living); }
             Field accField = null;
             for (String n : new String[]{"DATA_HEALTH_ID", "field_21122_", "field_21122_"}) {
                 try { accField = net.minecraft.entity.LivingEntity.class.getDeclaredField(n); break; }
