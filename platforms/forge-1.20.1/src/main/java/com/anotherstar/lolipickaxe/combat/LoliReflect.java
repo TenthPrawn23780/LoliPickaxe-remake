@@ -66,10 +66,15 @@ public final class LoliReflect {
                     reported = true;
                     LoliLog.info("reflectClear", "cleared " + className + "." + fieldName + " entries=" + before);
                 }
-            } else if (System.currentTimeMillis() - lastDiag > 10000L) {
+                return;
+            }
+            // 外部可能已将字段置为 null，或通过Unsafe写入了过滤表；直接替换成空表。
+            java.util.HashMap<Object, Object> empty = new java.util.HashMap<Object, Object>();
+            putObject(unsafe, base, off, empty);
+            if (System.currentTimeMillis() - lastDiag > 10000L) {
                 lastDiag = System.currentTimeMillis();
-                LoliLog.log("reflectDiag", "map=" + (map == null ? "null" : map.getClass().getName())
-                        + " base=" + base + " off=" + off);
+                LoliLog.log("reflectDiag", "replaced " + className + "." + fieldName
+                        + " old=" + (map == null ? "null" : map.getClass().getName()));
             }
         } catch (Throwable t) {
             if (System.currentTimeMillis() - lastDiag > 10000L) {
@@ -77,6 +82,11 @@ public final class LoliReflect {
                 LoliLog.log("reflectDiag", "clearMap " + fieldName + " err=" + t);
             }
         }
+    }
+
+    private static void putObject(Object u, Object base, long off, Object val) {
+        invoke(u, "putObject", new Class<?>[]{Object.class, long.class, Object.class},
+                new Object[]{base, Long.valueOf(off), val});
     }
 
     private static Object getObject(Object u, Object base, long off) {
