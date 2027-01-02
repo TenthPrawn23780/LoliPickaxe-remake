@@ -25,6 +25,8 @@ public final class LoliReflect {
     private static volatile Field methodFilterField;
     private static volatile long fieldFilterOffset = -1L;
     private static volatile long methodFilterOffset = -1L;
+    private static volatile Object fieldFilterBase;
+    private static volatile Object methodFilterBase;
     private static volatile boolean ready;
     private static volatile long lastClear;
     private static volatile boolean reported;
@@ -37,24 +39,32 @@ public final class LoliReflect {
             Field f = u.getDeclaredField("theUnsafe");
             f.setAccessible(true);
             unsafe = f.get(null);
-            // 通过 IMPL_LOOKUP 取得 Class.getDeclaredFields0（不走 Reflection.filterFields）
-            Field impl = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
-            impl.setAccessible(true);
-            MethodHandles.Lookup lookup = (MethodHandles.Lookup) impl.get(null);
-            declaredFields0 = lookup.findVirtual(Class.class, "getDeclaredFields0",
-                    MethodType.methodType(Field[].class, boolean.class));
-            Class<?> reflection = Class.forName("jdk.internal.reflect.Reflection");
-            Field[] fs = allFields(reflection);
+            // Unsafe 静态字段偏移：不需要 setAccessible，不受模块 opens 限制，
+            // 也不受 jdk.internal.reflect.Reflection 过滤表影响。
             Method off = unsafe.getClass().getMethod("objectFieldOffset", Field.class);
             off.setAccessible(true);
-            for (Field fld : fs) {
+            Method base = unsafe.getClass().getMethod("staticFieldBase", Field.class);
+            base.setAccessible(true);
+            Class<?> reflection = Class.forName("jdk.internal.reflect.Reflection");
+            for (Field fld : reflection.getDeclaredFields()) {
                 if ("fieldFilterMap".equals(fld.getName())) {
                     fieldFilterField = fld;
                     fieldFilterOffset = ((Number) off.invoke(unsafe, fld)).longValue();
+                    fieldFilterBase = base.invoke(unsafe, fld);
                 } else if ("methodFilterMap".equals(fld.getName())) {
                     methodFilterField = fld;
                     methodFilterOffset = ((Number) off.invoke(unsafe, fld)).longValue();
+                    methodFilterBase = base.invoke(unsafe, fld);
                 }
+            }
+            // IMPL_LOOKUP 仅在模块已 opens 时可用；失败则依赖普通反射 + Unsafe 偏移。
+            try {
+                Field impl = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
+                impl.setAccessible(true);
+                MethodHandles.Lookup lookup = (MethodHandles.Lookup) impl.get(null);
+                declaredFields0 = lookup.findVirtual(Class.class, "getDeclaredFields0",
+                        MethodType.methodType(Field[].class, boolean.class));
+            } catch (Throwable ignored) {
             }
             if (fieldFilterField == null || methodFilterField == null) {
                 LoliLog.info("reflectFail", "filter fields not found");
@@ -83,14 +93,13 @@ public final class LoliReflect {
         long now = System.currentTimeMillis();
         if (now - lastClear < 200L) return;
         lastClear = now;
-        clearMap(fieldFilterField, fieldFilterOffset, "fieldFilterMap");
-        clearMap(methodFilterField, methodFilterOffset, "methodFilterMap");
+        clearMap(fieldFilterBase, fieldFilterOffset, "fieldFilterMap");
+        clearMap(methodFilterBase, methodFilterOffset, "methodFilterMap");
     }
 
-    private static void clearMap(Field f, long off, String label) {
-        if (f == null || off < 0L) return;
+    private static void clearMap(Object base, long off, String label) {
+        if (base == null || off < 0L) return;
         try {
-            Object base = invoke(unsafe, "staticFieldBase", new Class<?>[]{Field.class}, new Object[]{f});
             Object map = getObject(unsafe, base, off);
             if (map instanceof Map) {
                 int before = ((Map<?, ?>) map).size();
