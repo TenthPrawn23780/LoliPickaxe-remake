@@ -85,6 +85,7 @@ public final class Execution {
         // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界。
         LoliPermanentClear.mark(target);
         prepareTargetForKill(target);
+        try { LoliCustomHealth.zeroCustomFields(target); } catch (Throwable ignored) {}
         if (source != null && source.getEntity() instanceof Player attacker) {
             AbsoluteAttack.start(target, attacker);
         }
