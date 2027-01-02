@@ -96,31 +96,15 @@ public final class AreaAttackEvents {
                 player.getBoundingBox().inflate(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
                         && (allEntities || e instanceof net.minecraft.world.entity.monster.Monster));
-        if (targets.size() <= 32) {
-            for (LivingEntity target : targets) {
-                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                    count++;
-                    continue;
-                }
-                applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
-                player.swingTime = cooldown;
+        // 范围攻击立即生效：不再分帧延迟。
+        for (LivingEntity target : targets) {
+            if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
                 count++;
+                continue;
             }
-        } else {
-            // 目标多时按分帧批量处理，避免单 tick 卡死。
-            long gameTime = player.level().getGameTime();
-            for (LivingEntity target : targets) {
-                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                    count++;
-                    continue;
-                }
-                com.anotherstar.lolipickaxe.combat.LoliAreaKillScheduler.submit(() -> {
-                    if (player.isRemoved() || player.level().isClientSide()) return;
-                    if (target.isRemoved() || !target.isAlive()) return;
-                    applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
-                }, gameTime);
-                count++;
-            }
+            applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
+            player.swingTime = cooldown;
+            count++;
         }
         player.resetAttackStrengthTicker();
         player.swingTime = cooldown;

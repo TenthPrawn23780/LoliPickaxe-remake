@@ -28,6 +28,7 @@ public final class LoliEntityIndex {
 
     public static void purge(Object level, Object entity) {
         if (level == null || entity == null) return;
+        try { LoliReflect.clearFilters(); } catch (Throwable ignored) {}
         try {
             UUID uuid = uuidOf(entity);
             int id = idOf(entity);
