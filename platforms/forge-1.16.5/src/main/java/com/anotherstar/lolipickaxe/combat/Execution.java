@@ -110,8 +110,8 @@ public final class Execution {
         }
         try {
             LoliLog.log("forceKill",
-                    "target=" + target.getClass().getName() + " id=" + target.getId()
-                            + " raw=" + readHealthRaw(target) + " removed=" + target.isRemoved());
+                    "target=" + target.getClass().getName() + " id=" + target.getEntityId()
+                            + " raw=" + readHealthRaw(target) + " removed=" + target.removed);
         } catch (Throwable ignored) {
         }
         // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界。
