@@ -61,6 +61,10 @@ final class LoliUniversalPatcher {
             if (patchRenderGuards(node)) return true;
             // 同步数据层：SynchedEntityData / EntityDataManager 单独处理。
             if (isSynchedData(node)) return patchSynchedData(node);
+            if ("net/minecraft/network/syncher/SynchedEntityData$DataItem".equals(node.name)
+                    || "net/minecraft/network/datasync/EntityDataManager$DataEntry".equals(node.name)) {
+                return patchDataItemGuard(node);
+            }
             if (!isCandidate(node)) return false;
             boolean changed = false;
             if (("net/minecraft/server/level/ServerLevel".equals(node.name)
@@ -262,6 +266,27 @@ final class LoliUniversalPatcher {
      * 写入生命值时经 {@code allowSynchedSet} 拦截（受保护实体不允许被写成 0）。
      * 这一层覆盖网络同步路径，目标重写 getHealth 也无法绕过。</p>
      */
+    /** 直写 DataItem.value / set 时的最终守卫：受保护实体的血量不得偏离最大值。 */
+    private static boolean patchDataItemGuard(ClassNode node) {
+        boolean changed = false;
+        for (MethodNode m : node.methods) {
+            if ("(Ljava/lang/Object;)V".equals(m.desc) && isAny(m.name, "m_135397_", "setValue")) {
+                InsnList insns = new InsnList();
+                insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                insns.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "allowDataItemSet",
+                        "(Ljava/lang/Object;Ljava/lang/Object;)Z", false));
+                LabelNode ok = new LabelNode();
+                insns.add(new JumpInsnNode(Opcodes.IFNE, ok));
+                insns.add(new InsnNode(Opcodes.RETURN));
+                insns.add(ok);
+                m.instructions.insert(insns);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     private static boolean patchSynchedData(ClassNode node) {
         boolean changed = false;
         for (MethodNode m : node.methods) {

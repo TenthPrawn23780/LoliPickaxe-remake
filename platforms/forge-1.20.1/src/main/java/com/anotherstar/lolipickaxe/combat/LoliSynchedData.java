@@ -20,7 +20,7 @@ public final class LoliSynchedData {
     private static volatile boolean ACCESSOR_LOOKED_UP;
 
     @SuppressWarnings("unchecked")
-    private static EntityDataAccessor<Float> accessor() {
+    public static EntityDataAccessor<Float> accessor() {
         if (ACCESSOR_LOOKED_UP) return ACCESSOR;
         ACCESSOR_LOOKED_UP = true;
         for (String name : new String[]{"DATA_HEALTH_ID", "f_20961_", "field_21132_I"}) {
@@ -49,6 +49,7 @@ public final class LoliSynchedData {
         try {
             EntityDataAccessor<Float> acc = accessor();
             if (acc == null) return null;
+            try { rememberItem(target.getEntityData().get(acc), target); } catch (Throwable ignored) {}
             return target.getEntityData().get(acc);
         } catch (Throwable ignored) {
             return null;
@@ -61,11 +62,27 @@ public final class LoliSynchedData {
         try {
             EntityDataAccessor<Float> acc = accessor();
             if (acc == null) return false;
+            try { rememberItem(target.getEntityData().get(acc), target); } catch (Throwable ignored) {}
             target.getEntityData().set(acc, value);
             try { LoliSyncShadow.setHealth(target.getUUID(), value); } catch (Throwable ignored) {}
             return true;
         } catch (Throwable ignored) {
             return false;
         }
+    }
+
+    private static final java.util.Map<Object, Object> ITEM_OWNER =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Object, Object>());
+
+    /** 记录 DataItem -> 拥有者（在读写血量时顺带建立映射）。 */
+    public static void rememberItem(Object item, Object owner) {
+        if (item == null || owner == null) return;
+        try { ITEM_OWNER.put(item, owner); } catch (Throwable ignored) {}
+    }
+
+    /** 从 DataItem 反查拥有者实体。 */
+    public static Object ownerOfDataItem(Object item) {
+        if (item == null) return null;
+        try { return ITEM_OWNER.get(item); } catch (Throwable ignored) { return null; }
     }
 }
