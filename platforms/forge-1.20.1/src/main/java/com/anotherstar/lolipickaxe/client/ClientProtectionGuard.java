@@ -18,6 +18,7 @@ public final class ClientProtectionGuard {
     private ClientProtectionGuard() {}
 
     private static Screen lastScreen;
+    private static volatile long clientDeathScreenLog;
 
     public static void tick(Minecraft mc) {
         if (mc == null || mc.player == null) return;
@@ -51,6 +52,18 @@ public final class ClientProtectionGuard {
         // ② 死亡界面关闭
         Screen screen = mc.screen;
         if (screen != null && isDeathScreen(screen)) {
+            long now = System.currentTimeMillis();
+            if (now - clientDeathScreenLog > 5000L) {
+                clientDeathScreenLog = now;
+                try {
+                    System.out.println("[LoliPickaxe] client death screen closed: raw="
+                            + com.anotherstar.lolipickaxe.combat.Execution.readHealthRaw(mc.player)
+                            + " deathTime=" + mc.player.deathTime
+                            + " health=" + mc.player.getHealth()
+                            + " screen=" + screen.getClass().getName());
+                } catch (Throwable ignored) {
+                }
+            }
             mc.setScreen(null);
             screen = null;
         }
