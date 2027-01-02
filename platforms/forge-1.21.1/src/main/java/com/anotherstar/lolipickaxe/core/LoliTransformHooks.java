@@ -305,6 +305,10 @@ public final class LoliTransformHooks {
         } catch (Throwable ignored) {
         }
         try {
+            com.anotherstar.lolipickaxe.combat.LoliBytecodeWatchdog.tick();
+        } catch (Throwable ignored) {
+        }
+        try {
             com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(
                     server == null ? 0L : ((net.minecraft.server.MinecraftServer) server).getTickCount());
         } catch (Throwable ignored) {
