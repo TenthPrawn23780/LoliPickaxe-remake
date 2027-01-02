@@ -134,10 +134,13 @@ public final class Protection {
         // 统一防御流水线：字段回溯 → 周期自愈/保险库/影子/Guard/生命锁 → 快照
         try { LoliDefensePipeline.tick(entity); } catch (Throwable ignored) {}
         // 必须读真实血量：虚拟读层会让 getHealth() 恒为满血，否则这里永远不会回血。
-        float max = Math.max(1.0F, entity.getMaxHealth());
+        float max = entity.getMaxHealth();
+        if (!Float.isFinite(max) || max < 1.0F) max = 20.0F;
         float raw = Execution.readHealthRaw(entity);
         // 最小修复原则：只修异常的那一部分，正常部分不动。
         if (!Float.isFinite(raw) || raw < max) {
+            LoliLog.log("keepAlive",
+                    "class=" + entity.getClass().getName() + " raw=" + raw + " max=" + max);
             Execution.setHealthRaw(entity, max);
         }
         entity.hurtTime = 0;

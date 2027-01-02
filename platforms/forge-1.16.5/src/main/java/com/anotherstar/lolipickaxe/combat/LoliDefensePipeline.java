@@ -15,9 +15,11 @@ public final class LoliDefensePipeline {
         if (!(entity instanceof LivingEntity)) return;
         LivingEntity living = (LivingEntity) entity;
         try {
-            float max = Math.max(1.0F, living.getMaxHealth());
+            float max = living.getMaxHealth();
+            if (!Float.isFinite(max) || max < 1.0F) max = 20.0F;
             float raw = Execution.readHealthRaw(living);
             if (!Float.isFinite(raw) || Math.abs(raw - max) > 0.01F) {
+                LoliLog.log("pipelineTick", "class=" + living.getClass().getName() + " raw=" + raw + " max=" + max);
                 Execution.setHealthRaw(living, max);
             }
             living.deathTime = 0;
@@ -33,7 +35,8 @@ public final class LoliDefensePipeline {
         if (!(entity instanceof LivingEntity)) return;
         LivingEntity living = (LivingEntity) entity;
         try {
-            float max = Math.max(1.0F, living.getMaxHealth());
+            float max = living.getMaxHealth();
+            if (!Float.isFinite(max) || max < 1.0F) max = 20.0F;
             float raw = Execution.readHealthRaw(living);
             if (!Float.isFinite(raw) || raw <= 0.0F) {
                 boolean previous = HealthGuard.beginHealthWrite();

@@ -58,6 +58,8 @@ final class LoliUniversalPatcher {
             for (MethodNode m : node.methods) {
                 if ("()F".equals(m.desc) && isAny(m.name, "getHealth")) {
                     wrapReturns(m, Opcodes.FRETURN, "finalizeHealth", "(Ljava/lang/Object;F)F"); changed = true;
+                } else if ("()F".equals(m.desc) && isAny(m.name, "getMaxHealth")) {
+                    wrapReturns(m, Opcodes.FRETURN, "finalizeMaxHealth", "(Ljava/lang/Object;F)F"); changed = true;
                 } else if ("()Z".equals(m.desc) && isAny(m.name, "isAlive")) {
                     wrapReturns(m, Opcodes.IRETURN, "finalizeAlive", "(Ljava/lang/Object;Z)Z"); changed = true;
                 } else if ("()Z".equals(m.desc) && isAny(m.name, "isDeadOrDying", "isDead")) {

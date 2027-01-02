@@ -40,6 +40,7 @@ public abstract class ServerPacketFilterMixin {
         if (receiver == null) return;
         if (!VirtualEngine.serverProtected(receiver.getUniqueID())) return;
         if (packet instanceof SDisconnectPacket) {
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "disconnect");
             ci.cancel();
             return;
         }
@@ -47,6 +48,7 @@ public abstract class ServerPacketFilterMixin {
         if (packet instanceof SUpdateHealthPacket) {
             SUpdateHealthPacket health = (SUpdateHealthPacket) packet;
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "setHealth");
             ci.cancel();
             // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
             this.netManager.sendPacket(new SUpdateHealthPacket(
@@ -57,7 +59,10 @@ public abstract class ServerPacketFilterMixin {
         // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。
         if (packet instanceof SEntityStatusPacket) {
             int id = com.anotherstar.lolipickaxe.util.PacketFields.entityEventId(packet);
-            if (id == receiver.getEntityId()) ci.cancel();
+            if (id == receiver.getEntityId()) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "entityEvent self");
+                ci.cancel();
+            }
             return;
         }
         if (packet instanceof SDestroyEntitiesPacket) {
@@ -75,6 +80,7 @@ public abstract class ServerPacketFilterMixin {
                 kept[count++] = id;
             }
             if (filtered) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "removeEntities self");
                 ci.cancel();
                 if (count > 0) {
                     int[] result = new int[count];
