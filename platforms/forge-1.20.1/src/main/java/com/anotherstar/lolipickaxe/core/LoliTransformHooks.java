@@ -11,6 +11,7 @@ public final class LoliTransformHooks {
     private LoliTransformHooks() {}
 
     public static boolean isCondemned(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity living) {
                 return AbsoluteAttack.isCondemned(living.getUUID());
@@ -29,6 +30,7 @@ public final class LoliTransformHooks {
     }
 
     public static float finalizeHealth(Object obj, float value) {
+        if (HealthGuard.isRawRead()) return value;
         if (isProtected(obj)) return maxHealth(obj);
         if (isCondemned(obj) || existenceRevoked(obj)) return 0.0F;
         return value;
@@ -76,6 +78,7 @@ public final class LoliTransformHooks {
     }
 
     public static boolean existenceRevoked(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof net.minecraft.world.entity.LivingEntity) {
                 return com.anotherstar.lolipickaxe.combat.LoliExistenceJudge.isCondemned(
@@ -87,6 +90,7 @@ public final class LoliTransformHooks {
     }
 
     public static boolean isProtected(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity living) {
                 return com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(living);
@@ -134,6 +138,7 @@ public final class LoliTransformHooks {
      * 因此即使目标重写了 {@code getHealth} 也无法伪造同步数据。</p>
      */
     public static Object fixSynchedGet(Object data, Object accessor, Object value) {
+        if (HealthGuard.isRawRead()) return value;
         try {
             if (!isHealthAccessor(accessor)) return value;
             Object owner = synchedOwner(data);

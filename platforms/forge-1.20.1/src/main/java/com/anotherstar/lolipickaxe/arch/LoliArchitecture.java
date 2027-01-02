@@ -658,7 +658,16 @@ public final class LoliArchitecture {
             try {
                 Class<?> patcher = Class.forName("com.anotherstar.lolipickaxe.core.LoliUniversalPatcher");
                 java.lang.reflect.Method m = patcher.getMethod("transformedCount");
+                m.setAccessible(true);
                 transformed = ((Number) m.invoke(null)).longValue();
+            } catch (Throwable ignored) {
+            }
+            long serviceTransformed = -1L;
+            try {
+                Class<?> service = Class.forName("com.anotherstar.lolipickaxe.core.LoliTransformerService");
+                java.lang.reflect.Field f = service.getField("TRANSFORMED_COUNT");
+                Object v = f.get(null);
+                if (v instanceof Number) serviceTransformed = ((Number) v).longValue();
             } catch (Throwable ignored) {
             }
             boolean jni = LoliJniAccessor.isAvailable();
@@ -666,6 +675,7 @@ public final class LoliArchitecture {
                     + " agent=" + attached + " heal=" + healed
                     + " hooks=" + (ok ? "ok" : "partial")
                     + " transformed=" + transformed
+                    + " service=" + serviceTransformed
                     + " jni=" + jni);
         } catch (Throwable t) {
             LOG.info("[LoliPickaxe] architecture self-test: reflection fallback enabled");
