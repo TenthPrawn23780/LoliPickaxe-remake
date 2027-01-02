@@ -27,8 +27,20 @@ public final class ClientProtectionGuard {
         }
 
         // ① 复位死亡/假死状态
-        if (mc.player.getHealth() <= 0.0F || mc.player.deathTime > 0) {
-            mc.player.setHealth(mc.player.getMaxHealth());
+        // 必须读原始血量：虚拟读层可能把被外部直接写入的异常血量掩盖成满血。
+        float raw = com.anotherstar.lolipickaxe.combat.Execution.readHealthRaw(mc.player);
+        if (!Float.isFinite(raw) || raw <= 0.0F || mc.player.deathTime > 0) {
+            boolean previous = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            try {
+                mc.player.setHealth(mc.player.getMaxHealth());
+            } catch (Throwable ignored) {
+            } finally {
+                com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previous);
+            }
+            try {
+                com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(mc.player, mc.player.getMaxHealth());
+            } catch (Throwable ignored) {
+            }
             mc.player.deathTime = 0;
             mc.player.hurtTime = 0;
         }
@@ -51,7 +63,7 @@ public final class ClientProtectionGuard {
 
         // ④ 镜头锁定到玩家
         try {
-            java.lang.reflect.Field cam = findField(mc.getClass(), "cameraEntity");
+            java.lang.reflect.Field cam = findField(mc.getClass(), "cameraEntity", "f_91075_", "field_71451_h");
             if (cam != null) {
                 cam.setAccessible(true);
                 Object current = cam.get(mc);
@@ -62,7 +74,7 @@ public final class ClientProtectionGuard {
 
         // ⑤ 恢复渲染开关（防止外部把 noRender 打开导致黑屏）
         try {
-            java.lang.reflect.Field noRender = findField(mc.getClass(), "noRender");
+            java.lang.reflect.Field noRender = findField(mc.getClass(), "noRender", "f_91079_", "field_71441_e");
             if (noRender != null && noRender.getType() == boolean.class) {
                 noRender.setAccessible(true);
                 if (noRender.getBoolean(mc)) noRender.setBoolean(mc, false);
@@ -86,9 +98,11 @@ public final class ClientProtectionGuard {
         return name.startsWith("net.minecraft.") || name.startsWith("com.anotherstar.lolipickaxe.");
     }
 
-    private static java.lang.reflect.Field findField(Class<?> type, String name) {
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            try { return c.getDeclaredField(name); } catch (Throwable ignored) {}
+    private static java.lang.reflect.Field findField(Class<?> type, String... names) {
+        for (String name : names) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                try { return c.getDeclaredField(name); } catch (Throwable ignored) {}
+            }
         }
         return null;
     }

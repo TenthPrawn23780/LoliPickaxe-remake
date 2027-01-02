@@ -56,6 +56,8 @@ public final class LoliKlassSwap {
             "remove", "setRemoved", "m_142687_", "m_142467_"));
     private static final Set<String> ACTUALLY_HURT_NAMES = new HashSet<String>(Arrays.asList(
             "actuallyHurt", "m_6475_", "func_70069_a"));
+    private static final Set<String> TICK_NAMES = new HashSet<String>(Arrays.asList(
+            "tick", "m_8119_", "func_70071_h_", "baseTick", "m_6075_"));
 
     private static final Object LOCK = new Object();
     private static final java.util.concurrent.atomic.AtomicInteger NAME_SEQ = new java.util.concurrent.atomic.AtomicInteger();
@@ -282,6 +284,8 @@ public final class LoliKlassSwap {
                 if (Modifier.isStatic(m.getModifiers()) || Modifier.isFinal(m.getModifiers())) continue;
                 if (m.getDeclaringClass() == Object.class) continue;
                 String desc = Type.getMethodDescriptor(m);
+                if (isImmuneName(name) && !"()Z".equals(desc)) continue;
+                if (TICK_NAMES.contains(name) && !"()V".equals(desc)) continue;
                 MethodVisitor ov = cw.visitMethod(Opcodes.ACC_PUBLIC, name, desc, null, null);
                 ov.visitCode();
                 emitOverride(ov, superInternal, superClass, name, desc, dead);
@@ -301,7 +305,15 @@ public final class LoliKlassSwap {
                 || REMOVED_NAMES.contains(name) || INVULN_NAMES.contains(name)
                 || SET_HEALTH_NAMES.contains(name) || HURT_NAMES.contains(name)
                 || DIE_NAMES.contains(name) || REMOVE_NAMES.contains(name)
-                || ACTUALLY_HURT_NAMES.contains(name);
+                || ACTUALLY_HURT_NAMES.contains(name) || TICK_NAMES.contains(name)
+                || isImmuneName(name);
+    }
+
+    /** 免疫类无参布尔标记（例如移除免疫）：死亡视图返回 false，受保护视图保持原逻辑。 */
+    private static boolean isImmuneName(String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("immune") || lower.contains("immun");
     }
 
     private static void emitOverride(MethodVisitor ov, String superInternal, Class<?> superClass,
@@ -358,6 +370,27 @@ public final class LoliKlassSwap {
         if (HURT_NAMES.contains(name)) {
             ov.visitInsn(Opcodes.ICONST_0);
             ov.visitInsn(Opcodes.IRETURN);
+            return;
+        }
+        if (isImmuneName(name) && "()Z".equals(desc)) {
+            if (dead) {
+                ov.visitInsn(Opcodes.ICONST_0);
+                ov.visitInsn(Opcodes.IRETURN);
+            } else {
+                ov.visitVarInsn(Opcodes.ALOAD, 0);
+                ov.visitMethodInsn(Opcodes.INVOKESPECIAL, superInternal, name, desc, false);
+                ov.visitInsn(Opcodes.IRETURN);
+            }
+            return;
+        }
+        if (TICK_NAMES.contains(name) && "()V".equals(desc)) {
+            if (dead) {
+                ov.visitInsn(Opcodes.RETURN);
+            } else {
+                ov.visitVarInsn(Opcodes.ALOAD, 0);
+                ov.visitMethodInsn(Opcodes.INVOKESPECIAL, superInternal, name, desc, false);
+                ov.visitInsn(Opcodes.RETURN);
+            }
             return;
         }
         // void 方法：setHealth/die/remove/actuallyHurt → 直接返回
