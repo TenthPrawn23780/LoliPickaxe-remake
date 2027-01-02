@@ -288,7 +288,7 @@ public final class LoliNonEntity {
         boolean interesting = cn.contains("SavedData") || cn.contains("Manager") || cn.contains("Storage")
                 || cn.contains("Data") || cn.contains("Level") || cn.contains("World") || cn.contains("Holder");
         if (!interesting) return;
-        for (Field f : allFields(root.getClass())) {
+        for (Field f : LoliReflect.allFields(root.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
             try {
                 f.setAccessible(true);
@@ -317,7 +317,7 @@ public final class LoliNonEntity {
             if (!(classes instanceof Class<?>[])) return;
             for (Class<?> c : (Class<?>[]) classes) {
                 if (c == null) continue;
-                for (Field f : c.getDeclaredFields()) {
+                for (Field f : LoliReflect.allFields(c)) {
                     if (!Modifier.isStatic(f.getModifiers())) continue;
                     if (!Map.class.isAssignableFrom(f.getType())) continue;
                     try {
@@ -337,7 +337,7 @@ public final class LoliNonEntity {
 
     private static boolean hasMapField(Object o) {
         if (o == null) return false;
-        for (Field f : allFields(o.getClass())) {
+        for (Field f : LoliReflect.allFields(o.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
             if (Map.class.isAssignableFrom(f.getType())) return true;
         }
@@ -360,7 +360,7 @@ public final class LoliNonEntity {
 
     private static Map<?, ?> findNonEntityMap(Object root) {
         if (root == null) return null;
-        for (Field f : allFields(root.getClass())) {
+        for (Field f : LoliReflect.allFields(root.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
             try {
                 f.setAccessible(true);
@@ -419,7 +419,7 @@ public final class LoliNonEntity {
             if (r instanceof Boolean) return ((Boolean) r).booleanValue();
         } catch (Throwable ignored) {}
         try {
-            for (Field f : allFields(o.getClass())) {
+            for (Field f : LoliReflect.allFields(o.getClass())) {
                 if (f.getType() != boolean.class) continue;
                 if (!f.getName().equals("removed")) continue;
                 f.setAccessible(true);
@@ -492,7 +492,7 @@ public final class LoliNonEntity {
         try {
             int i = 0;
             for (Class<?> c = box.getClass(); c != null && c != Object.class && i < 6; c = c.getSuperclass()) {
-                for (Field f : c.getDeclaredFields()) {
+                for (Field f : LoliReflect.allFields(c)) {
                     if (Modifier.isStatic(f.getModifiers())) continue;
                     if (f.getType() != double.class) continue;
                     f.setAccessible(true);
@@ -608,7 +608,7 @@ public final class LoliNonEntity {
         List<Field> list = new ArrayList<Field>();
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
-                for (Field f : c.getDeclaredFields()) list.add(f);
+                for (Field f : LoliReflect.allFields(c)) list.add(f);
             } catch (Throwable ignored) {}
         }
         return list;

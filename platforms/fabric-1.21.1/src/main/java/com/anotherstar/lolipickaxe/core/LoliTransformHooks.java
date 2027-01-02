@@ -299,6 +299,30 @@ public final class LoliTransformHooks {
         return null;
     }
 
+    /**
+     * 同步数据 DataItem.value 直写守卫：拦截绕过 setHealth/SynchedEntityData.set 的
+     * 字段级写入（含 VarHandle / MethodHandle / 反射发现的写入路径）。
+     */
+    public static boolean allowDataItemSet(Object item, Object value) {
+        try {
+            if (HealthGuard.isHealthWriteAllowed()) return true;
+            if (HealthGuard.isRawRead()) return true;
+            Object owner = com.anotherstar.lolipickaxe.combat.LoliSynchedData.ownerOfDataItem(item);
+            if (owner instanceof LivingEntity living) {
+                if (isProtected(living)) {
+                    float max = maxHealth(living);
+                    if (value instanceof Number && ((Number) value).floatValue() < max) {
+                        com.anotherstar.lolipickaxe.combat.LoliLog.log("blockDataItemSet",
+                                "class=" + living.getClass().getName() + " value=" + value, 3000L);
+                        return false;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return true;
+    }
+
     /** 最高优先级运行时入口：ServerLevel.tick 头层，修正 server 引用为真实 MinecraftServer。 */
     public static void serverTickGuard(Object level) {
         try { com.anotherstar.lolipickaxe.combat.LoliReflect.clearFilters(); } catch (Throwable ignored) {}
