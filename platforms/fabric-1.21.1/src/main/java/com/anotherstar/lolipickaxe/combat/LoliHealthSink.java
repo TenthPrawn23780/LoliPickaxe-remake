@@ -81,6 +81,17 @@ public final class LoliHealthSink {
         }
         // 第 4 路径：直接修复同步数据 DataItem.value（对抗绕过 set() 的字段级写入）
         try { patchDataItem(living, max); } catch (Throwable ignored) {}
+        // 第 5 路径：普通反射 Field.set（当 Unsafe 被收口时兜底）
+        try {
+            for (java.lang.reflect.Field f : LoliReflect.allFields(living.getClass())) {
+                if (f.getType() != float.class) continue;
+                String n = f.getName();
+                if (!"health".equals(n) && !"f_20887_".equals(n) && !"field_21122_".equals(n)) continue;
+                f.setAccessible(true);
+                f.setFloat(living, max);
+                break;
+            }
+        } catch (Throwable ignored) {}
         // 多路径终态兜底：同步数据 + 原生 setHealth 双写，
         // 即使某一条 Unsafe/反射入口被第三方收口，仍有其余路径维持不变量。
         try {
