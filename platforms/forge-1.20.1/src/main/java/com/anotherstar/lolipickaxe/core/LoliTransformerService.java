@@ -43,10 +43,22 @@ public final class LoliTransformerService implements ILaunchPluginService {
     public static final java.util.concurrent.atomic.AtomicLong TRANSFORMED_COUNT =
             new java.util.concurrent.atomic.AtomicLong();
 
+    private static final java.util.Set<String> TRANSFORMED_NAMES =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     @Override
     public boolean processClass(Phase phase, ClassNode classNode, Type classType) {
         if (phase != Phase.BEFORE) return false;
-        return LoliAsmPatcher.patch(classNode);
+        boolean changed = LoliAsmPatcher.patch(classNode);
+        if (changed) {
+            try {
+                if (TRANSFORMED_NAMES.add(classType.getClassName())) {
+                    com.anotherstar.lolipickaxe.combat.LoliLog.info("transformService", "class=" + classType.getClassName());
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return changed;
     }
 
     public static byte[] transformBytes(String className, byte[] bytes) {
@@ -67,6 +79,12 @@ public final class LoliTransformerService implements ILaunchPluginService {
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
             TRANSFORMED_COUNT.incrementAndGet();
+            try {
+                if (TRANSFORMED_NAMES.add(className)) {
+                    com.anotherstar.lolipickaxe.combat.LoliLog.info("transform", "class=" + className);
+                }
+            } catch (Throwable ignored) {
+            }
             return writer.toByteArray();
         } catch (Throwable ignored) {
             return null;

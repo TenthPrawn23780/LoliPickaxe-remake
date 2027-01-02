@@ -23,15 +23,34 @@ public final class LoliTransformHooks {
 
     public static float maxHealth(Object obj) {
         try {
-            if (obj instanceof LivingEntity living) return living.getMaxHealth();
+            if (obj instanceof LivingEntity living) {
+                float max = living.getMaxHealth();
+                if (Float.isFinite(max) && max >= 1.0F) return max;
+            }
         } catch (Throwable ignored) {
         }
-        return 0.0F;
+        return 20.0F;
+    }
+
+    /** 最大生命兜底：受保护实体被外部写入非法最大生命时回到 20。 */
+    public static float finalizeMaxHealth(Object obj, float value) {
+        if (!Float.isFinite(value) || value < 1.0F) {
+            if (isProtected(obj)) return 20.0F;
+        }
+        return value;
     }
 
     public static float finalizeHealth(Object obj, float value) {
         if (HealthGuard.isRawRead()) return value;
-        if (isProtected(obj)) return maxHealth(obj);
+        if (isProtected(obj)) {
+            float max = maxHealth(obj);
+            if (value != max) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("maskHealth",
+                        "class=" + (obj == null ? "null" : obj.getClass().getName())
+                                + " raw=" + value + " -> max=" + max);
+            }
+            return max;
+        }
         if (isCondemned(obj) || existenceRevoked(obj)) return 0.0F;
         return value;
     }
@@ -95,14 +114,23 @@ public final class LoliTransformHooks {
             if (obj instanceof LivingEntity living) {
                 return com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(living);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("isProtectedErr",
+                    "class=" + (obj == null ? "null" : obj.getClass().getName()) + " err=" + t);
         }
         return false;
     }
 
     public static boolean allowRemove(Object obj) {
         try {
-            if (obj instanceof LivingEntity living) return LoliArbiter.allowRemove(living);
+            if (obj instanceof LivingEntity living) {
+                boolean allow = LoliArbiter.allowRemove(living);
+                if (!allow) {
+                    com.anotherstar.lolipickaxe.combat.LoliLog.log("blockRemove",
+                            "class=" + living.getClass().getName() + " id=" + living.getId());
+                }
+                return allow;
+            }
         } catch (Throwable ignored) {
         }
         return true;
@@ -110,7 +138,14 @@ public final class LoliTransformHooks {
 
     public static boolean allowDie(Object obj) {
         try {
-            if (obj instanceof LivingEntity living) return LoliArbiter.allowDie(living);
+            if (obj instanceof LivingEntity living) {
+                boolean allow = LoliArbiter.allowDie(living);
+                if (!allow) {
+                    com.anotherstar.lolipickaxe.combat.LoliLog.log("blockDie",
+                            "class=" + living.getClass().getName() + " id=" + living.getId());
+                }
+                return allow;
+            }
         } catch (Throwable ignored) {
         }
         return true;
@@ -119,12 +154,23 @@ public final class LoliTransformHooks {
     public static boolean allowSetHealth(Object obj, float health) {
         try {
             // 数学防护：拒绝 NaN/Infinity 写入血量（普通萝莉与氪金萝莉共用）。
-            if (Float.isNaN(health) || Float.isInfinite(health)) return false;
+            if (Float.isNaN(health) || Float.isInfinite(health)) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("badHealthWrite",
+                        "class=" + (obj == null ? "null" : obj.getClass().getName())
+                                + " value=" + health);
+                return false;
+            }
             if (!(obj instanceof LivingEntity living)) return true;
             if (HealthGuard.isHealthWriteAllowed()) return true;
             // 实体萝莉由 tick/内部移除保护；允许其构造/恢复写入，外部写入会被 tick 立即修正。
             if (living instanceof LoliEntity) return true;
-            return LoliArbiter.allowHealthWrite(living);
+            boolean allow = LoliArbiter.allowHealthWrite(living);
+            if (!allow) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("blockSetHealth",
+                        "class=" + living.getClass().getName() + " health=" + health
+                                + " protected=" + isProtected(living));
+            }
+            return allow;
         } catch (Throwable ignored) {
             return true;
         }
@@ -169,7 +215,15 @@ public final class LoliTransformHooks {
             Object owner = synchedOwner(data);
             if (owner instanceof LivingEntity living) {
                 if (isProtected(living)) {
-                    if (value instanceof Number && ((Number) value).floatValue() <= 0.0F) return false;
+                    if (value instanceof Number && ((Number) value).floatValue() <= 0.0F) {
+                        com.anotherstar.lolipickaxe.combat.LoliLog.log("blockSynchedSet",
+                                "class=" + living.getClass().getName() + " value=" + value);
+                        return false;
+                    }
+                }
+                if (value instanceof Number && !Float.isFinite(((Number) value).floatValue())) {
+                    com.anotherstar.lolipickaxe.combat.LoliLog.log("badSynchedSet",
+                            "class=" + living.getClass().getName() + " value=" + value);
                 }
             }
         } catch (Throwable ignored) {
