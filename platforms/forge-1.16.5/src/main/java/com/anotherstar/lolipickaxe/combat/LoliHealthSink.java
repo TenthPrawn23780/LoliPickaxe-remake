@@ -86,7 +86,8 @@ public final class LoliHealthSink {
             finally { HealthGuard.endHealthWrite(prev); }
         } catch (Throwable ignored) {}
         try {
-            if (living instanceof net.minecraft.entity.player.PlayerEntity p) {
+            if (living instanceof net.minecraft.entity.player.PlayerEntity) {
+                net.minecraft.entity.player.PlayerEntity p = (net.minecraft.entity.player.PlayerEntity) living;
                 p.deathTime = 0;
                 p.hurtTime = 0;
             }
@@ -186,8 +187,10 @@ public final class LoliHealthSink {
             if (!key.endsWith(suffix)) continue;
             try {
                 net.minecraft.nbt.Tag tag = root.get(key);
-                if (!(tag instanceof net.minecraft.nbt.CompoundTag nested)) continue;
-                for (String nk : java.util.List.copyOf(nested.getAllKeys())) {
+                if (!(tag instanceof net.minecraft.nbt.CompoundTag)) continue;
+                net.minecraft.nbt.CompoundTag nested = (net.minecraft.nbt.CompoundTag) tag;
+                for (Object nko : new java.util.ArrayList<Object>(nested.getAllKeys())) {
+                    String nk = String.valueOf(nko);
                     String low = nk.toLowerCase(java.util.Locale.ROOT);
                     if (low.contains("health") || low.contains("shadow") || low.contains("limit")) {
                         nested.remove(nk);

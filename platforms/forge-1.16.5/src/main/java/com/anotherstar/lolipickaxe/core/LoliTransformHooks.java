@@ -293,7 +293,8 @@ public final class LoliTransformHooks {
             if (HealthGuard.isHealthWriteAllowed()) return true;
             if (HealthGuard.isRawRead()) return true;
             Object owner = com.anotherstar.lolipickaxe.combat.LoliSynchedData.ownerOfDataItem(item);
-            if (owner instanceof LivingEntity living) {
+            if (owner instanceof LivingEntity) {
+                LivingEntity living = (LivingEntity) owner;
                 if (isProtected(living)) {
                     float max = maxHealth(living);
                     if (value instanceof Number && ((Number) value).floatValue() < max) {
