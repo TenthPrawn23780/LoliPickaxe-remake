@@ -78,6 +78,22 @@ public final class LoliHealthSink {
             com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(living, max);
         } catch (Throwable ignored) {
         }
+        // 多路径终态兜底：同步数据 + 原生 setHealth 双写，
+        // 即使某一条 Unsafe/反射入口被第三方收口，仍有其余路径维持不变量。
+        try {
+            boolean prev = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            try { living.setHealth(max); }
+            finally { com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(prev); }
+        } catch (Throwable ignored) {
+        }
+        try {
+            if (living instanceof net.minecraft.world.entity.player.Player) {
+                net.minecraft.world.entity.player.Player p = (net.minecraft.world.entity.player.Player) living;
+                p.deathTime = 0;
+                p.hurtTime = 0;
+            }
+        } catch (Throwable ignored) {
+        }
         long now = System.currentTimeMillis();
         if (now - lastLog > 3000L) {
             lastLog = now;
