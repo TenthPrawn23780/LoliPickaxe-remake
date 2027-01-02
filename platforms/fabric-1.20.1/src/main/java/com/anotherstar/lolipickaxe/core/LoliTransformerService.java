@@ -9,6 +9,9 @@ public final class LoliTransformerService {
 
     private LoliTransformerService() {}
 
+    public static final java.util.concurrent.atomic.AtomicLong TRANSFORMED_COUNT =
+            new java.util.concurrent.atomic.AtomicLong();
+
     /** 转换字节码；返回 null 表示不需要转换。 */
     public static byte[] transformBytes(String className, byte[] bytes) {
         if (className == null || bytes == null) return null;
@@ -27,6 +30,7 @@ public final class LoliTransformerService {
             if (!LoliUniversalPatcher.patch(node)) return null;
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
+            TRANSFORMED_COUNT.incrementAndGet();
             return writer.toByteArray();
         } catch (Throwable ignored) {
             return null;

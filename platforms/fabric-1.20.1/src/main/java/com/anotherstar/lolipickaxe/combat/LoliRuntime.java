@@ -12,8 +12,16 @@ public final class LoliRuntime {
 
     private LoliRuntime() {}
 
+    private static volatile long CURRENT_TICK;
+
+    /** 当前服务端 tick；供反射路径获取一致的 gameTime。 */
+    public static long currentTick() {
+        return CURRENT_TICK;
+    }
+
     /** 每次服务端 tick 调用一次。 */
     public static void tick(long gameTime) {
+        CURRENT_TICK = gameTime;
         LoliActionRegistry.prune(gameTime);
         LoliSuppression.prune(gameTime);
         LoliLifeState.prune();
