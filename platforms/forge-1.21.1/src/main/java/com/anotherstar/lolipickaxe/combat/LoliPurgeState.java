@@ -77,7 +77,7 @@ public final class LoliPurgeState {
     private static UUID uuid(Object entity) {
         if (entity == null) return null;
         try {
-            for (String name : new String[]{"getUUID", "getUniqueID"}) {
+            for (String name : new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"}) {
                 try {
                     Object v = entity.getClass().getMethod(name).invoke(entity);
                     if (v instanceof UUID) return (UUID) v;

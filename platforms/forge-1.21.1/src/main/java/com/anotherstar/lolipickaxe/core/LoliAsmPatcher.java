@@ -73,6 +73,11 @@ final class LoliAsmPatcher {
                 injectLifeState(m, false);
                 changed = true;
             }
+            if ((entity || living) && "()Z".equals(m.desc)
+                    && isAny(m.name, "isRemoved", "m_213877_")) {
+                injectLifeState(m, false);
+                changed = true;
+            }
         }
         return changed;
     }
