@@ -64,6 +64,7 @@ public abstract class ServerPacketFilterMixin {
         // 先做 O(1) 的受保护判定；普通玩家的每个出站包都不再走反射取 connection。
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
         if (packet instanceof ClientboundDisconnectPacket) {
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "disconnect");
             ci.cancel();
             return;
         }
@@ -72,6 +73,7 @@ public abstract class ServerPacketFilterMixin {
 
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "setHealth");
             ci.cancel();
             // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
             connection.send(new ClientboundSetHealthPacket(
