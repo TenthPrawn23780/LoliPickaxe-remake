@@ -292,9 +292,11 @@ public final class LoliTransformHooks {
         net.minecraft.server.MinecraftServer server = null;
         long gameTime = 0L;
         try {
-            if (level instanceof net.minecraft.server.MinecraftServer ms) {
+            if (level instanceof net.minecraft.server.MinecraftServer) {
+                net.minecraft.server.MinecraftServer ms = (net.minecraft.server.MinecraftServer) level;
                 server = ms; gameTime = ms.getTickCounter();
-            } else if (level instanceof net.minecraft.world.World w) {
+            } else if (level instanceof net.minecraft.world.World) {
+                net.minecraft.world.World w = (net.minecraft.world.World) level;
                 gameTime = w.getGameTime();
                 server = w.getMinecraftServer();
             }
