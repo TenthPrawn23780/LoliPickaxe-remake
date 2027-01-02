@@ -70,16 +70,6 @@ final class LoliUniversalPatcher {
             }
             if (!isCandidate(node)) return false;
             boolean changed = false;
-            if ("net/minecraft/server/level/ServerLevel".equals(node.name)
-                    && "(Ljava/util/function/BooleanSupplier;)V".equals(m.desc)
-                    && "tick".equals(m.name)) {
-                InsnList insns = new InsnList();
-                insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "serverTickGuard",
-                        "(Ljava/lang/Object;)V", false));
-                m.instructions.insert(insns);
-                changed = true;
-            }
             for (MethodNode m : node.methods) {
                 if ("()F".equals(m.desc) && isAny(m.name, "getHealth", "m_21223_")) {
                     wrapReturns(m, Opcodes.FRETURN, "finalizeHealth", "(Ljava/lang/Object;F)F"); changed = true;
