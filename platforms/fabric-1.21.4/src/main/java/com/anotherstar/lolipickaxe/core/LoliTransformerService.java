@@ -12,6 +12,9 @@ public final class LoliTransformerService {
     public static final java.util.concurrent.atomic.AtomicLong TRANSFORMED_COUNT =
             new java.util.concurrent.atomic.AtomicLong();
 
+    private static final java.util.Set<String> TRANSFORMED_NAMES =
+            java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** 转换字节码；返回 null 表示不需要转换。 */
     public static byte[] transformBytes(String className, byte[] bytes) {
         if (className == null || bytes == null) return null;
@@ -31,6 +34,12 @@ public final class LoliTransformerService {
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
             TRANSFORMED_COUNT.incrementAndGet();
+            try {
+                if (TRANSFORMED_NAMES.add(className)) {
+                    com.anotherstar.lolipickaxe.combat.LoliLog.info("transform", "class=" + className);
+                }
+            } catch (Throwable ignored) {
+            }
             return writer.toByteArray();
         } catch (Throwable ignored) {
             return null;

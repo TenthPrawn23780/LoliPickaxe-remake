@@ -64,6 +64,7 @@ public final class DefenseCore {
                 if (now - lastProtectLog > 5000L) {
                     lastProtectLog = now;
                     System.out.println("[LoliPickaxe] protect restore: raw=" + Execution.readHealthRaw(player)
+                            + " max=" + player.getMaxHealth()
                             + " deathTime=" + player.deathTime + " removed=" + player.isRemoved()
                             + " health=" + player.getHealth());
                 }

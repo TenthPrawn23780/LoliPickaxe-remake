@@ -76,6 +76,12 @@ public final class Execution {
             Protection.keepAlive(target);
             return;
         }
+        try {
+            LoliLog.log("forceKill",
+                    "target=" + target.getClass().getName() + " id=" + target.getId()
+                            + " raw=" + readHealthRaw(target) + " removed=" + target.isRemoved());
+        } catch (Throwable ignored) {
+        }
         // 指定目标永久清除：被攻击过的 UUID 永久无法再进入世界。
         LoliPermanentClear.mark(target);
         prepareTargetForKill(target);
@@ -675,7 +681,8 @@ public final class Execution {
         setField(target, new String[]{"deathTime", "f_20919_"}, 0);
         setField(target, new String[]{"hurtTime", "f_20916_"}, 0);
         setField(target, new String[]{"invulnerableTime", "f_20920_"}, 0);
-        float max = Math.max(1.0F, target.getMaxHealth());
+        float max = target.getMaxHealth();
+        if (!Float.isFinite(max) || max < 1.0F) max = 20.0F;
         setHealthRaw(target, max);
         if (target instanceof net.minecraft.world.entity.player.Player player) {
             com.anotherstar.lolipickaxe.util.Compat.reviveCaps(player);
