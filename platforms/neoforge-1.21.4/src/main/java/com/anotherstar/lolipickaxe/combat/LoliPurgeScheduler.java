@@ -55,10 +55,7 @@ public final class LoliPurgeScheduler {
                 if (level == null) level = invokeNoArg(entity, "getLevel");
                 if (level == null) level = invokeNoArg(entity, "world");
                 if (level != null) {
-                    LoliContainerPurge.purge(level, entity);
-                    LoliFullPurge.purge(level, entity);
                     LoliEntityIndex.purge(level, entity);
-                    LoliGhostPurge.sweep(entity, uuid(entity));
                 }
             } catch (Throwable ignored) {
             }
@@ -87,7 +84,7 @@ public final class LoliPurgeScheduler {
     private static UUID uuid(Object entity) {
         if (entity == null) return null;
         try {
-            for (String n : new String[]{"getUUID", "getUniqueID"}) {
+            for (String n : new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"}) {
                 try {
                     Object v = entity.getClass().getMethod(n).invoke(entity);
                     if (v instanceof UUID) return (UUID) v;

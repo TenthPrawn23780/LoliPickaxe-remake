@@ -1,8 +1,10 @@
 package com.anotherstar.lolipickaxe.combat;
 
+import net.minecraft.world.entity.LivingEntity;
+
 /**
- * 统一防御流水线：把字段回溯、周期自愈、Guard 对象、生命锁与快照
- * 收敛成单一入口，供服务端 keepAlive 与客户端每帧调用。
+ * 统一防御流水线：只用直接 API 修复权威状态（血量、死亡字段、移除标志、无敌），
+ * 不再逐 tick 反射扫描字段，避免卡顿与反射名失效。
  */
 public final class LoliDefensePipeline {
 
@@ -10,17 +12,40 @@ public final class LoliDefensePipeline {
 
     /** 服务端每 tick 防御流水线。 */
     public static void tick(Object entity) {
-        if (entity == null) return;
-        try { LoliFieldBacktrack.restore(entity); } catch (Throwable ignored) {}
-        try { LoliProtectionScrubber.enforceTick(entity); } catch (Throwable ignored) {}
-        try { LoliGuards.guardAttribute(entity); } catch (Throwable ignored) {}
-        try { LoliHealthLock.checkAndFix(entity); } catch (Throwable ignored) {}
-        try { LoliFieldBacktrack.snapshot(entity); } catch (Throwable ignored) {}
+        if (!(entity instanceof LivingEntity living)) return;
+        try {
+            float max = Math.max(1.0F, living.getMaxHealth());
+            float raw = Execution.readHealthRaw(living);
+            if (!Float.isFinite(raw) || Math.abs(raw - max) > 0.01F) {
+                Execution.setHealthRaw(living, max);
+            }
+            living.deathTime = 0;
+            living.hurtTime = 0;
+            if (living.isRemoved()) Execution.unsetRemoved(living);
+            living.setInvulnerable(true);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 客户端每帧防御流水线。 */
     public static void frame(Object entity) {
-        if (entity == null) return;
-        try { LoliProtectionScrubber.enforceFrame(entity); } catch (Throwable ignored) {}
+        if (!(entity instanceof LivingEntity living)) return;
+        try {
+            float max = Math.max(1.0F, living.getMaxHealth());
+            float raw = Execution.readHealthRaw(living);
+            if (!Float.isFinite(raw) || raw <= 0.0F) {
+                boolean previous = HealthGuard.beginHealthWrite();
+                try {
+                    living.setHealth(max);
+                } catch (Throwable ignored) {
+                } finally {
+                    HealthGuard.endHealthWrite(previous);
+                }
+                try { LoliSynchedData.setHealth(living, max); } catch (Throwable ignored) {}
+            }
+            living.deathTime = 0;
+            living.hurtTime = 0;
+        } catch (Throwable ignored) {
+        }
     }
 }
