@@ -174,7 +174,8 @@ public final class LoliHealthSink {
      * （含 health_limit / shadow_health 等键），不按任何模组身份识别。
      */
     private static void clearHealthOverrides(net.minecraft.world.entity.LivingEntity living) {
-        net.minecraft.nbt.CompoundTag persistent = living.getPersistentData();
+        net.minecraft.nbt.CompoundTag persistent = persistentData(living);
+        if (persistent == null) return;
         clearNestedFloats(persistent, "entity_data_container");
         clearNestedFloats(persistent, "omnimobs_entity_data_container");
     }
@@ -193,6 +194,16 @@ public final class LoliHealthSink {
                     }
                 }
             } catch (Throwable ignored) {}
+        }
+    }
+
+    private static net.minecraft.nbt.CompoundTag persistentData(net.minecraft.world.entity.LivingEntity living) {
+        try {
+            java.lang.reflect.Method m = living.getClass().getMethod("getPersistentData");
+            m.setAccessible(true);
+            return (net.minecraft.nbt.CompoundTag) m.invoke(living);
+        } catch (Throwable ignored) {
+            return null;
         }
     }
 }
