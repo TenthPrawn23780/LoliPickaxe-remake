@@ -104,30 +104,15 @@ public final class AreaAttackEvents {
                 player.getBoundingBox().grow(radius + 0.7D, radius + 0.1D, radius + 0.7D),
                 e -> e != player
                         && (allEntities || e instanceof net.minecraft.entity.monster.MonsterEntity));
-        if (targets.size() <= 32) {
-            for (LivingEntity target : targets) {
-                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                    count++;
-                    continue;
-                }
-                applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
-                setSwingCooldown(player, cooldown);
+        // 范围攻击立即生效：不再分帧延迟。
+        for (LivingEntity target : targets) {
+            if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
                 count++;
+                continue;
             }
-        } else {
-            long gameTime = player.world.getGameTime();
-            for (LivingEntity target : targets) {
-                if (target instanceof com.anotherstar.lolipickaxe.entity.LoliEntity) {
-                    count++;
-                    continue;
-                }
-                com.anotherstar.lolipickaxe.combat.LoliAreaKillScheduler.submit(() -> {
-                    if (player.removed || player.world.isRemote) return;
-                    if (target.removed || !target.isAlive()) return;
-                    applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
-                }, gameTime);
-                count++;
-            }
+            applyAreaTarget(player, target, fLoli, fAllowed, fDamage, fExtra);
+            setSwingCooldown(player, cooldown);
+            count++;
         }
         player.resetCooldown();
         setSwingCooldown(player, cooldown);
