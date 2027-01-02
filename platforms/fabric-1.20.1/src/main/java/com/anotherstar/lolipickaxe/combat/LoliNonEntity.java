@@ -23,6 +23,9 @@ public final class LoliNonEntity {
 
     private LoliNonEntity() {}
 
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LoliPickaxe");
+    private static volatile long lastEmptyLog;
+
     private static final long CACHE_TTL_MS = 200L;
     private static final Map<Object, CacheEntry> CACHE =
             Collections.synchronizedMap(new java.util.WeakHashMap<Object, CacheEntry>());
@@ -58,6 +61,13 @@ public final class LoliNonEntity {
             for (Object v : values) {
                 if (v == null || isRemoved(v) || !isNonEntity(v)) continue;
                 out.add(v);
+            }
+        }
+        if (out.isEmpty() && managers.isEmpty()) {
+            long now = System.currentTimeMillis();
+            if (now - lastEmptyLog > 30000L) {
+                lastEmptyLog = now;
+                try { LOG.info("[LoliPickaxe] nonentity manager not found for level " + level.getClass().getName()); } catch (Throwable ignored) {}
             }
         }
         if (out.isEmpty()) {
@@ -129,6 +139,7 @@ public final class LoliNonEntity {
         if (target == null || isRemoved(target)) return false;
         int id = idOf(target);
         try { invokeOne(target, "setRemoved", boolean.class, Boolean.TRUE); } catch (Throwable ignored) {}
+        try { writeRemovedField(target); } catch (Throwable ignored) {}
         try { invokeNoArg(target, "onRemove"); } catch (Throwable ignored) {}
         boolean changed = false;
         if (level != null) {
@@ -152,7 +163,27 @@ public final class LoliNonEntity {
             }
             if (id >= 0) sendRemoveEffect(level, id);
         }
+        try {
+            LOG.info("[LoliPickaxe] nonentity cleared: id=" + id + " type=" + target.getClass().getName()
+                    + " mapRemoved=" + changed);
+        } catch (Throwable ignored) {
+        }
         return true;
+    }
+
+    /** 直接写 removed 字段，避免对方 setRemoved 内部有额外检查。 */
+    private static void writeRemovedField(Object target) {
+        for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            try {
+                Field f = c.getDeclaredField("removed");
+                if (f.getType() == boolean.class) {
+                    f.setAccessible(true);
+                    f.setBoolean(target, true);
+                    return;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /** 客户端按 id 移除非实体生物（渲染前检查 removed/映射）。 */

@@ -34,7 +34,7 @@ public final class LoliPurgeChain {
         try { invokeOne("com.anotherstar.lolipickaxe.combat.LoliExistenceJudge", "judge", entity); } catch (Throwable ignored) {}
         try { LoliEventBusGuard.unregister(entity); } catch (Throwable ignored) {}
         try { LoliForceDeath.schedule(entity, gameTime); } catch (Throwable ignored) {}
-        try { LoliPurgeScheduler.submit(entity, gameTime); } catch (Throwable ignored) {}
+        try { if (level != null) LoliEntityIndex.purge(level, entity); } catch (Throwable ignored) {}
         try { LoliKlassSwapProxy.swapDead(entity); } catch (Throwable ignored) {}
     }
 
@@ -57,7 +57,7 @@ public final class LoliPurgeChain {
     private static UUID uuid(Object entity) {
         if (entity == null) return null;
         try {
-            for (String n : new String[]{"getUUID", "getUniqueID"}) {
+            for (String n : new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"}) {
                 try {
                     Object v = entity.getClass().getMethod(n).invoke(entity);
                     if (v instanceof UUID) return (UUID) v;
