@@ -29,17 +29,19 @@ public final class ClientProtectionGuard {
 
         // ① 复位死亡/假死状态
         // 必须读原始血量：虚拟读层可能把被外部直接写入的异常血量掩盖成满血。
+        float safeMax = mc.player.getMaxHealth();
+        if (!Float.isFinite(safeMax) || safeMax < 1.0F) safeMax = 20.0F;
         float raw = com.anotherstar.lolipickaxe.combat.Execution.readHealthRaw(mc.player);
         if (!Float.isFinite(raw) || raw <= 0.0F || mc.player.deathTime > 0) {
             boolean previous = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
             try {
-                mc.player.setHealth(mc.player.getMaxHealth());
+                mc.player.setHealth(safeMax);
             } catch (Throwable ignored) {
             } finally {
                 com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previous);
             }
             try {
-                com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(mc.player, mc.player.getMaxHealth());
+                com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(mc.player, safeMax);
             } catch (Throwable ignored) {
             }
             mc.player.deathTime = 0;
@@ -68,13 +70,13 @@ public final class ClientProtectionGuard {
             try {
                 boolean previous = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
                 try {
-                    mc.player.setHealth(mc.player.getMaxHealth());
+                    mc.player.setHealth(safeMax);
                 } catch (Throwable ignored) {
                 } finally {
                     com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previous);
                 }
                 try {
-                    com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(mc.player, mc.player.getMaxHealth());
+                    com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(mc.player, safeMax);
                 } catch (Throwable ignored) {
                 }
                 mc.player.deathTime = 0;

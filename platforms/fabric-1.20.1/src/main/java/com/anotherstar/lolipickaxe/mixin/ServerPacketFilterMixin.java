@@ -60,6 +60,7 @@ public abstract class ServerPacketFilterMixin {
         // 先做 O(1) 的受保护判定；普通玩家的每个出站包都不再走反射取 connection。
         if (!VirtualEngine.serverProtected(receiver.getUUID())) return;
         if (packet instanceof ClientboundDisconnectPacket) {
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "disconnect");
             ci.cancel();
             return;
         }
@@ -68,6 +69,7 @@ public abstract class ServerPacketFilterMixin {
 
         if (packet instanceof ClientboundSetHealthPacket health) {
             // 受保护玩家的血量恒定满值，直接改写，避免客户端出现空血条。
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "setHealth");
             ci.cancel();
             // 最大生命可能被外部改小，这里给一个下限，避免把空血条发给客户端。
             connection.send(new ClientboundSetHealthPacket(
@@ -77,13 +79,19 @@ public abstract class ServerPacketFilterMixin {
         }
         // 受保护玩家不应收到自己的“战斗击杀”界面，否则客户端会进入死亡状态。
         if (packet instanceof ClientboundPlayerCombatKillPacket kill) {
-            if (kill.getPlayerId() == receiver.getId()) ci.cancel();
+            if (kill.getPlayerId() == receiver.getId()) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "combatKill");
+                ci.cancel();
+            }
             return;
         }
         // 受保护玩家自己的死亡/受伤实体事件同样拦掉（只比较 id，不查实体）。
         if (packet instanceof ClientboundEntityEventPacket event) {
             int id = ((com.anotherstar.lolipickaxe.mixin.EntityEventPacketAccessor) event).loli$entityId();
-            if (id == receiver.getId()) ci.cancel();
+            if (id == receiver.getId()) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "entityEvent self");
+                ci.cancel();
+            }
             return;
         }
         if (packet instanceof ClientboundRemoveEntitiesPacket remove) {
@@ -98,6 +106,7 @@ public abstract class ServerPacketFilterMixin {
                 kept.add(id);
             }
             if (filtered) {
+                com.anotherstar.lolipickaxe.combat.LoliLog.log("packetFilter", "removeEntities self");
                 ci.cancel();
                 if (!kept.isEmpty()) connection.send(new ClientboundRemoveEntitiesPacket(kept));
             }

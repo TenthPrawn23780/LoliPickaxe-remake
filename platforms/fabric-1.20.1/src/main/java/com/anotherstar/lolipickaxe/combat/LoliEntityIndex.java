@@ -31,6 +31,8 @@ public final class LoliEntityIndex {
         try {
             UUID uuid = uuidOf(entity);
             int id = idOf(entity);
+            com.anotherstar.lolipickaxe.combat.LoliLog.log("indexPurge",
+                    "class=" + entity.getClass().getName() + " id=" + id, 200L);
             java.util.Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
             purgeLevel(level, entity, uuid, id, seen);
         } catch (Throwable ignored) {
