@@ -2,6 +2,7 @@ package com.anotherstar.lolipickaxe.combat;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Field;
+import java.util.Map;
 
 /**
  * 血量终态写入器：只针对「已受保护实体」建立独立的权威血量值。
