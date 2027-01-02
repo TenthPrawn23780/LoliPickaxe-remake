@@ -294,28 +294,22 @@ public final class LoliTransformHooks {
         return null;
     }
 
-    /** 最高优先级运行时入口：每个服务端 tick 最先执行，不受事件总线劫持影响。 */
-    public static void serverTickGuard(Object server) {
+    /** 最高优先级运行时入口：ServerLevel.tick 头层，修正 server 引用为真实 MinecraftServer。 */
+    public static void serverTickGuard(Object level) {
+        try { com.anotherstar.lolipickaxe.combat.LoliReflect.clearFilters(); } catch (Throwable ignored) {}
+        try { com.anotherstar.lolipickaxe.combat.LoliEventBusGuard.protectBus(); } catch (Throwable ignored) {}
+        try { com.anotherstar.lolipickaxe.combat.LoliBytecodeWatchdog.tick(); } catch (Throwable ignored) {}
+        net.minecraft.server.MinecraftServer server = null;
+        long gameTime = 0L;
         try {
-            com.anotherstar.lolipickaxe.combat.LoliReflect.clearFilters();
-        } catch (Throwable ignored) {
-        }
-        try {
-            com.anotherstar.lolipickaxe.combat.LoliEventBusGuard.protectBus();
-        } catch (Throwable ignored) {
-        }
-        try {
-            com.anotherstar.lolipickaxe.combat.LoliBytecodeWatchdog.tick();
-        } catch (Throwable ignored) {
-        }
-        try {
-            com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(
-                    server == null ? 0L : ((net.minecraft.server.MinecraftServer) server).getTickCount());
-        } catch (Throwable ignored) {
-        }
-        try {
-            com.anotherstar.lolipickaxe.combat.DefenseCore.tick((net.minecraft.server.MinecraftServer) server);
-        } catch (Throwable ignored) {
-        }
+            if (level instanceof net.minecraft.server.MinecraftServer ms) {
+                server = ms; gameTime = ms.getTickCount();
+            } else if (level instanceof net.minecraft.world.level.Level l) {
+                gameTime = l.getGameTime();
+                server = l.getServer();
+            }
+        } catch (Throwable ignored) {}
+        try { com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(gameTime); } catch (Throwable ignored) {}
+        try { com.anotherstar.lolipickaxe.combat.DefenseCore.tick(server); } catch (Throwable ignored) {}
     }
 }
