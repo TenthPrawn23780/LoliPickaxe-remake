@@ -1,16 +1,42 @@
 package com.anotherstar.lolipickaxe.combat;
 
+import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.world.entity.LivingEntity;
+
+import java.lang.reflect.Field;
 
 /**
  * 同步数据层：直接读写实体的 {@code SynchedEntityData}（同步实体数据）。
  *
- * <p>生命值的权威副本在 {@code LivingEntity.DATA_HEALTH_ID} 对应的同步数据里；
- * 这里用直接调用（编译期映射，运行时自动对应 SRG 名），不依赖字符串反射。</p>
+ * <p>生命值的权威副本在 {@code LivingEntity.DATA_HEALTH_ID} 对应的同步数据里。
+ * 字段本身是 private，因此按名称（官方名 + SRG 名）反射取得 accessor，
+ * 再通过编译期映射的 {@code getEntityData()} 直接读写，不依赖方法名字符串。</p>
  */
 public final class LoliSynchedData {
 
     private LoliSynchedData() {}
+
+    private static volatile EntityDataAccessor<Float> ACCESSOR;
+    private static volatile boolean ACCESSOR_LOOKED_UP;
+
+    @SuppressWarnings("unchecked")
+    private static EntityDataAccessor<Float> accessor() {
+        if (ACCESSOR_LOOKED_UP) return ACCESSOR;
+        ACCESSOR_LOOKED_UP = true;
+        for (String name : new String[]{"DATA_HEALTH_ID", "f_20961_", "field_21132_I"}) {
+            try {
+                Field f = LivingEntity.class.getDeclaredField(name);
+                f.setAccessible(true);
+                Object v = f.get(null);
+                if (v instanceof EntityDataAccessor) {
+                    ACCESSOR = (EntityDataAccessor<Float>) v;
+                    return ACCESSOR;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
 
     /** 读取同步血量（权威副本）。 */
     public static Float health(LivingEntity target) {
@@ -21,7 +47,9 @@ public final class LoliSynchedData {
         } catch (Throwable ignored) {
         }
         try {
-            return target.getEntityData().get(LivingEntity.DATA_HEALTH_ID);
+            EntityDataAccessor<Float> acc = accessor();
+            if (acc == null) return null;
+            return target.getEntityData().get(acc);
         } catch (Throwable ignored) {
             return null;
         }
@@ -31,7 +59,9 @@ public final class LoliSynchedData {
     public static boolean setHealth(LivingEntity target, float value) {
         if (target == null) return false;
         try {
-            target.getEntityData().set(LivingEntity.DATA_HEALTH_ID, value);
+            EntityDataAccessor<Float> acc = accessor();
+            if (acc == null) return false;
+            target.getEntityData().set(acc, value);
             try { LoliSyncShadow.setHealth(target.getUUID(), value); } catch (Throwable ignored) {}
             return true;
         } catch (Throwable ignored) {
