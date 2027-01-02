@@ -13,6 +13,7 @@ public final class LoliTransformHooks {
 
     /** 是否处于「击杀账本」中：目标已被判定必须死亡。 */
     public static boolean isCondemned(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity living) {
                 return AbsoluteAttack.isCondemned(living.getUUID());
@@ -44,6 +45,7 @@ public final class LoliTransformHooks {
     }
 
     public static boolean existenceRevoked(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity living) {
                 return LoliExistenceJudge.isCondemned(living.getUUID());
@@ -55,6 +57,7 @@ public final class LoliTransformHooks {
 
     /** 血量读出后的最终裁决。 */
     public static float finalizeHealth(Object obj, float value) {
+        if (HealthGuard.isRawRead()) return value;
         if (isProtected(obj)) return maxHealth(obj);
         if (isCondemned(obj) || existenceRevoked(obj)) return 0.0F;
         return value;
@@ -90,6 +93,7 @@ public final class LoliTransformHooks {
 
     /** 是否受保护。 */
     public static boolean isProtected(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity living) {
                 return com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact(living);
@@ -139,6 +143,7 @@ public final class LoliTransformHooks {
      * 因此即使目标重写了 {@code getHealth} 也无法伪造同步数据。</p>
      */
     public static Object fixSynchedGet(Object data, Object accessor, Object value) {
+        if (HealthGuard.isRawRead()) return value;
         try {
             if (!isHealthAccessor(accessor)) return value;
             Object owner = synchedOwner(data);

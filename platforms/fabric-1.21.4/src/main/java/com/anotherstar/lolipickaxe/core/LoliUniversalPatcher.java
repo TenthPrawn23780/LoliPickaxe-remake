@@ -315,7 +315,7 @@ final class LoliUniversalPatcher {
                 insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC,
                         "com/anotherstar/lolipickaxe/combat/LoliRenderHooks",
                         dispatcher ? "shouldHideRender" : "forceRender", "(Ljava/lang/Object;)Z", false));
-                insns.add(new JumpInsnNode(dispatcher ? Opcodes.IFEQ : Opcodes.IFNE, ok));
+                insns.add(new JumpInsnNode(Opcodes.IFEQ, ok));
                 insns.add(new InsnNode(dispatcher ? Opcodes.ICONST_0 : Opcodes.ICONST_1));
                 insns.add(new InsnNode(Opcodes.IRETURN));
                 insns.add(ok);

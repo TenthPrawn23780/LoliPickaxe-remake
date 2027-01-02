@@ -70,9 +70,14 @@ public final class LoliPurgeChain {
     }
 
     private static long gameTime(Object level) {
+        try {
+            long tick = LoliRuntime.currentTick();
+            if (tick > 0L) return tick;
+        } catch (Throwable ignored) {
+        }
         if (level == null) return 0L;
         try {
-            for (String n : new String[]{"getGameTime", "getTotalWorldTime"}) {
+            for (String n : new String[]{"getGameTime", "getTotalWorldTime", "m_46467_", "func_82737_E"}) {
                 try {
                     Object v = level.getClass().getMethod(n).invoke(level);
                     if (v instanceof Number) return ((Number) v).longValue();
