@@ -9,13 +9,40 @@ public final class LoliRenderHooks {
 
     private LoliRenderHooks() {}
 
-    /** 已判死实体不渲染。 */
+    /** 已判死/已移除实体不渲染。 */
     public static boolean shouldHideRender(Object entity) {
         try {
-            return LoliPurgeState.isDead(entity);
+            if (LoliPurgeState.isDead(entity)) return true;
         } catch (Throwable ignored) {
-            return false;
         }
+        if (entity == null) return false;
+        try {
+            for (String n : new String[]{"isRemoved", "m_213877_"}) {
+                try {
+                    Object r = entity.getClass().getMethod(n).invoke(entity);
+                    if (Boolean.TRUE.equals(r)) return true;
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        try {
+            for (String fname : new String[]{"removed", "f_146801_", "field_146801_"}) {
+                for (Class<?> c = entity.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                    try {
+                        java.lang.reflect.Field f = c.getDeclaredField(fname);
+                        if (f.getType() == boolean.class) {
+                            f.setAccessible(true);
+                            if (f.getBoolean(entity)) return true;
+                            break;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /** 受保护实体强制渲染（即使被外部设为不可见）。 */

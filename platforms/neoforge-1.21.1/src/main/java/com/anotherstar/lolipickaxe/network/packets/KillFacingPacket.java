@@ -51,6 +51,11 @@ public final class KillFacingPacket implements CustomPacketPayload {
                 com.anotherstar.lolipickaxe.combat.LoliCombat.forceKill((LivingEntity) best,
                         player.damageSources().playerAttack(player));
             }
+            try {
+                com.anotherstar.lolipickaxe.combat.LoliNonEntity.killRay(player.level(),
+                        eye.x, eye.y, eye.z, look.x, look.y, look.z, LoliConfig.killRange);
+            } catch (Throwable ignored) {
+            }
         });
     }
 }
