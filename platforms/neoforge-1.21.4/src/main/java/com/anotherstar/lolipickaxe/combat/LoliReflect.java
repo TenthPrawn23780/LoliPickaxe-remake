@@ -9,9 +9,9 @@ import java.util.Map;
 
 /**
  * 通用反射通道：直接以 Unsafe 定位 JDK 反射过滤表并清空，
- * 同时提供绕过过滤表的字段枚举（优先 IMPL_LOOKUP，其次 JVMTI）。
+ * 同时提供绕过过滤表的字段枚举（仅对目标类按需调用，不做全类加载器扫描）。
  *
- * <p>不识别任何模组身份，只使用 JVM 标准结构与已挂载的 JVMTI。</p>
+ * <p>不识别任何模组身份，只使用 JVM 标准结构。</p>
  */
 public final class LoliReflect {
 
@@ -38,7 +38,7 @@ public final class LoliReflect {
             uf.setAccessible(true);
             unsafe = uf.get(null);
 
-            // 与 omnimobs ImplLookupProvider 相同的手法：Field + Unsafe，不调用 setAccessible。
+            // 与 omnimobs ImplLookupProvider 同一手法：Field + Unsafe，不调用 setAccessible。
             Field impl = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
             Object base = invoke(unsafe, "staticFieldBase", new Class<?>[]{Field.class}, new Object[]{impl});
             Object off = invoke(unsafe, "staticFieldOffset", new Class<?>[]{Field.class}, new Object[]{impl});
@@ -57,33 +57,20 @@ public final class LoliReflect {
         }
         try {
             Class<?> reflection = Class.forName("jdk.internal.reflect.Reflection");
-            Field[] fs = allFields(reflection);
-            for (Field fld : fs) {
-                if ("fieldFilterMap".equals(fld.getName())) {
-                    fieldFilterField = fld;
-                    fieldFilterOffset = offsetOf(fld);
-                    fieldFilterBase = baseOf(fld);
-                } else if ("methodFilterMap".equals(fld.getName())) {
-                    methodFilterField = fld;
-                    methodFilterOffset = offsetOf(fld);
-                    methodFilterBase = baseOf(fld);
-                }
-            }
-            if (fieldFilterField == null || methodFilterField == null) {
-                // getDeclaredField 直取（不经过 getDeclaredFields 的 filterFields）
+            for (String name : new String[]{"fieldFilterMap", "methodFilterMap"}) {
                 try {
-                    fieldFilterField = reflection.getDeclaredField("fieldFilterMap");
-                    fieldFilterOffset = offsetOf(fieldFilterField);
-                    fieldFilterBase = baseOf(fieldFilterField);
-                } catch (Throwable ignored) {}
-                try {
-                    methodFilterField = reflection.getDeclaredField("methodFilterMap");
-                    methodFilterOffset = offsetOf(methodFilterField);
-                    methodFilterBase = baseOf(methodFilterField);
+                    Field fld = reflection.getDeclaredField(name);
+                    long o = offsetOf(fld);
+                    Object b = baseOf(fld);
+                    if ("fieldFilterMap".equals(name)) {
+                        fieldFilterField = fld; fieldFilterOffset = o; fieldFilterBase = b;
+                    } else {
+                        methodFilterField = fld; methodFilterOffset = o; methodFilterBase = b;
+                    }
                 } catch (Throwable ignored) {}
             }
             if (fieldFilterField == null || methodFilterField == null) {
-                LoliLog.info("reflectFail", "filter fields not found (allFields=" + fs.length + ")");
+                LoliLog.info("reflectFail", "filter fields not found");
             }
         } catch (Throwable t) {
             LoliLog.info("reflectFail", "init maps: " + t);
@@ -99,28 +86,22 @@ public final class LoliReflect {
         return invoke(unsafe, "staticFieldBase", new Class<?>[]{Field.class}, new Object[]{f});
     }
 
-    /** 枚举类的全部字段，绕过 JDK 反射过滤表。 */
+    /** 枚举单个类的全部字段，绕过 JDK 反射过滤表。 */
     public static Field[] allFields(Class<?> type) {
         if (type == null) return new Field[0];
         MethodHandle mh = declaredFields0;
         if (mh != null) {
             try { return (Field[]) mh.invoke(type, false); } catch (Throwable ignored) {}
         }
-        try {
-            Class<?> ti = Class.forName("com.anotherstar.lolipickaxe.arch.LoliJvmti");
-            Method m = ti.getMethod("getDeclaredFields", Class.class);
-            Object r = m.invoke(null, type);
-            if (r instanceof Field[]) return (Field[]) r;
-        } catch (Throwable ignored) {}
         try { return type.getDeclaredFields(); } catch (Throwable ignored) { return new Field[0]; }
     }
 
-    /** 清空 JDK 反射过滤表；最多每 200ms 执行一次。 */
+    /** 清空 JDK 反射过滤表；最多每 2 秒执行一次（低频，避免卡顿）。 */
     public static void clearFilters() {
         init();
         if (unsafe == null || fieldFilterBase == null) return;
         long now = System.currentTimeMillis();
-        if (now - lastClear < 200L) return;
+        if (now - lastClear < 2000L) return;
         lastClear = now;
         clearMap(fieldFilterBase, fieldFilterOffset, "fieldFilterMap");
         clearMap(methodFilterBase, methodFilterOffset, "methodFilterMap");
