@@ -1,92 +1,114 @@
 package com.anotherstar.lolipickaxe.combat;
 
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
-import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
- * 解除 JDK 反射过滤器。
+ * 通用反射通道：通过 JVM 自身的字段枚举入口绕过「反射过滤表」，
+ * 并清空 JDK 的 fieldFilterMap / methodFilterMap，让反射恢复可见。
  *
- * <p>第三方模组可以通过 {@code jdk.internal.reflect.Reflection.registerFieldsToFilter /
- * registerMethodsToFilter} 把某个类的字段/方法从反射结果里隐藏（{@code getDeclaredFields()}
- * 返回空）。这里用 {@code sun.misc.Unsafe} 的静态字段访问直接清空那两张过滤表，
- * 让反射重新可见，再继续做通用处理。</p>
+ * <p>不识别任何模组身份，只使用 JVM 标准结构。</p>
  */
 public final class LoliReflect {
 
     private LoliReflect() {}
 
     private static volatile Object unsafe;
+    private static volatile MethodHandle declaredFields0;
+    private static volatile Field fieldFilterField;
+    private static volatile Field methodFilterField;
+    private static volatile long fieldFilterOffset = -1L;
+    private static volatile long methodFilterOffset = -1L;
     private static volatile boolean ready;
     private static volatile long lastClear;
     private static volatile boolean reported;
-    private static volatile long lastDiag;
 
     private static void init() {
         if (ready) return;
         ready = true;
         try {
-            Class<?> c = Class.forName("sun.misc.Unsafe");
-            Field f = c.getDeclaredField("theUnsafe");
+            Class<?> u = Class.forName("sun.misc.Unsafe");
+            Field f = u.getDeclaredField("theUnsafe");
             f.setAccessible(true);
             unsafe = f.get(null);
-            if (unsafe == null) {
-                LoliLog.info("reflectFail", "theUnsafe is null");
+            // 通过 IMPL_LOOKUP 取得 Class.getDeclaredFields0（不走 Reflection.filterFields）
+            Field impl = MethodHandles.Lookup.class.getDeclaredField("IMPL_LOOKUP");
+            impl.setAccessible(true);
+            MethodHandles.Lookup lookup = (MethodHandles.Lookup) impl.get(null);
+            declaredFields0 = lookup.findVirtual(Class.class, "getDeclaredFields0",
+                    MethodType.methodType(Field[].class, boolean.class));
+            Class<?> reflection = Class.forName("jdk.internal.reflect.Reflection");
+            Field[] fs = allFields(reflection);
+            Method off = unsafe.getClass().getMethod("objectFieldOffset", Field.class);
+            off.setAccessible(true);
+            for (Field fld : fs) {
+                if ("fieldFilterMap".equals(fld.getName())) {
+                    fieldFilterField = fld;
+                    fieldFilterOffset = ((Number) off.invoke(unsafe, fld)).longValue();
+                } else if ("methodFilterMap".equals(fld.getName())) {
+                    methodFilterField = fld;
+                    methodFilterOffset = ((Number) off.invoke(unsafe, fld)).longValue();
+                }
+            }
+            if (fieldFilterField == null || methodFilterField == null) {
+                LoliLog.info("reflectFail", "filter fields not found");
             }
         } catch (Throwable t) {
-            LoliLog.info("reflectFail", "theUnsafe: " + t);
+            LoliLog.info("reflectFail", "init: " + t);
+        }
+    }
+
+    /** 枚举类的全部字段，绕过 JDK 反射过滤表。 */
+    public static Field[] allFields(Class<?> type) {
+        if (type == null) return new Field[0];
+        try {
+            MethodHandle mh = declaredFields0;
+            if (mh == null) return type.getDeclaredFields();
+            return (Field[]) mh.invoke(type, false);
+        } catch (Throwable ignored) {
+            try { return type.getDeclaredFields(); } catch (Throwable ignored2) { return new Field[0]; }
         }
     }
 
     /** 清空 JDK 反射过滤表；最多每 200ms 执行一次。 */
     public static void clearFilters() {
         init();
-        if (unsafe == null) return;
+        if (unsafe == null || fieldFilterField == null) return;
         long now = System.currentTimeMillis();
         if (now - lastClear < 200L) return;
         lastClear = now;
-        clearMap("jdk.internal.reflect.Reflection", "fieldFilterMap");
-        clearMap("jdk.internal.reflect.Reflection", "methodFilterMap");
+        clearMap(fieldFilterField, fieldFilterOffset, "fieldFilterMap");
+        clearMap(methodFilterField, methodFilterOffset, "methodFilterMap");
     }
 
-    private static void clearMap(String className, String fieldName) {
+    private static void clearMap(Field f, long off, String label) {
+        if (f == null || off < 0L) return;
         try {
-            Class<?> c = Class.forName(className);
-            Field f = c.getDeclaredField(fieldName);
             Object base = invoke(unsafe, "staticFieldBase", new Class<?>[]{Field.class}, new Object[]{f});
-            Object offObj = invoke(unsafe, "staticFieldOffset", new Class<?>[]{Field.class}, new Object[]{f});
-            if (!(offObj instanceof Number)) return;
-            long off = ((Number) offObj).longValue();
             Object map = getObject(unsafe, base, off);
             if (map instanceof Map) {
                 int before = ((Map<?, ?>) map).size();
                 ((Map<?, ?>) map).clear();
                 if (before > 0 && !reported) {
                     reported = true;
-                    LoliLog.info("reflectClear", "cleared " + className + "." + fieldName + " entries=" + before);
+                    LoliLog.info("reflectClear", "cleared " + label + " entries=" + before);
                 }
-                return;
-            }
-            // 外部可能已将字段置为 null，或通过Unsafe写入了过滤表；直接替换成空表。
-            java.util.HashMap<Object, Object> empty = new java.util.HashMap<Object, Object>();
-            putObject(unsafe, base, off, empty);
-            if (System.currentTimeMillis() - lastDiag > 10000L) {
-                lastDiag = System.currentTimeMillis();
-                LoliLog.log("reflectDiag", "replaced " + className + "." + fieldName
-                        + " old=" + (map == null ? "null" : map.getClass().getName()));
+            } else {
+                putObject(unsafe, base, off, new java.util.HashMap<Object, Object>());
+                if (!reported) {
+                    reported = true;
+                    LoliLog.info("reflectReplace", "replaced " + label + " old=" + (map == null ? "null" : map.getClass().getName()));
+                }
             }
         } catch (Throwable t) {
-            if (System.currentTimeMillis() - lastDiag > 10000L) {
-                lastDiag = System.currentTimeMillis();
-                LoliLog.log("reflectDiag", "clearMap " + fieldName + " err=" + t);
-            }
+            LoliLog.log("reflectDiag", "clearMap " + label + " err=" + t);
         }
-    }
-
-    private static void putObject(Object u, Object base, long off, Object val) {
-        invoke(u, "putObject", new Class<?>[]{Object.class, long.class, Object.class},
-                new Object[]{base, Long.valueOf(off), val});
     }
 
     private static Object getObject(Object u, Object base, long off) {
@@ -97,14 +119,16 @@ public final class LoliReflect {
                 new Object[]{base, Long.valueOf(off)});
     }
 
+    private static void putObject(Object u, Object base, long off, Object val) {
+        invoke(u, "putObject", new Class<?>[]{Object.class, long.class, Object.class},
+                new Object[]{base, Long.valueOf(off), val});
+    }
+
     private static Object invoke(Object target, String name, Class<?>[] types, Object[] args) {
         try {
             Method m = target.getClass().getMethod(name, types);
             m.setAccessible(true);
             return m.invoke(target, args);
-        } catch (InvocationTargetException e) {
-            LoliLog.log("reflectDiag", "invoke " + name + " err=" + e.getCause());
-            return null;
         } catch (Throwable ignored) {
             return null;
         }
