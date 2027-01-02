@@ -26,7 +26,7 @@ public final class LoliNonEntity {
     private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger("LoliPickaxe");
     private static volatile long lastEmptyLog;
 
-    private static final long CACHE_TTL_MS = 200L;
+    private static final long CACHE_TTL_MS = 5000L;
     private static final Map<Object, CacheEntry> CACHE =
             Collections.synchronizedMap(new java.util.WeakHashMap<Object, CacheEntry>());
     private static final Map<Class<?>, Boolean> NON_ENTITY_CACHE =
@@ -162,7 +162,8 @@ public final class LoliNonEntity {
                     }
                 } catch (Throwable ignored) {}
             }
-            if (id >= 0) sendRemoveEffect(level, id);
+            // 不强制删除客户端非实体渲染：保留视觉以便观察（只做服务端状态清除）。
+            if (false && id >= 0) sendRemoveEffect(level, id);
         }
         try {
             LOG.info("[LoliPickaxe] nonentity cleared: id=" + id + " type=" + target.getClass().getName()
@@ -306,7 +307,7 @@ public final class LoliNonEntity {
         }
     }
 
-    /** 客户端管理器通常挂在静态 Map<Level, Manager> 上，用 Instrumentation 枚举已加载类查找。 */
+    /** 用 JVMTI/Unsafe 枚举静态 Map<Level, Manager>；限定候选数，避免全类扫描卡顿。 */
     private static void findStaticManagers(Object level, List<Object> out) {
         try {
             Class<?> agent = Class.forName("com.anotherstar.lolipickaxe.arch.LoliDynamicAgent");
@@ -315,8 +316,14 @@ public final class LoliNonEntity {
             Class<?> instType = Class.forName("java.lang.instrument.Instrumentation");
             Object classes = instType.getMethod("getAllLoadedClasses").invoke(instrumentation);
             if (!(classes instanceof Class<?>[])) return;
-            for (Class<?> c : (Class<?>[]) classes) {
-                if (c == null) continue;
+            Class<?>[] arr = (Class<?>[]) classes;
+            int checked = 0;
+            for (Class<?> c : arr) {
+                if (c == null || ++checked > 4000) break;
+                String cn = c.getName();
+                // 通用结构特征：只查含 Manager/Data/Saved/Storage 的类，不做无差别反射
+                if (!(cn.contains("Manager") || cn.contains("Data") || cn.contains("Saved")
+                        || cn.contains("Storage") || cn.contains("Level"))) continue;
                 for (Field f : LoliReflect.allFields(c)) {
                     if (!Modifier.isStatic(f.getModifiers())) continue;
                     if (!Map.class.isAssignableFrom(f.getType())) continue;
