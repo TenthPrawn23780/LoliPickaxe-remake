@@ -34,6 +34,7 @@ public final class DefenseCore {
     /** 受保护玩家身上的萝莉快照，专门应对延迟 purge/强制掉落。 */
     private static final Map<UUID, List<ItemStack>> LOLI_SNAPSHOT = new HashMap<>();
     private static final Map<UUID, Integer> RESTORE_AT = new HashMap<>();
+    private static volatile long lastProtectLog;
 
         /** 平台无关的绝对防御 tick 核心；Forge/Fabric 各自在自己的服务端 tick 里调用。 */
     public static void tick(MinecraftServer server) {
@@ -58,6 +59,15 @@ public final class DefenseCore {
             // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。
             boolean wasDead = player.deathTime > 0 || player.isDeadOrDying()
                     || Execution.readHealthRaw(player) <= 0.0F;
+            if (wasDead || player.isRemoved()) {
+                long now = System.currentTimeMillis();
+                if (now - lastProtectLog > 5000L) {
+                    lastProtectLog = now;
+                    System.out.println("[LoliPickaxe] protect restore: raw=" + Execution.readHealthRaw(player)
+                            + " deathTime=" + player.deathTime + " removed=" + player.isRemoved()
+                            + " health=" + player.getHealth());
+                }
+            }
 
             // 最大生命：只清理实际存在的修正，避免每 tick 无谓分配。
             var maxHealth = player.getAttribute(Attributes.MAX_HEALTH);
