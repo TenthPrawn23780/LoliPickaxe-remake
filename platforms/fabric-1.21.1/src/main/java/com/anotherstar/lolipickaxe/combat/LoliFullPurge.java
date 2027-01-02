@@ -354,7 +354,7 @@ public final class LoliFullPurge {
 
     private static UUID readUuid(Object entity) {
         try {
-            for (String n : new String[]{"getUUID", "getUniqueID"}) {
+            for (String n : new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"}) {
                 try {
                     Object v = entity.getClass().getMethod(n).invoke(entity);
                     if (v instanceof UUID) return (UUID) v;
@@ -366,7 +366,7 @@ public final class LoliFullPurge {
 
     private static int readId(Object entity) {
         try {
-            for (String n : new String[]{"getId", "getEntityId"}) {
+            for (String n : new String[]{"getId", "getEntityId", "m_19879_", "func_145782_y"}) {
                 try {
                     Object v = entity.getClass().getMethod(n).invoke(entity);
                     if (v instanceof Number) return ((Number) v).intValue();

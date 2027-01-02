@@ -4,45 +4,21 @@ import java.lang.reflect.Method;
 
 /**
  * 渲染钩子：已判死实体隐藏、受保护实体强制渲染。
+ *
+ * <p>只做 O(1) 的墓碑查表（已判死 UUID 集合），不逐帧反射、不扫描字段，避免渲染热路径卡顿。</p>
  */
 public final class LoliRenderHooks {
 
     private LoliRenderHooks() {}
 
-    /** 已判死/已移除实体不渲染。 */
+    /** 已判死实体不渲染。 */
     public static boolean shouldHideRender(Object entity) {
-        try {
-            if (LoliPurgeState.isDead(entity)) return true;
-        } catch (Throwable ignored) {
-        }
         if (entity == null) return false;
         try {
-            for (String n : new String[]{"isRemoved", "m_213877_"}) {
-                try {
-                    Object r = entity.getClass().getMethod(n).invoke(entity);
-                    if (Boolean.TRUE.equals(r)) return true;
-                } catch (Throwable ignored) {
-                }
-            }
+            return LoliPurgeState.isDead(entity);
         } catch (Throwable ignored) {
+            return false;
         }
-        try {
-            for (String fname : new String[]{"removed", "f_146801_", "field_146801_"}) {
-                for (Class<?> c = entity.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                    try {
-                        java.lang.reflect.Field f = c.getDeclaredField(fname);
-                        if (f.getType() == boolean.class) {
-                            f.setAccessible(true);
-                            if (f.getBoolean(entity)) return true;
-                            break;
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        return false;
     }
 
     /** 受保护实体强制渲染（即使被外部设为不可见）。 */

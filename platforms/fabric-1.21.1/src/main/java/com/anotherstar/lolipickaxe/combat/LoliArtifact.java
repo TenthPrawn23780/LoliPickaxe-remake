@@ -123,7 +123,7 @@ public final class LoliArtifact {
 
     private static java.util.UUID uuid(Object entity) {
         try {
-            for (String n : new String[]{"getUUID", "getUniqueID"}) {
+            for (String n : new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"}) {
                 try {
                     Object v = entity.getClass().getMethod(n).invoke(entity);
                     if (v instanceof java.util.UUID) return (java.util.UUID) v;
