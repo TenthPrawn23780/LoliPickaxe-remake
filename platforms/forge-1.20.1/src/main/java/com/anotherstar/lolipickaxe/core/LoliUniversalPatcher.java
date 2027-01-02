@@ -61,8 +61,33 @@ final class LoliUniversalPatcher {
             if (patchRenderGuards(node)) return true;
             // 同步数据层：SynchedEntityData / EntityDataManager 单独处理。
             if (isSynchedData(node)) return patchSynchedData(node);
+            if (("net/minecraft/server/level/ServerLevel".equals(node.name)
+                    || "net/minecraft/server/world/ServerWorld".equals(node.name))
+                    && !isCandidate(node)) {
+                for (MethodNode m : node.methods) {
+                    if (!"tick".equals(m.name)) continue;
+                    InsnList insns = new InsnList();
+                    insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                    insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "serverTickGuard",
+                            "(Ljava/lang/Object;)V", false));
+                    m.instructions.insert(insns);
+                }
+                ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
+                node.accept(writer);
+                return writer.toByteArray();
+            }
             if (!isCandidate(node)) return false;
             boolean changed = false;
+            if ("net/minecraft/server/level/ServerLevel".equals(node.name)
+                    && "(Ljava/util/function/BooleanSupplier;)V".equals(m.desc)
+                    && "tick".equals(m.name)) {
+                InsnList insns = new InsnList();
+                insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "serverTickGuard",
+                        "(Ljava/lang/Object;)V", false));
+                m.instructions.insert(insns);
+                changed = true;
+            }
             for (MethodNode m : node.methods) {
                 if ("()F".equals(m.desc) && isAny(m.name, "getHealth", "m_21223_")) {
                     wrapReturns(m, Opcodes.FRETURN, "finalizeHealth", "(Ljava/lang/Object;F)F"); changed = true;

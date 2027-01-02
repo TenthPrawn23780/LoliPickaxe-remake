@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.Map;
 
@@ -19,6 +20,8 @@ public final class LoliReflect {
     private static volatile Object unsafe;
     private static volatile boolean ready;
     private static volatile long lastClear;
+    private static volatile boolean reported;
+    private static volatile long lastDiag;
 
     private static void init() {
         if (ready) return;
@@ -28,7 +31,11 @@ public final class LoliReflect {
             Field f = c.getDeclaredField("theUnsafe");
             f.setAccessible(true);
             unsafe = f.get(null);
-        } catch (Throwable ignored) {
+            if (unsafe == null) {
+                LoliLog.info("reflectFail", "theUnsafe is null");
+            }
+        } catch (Throwable t) {
+            LoliLog.info("reflectFail", "theUnsafe: " + t);
         }
     }
 
@@ -53,9 +60,22 @@ public final class LoliReflect {
             long off = ((Number) offObj).longValue();
             Object map = getObject(unsafe, base, off);
             if (map instanceof Map) {
+                int before = ((Map<?, ?>) map).size();
                 ((Map<?, ?>) map).clear();
+                if (before > 0 && !reported) {
+                    reported = true;
+                    LoliLog.info("reflectClear", "cleared " + className + "." + fieldName + " entries=" + before);
+                }
+            } else if (System.currentTimeMillis() - lastDiag > 10000L) {
+                lastDiag = System.currentTimeMillis();
+                LoliLog.log("reflectDiag", "map=" + (map == null ? "null" : map.getClass().getName())
+                        + " base=" + base + " off=" + off);
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable t) {
+            if (System.currentTimeMillis() - lastDiag > 10000L) {
+                lastDiag = System.currentTimeMillis();
+                LoliLog.log("reflectDiag", "clearMap " + fieldName + " err=" + t);
+            }
         }
     }
 
@@ -72,6 +92,9 @@ public final class LoliReflect {
             Method m = target.getClass().getMethod(name, types);
             m.setAccessible(true);
             return m.invoke(target, args);
+        } catch (InvocationTargetException e) {
+            LoliLog.log("reflectDiag", "invoke " + name + " err=" + e.getCause());
+            return null;
         } catch (Throwable ignored) {
             return null;
         }

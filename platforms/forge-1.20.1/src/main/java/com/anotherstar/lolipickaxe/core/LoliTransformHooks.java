@@ -289,4 +289,25 @@ public final class LoliTransformHooks {
         }
         return null;
     }
+
+    /** 最高优先级运行时入口：每个服务端 tick 最先执行，不受事件总线劫持影响。 */
+    public static void serverTickGuard(Object server) {
+        try {
+            com.anotherstar.lolipickaxe.combat.LoliReflect.clearFilters();
+        } catch (Throwable ignored) {
+        }
+        try {
+            com.anotherstar.lolipickaxe.combat.LoliEventBusGuard.protectBus();
+        } catch (Throwable ignored) {
+        }
+        try {
+            com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(
+                    server == null ? 0L : ((net.minecraft.server.MinecraftServer) server).getTickCount());
+        } catch (Throwable ignored) {
+        }
+        try {
+            com.anotherstar.lolipickaxe.combat.DefenseCore.tick((net.minecraft.server.MinecraftServer) server);
+        } catch (Throwable ignored) {
+        }
+    }
 }
