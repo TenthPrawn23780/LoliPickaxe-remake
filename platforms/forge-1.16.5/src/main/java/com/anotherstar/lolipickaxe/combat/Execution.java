@@ -267,15 +267,30 @@ public final class Execution {
     /** 跨包调用 Entity#unsetRemoved；运行时方法名会被 Forge 映射。 */
     public static void unsetRemoved(Entity entity) {
         if (entity == null) return;
-        try {
-            java.lang.reflect.Method method = com.anotherstar.lolipickaxe.api.ReflectionHolder
-                    .findMethod(Entity.class, "unsetRemoved");
-            if (method == null) return;
-            method.setAccessible(true);
-            method.invoke(entity);
-        } catch (Throwable ignored) {
-            // 失败时交给每 tick 的 isRemoved 虚拟状态兜底。
+        for (String name : new String[]{"unsetRemoved", "m_146912_", "func_146912_"}) {
+            try {
+                java.lang.reflect.Method method = com.anotherstar.lolipickaxe.api.ReflectionHolder
+                        .findMethod(Entity.class, name);
+                if (method == null) {
+                    for (Class<?> c = entity.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                        try { method = c.getDeclaredMethod(name); break; } catch (Throwable ignored) {}
+                    }
+                }
+                if (method != null) {
+                    method.setAccessible(true);
+                    method.invoke(entity);
+                    break;
+                }
+            } catch (Throwable ignored) {
+            }
         }
+        clearRemoved(entity);
+    }
+
+    /** 清掉移除字段（外部直接写字段时兜底）。 */
+    public static void clearRemoved(Entity entity) {
+        if (entity == null) return;
+        try { setField(entity, new String[]{"removed", "f_146801_", "field_70128_L"}, Boolean.FALSE); } catch (Throwable ignored) {}
     }
 
     public static void setHealthRaw(LivingEntity target, float health) {
@@ -414,13 +429,9 @@ public final class Execution {
         Object level = target.world;
         if (level == null || target.world.isRemote) return;
         try {
-            Object uuid = invokeNoArg(target, "getUUID", "getUniqueID");
-            Object idObj = invokeNoArg(target, "getId", "getEntityId");
+            Object idObj = invokeNoArg(target, "getId", "getEntityId", "m_19879_", "func_145782_y");
             int id = idObj instanceof Number ? ((Number) idObj).intValue() : -1;
-            java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            deepRemove(level, uuid, id, target, 3, seen);
-            // 容器级清除：重建集合并写回字段，绕过被拦截的 remove。
-            LoliContainerPurge.purge(level, target);
+            // 定向索引清除（O(1) 定位，不遍历世界对象图，避免卡顿）。
             LoliEntityIndex.purge(level, target);
             clearLevelCallback(target);
             sendDespawn(level, id);
@@ -722,7 +733,7 @@ public final class Execution {
     /** 最后手段：直接写实体移除字段，防止目标拒绝 remove/discard。 */
     public static void forceRemovedFields(Entity target) {
         if (target == null) return;
-        setField(target, new String[]{"removed", "f_146801_"}, Boolean.TRUE);
+        setField(target, new String[]{"removed", "f_146801_", "field_70128_L"}, Boolean.TRUE);
     }
 
     private static void setField(Object target, String[] names, Object value) {

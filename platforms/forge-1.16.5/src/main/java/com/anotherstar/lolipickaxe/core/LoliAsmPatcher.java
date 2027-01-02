@@ -38,6 +38,10 @@ final class LoliAsmPatcher {
                 injectLifeState(m, false);
                 changed = true;
             }
+            if ((entity || living) && "()Z".equals(m.desc) && "isRemoved".equals(m.name)) {
+                injectLifeState(m, false);
+                changed = true;
+            }
             if (living && "(F)V".equals(m.desc) && "setHealth".equals(m.name)) {
                 injectSetHealth(m);
                 changed = true;
