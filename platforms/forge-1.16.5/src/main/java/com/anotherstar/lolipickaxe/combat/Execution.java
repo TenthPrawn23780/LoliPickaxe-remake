@@ -118,6 +118,7 @@ public final class Execution {
         LoliPermanentClear.mark(target);
         prepareTargetForKill(target);
         try { LoliCustomHealth.zeroCustomFields(target); } catch (Throwable ignored) {}
+        try { LoliCustomHealth.zeroCustomGuards(target); } catch (Throwable ignored) {}
         if (source != null && source.getTrueSource() instanceof PlayerEntity) {
             AbsoluteAttack.start(target, (PlayerEntity) source.getTrueSource());
         }
