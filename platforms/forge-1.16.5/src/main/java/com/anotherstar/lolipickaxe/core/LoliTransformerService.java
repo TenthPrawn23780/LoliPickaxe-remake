@@ -29,6 +29,7 @@ public final class LoliTransformerService implements ILaunchPluginService {
         String n = classType.getClassName();
         if (ENTITY.equals(n) || LIVING.equals(n)
                 || "net.minecraft.network.datasync.EntityDataManager".equals(n)
+                || "net.minecraft.server.world.ServerWorld".equals(n)
                 || "net.minecraft.entity.player.PlayerEntity".equals(n)
                 || "net.minecraft.entity.player.ServerPlayerEntity".equals(n)
                 || "net.minecraft.client.entity.player.ClientPlayerEntity".equals(n)
