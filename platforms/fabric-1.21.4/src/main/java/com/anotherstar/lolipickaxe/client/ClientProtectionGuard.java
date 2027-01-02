@@ -64,6 +64,27 @@ public final class ClientProtectionGuard {
                 } catch (Throwable ignored) {
                 }
             }
+            // 关闭前先把本地玩家状态复位为存活，避免 Minecraft 每 tick 重建死亡界面（按钮前 20 tick 是灰的）。
+            try {
+                boolean previous = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+                try {
+                    mc.player.setHealth(mc.player.getMaxHealth());
+                } catch (Throwable ignored) {
+                } finally {
+                    com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(previous);
+                }
+                try {
+                    com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(mc.player, mc.player.getMaxHealth());
+                } catch (Throwable ignored) {
+                }
+                mc.player.deathTime = 0;
+                mc.player.hurtTime = 0;
+                try {
+                    com.anotherstar.lolipickaxe.combat.Execution.clearRemoved(mc.player);
+                } catch (Throwable ignored) {
+                }
+            } catch (Throwable ignored) {
+            }
             mc.setScreen(null);
             screen = null;
         }
