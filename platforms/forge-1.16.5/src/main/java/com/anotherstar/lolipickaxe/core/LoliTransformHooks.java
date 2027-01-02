@@ -298,7 +298,8 @@ public final class LoliTransformHooks {
             } else if (level instanceof net.minecraft.world.World) {
                 net.minecraft.world.World w = (net.minecraft.world.World) level;
                 gameTime = w.getGameTime();
-                server = w.getMinecraftServer();
+                try { server = (net.minecraft.server.MinecraftServer) w.getClass()
+                        .getMethod("getMinecraftServer").invoke(w); } catch (Throwable ignored) {}
             }
         } catch (Throwable ignored) {}
         try { com.anotherstar.lolipickaxe.combat.LoliRuntime.tick(gameTime); } catch (Throwable ignored) {}
