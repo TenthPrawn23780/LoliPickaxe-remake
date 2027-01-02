@@ -183,13 +183,14 @@ public final class LoliHealthSink {
     }
 
     private static void clearNestedFloats(net.minecraft.nbt.CompoundNBT root, String suffix) {
-        for (String key : root.getAllKeys()) {
+        for (Object ko : new java.util.ArrayList<Object>(root.keySet())) {
+            String key = String.valueOf(ko);
             if (!key.endsWith(suffix)) continue;
             try {
-                net.minecraft.nbt.Tag tag = root.get(key);
+                net.minecraft.nbt.INBT tag = root.get(key);
                 if (!(tag instanceof net.minecraft.nbt.CompoundNBT)) continue;
                 net.minecraft.nbt.CompoundNBT nested = (net.minecraft.nbt.CompoundNBT) tag;
-                for (Object nko : new java.util.ArrayList<Object>(nested.getAllKeys())) {
+                for (Object nko : new java.util.ArrayList<Object>(nested.keySet())) {
                     String nk = String.valueOf(nko);
                     String low = nk.toLowerCase(java.util.Locale.ROOT);
                     if (low.contains("health") || low.contains("shadow") || low.contains("limit")) {
