@@ -55,6 +55,7 @@ public final class DefenseCore {
             WATCHED.put(id, new Watch(level.dimension(),
                     player.getX(), player.getY(), player.getZ(), player.getYRot(), player.getXRot(), true));
 
+            LoliHealthSink.enforce(player);
             boolean wasRemoved = player.isRemoved();
             // 真实血量必须绕过虚拟读层，否则永远判定为“满血”而漏掉恢复。
             boolean wasDead = player.deathTime > 0 || player.isDeadOrDying()
