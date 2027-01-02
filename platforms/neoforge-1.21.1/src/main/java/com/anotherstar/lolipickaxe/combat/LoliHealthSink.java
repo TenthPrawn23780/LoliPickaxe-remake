@@ -1,6 +1,7 @@
 package com.anotherstar.lolipickaxe.combat;
 
 import java.lang.reflect.Field;
+import net.minecraft.network.syncher.EntityDataAccessor;
 import java.lang.reflect.Method;
 import java.util.Map;
 
