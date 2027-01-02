@@ -47,4 +47,27 @@ public final class LoliCustomHealth {
         }
         return out;
     }
+
+    /**
+     * 通用 remove 守卫解除：某些实体用布尔字段阻止 remove/remove(RemovalReason)。
+     * 按「字段名含 protect/remov/immort/immune + boolean 类型」识别并关闭，
+     * 不按任何模组名或类名硬编码。
+     */
+    public static void zeroCustomGuards(Object target) {
+        if (target == null) return;
+        try { LoliReflect.clearFilters(); } catch (Throwable ignored) {}
+        for (Field f : fields(target.getClass())) {
+            if (f.getType() != boolean.class && f.getType() != Boolean.class) continue;
+            String n = f.getName().toLowerCase(java.util.Locale.ROOT);
+            if (!(n.contains("protect") || n.contains("remov") || n.contains("immort") || n.contains("immune"))) continue;
+            try {
+                f.setAccessible(true);
+                if (f.getBoolean(target)) {
+                    f.setBoolean(target, false);
+                    LoliLog.log("customGuardOff", "class=" + target.getClass().getName() + " field=" + f.getName());
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
 }
