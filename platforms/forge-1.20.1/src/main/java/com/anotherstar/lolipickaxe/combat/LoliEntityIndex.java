@@ -5,241 +5,193 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 实体索引定向清除：直接操作世界的实体查找表、区块 section 存储、tick 表与追踪表。
+ * 实体索引定向清除：只按引擎通用容器类型做 O(1) 定位与移除，
+ * 不遍历世界对象图、不按模组身份判断。
  *
- * <p>只依据 Minecraft 引擎通用容器结构与鸭子类型字段处理，不按模组身份/类名过滤；
- * 目的是绕过被第三方模组拦截的 remove 回调，让死亡/移除在服务端和客户端都真正生效。</p>
+ * <p>覆盖：EntityLookup（id 表 + UUID 表）、EntitySectionStorage（按区块 section）、
+ * ClassInstanceMultiMap（section 内列表）、EntityTickList、ChunkMap 追踪表、
+ * PersistentEntitySectionManager 的已知 UUID 集合，以及世界顶层的实体集合/映射。</p>
  */
 public final class LoliEntityIndex {
 
     private LoliEntityIndex() {}
 
-    private static final int MAX_DEPTH = 8;
-    private static final int MAX_BUDGET = 20000;
+    private static final Map<Class<?>, Field[]> FIELDS = new ConcurrentHashMap<Class<?>, Field[]>();
 
     public static void purge(Object level, Object entity) {
         if (level == null || entity == null) return;
         try {
             UUID uuid = uuidOf(entity);
             int id = idOf(entity);
-            Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
-            purgeNode(level, entity, uuid, id, 0, seen, new int[]{MAX_BUDGET});
+            purgeLevel(level, entity, uuid, id);
         } catch (Throwable ignored) {
         }
     }
 
-    private static void purgeNode(Object root, Object target, UUID uuid, int id,
-                                  int depth, Set<Object> seen, int[] budget) {
-        if (root == null || depth > MAX_DEPTH || budget[0] <= 0) return;
-        if (root == target || !seen.add(root)) return;
-        budget[0]--;
-        if (root instanceof Map) {
-            purgeMap((Map<?, ?>) root, target, uuid, id, depth, seen, budget);
+    private static void purgeLevel(Object level, Object target, UUID uuid, int id) {
+        for (Field f : fields(level.getClass())) {
+            if (Modifier.isStatic(f.getModifiers())) continue;
+            Object v = get(f, level);
+            if (v == null || v == target || v == level) continue;
+            purgeHolder(v, target, uuid, id);
+        }
+    }
+
+    private static void purgeHolder(Object holder, Object target, UUID uuid, int id) {
+        if (holder == null || holder == target) return;
+        String cn = holder.getClass().getName();
+        if (holder instanceof Map) {
+            removeFromMap((Map<?, ?>) holder, target, uuid, id);
             return;
         }
-        String cn = root.getClass().getName();
+        if (holder instanceof Collection) {
+            removeFromCollection((Collection<?>) holder, target, uuid, id);
+            return;
+        }
         if (cn.contains("ClassInstanceMultiMap")) {
-            purgeMultiMap(root, target);
+            purgeMultiMap(holder, target);
             return;
         }
-        if (root instanceof Collection) {
-            purgeCollection((Collection<?>) root, target, uuid, id, depth, seen, budget);
+        if (cn.contains("EntityLookup")) {
+            for (Field f : fields(holder.getClass())) {
+                Object v = get(f, holder);
+                if (v instanceof Map) removeFromMap((Map<?, ?>) v, target, uuid, id);
+            }
             return;
         }
         if (cn.contains("EntitySectionStorage")) {
-            purgeSectionStorage(root, target, uuid, id, depth, seen, budget);
+            purgeSectionStorage(holder, target, id);
             return;
         }
-        if (!(cn.startsWith("net.minecraft.") || cn.startsWith("com.anotherstar.")
-                || cn.startsWith("com.mojang."))) return;
-        for (Field f : allFields(root.getClass())) {
-            if (Modifier.isStatic(f.getModifiers())) continue;
-            if (budget[0] <= 0) return;
-            Object value;
-            try {
-                f.setAccessible(true);
-                value = f.get(root);
-            } catch (Throwable ignored) {
-                continue;
+        if (cn.contains("EntityTickList")) {
+            for (Field f : fields(holder.getClass())) {
+                Object v = get(f, holder);
+                if (v instanceof Map) removeFromMap((Map<?, ?>) v, target, uuid, id);
             }
-            if (value == null || value == target || value == root) continue;
-            if (value instanceof Map || value instanceof Collection) {
-                purgeNode(value, target, uuid, id, depth + 1, seen, budget);
-            } else if (isInteresting(value.getClass().getName())) {
-                purgeNode(value, target, uuid, id, depth + 1, seen, budget);
+            return;
+        }
+        if (cn.contains("ServerChunkCache") || cn.contains("ChunkMap")
+                || cn.contains("TransientEntitySectionManager")
+                || cn.contains("PersistentEntitySectionManager")) {
+            for (Field f : fields(holder.getClass())) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                Object v = get(f, holder);
+                if (v != null && v != target && v != holder) purgeHolder(v, target, uuid, id);
             }
         }
     }
 
-    private static boolean isInteresting(String cn) {
-        return cn.contains("EntitySection") || cn.contains("EntityLookup")
-                || cn.contains("EntityTickList") || cn.contains("PersistentEntitySectionManager")
-                || cn.contains("ServerChunkCache") || cn.contains("ChunkMap")
-                || cn.contains("ClassInstanceMultiMap") || cn.contains("TransientEntitySectionManager");
-    }
-
-    private static void purgeMap(Map<?, ?> map, Object target, UUID uuid, int id,
-                                 int depth, Set<Object> seen, int[] budget) {
+    private static void removeFromMap(Map<?, ?> map, Object target, UUID uuid, int id) {
         try { if (id >= 0) map.remove(Integer.valueOf(id)); } catch (Throwable ignored) {}
         try { if (uuid != null) map.remove(uuid); } catch (Throwable ignored) {}
         try { map.remove(target); } catch (Throwable ignored) {}
         int size;
         try { size = map.size(); } catch (Throwable t) { return; }
-        if (size > 4096 || depth >= MAX_DEPTH) {
-            // 大表只做 O(1) 键查找；仍检查是否为整数键实体表（id 已移除）。
-            return;
-        }
-        List<Map.Entry<?, ?>> entries = new ArrayList<Map.Entry<?, ?>>();
+        if (size > 1024) return;
         try {
-            for (Map.Entry<?, ?> e : map.entrySet()) entries.add(e);
+            Iterator<?> it = map.entrySet().iterator();
+            while (it.hasNext()) {
+                Map.Entry<?, ?> e = (Map.Entry<?, ?>) it.next();
+                Object v = e.getValue();
+                if (v == target || holdsDirectly(v, target)) it.remove();
+            }
         } catch (Throwable ignored) {
-            return;
-        }
-        for (Map.Entry<?, ?> e : entries) {
-            if (budget[0] <= 0) return;
-            Object v = e.getValue();
-            if (v == target) {
-                try { map.remove(e.getKey()); } catch (Throwable ignored) {}
-                continue;
-            }
-            if (v == null) continue;
-            if (holdsDirectly(v, target)) {
-                try { map.remove(e.getKey()); } catch (Throwable ignored) {}
-                continue;
-            }
-            if (v instanceof Map || v instanceof Collection) {
-                purgeNode(v, target, uuid, id, depth + 1, seen, budget);
-            } else if (isInteresting(v.getClass().getName())) {
-                purgeNode(v, target, uuid, id, depth + 1, seen, budget);
-            }
         }
     }
 
-    private static void purgeCollection(Collection<?> c, Object target, UUID uuid, int id,
-                                        int depth, Set<Object> seen, int[] budget) {
+    private static void removeFromCollection(Collection<?> c, Object target, UUID uuid, int id) {
         try { if (uuid != null) c.remove(uuid); } catch (Throwable ignored) {}
         try { c.remove(target); } catch (Throwable ignored) {}
-        int size;
-        try { size = c.size(); } catch (Throwable t) { return; }
-        if (size > 4096 || depth >= MAX_DEPTH) return;
-        List<Object> copy = new ArrayList<Object>();
-        try { copy.addAll(c); } catch (Throwable ignored) {}
-        for (Object v : copy) {
-            if (budget[0] <= 0) return;
-            if (v == null || v == target) continue;
-            if (holdsDirectly(v, target)) {
-                try { c.remove(v); } catch (Throwable ignored) {}
-                continue;
-            }
-            if (v instanceof Map || v instanceof Collection) {
-                purgeNode(v, target, uuid, id, depth + 1, seen, budget);
-            } else if (isInteresting(v.getClass().getName())) {
-                purgeNode(v, target, uuid, id, depth + 1, seen, budget);
-            }
-        }
+        try { if (id >= 0) c.remove(Integer.valueOf(id)); } catch (Throwable ignored) {}
     }
 
     private static void purgeMultiMap(Object root, Object target) {
-        for (Field f : allFields(root.getClass())) {
+        for (Field f : fields(root.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(root);
-                if (v instanceof Collection) {
-                    try { ((Collection<?>) v).remove(target); } catch (Throwable ignored) {}
-                } else if (v instanceof Map) {
-                    Map<?, ?> map = (Map<?, ?>) v;
-                    for (Object val : new ArrayList<Object>(map.values())) {
+            Object v = get(f, root);
+            if (v instanceof Collection) {
+                try { ((Collection<?>) v).remove(target); } catch (Throwable ignored) {}
+            } else if (v instanceof Map) {
+                try {
+                    for (Object val : new ArrayList<Object>(((Map<?, ?>) v).values())) {
                         if (val instanceof Collection) {
                             try { ((Collection<?>) val).remove(target); } catch (Throwable ignored) {}
                         }
                     }
-                }
-            } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
         }
     }
 
-    private static void purgeSectionStorage(Object storage, Object target, UUID uuid, int id,
-                                            int depth, Set<Object> seen, int[] budget) {
+    private static void purgeSectionStorage(Object storage, Object target, int id) {
         Map<?, ?> sections = null;
-        for (Field f : allFields(storage.getClass())) {
+        for (Field f : fields(storage.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(storage);
-                if (v instanceof Map) {
-                    sections = (Map<?, ?>) v;
-                    break;
-                }
-            } catch (Throwable ignored) {}
+            Object v = get(f, storage);
+            if (v instanceof Map) {
+                sections = (Map<?, ?>) v;
+                break;
+            }
         }
         if (sections == null) return;
         Object section = null;
         int[] coords = chunkCoords(target);
         if (coords != null) {
             long key = chunkKey(coords[0], coords[1]);
-            section = invokeLongGetter(storage, key);
-            if (section == null) {
-                try { section = sections.get(Long.valueOf(key)); } catch (Throwable ignored) {}
-            }
+            try { section = sections.get(Long.valueOf(key)); } catch (Throwable ignored) {}
+            if (section == null) section = lookupLong(sections, key);
         }
         if (section == null) {
-            int limit = 4096;
+            int limit = 1024;
             try {
                 for (Object v : new ArrayList<Object>(sections.values())) {
                     if (--limit < 0) break;
-                    if (v != null && sectionContains(v, target)) {
-                        section = v;
-                        break;
-                    }
+                    if (v != null && sectionContains(v, target)) { section = v; break; }
                 }
             } catch (Throwable ignored) {}
         }
-        if (section != null) purgeNode(section, target, uuid, id, depth + 1, seen, budget);
+        if (section != null) {
+            for (Field f : fields(section.getClass())) {
+                if (Modifier.isStatic(f.getModifiers())) continue;
+                Object v = get(f, section);
+                if (v != null && v.getClass().getName().contains("ClassInstanceMultiMap")) {
+                    purgeMultiMap(v, target);
+                }
+            }
+        }
     }
 
-    private static Object invokeLongGetter(Object holder, long key) {
-        for (Method m : holder.getClass().getMethods()) {
-            if (m.getParameterCount() != 1 || m.getParameterTypes()[0] != long.class) continue;
-            String n = m.getName();
-            if (!(n.equals("getSection") || n.equals("getExistingSection") || n.startsWith("m_")
-                    || n.startsWith("func_"))) continue;
-            Class<?> rt = m.getReturnType();
-            if (rt == void.class || rt == long.class || rt == int.class || rt == boolean.class) continue;
-            try {
-                m.setAccessible(true);
-                Object r = m.invoke(holder, Long.valueOf(key));
-                if (r != null) return r;
-            } catch (Throwable ignored) {}
+    private static Object lookupLong(Map<?, ?> map, long key) {
+        try {
+            Method m = map.getClass().getMethod("get", long.class);
+            m.setAccessible(true);
+            return m.invoke(map, Long.valueOf(key));
+        } catch (Throwable ignored) {
+            return null;
         }
-        return null;
     }
 
     private static boolean sectionContains(Object section, Object target) {
-        for (Field f : allFields(section.getClass())) {
+        for (Field f : fields(section.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(section);
-                if (v instanceof Collection) {
-                    try { if (((Collection<?>) v).contains(target)) return true; } catch (Throwable ignored) {}
-                } else if (v instanceof Map) {
+            Object v = get(f, section);
+            if (v instanceof Collection) {
+                try { if (((Collection<?>) v).contains(target)) return true; } catch (Throwable ignored) {}
+            } else if (v instanceof Map) {
+                try {
                     for (Object val : ((Map<?, ?>) v).values()) {
                         if (val instanceof Collection) {
                             try { if (((Collection<?>) val).contains(target)) return true; } catch (Throwable ignored) {}
                         }
                     }
-                }
-            } catch (Throwable ignored) {}
+                } catch (Throwable ignored) {}
+            }
         }
         return false;
     }
@@ -252,13 +204,15 @@ public final class LoliEntityIndex {
         if (holder instanceof Map) {
             try { return ((Map<?, ?>) holder).containsValue(target); } catch (Throwable ignored) {}
         }
-        for (Field f : allFields(holder.getClass())) {
+        String cn = holder.getClass().getName();
+        if (!(cn.startsWith("net.minecraft.") || cn.startsWith("com.anotherstar.")
+                || cn.startsWith("com.mojang.") || cn.startsWith("flashfur.")
+                || cn.startsWith("it.unimi.dsi."))) return false;
+        for (Field f : fields(holder.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
-            try {
-                f.setAccessible(true);
-                Object v = f.get(holder);
-                if (v == target) return true;
-            } catch (Throwable ignored) {}
+            if (f.getType().isPrimitive()) continue;
+            Object v = get(f, holder);
+            if (v == target) return true;
         }
         return false;
     }
@@ -267,9 +221,7 @@ public final class LoliEntityIndex {
         double x = num(entity, "getX", "m_20185_", "func_226277_ct_", "getPosX");
         double z = num(entity, "getZ", "m_20189_", "func_226281_cx_", "getPosZ");
         if (Double.isNaN(x) || Double.isNaN(z)) return null;
-        int cx = ((int) Math.floor(x)) >> 4;
-        int cz = ((int) Math.floor(z)) >> 4;
-        return new int[]{cx, cz};
+        return new int[]{((int) Math.floor(x)) >> 4, ((int) Math.floor(z)) >> 4};
     }
 
     private static long chunkKey(int cx, int cz) {
@@ -288,19 +240,17 @@ public final class LoliEntityIndex {
     }
 
     private static UUID uuidOf(Object entity) {
-        try {
-            Object r = entity.getClass().getMethod("getUUID").invoke(entity);
-            if (r instanceof UUID) return (UUID) r;
-        } catch (Throwable ignored) {}
-        try {
-            Object r = entity.getClass().getMethod("getUniqueID").invoke(entity);
-            if (r instanceof UUID) return (UUID) r;
-        } catch (Throwable ignored) {}
+        for (String n : new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"}) {
+            try {
+                Object r = entity.getClass().getMethod(n).invoke(entity);
+                if (r instanceof UUID) return (UUID) r;
+            } catch (Throwable ignored) {}
+        }
         return null;
     }
 
     private static int idOf(Object entity) {
-        for (String n : new String[]{"getId", "getEntityId", "m_19879_"}) {
+        for (String n : new String[]{"getId", "getEntityId", "m_19879_", "func_145782_y"}) {
             try {
                 Object r = entity.getClass().getMethod(n).invoke(entity);
                 if (r instanceof Number) return ((Number) r).intValue();
@@ -309,13 +259,26 @@ public final class LoliEntityIndex {
         return -1;
     }
 
-    private static List<Field> allFields(Class<?> type) {
-        List<Field> list = new ArrayList<Field>();
+    private static Field[] fields(Class<?> type) {
+        Field[] cached = FIELDS.get(type);
+        if (cached != null) return cached;
+        java.util.List<Field> list = new ArrayList<Field>();
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
             try {
                 for (Field f : c.getDeclaredFields()) list.add(f);
             } catch (Throwable ignored) {}
         }
-        return list;
+        cached = list.toArray(new Field[0]);
+        FIELDS.put(type, cached);
+        return cached;
+    }
+
+    private static Object get(Field f, Object owner) {
+        try {
+            f.setAccessible(true);
+            return f.get(owner);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 }

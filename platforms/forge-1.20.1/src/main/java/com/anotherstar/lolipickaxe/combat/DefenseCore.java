@@ -84,6 +84,10 @@ public final class DefenseCore {
             player.noPhysics = false;
             player.setNoGravity(false);
             LoliCombat.keepAlive(player);
+            // 直接清掉外部写入的死亡/移除字段，保证服务端始终认为玩家存活。
+            player.deathTime = 0;
+            player.hurtTime = 0;
+            Execution.clearRemoved(player);
             // 记录一次确认正常的生命状态，供最小修复使用。
             com.anotherstar.lolipickaxe.combat.LoliRuntime.rememberHealthy(id,
                     Execution.readHealthRaw(player), player.getMaxHealth(), player.level().getGameTime());
