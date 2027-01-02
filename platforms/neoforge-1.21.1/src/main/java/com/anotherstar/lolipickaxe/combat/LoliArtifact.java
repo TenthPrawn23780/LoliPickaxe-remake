@@ -94,10 +94,12 @@ public final class LoliArtifact {
      */
     public static void onArtifactDefend(Object player, long gameTime) {
         if (player == null) return;
+        // 保护由 ASM 头层钩子 + DefenseCore 直接 API 修复完成；
+        // 不再对玩家做 klass 替换（会绕过我们的头层钩子并导致属性/血量读取异常）。
         try {
-            LoliFieldBacktrack.snapshot(player);
-            LoliFieldBacktrack.restore(player);
-            LoliKlassSwapProxy.swapProtected(player);
+            if (player instanceof net.minecraft.world.entity.player.Player p) {
+                Execution.clearRemoved(p);
+            }
         } catch (Throwable ignored) {
         }
     }

@@ -14,10 +14,16 @@ public final class LoliEntityGate {
     /** 返回 true 表示应拦截这次 hurt。 */
     public static boolean blockHurt(Object entity, float amount) {
         if (entity == null) return false;
-        if (!Float.isFinite(amount) || amount <= 0.0F) return true;
+        if (!Float.isFinite(amount) || amount <= 0.0F) {
+            LoliLog.log("blockHurtBad", "class=" + entity.getClass().getName() + " amount=" + amount);
+            return true;
+        }
         try {
             if (isInternalWrite()) return false;
-            if (isProtected(entity)) return true;
+            if (isProtected(entity)) {
+                LoliLog.log("blockHurt", "class=" + entity.getClass().getName() + " amount=" + amount);
+                return true;
+            }
         } catch (Throwable ignored) {
         }
         return false;

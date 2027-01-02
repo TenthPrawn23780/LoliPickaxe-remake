@@ -34,6 +34,10 @@ final class LoliAsmPatcher {
                 injectCondemnedHealth(m);
                 changed = true;
             }
+            if (living && "()F".equals(m.desc) && isAny(m.name, "getMaxHealth", "m_21233_")) {
+                wrapFloatReturns(m, "finalizeMaxHealth");
+                changed = true;
+            }
             if (living && "(F)V".equals(m.desc) && isAny(m.name, "setHealth", "m_21153_")) {
                 injectSetHealth(m);
                 changed = true;
@@ -113,6 +117,22 @@ final class LoliAsmPatcher {
         }
         insns.add(ok);
         m.instructions.insert(insns);
+    }
+
+    private static void wrapFloatReturns(MethodNode m, String hookName) {
+        int local = m.maxLocals;
+        m.maxLocals += 1;
+        for (AbstractInsnNode insn : m.instructions.toArray()) {
+            if (insn.getOpcode() != Opcodes.FRETURN) continue;
+            InsnList list = new InsnList();
+            list.add(new VarInsnNode(Opcodes.FSTORE, local));
+            list.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            list.add(new VarInsnNode(Opcodes.FLOAD, local));
+            list.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hookName, "(Ljava/lang/Object;F)F", false));
+            list.add(new InsnNode(Opcodes.FRETURN));
+            m.instructions.insertBefore(insn, list);
+            m.instructions.remove(insn);
+        }
     }
 
     private static void injectCondemnedHealth(MethodNode m) {
