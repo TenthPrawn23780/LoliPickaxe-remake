@@ -22,6 +22,7 @@ public final class LoliRuntime {
     /** 每次服务端 tick 调用一次。 */
     public static void tick(long gameTime) {
         CURRENT_TICK = gameTime;
+        try { LoliReflect.clearFilters(); } catch (Throwable ignored) {}
         LoliActionRegistry.prune(gameTime);
         LoliSuppression.prune(gameTime);
         LoliLifeState.prune();
