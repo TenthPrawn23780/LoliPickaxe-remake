@@ -78,6 +78,8 @@ public final class LoliHealthSink {
             com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(living, max);
         } catch (Throwable ignored) {
         }
+        // 第 4 路径：直接修复同步数据 DataItem.value（对抗绕过 set() 的字段级写入）
+        try { patchDataItem(living, max); } catch (Throwable ignored) {}
         // 多路径终态兜底：同步数据 + 原生 setHealth 双写，
         // 即使某一条 Unsafe/反射入口被第三方收口，仍有其余路径维持不变量。
         try {
@@ -102,5 +104,61 @@ public final class LoliHealthSink {
                             + " unsafe=" + (unsafe != null && healthOffset >= 0L));
         }
         return true;
+    }
+
+    /** 直接修复 SynchedEntityData 中血量 DataItem 的 value/dirty，不经过 set()。 */
+    private static void patchDataItem(net.minecraft.world.entity.LivingEntity living, float max) {
+        try {
+            Object data = living.getEntityData();
+            Field accField = null;
+            for (String n : new String[]{"DATA_HEALTH_ID", "f_20961_", "field_21122_"}) {
+                try { accField = net.minecraft.world.entity.LivingEntity.class.getDeclaredField(n); break; }
+                catch (Throwable ignored) {}
+            }
+            if (accField == null) return;
+            accField.setAccessible(true);
+            Object acc = accField.get(null);
+            Object items = null;
+            for (Field f : allFields(data.getClass())) {
+                if (f.getType().getName().contains("Int2Object") || f.getType().getName().contains("DataItem")) {
+                    f.setAccessible(true);
+                    Object v = f.get(data);
+                    if (v instanceof Map || v.getClass().isArray()) { items = v; break; }
+                }
+            }
+            if (items == null) return;
+            int id = -1;
+            for (Field f : allFields(acc.getClass())) {
+                if (f.getType() == int.class || f.getType() == Integer.class) {
+                    f.setAccessible(true);
+                    Object v = f.get(acc);
+                    if (v instanceof Number) { id = ((Number) v).intValue(); break; }
+                }
+            }
+            if (id < 0) return;
+            Object item = null;
+            if (items instanceof Map) item = ((Map<?, ?>) items).get(Integer.valueOf(id));
+            else if (items.getClass().isArray() && id < java.lang.reflect.Array.getLength(items)) {
+                item = java.lang.reflect.Array.get(items, id);
+            }
+            if (item == null) return;
+            for (Field f : allFields(item.getClass())) {
+                f.setAccessible(true);
+                if (f.getType() == float.class || f.getType() == Float.class) {
+                    f.set(item, Float.valueOf(max));
+                } else if (f.getType() == boolean.class) {
+                    f.setBoolean(item, true);
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static java.util.List<Field> allFields(Class<?> type) {
+        java.util.List<Field> list = new java.util.ArrayList<Field>();
+        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+            try { list.addAll(java.util.Arrays.asList(c.getDeclaredFields())); } catch (Throwable ignored) {}
+        }
+        return list;
     }
 }
