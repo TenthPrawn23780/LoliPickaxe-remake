@@ -24,6 +24,8 @@ public class LoliPickaxe {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public LoliPickaxe() {
+        // 尽早捕获原版事件总线引用，防止外部模组替换后屏蔽本模组事件。
+        com.anotherstar.lolipickaxe.combat.LoliEventBusGuard.captureOriginal();
         IEventBus bus = FMLJavaModLoadingContext.get().getModEventBus();
 
         // 平台抽象必须最先注入：配置路径、模组探测都依赖它。

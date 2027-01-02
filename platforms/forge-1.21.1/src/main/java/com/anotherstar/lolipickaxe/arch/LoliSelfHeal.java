@@ -121,6 +121,7 @@ public final class LoliSelfHeal {
         try {
             List<Class<?>> classes = new ArrayList<Class<?>>();
             for (String name : new String[]{
+                    "net.minecraft.server.level.ServerLevel", "net.minecraft.server.world.ServerWorld",
                     "net.minecraft.world.entity.Entity", "net.minecraft.entity.Entity",
                     "net.minecraft.world.entity.LivingEntity", "net.minecraft.entity.LivingEntity",
                     "net.minecraft.world.entity.player.Player", "net.minecraft.entity.player.PlayerEntity",

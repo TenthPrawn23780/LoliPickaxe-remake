@@ -32,6 +32,7 @@ public final class LoliTransformerService implements ILaunchPluginService {
                 || "net.minecraft.entity.player.PlayerEntity".equals(n)
                 || "net.minecraft.entity.player.ServerPlayerEntity".equals(n)
                 || "net.minecraft.client.entity.player.ClientPlayerEntity".equals(n)
+                || "net.minecraft.server.world.ServerWorld".equals(n)
                 || "net.minecraft.client.renderer.entity.EntityRenderDispatcher".equals(n)
                 || "net.minecraft.client.renderer.entity.EntityRendererManager".equals(n)
                 || "net.minecraft.client.renderer.entity.EntityRenderer".equals(n)) {
