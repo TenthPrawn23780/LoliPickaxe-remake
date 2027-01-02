@@ -70,6 +70,10 @@ public final class LoliTransformHooks {
     public static float finalizeHealth(Object obj, float value) {
         if (HealthGuard.isRawRead()) return value;
         if (isProtected(obj)) {
+            try {
+                com.anotherstar.lolipickaxe.combat.LoliHealthSink.enforce((LivingEntity) obj);
+            } catch (Throwable ignored) {
+            }
             float max = maxHealth(obj);
             if (value != max) {
                 com.anotherstar.lolipickaxe.combat.LoliLog.log("maskHealth",
