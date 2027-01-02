@@ -131,6 +131,13 @@ public final class AreaAttackEvents {
         }
         player.resetCooldown();
         setSwingCooldown(player, cooldown);
+        try {
+            double nr = radius + 0.7D;
+            count += com.anotherstar.lolipickaxe.combat.LoliNonEntity.killArea(player.world,
+                    player.getPosX() - nr, player.getPosY() - nr, player.getPosZ() - nr,
+                    player.getPosX() + nr, player.getPosY() + nr, player.getPosZ() + nr);
+        } catch (Throwable ignored) {
+        }
         return count;
     }
 

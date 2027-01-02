@@ -11,6 +11,7 @@ public final class LoliTransformHooks {
     private LoliTransformHooks() {}
 
     public static boolean isCondemned(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity) {
                 return AbsoluteAttack.isCondemned(((LivingEntity) obj).getUniqueID());
@@ -29,6 +30,7 @@ public final class LoliTransformHooks {
     }
 
     public static float finalizeHealth(Object obj, float value) {
+        if (HealthGuard.isRawRead()) return value;
         if (isProtected(obj)) return maxHealth(obj);
         if (isCondemned(obj) || existenceRevoked(obj)) return 0.0F;
         return value;
@@ -76,6 +78,7 @@ public final class LoliTransformHooks {
     }
 
     public static boolean existenceRevoked(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof net.minecraft.entity.LivingEntity) {
                 return com.anotherstar.lolipickaxe.combat.LoliExistenceJudge.isCondemned(
@@ -87,6 +90,7 @@ public final class LoliTransformHooks {
     }
 
     public static boolean isProtected(Object obj) {
+        if (HealthGuard.isRawRead()) return false;
         try {
             if (obj instanceof LivingEntity) {
                 return com.anotherstar.lolipickaxe.combat.Protection.isProtectedExact((LivingEntity) obj);
@@ -127,6 +131,7 @@ public final class LoliTransformHooks {
     }
 
     public static Object fixSynchedGet(Object data, Object accessor, Object value) {
+        if (HealthGuard.isRawRead()) return value;
         try {
             if (!isHealthAccessor(accessor)) return value;
             Object owner = synchedOwner(data);

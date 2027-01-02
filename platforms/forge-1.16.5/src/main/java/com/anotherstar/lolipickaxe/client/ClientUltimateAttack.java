@@ -37,8 +37,8 @@ public final class ClientUltimateAttack {
         // 只认主手氪金萝莉；背包/饰品/光标里的不触发。
         if (!(mc.player.getHeldItemMainhand().getItem() instanceof LoliPickaxeItem)) return;
         Entity target = aimTarget(mc);
-        if (target == null) return;
-        ModNetwork.sendUltimateAttack(target.getEntityId());
+        // 没有实体目标时也发包：服务端会对视线上的非实体生物（不继承 Entity 的模组生物）做清除。
+        ModNetwork.sendUltimateAttack(target == null ? -1 : target.getEntityId());
     }
 
     private static Entity aimTarget(Minecraft mc) {

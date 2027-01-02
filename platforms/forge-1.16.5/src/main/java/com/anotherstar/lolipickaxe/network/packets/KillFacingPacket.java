@@ -31,6 +31,11 @@ public final class KillFacingPacket {
                 com.anotherstar.lolipickaxe.combat.LoliCombat.forceKill((LivingEntity) best,
                         net.minecraft.util.DamageSource.causePlayerDamage(player));
             }
+            try {
+                com.anotherstar.lolipickaxe.combat.LoliNonEntity.killRay(player.world,
+                        eye.x, eye.y, eye.z, look.x, look.y, look.z, LoliConfig.killRange);
+            } catch (Throwable ignored) {
+            }
         });
     }
 }

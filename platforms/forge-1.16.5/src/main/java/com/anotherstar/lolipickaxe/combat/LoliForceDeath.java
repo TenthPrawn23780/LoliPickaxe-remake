@@ -124,16 +124,30 @@ public final class LoliForceDeath {
 
     private static Object invoke(Object target, String name, Object... args) {
         if (target == null) return null;
-        try {
-            for (Method m : target.getClass().getMethods()) {
-                if (!m.getName().equals(name)) continue;
-                if (m.getParameterCount() != args.length) continue;
-                m.setAccessible(true);
-                return m.invoke(target, args);
+        for (String candidate : aliases(name)) {
+            try {
+                for (Method m : target.getClass().getMethods()) {
+                    if (!m.getName().equals(candidate)) continue;
+                    if (m.getParameterCount() != args.length) continue;
+                    m.setAccessible(true);
+                    return m.invoke(target, args);
+                }
+            } catch (Throwable ignored) {
             }
-        } catch (Throwable ignored) {
         }
         return null;
+    }
+
+    private static String[] aliases(String name) {
+        if ("die".equals(name)) return new String[]{"die", "m_6667_", "func_70645_a", "onDeath"};
+        if ("setHealth".equals(name)) return new String[]{"setHealth", "m_21153_", "func_70606_j"};
+        if ("remove".equals(name)) return new String[]{"remove", "m_142687_", "func_70106_y"};
+        if ("discard".equals(name)) return new String[]{"discard", "m_142687_", "func_70106_y"};
+        if ("isRemoved".equals(name)) return new String[]{"isRemoved", "m_213877_", "removed"};
+        if ("level".equals(name)) return new String[]{"level", "m_9236_", "getLevel", "world"};
+        if ("getId".equals(name)) return new String[]{"getId", "getEntityId", "m_19879_", "func_145782_y"};
+        if ("getUUID".equals(name)) return new String[]{"getUUID", "getUniqueID", "m_20148_", "func_110124_au"};
+        return new String[]{name};
     }
 
     private static Object removalReason(Object entity, String name) {
@@ -190,10 +204,20 @@ public final class LoliForceDeath {
     }
 
     private static Field findField(Class<?> type, String name) {
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            try { return c.getDeclaredField(name); } catch (Throwable ignored) {}
+        for (String candidate : fieldAliases(name)) {
+            for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
+                try { return c.getDeclaredField(candidate); } catch (Throwable ignored) {}
+            }
         }
         return null;
+    }
+
+    private static String[] fieldAliases(String name) {
+        if ("dead".equals(name)) return new String[]{"dead", "f_20890_", "field_70128_L"};
+        if ("removed".equals(name)) return new String[]{"removed", "f_146801_", "field_70128_L"};
+        if ("deathTime".equals(name)) return new String[]{"deathTime", "f_20919_", "field_70725_aQ"};
+        if ("health".equals(name)) return new String[]{"health", "f_20961_", "field_21132_I"};
+        return new String[]{name};
     }
 
     private static int readId(Object entity) {

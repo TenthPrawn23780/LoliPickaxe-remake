@@ -32,7 +32,20 @@ public final class ClientAreaAttack {
         // 注意：没瞄到任何东西时 hitResult 仍可能是 BlockRayTraceResult(Type.MISS)，
         // 因此必须按 Type 判断，不能只判断 instanceof。
         RayTraceResult hit = mc.objectMouseOver;
-        if (hit != null && hit.getType() != RayTraceResult.Type.MISS) return;
+        if (hit != null && hit.getType() != RayTraceResult.Type.MISS) {
+            // 视线前方是非实体生物（不继承 Entity 的模组生物）时，按范围攻击处理。
+            try {
+                net.minecraft.util.math.vector.Vector3d eye = mc.player.getEyePosition(1.0F);
+                net.minecraft.util.math.vector.Vector3d look = mc.player.getLook(1.0F).normalize();
+                if (!com.anotherstar.lolipickaxe.combat.LoliNonEntity.aimed(mc.world,
+                        eye.x, eye.y, eye.z, look.x, look.y, look.z,
+                        Math.max(64.0D, com.anotherstar.lolipickaxe.config.LoliConfig.killRange))) {
+                    return;
+                }
+            } catch (Throwable ignored) {
+                return;
+            }
+        }
 
         long now = System.currentTimeMillis();
         if (now - lastAttack < 150L) return;

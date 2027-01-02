@@ -31,7 +31,7 @@ public final class LoliSynchedData {
     private LoliSynchedData() {}
 
     /* ---- DATA_HEALTH_ID 在各版本的字段名 ---- */
-    private static final String[] HEALTH_NAMES = {"DATA_HEALTH_ID", "field_21132_I", "b"};
+    private static final String[] HEALTH_NAMES = {"DATA_HEALTH_ID", "f_20961_", "field_21132_I", "b"};
 
     /**
      * 读取同步血量（权威副本）。

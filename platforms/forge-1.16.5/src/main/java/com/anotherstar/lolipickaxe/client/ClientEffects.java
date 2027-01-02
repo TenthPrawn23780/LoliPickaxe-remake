@@ -24,6 +24,7 @@ public final class ClientEffects {
     public static final int EXIT = 1;
     public static final int FAIL_RESPOND = 2;
     public static final int REMOVE_ENTITY = 3;
+    public static final int REMOVE_NON_ENTITY = 4;
 
     private ClientEffects() {}
 
@@ -42,6 +43,10 @@ public final class ClientEffects {
         }
         if (type == REMOVE_ENTITY) {
             mc.execute(() -> removeEntityById(mc, ticks));
+            return;
+        }
+        if (type == REMOVE_NON_ENTITY) {
+            mc.execute(() -> removeNonEntityById(mc, ticks));
             return;
         }
         // 氪金萝莉持有者无视崩溃 / 蓝屏 / 无响应（含背包、光标、合成栏、饰品栏）。
@@ -163,10 +168,28 @@ public final class ClientEffects {
         }
     }
 
+    private static void removeNonEntityById(Minecraft mc, int id) {
+        try {
+            Object world = null;
+            for (String name : new String[]{"level", "world", "f_91073_", "field_71441_e"}) {
+                try {
+                    java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
+                    f.setAccessible(true);
+                    world = f.get(mc);
+                    if (world != null) break;
+                } catch (Throwable ignored) {
+                }
+            }
+            if (world == null) return;
+            com.anotherstar.lolipickaxe.combat.LoliNonEntity.clientRemove(world, id);
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static void removeEntityById(Minecraft mc, int id) {
         try {
             Object world = null;
-            for (String name : new String[]{"level", "world"}) {
+            for (String name : new String[]{"level", "world", "f_91073_", "field_71441_e"}) {
                 try {
                     java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
                     f.setAccessible(true);
@@ -179,19 +202,19 @@ public final class ClientEffects {
             Object entity = null;
             for (java.lang.reflect.Method m : world.getClass().getMethods()) {
                 if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class
-                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID"))) {
+                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID") || m.getName().equals("m_6815_") || m.getName().equals("func_73045_a"))) {
                     try { entity = m.invoke(world, id); } catch (Throwable ignored) {}
                     if (entity != null) break;
                 }
             }
             if (entity == null) {
-                for (String scanName : new String[]{"entitiesForRendering", "getAllEntities", "getEntities"}) {
+                for (String scanName : new String[]{"entitiesForRendering", "getAllEntities", "getEntities", "m_104735_", "func_217418_I"}) {
                     try {
                         java.lang.reflect.Method scan = world.getClass().getMethod(scanName);
                         Object result = scan.invoke(world);
                         if (result instanceof Iterable) {
                             for (Object candidate : (Iterable<?>) result) {
-                                Object candidateId = invokeNoArg(candidate, "getId", "getEntityId");
+                                Object candidateId = invokeNoArg(candidate, "getId", "getEntityId", "m_19879_", "func_145782_y");
                                 if (candidateId instanceof Number && ((Number) candidateId).intValue() == id) {
                                     entity = candidate;
                                     break;
@@ -204,6 +227,17 @@ public final class ClientEffects {
                 }
             }
             if (entity == null) return;
+            try {
+                Object uuid = invokeNoArg(entity, "getUUID", "getUniqueID", "m_20148_", "func_110124_au");
+                if (uuid instanceof java.util.UUID) {
+                    com.anotherstar.lolipickaxe.combat.LoliPurgeState.mark((java.util.UUID) uuid);
+                }
+            } catch (Throwable ignored) {
+            }
+            try { com.anotherstar.lolipickaxe.combat.LoliKlassSwapProxy.swapDead(entity); } catch (Throwable ignored) {
+            }
+            try { com.anotherstar.lolipickaxe.combat.LoliEntityIndex.purge(world, entity); } catch (Throwable ignored) {
+            }
             forceClientRemove(world, entity);
             clearRenderReferences(world, entity);
             for (String name : new String[]{"discard", "remove"}) {
@@ -223,9 +257,9 @@ public final class ClientEffects {
 
     private static void forceClientRemove(Object world, Object entity) {
         try {
-            Object id = invokeNoArg(entity, "getId", "getEntityId");
+            Object id = invokeNoArg(entity, "getId", "getEntityId", "m_19879_", "func_145782_y");
             java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
-            deepRemove(world, entity, id, 5, seen);
+            deepRemove(world, entity, id, 6, seen);
         } catch (Throwable ignored) {
         }
         setField(entity, "removed", Boolean.TRUE);
@@ -283,7 +317,7 @@ public final class ClientEffects {
                     if (value == null || value == target) continue;
                     if (value instanceof java.util.Map || value instanceof java.util.Collection) {
                         deepRemove(value, target, id, depth - 1, seen);
-                    } else if (depth > 1 && !(value instanceof Class) && !(value instanceof String)
+                    } else if (depth > 0 && isMinecraftObject(value) && !(value instanceof Class) && !(value instanceof String)
                             && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
                         deepRemove(value, target, id, depth - 1, seen);
                     }
@@ -302,7 +336,7 @@ public final class ClientEffects {
                         if (value != null && value != target && value != root) {
                             if (value instanceof java.util.Map || value instanceof java.util.Collection) {
                                 deepRemove(value, target, id, depth - 1, seen);
-                            } else if (depth > 1 && !(value instanceof Class) && !(value instanceof String)
+                            } else if (depth > 0 && isMinecraftObject(value) && !(value instanceof Class) && !(value instanceof String)
                                     && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
                                 deepRemove(value, target, id, depth - 1, seen);
                             }
@@ -321,12 +355,18 @@ public final class ClientEffects {
                 if (value == null || value == target || value == root) continue;
                 if (value instanceof java.util.Map || value instanceof java.util.Collection) {
                     deepRemove(value, target, id, depth - 1, seen);
-                } else if (depth > 1 && !(value instanceof Class) && !(value instanceof String)
+                } else if (depth > 0 && isMinecraftObject(value) && !(value instanceof Class) && !(value instanceof String)
                         && !(value instanceof Number) && !(value instanceof Boolean) && !(value instanceof Enum)) {
                     deepRemove(value, target, id, depth - 1, seen);
                 }
             } catch (Throwable ignored) {}
         }
+    }
+
+    private static boolean isMinecraftObject(Object value) {
+        if (value == null) return false;
+        String cn = value.getClass().getName();
+        return cn.startsWith("net.minecraft.") || cn.startsWith("com.anotherstar.") || cn.startsWith("com.mojang.");
     }
 
     private static Object invokeNoArg(Object target, String... names) {
@@ -341,13 +381,19 @@ public final class ClientEffects {
     }
 
     private static void setField(Object target, String name, Object value) {
-        for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            try {
-                java.lang.reflect.Field f = c.getDeclaredField(name);
-                f.setAccessible(true);
-                f.set(target, value);
-                return;
-            } catch (Throwable ignored) {}
+        String[] names;
+        if ("removed".equals(name)) names = new String[]{"removed", "f_146801_", "field_146801_"};
+        else if ("removalReason".equals(name)) names = new String[]{"removalReason", "f_146795_", "field_146795_"};
+        else names = new String[]{name};
+        for (String candidate : names) {
+            for (Class<?> c = target.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+                try {
+                    java.lang.reflect.Field f = c.getDeclaredField(candidate);
+                    f.setAccessible(true);
+                    f.set(target, value);
+                    return;
+                } catch (Throwable ignored) {}
+            }
         }
     }
 
@@ -362,7 +408,7 @@ public final class ClientEffects {
     private static void setEntityHealthById(Minecraft mc, int id, float health) {
         try {
             Object world = null;
-            for (String name : new String[]{"level", "world"}) {
+            for (String name : new String[]{"level", "world", "f_91073_", "field_71441_e"}) {
                 try {
                     java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
                     f.setAccessible(true);
@@ -375,7 +421,7 @@ public final class ClientEffects {
             Object entity = null;
             for (java.lang.reflect.Method m : world.getClass().getMethods()) {
                 if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class
-                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID"))) {
+                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID") || m.getName().equals("m_6815_") || m.getName().equals("func_73045_a"))) {
                     try { entity = m.invoke(world, id); } catch (Throwable ignored) {}
                     if (entity != null) break;
                 }
@@ -397,7 +443,7 @@ public final class ClientEffects {
     private static void markClientProtected(Minecraft mc, int id) {
         try {
             Object world = null;
-            for (String name : new String[]{"level", "world"}) {
+            for (String name : new String[]{"level", "world", "f_91073_", "field_71441_e"}) {
                 try {
                     java.lang.reflect.Field f = mc.getClass().getDeclaredField(name);
                     f.setAccessible(true);
@@ -410,7 +456,7 @@ public final class ClientEffects {
             Object entity = null;
             for (java.lang.reflect.Method m : world.getClass().getMethods()) {
                 if (m.getParameterCount() == 1 && m.getParameterTypes()[0] == int.class
-                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID"))) {
+                        && (m.getName().equals("getEntity") || m.getName().equals("getEntityByID") || m.getName().equals("m_6815_") || m.getName().equals("func_73045_a"))) {
                     try { entity = m.invoke(world, id); } catch (Throwable ignored) {}
                     if (entity != null) break;
                 }

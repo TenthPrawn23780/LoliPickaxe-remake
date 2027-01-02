@@ -421,6 +421,7 @@ public final class Execution {
             deepRemove(level, uuid, id, target, 3, seen);
             // 容器级清除：重建集合并写回字段，绕过被拦截的 remove。
             LoliContainerPurge.purge(level, target);
+            LoliEntityIndex.purge(level, target);
             clearLevelCallback(target);
             sendDespawn(level, id);
             forceRemovedFields(target);
@@ -596,9 +597,9 @@ public final class Execution {
     private static void sendDespawn(Object level, int id) {
         if (id < 0) return;
         try {
-            Object server = invokeNoArg(level, "getServer");
-            Object playerList = invokeNoArg(server, "getPlayerList");
-            Object players = invokeNoArg(playerList, "getPlayers");
+            Object server = invokeNoArg(level, "getServer", "m_7654_", "func_71410_x");
+            Object playerList = invokeNoArg(server, "getPlayerList", "m_6846_", "func_71203_ab");
+            Object players = invokeNoArg(playerList, "getPlayers", "m_11314_", "func_181057_v");
             if (!(players instanceof java.util.Collection)) return;
             java.util.Collection<?> ps = (java.util.Collection<?>) players;
             Object packet = null;
@@ -615,12 +616,22 @@ public final class Execution {
             if (packet == null) return;
             for (Object p : ps) {
                 try {
-                    Field cf = p.getClass().getDeclaredField("connection");
-                    cf.setAccessible(true);
-                    Object conn = cf.get(p);
+                    Object conn = null;
+                    for (String fieldName : new String[]{"connection", "f_8906_", "field_71135_a"}) {
+                        for (Class<?> pc = p.getClass(); pc != null && pc != Object.class; pc = pc.getSuperclass()) {
+                            try {
+                                Field cf = pc.getDeclaredField(fieldName);
+                                cf.setAccessible(true);
+                                conn = cf.get(p);
+                                if (conn != null) break;
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                        if (conn != null) break;
+                    }
                     if (conn != null) {
                         sendToConnection(conn, packet);
-                        for (String innerName : new String[]{"connection", "netManager", "networkManager"}) {
+                        for (String innerName : new String[]{"connection", "f_8906_", "netManager", "networkManager", "field_71135_a"}) {
                             try {
                                 Field innerField = conn.getClass().getDeclaredField(innerName);
                                 innerField.setAccessible(true);

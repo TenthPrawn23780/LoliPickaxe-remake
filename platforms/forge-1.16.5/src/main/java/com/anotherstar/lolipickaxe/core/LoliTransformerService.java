@@ -13,6 +13,9 @@ public final class LoliTransformerService implements ILaunchPluginService {
     private static final String ENTITY = "net.minecraft.entity.Entity";
     private static final String LIVING = "net.minecraft.entity.LivingEntity";
 
+    public static final java.util.concurrent.atomic.AtomicLong TRANSFORMED_COUNT =
+            new java.util.concurrent.atomic.AtomicLong();
+
     @Override
     public String name() {
         return "lolipickaxe_custom_transformer_1165";
@@ -22,7 +25,12 @@ public final class LoliTransformerService implements ILaunchPluginService {
     public EnumSet<Phase> handlesClass(Type classType, boolean isEmpty) {
         String n = classType.getClassName();
         if (ENTITY.equals(n) || LIVING.equals(n)
-                || "net.minecraft.network.datasync.EntityDataManager".equals(n)) {
+                || "net.minecraft.network.datasync.EntityDataManager".equals(n)
+                || "net.minecraft.entity.player.PlayerEntity".equals(n)
+                || "net.minecraft.entity.player.ServerPlayerEntity".equals(n)
+                || "net.minecraft.client.entity.player.ClientPlayerEntity".equals(n)
+                || "net.minecraft.client.renderer.entity.EntityRendererManager".equals(n)
+                || "net.minecraft.client.renderer.entity.EntityRenderer".equals(n)) {
             return EnumSet.of(Phase.BEFORE);
         }
         return EnumSet.noneOf(Phase.class);
@@ -51,6 +59,7 @@ public final class LoliTransformerService implements ILaunchPluginService {
             if (!LoliAsmPatcher.patch(node) && !LoliUniversalPatcher.patch(node)) return null;
             ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_FRAMES | ClassWriter.COMPUTE_MAXS);
             node.accept(writer);
+            TRANSFORMED_COUNT.incrementAndGet();
             return writer.toByteArray();
         } catch (Throwable ignored) {
             return null;
