@@ -177,18 +177,18 @@ public final class LoliHealthSink {
      * （含 health_limit / shadow_health 等键），不按任何模组身份识别。
      */
     private static void clearHealthOverrides(net.minecraft.entity.LivingEntity living) {
-        net.minecraft.nbt.CompoundTag persistent = living.getPersistentData();
+        net.minecraft.nbt.CompoundNBT persistent = living.getPersistentData();
         clearNestedFloats(persistent, "entity_data_container");
         clearNestedFloats(persistent, "omnimobs_entity_data_container");
     }
 
-    private static void clearNestedFloats(net.minecraft.nbt.CompoundTag root, String suffix) {
+    private static void clearNestedFloats(net.minecraft.nbt.CompoundNBT root, String suffix) {
         for (String key : root.getAllKeys()) {
             if (!key.endsWith(suffix)) continue;
             try {
                 net.minecraft.nbt.Tag tag = root.get(key);
-                if (!(tag instanceof net.minecraft.nbt.CompoundTag)) continue;
-                net.minecraft.nbt.CompoundTag nested = (net.minecraft.nbt.CompoundTag) tag;
+                if (!(tag instanceof net.minecraft.nbt.CompoundNBT)) continue;
+                net.minecraft.nbt.CompoundNBT nested = (net.minecraft.nbt.CompoundNBT) tag;
                 for (Object nko : new java.util.ArrayList<Object>(nested.getAllKeys())) {
                     String nk = String.valueOf(nko);
                     String low = nk.toLowerCase(java.util.Locale.ROOT);
