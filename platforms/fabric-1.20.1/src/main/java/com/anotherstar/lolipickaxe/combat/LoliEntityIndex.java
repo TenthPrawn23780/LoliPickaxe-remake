@@ -5,6 +5,8 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
@@ -29,22 +31,24 @@ public final class LoliEntityIndex {
         try {
             UUID uuid = uuidOf(entity);
             int id = idOf(entity);
-            purgeLevel(level, entity, uuid, id);
+            java.util.Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+            purgeLevel(level, entity, uuid, id, seen);
         } catch (Throwable ignored) {
         }
     }
 
-    private static void purgeLevel(Object level, Object target, UUID uuid, int id) {
+    private static void purgeLevel(Object level, Object target, UUID uuid, int id, java.util.Set<Object> seen) {
         for (Field f : fields(level.getClass())) {
             if (Modifier.isStatic(f.getModifiers())) continue;
             Object v = get(f, level);
             if (v == null || v == target || v == level) continue;
-            purgeHolder(v, target, uuid, id);
+            purgeHolder(v, target, uuid, id, seen);
         }
     }
 
-    private static void purgeHolder(Object holder, Object target, UUID uuid, int id) {
+    private static void purgeHolder(Object holder, Object target, UUID uuid, int id, java.util.Set<Object> seen) {
         if (holder == null || holder == target) return;
+        if (!seen.add(holder)) return;
         String cn = holder.getClass().getName();
         if (holder instanceof Map) {
             removeFromMap((Map<?, ?>) holder, target, uuid, id);
@@ -76,15 +80,42 @@ public final class LoliEntityIndex {
             }
             return;
         }
-        if (cn.contains("ServerChunkCache") || cn.contains("ChunkMap")
-                || cn.contains("TransientEntitySectionManager")
-                || cn.contains("PersistentEntitySectionManager")) {
+        if (cn.contains("PersistentEntitySectionManager") || cn.contains("TransientEntitySectionManager")) {
             for (Field f : fields(holder.getClass())) {
                 if (Modifier.isStatic(f.getModifiers())) continue;
                 Object v = get(f, holder);
-                if (v != null && v != target && v != holder) purgeHolder(v, target, uuid, id);
+                if (v == null || v == target || v == holder) continue;
+                if (v instanceof Collection) {
+                    removeFromCollection((Collection<?>) v, target, uuid, id);
+                } else if (v instanceof Map) {
+                    removeFromMap((Map<?, ?>) v, target, uuid, id);
+                } else {
+                    String vn = v.getClass().getName();
+                    if (vn.contains("EntityLookup") || vn.contains("EntitySectionStorage")) {
+                        purgeHolder(v, target, uuid, id, seen);
+                    }
+                }
+            }
+            return;
+        }
+        if (cn.contains("ServerChunkCache")) {
+            for (Field f : fields(holder.getClass())) {
+                Object v = get(f, holder);
+                if (v != null && isChunkMap(v.getClass().getName())) purgeHolder(v, target, uuid, id, seen);
+            }
+            return;
+        }
+        if (isChunkMap(cn)) {
+            for (Field f : fields(holder.getClass())) {
+                Object v = get(f, holder);
+                if (v instanceof Map) removeFromMap((Map<?, ?>) v, target, uuid, id);
             }
         }
+    }
+
+    /** 真正的 ChunkMap 本体，排除内部类（如 DistanceManager）避免引用成环递归。 */
+    private static boolean isChunkMap(String cn) {
+        return cn.endsWith(".ChunkMap") || "net.minecraft.server.level.ChunkMap".equals(cn);
     }
 
     private static void removeFromMap(Map<?, ?> map, Object target, UUID uuid, int id) {
