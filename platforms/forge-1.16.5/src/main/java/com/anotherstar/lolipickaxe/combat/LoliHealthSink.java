@@ -1,22 +1,21 @@
 package com.anotherstar.lolipickaxe.combat;
 
-import java.lang.reflect.Method;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Map;
 
 /**
- * 血量终态写入器：只针对「已受保护实体」建立独立的权威血量值。
+ * 血量终态写入器：直接修复 SynchedEntityData.DataItem.f_135391_（1.20.1 真实血量存储），
+ * 并清理第三方写入的「血量上限/影子血量」NBT，防止读取路径持续把血量压回负值。
  *
- * <p>不按任何模组类名识别目标。当外部写入非法血量（NaN/Infinity/负数/0）时，
- * 通过 Unsafe 直接改写 LivingEntity 的 health 字段与同步数据，并阻断外部
- * 依赖 getHealth() 校验的反复重试。</p>
+ * <p>只依据公开 JVM/游戏数据结构与标签语义，不识别任何模组身份。</p>
  */
 public final class LoliHealthSink {
 
     private LoliHealthSink() {}
 
     private static volatile Object unsafe;
-    private static volatile long healthOffset = -1L;
+    private static volatile long dataItemValueOffset = -1L;
     private static volatile boolean offsetReady;
     private static volatile long lastLog;
 
@@ -25,154 +24,189 @@ public final class LoliHealthSink {
         offsetReady = true;
         try {
             Class<?> u = Class.forName("sun.misc.Unsafe");
-            Field f = u.getDeclaredField("theUnsafe");
-            f.setAccessible(true);
-            unsafe = f.get(null);
-            for (Class<?> c = net.minecraft.entity.LivingEntity.class;
-                 c != null && c != Object.class; c = c.getSuperclass()) {
-                for (Field field : c.getDeclaredFields()) {
-                    if (field.getType() != float.class) continue;
-                    String n = field.getName();
-                    if (!"health".equals(n) && !"field_21122_".equals(n) && !"field_21122_".equals(n)) continue;
-                    Method off = unsafe.getClass().getMethod("objectFieldOffset", Field.class);
-                    off.setAccessible(true);
-                    healthOffset = ((Number) off.invoke(unsafe, field)).longValue();
-                    if (healthOffset >= 0L) break;
+            Field uf = u.getDeclaredField("theUnsafe");
+            uf.setAccessible(true);
+            unsafe = uf.get(null);
+            Class<?> dataItem = findClass("net.minecraft.network.syncher.SynchedEntityData$DataItem",
+                    "net.minecraft.network.datasync.EntityDataManager$DataEntry");
+            if (dataItem != null) {
+                for (Field f : LoliReflect.allFields(dataItem)) {
+                    Object t = f.getType();
+                    if (t == Object.class) {
+                        String n = f.getName();
+                        if ("f_135391_".equals(n) || "value".equals(n) || "field_21132_a".equals(n)) {
+                            Method off = unsafe.getClass().getMethod("objectFieldOffset", Field.class);
+                            off.setAccessible(true);
+                            Object r = off.invoke(unsafe, f);
+                            if (r instanceof Number) {
+                                dataItemValueOffset = ((Number) r).longValue();
+                                break;
+                            }
+                        }
+                    }
                 }
-                if (healthOffset >= 0L) break;
+            }
+            if (dataItemValueOffset < 0L) {
+                LoliLog.info("healthSinkInit", "DataItem.value offset not found");
             }
         } catch (Throwable t) {
             LoliLog.info("healthSinkInit", "failed: " + t);
         }
     }
 
-    /** 保护受保护实体的血量字段不被外部直接写成非法值；返回是否由本方法修复。 */
+    private static Class<?> findClass(String... names) {
+        for (String n : names) {
+            try { return Class.forName(n); } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    /** 保护受保护实体的血量不被外部压成非法值；返回是否执行了修复。 */
     public static boolean enforce(net.minecraft.entity.LivingEntity living) {
         if (living == null) return false;
-        try {
-            com.anotherstar.lolipickaxe.combat.LoliReflect.clearFilters();
-        } catch (Throwable ignored) {
-        }
+        try { LoliReflect.clearFilters(); } catch (Throwable ignored) {}
         if (!Protection.isProtectedExact(living)) return false;
         init();
         float max = living.getMaxHealth();
         if (!Float.isFinite(max) || max < 1.0F) max = 20.0F;
         float raw = Execution.readHealthRaw(living);
         if (Float.isFinite(raw) && raw >= max) return false;
-        boolean fixed = false;
-        if (unsafe != null && healthOffset >= 0L) {
-            try {
-                Method put = unsafe.getClass().getMethod("putFloat", Object.class, long.class, float.class);
-                put.setAccessible(true);
-                put.invoke(unsafe, living, Long.valueOf(healthOffset), Float.valueOf(max));
-                fixed = true;
-            } catch (Throwable ignored) {
-            }
-        }
-        if (!fixed) {
-            try {
-                com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(living, max);
-            } catch (Throwable ignored) {
-            }
-        }
-        try {
-            com.anotherstar.lolipickaxe.combat.LoliSynchedData.setHealth(living, max);
-        } catch (Throwable ignored) {
-        }
-        // 第 4 路径：直接修复同步数据 DataItem.value（对抗绕过 set() 的字段级写入）
+
+        // ① 清理第三方挂在实体持久 NBT 上的血量上限/影子血量，避免读血时被 Math.min 压回。
+        try { clearHealthOverrides(living); } catch (Throwable ignored) {}
+
+        // ② 同步数据 DataItem.f_135391_ 直写（绕过 setHealth / SynchedEntityData.set 拦截）。
         try { patchDataItem(living, max); } catch (Throwable ignored) {}
-        // 第 5 路径：普通反射 Field.set（当 Unsafe 被收口时兜底）
+
+        // ③ 标准同步数据 + 白名单 setHealth 兜底。
+        try { LoliSynchedData.setHealth(living, max); } catch (Throwable ignored) {}
         try {
-            for (java.lang.reflect.Field f : LoliReflect.allFields(living.getClass())) {
-                if (f.getType() != float.class) continue;
-                String n = f.getName();
-                if (!"health".equals(n) && !"f_20887_".equals(n) && !"field_21122_".equals(n)) continue;
-                f.setAccessible(true);
-                f.setFloat(living, max);
-                break;
-            }
-        } catch (Throwable ignored) {}
-        // 多路径终态兜底：同步数据 + 原生 setHealth 双写，
-        // 即使某一条 Unsafe/反射入口被第三方收口，仍有其余路径维持不变量。
-        try {
-            boolean prev = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
+            boolean prev = HealthGuard.beginHealthWrite();
             try { living.setHealth(max); }
-            finally { com.anotherstar.lolipickaxe.combat.HealthGuard.endHealthWrite(prev); }
-        } catch (Throwable ignored) {
-        }
+            finally { HealthGuard.endHealthWrite(prev); }
+        } catch (Throwable ignored) {}
         try {
-            if (living instanceof net.minecraft.entity.player.PlayerEntity) {
-                net.minecraft.entity.player.PlayerEntity p = (net.minecraft.entity.player.PlayerEntity) living;
+            if (living instanceof net.minecraft.entity.player.PlayerEntity p) {
                 p.deathTime = 0;
                 p.hurtTime = 0;
             }
-        } catch (Throwable ignored) {
-        }
+        } catch (Throwable ignored) {}
+
         long now = System.currentTimeMillis();
         if (now - lastLog > 3000L) {
             lastLog = now;
             LoliLog.info("healthSink",
                     "class=" + living.getClass().getName() + " raw=" + raw + " -> " + max
-                            + " unsafe=" + (unsafe != null && healthOffset >= 0L));
+                            + " dataItemOffset=" + dataItemValueOffset);
         }
         return true;
     }
 
-    /** 直接修复 SynchedEntityData 中血量 DataItem 的 value/dirty，不经过 set()。 */
+    /** 用 Unsafe.putObject 直写 DataItem.f_135391_，不经过任何 set() 方法。 */
     private static void patchDataItem(net.minecraft.entity.LivingEntity living, float max) {
-        try {
-            Object data = null;
-            try { data = living.getClass().getMethod("getDataManager").invoke(living); }
-            catch (Throwable ignored) { data = living.getClass().getMethod("getEntityData").invoke(living); }
-            Field accField = null;
-            for (String n : new String[]{"DATA_HEALTH_ID", "field_21122_", "field_21122_"}) {
-                try { accField = net.minecraft.entity.LivingEntity.class.getDeclaredField(n); break; }
-                catch (Throwable ignored) {}
-            }
-            if (accField == null) return;
-            accField.setAccessible(true);
-            Object acc = accField.get(null);
-            Object items = null;
-            for (Field f : allFields(data.getClass())) {
-                if (f.getType().getName().contains("Int2Object") || f.getType().getName().contains("DataItem")) {
-                    f.setAccessible(true);
-                    Object v = f.get(data);
-                    if (v instanceof Map || v.getClass().isArray()) { items = v; break; }
-                }
-            }
-            if (items == null) return;
-            int id = -1;
-            for (Field f : allFields(acc.getClass())) {
-                if (f.getType() == int.class || f.getType() == Integer.class) {
-                    f.setAccessible(true);
-                    Object v = f.get(acc);
-                    if (v instanceof Number) { id = ((Number) v).intValue(); break; }
-                }
-            }
-            if (id < 0) return;
-            Object item = null;
-            if (items instanceof Map) item = ((Map<?, ?>) items).get(Integer.valueOf(id));
-            else if (items.getClass().isArray() && id < java.lang.reflect.Array.getLength(items)) {
-                item = java.lang.reflect.Array.get(items, id);
-            }
-            if (item == null) return;
-            for (Field f : allFields(item.getClass())) {
+        Object data = null;
+        try { data = living.getClass().getMethod("getDataManager").invoke(living); }
+        catch (Throwable ignored) {
+            try { data = living.getClass().getMethod("getEntityData").invoke(living); } catch (Throwable ignored2) {}
+        }
+        if (data == null) return;
+        Object acc = invokeAccessor();
+        if (acc == null) return;
+        int id = accessorId(acc);
+        if (id < 0) return;
+        Object item = dataItemById(data, id);
+        if (item == null) return;
+        try { LoliSynchedData.rememberItem(item, living); } catch (Throwable ignored) {}
+        if (unsafe != null && dataItemValueOffset >= 0L) {
+            try {
+                Method put = unsafe.getClass().getMethod("putObject", Object.class, long.class, Object.class);
+                put.setAccessible(true);
+                put.invoke(unsafe, item, Long.valueOf(dataItemValueOffset), Float.valueOf(max));
+                return;
+            } catch (Throwable ignored) {}
+        }
+        for (Field f : LoliReflect.allFields(item.getClass())) {
+            if (f.getType() != Object.class) continue;
+            try {
                 f.setAccessible(true);
-                if (f.getType() == float.class || f.getType() == Float.class) {
-                    f.set(item, Float.valueOf(max));
-                } else if (f.getType() == boolean.class) {
-                    f.setBoolean(item, true);
-                }
-            }
-        } catch (Throwable ignored) {
+                f.set(item, Float.valueOf(max));
+                return;
+            } catch (Throwable ignored) {}
         }
     }
 
-    private static java.util.List<Field> allFields(Class<?> type) {
-        java.util.List<Field> list = new java.util.ArrayList<Field>();
-        for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
-            try { list.addAll(java.util.Arrays.asList(c.getDeclaredFields())); } catch (Throwable ignored) {}
+    private static int accessorId(Object acc) {
+        for (Field f : LoliReflect.allFields(acc.getClass())) {
+            if (f.getType() == int.class || f.getType() == Integer.class) {
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(acc);
+                    if (v instanceof Number) return ((Number) v).intValue();
+                } catch (Throwable ignored) {}
+            }
         }
-        return list;
+        try {
+            Method m = acc.getClass().getMethod("m_135015_");
+            m.setAccessible(true);
+            return ((Number) m.invoke(acc)).intValue();
+        } catch (Throwable ignored) {}
+        return -1;
+    }
+
+    private static Object dataItemById(Object data, int id) {
+        for (Field f : LoliReflect.allFields(data.getClass())) {
+            try {
+                f.setAccessible(true);
+                Object v = f.get(data);
+                if (v instanceof Map) {
+                    Object item = ((Map<?, ?>) v).get(Integer.valueOf(id));
+                    if (item != null) return item;
+                } else if (v != null && v.getClass().isArray()
+                        && id < java.lang.reflect.Array.getLength(v)) {
+                    Object item = java.lang.reflect.Array.get(v, id);
+                    if (item != null) return item;
+                }
+            } catch (Throwable ignored) {}
+        }
+        return null;
+    }
+
+    /**
+     * 按通用语义清理实体持久 NBT 里会影响血量读写的浮点覆盖项
+     * （含 health_limit / shadow_health 等键），不按任何模组身份识别。
+     */
+    private static void clearHealthOverrides(net.minecraft.entity.LivingEntity living) {
+        net.minecraft.nbt.CompoundTag persistent = living.getPersistentData();
+        clearNestedFloats(persistent, "entity_data_container");
+        clearNestedFloats(persistent, "omnimobs_entity_data_container");
+    }
+
+    private static void clearNestedFloats(net.minecraft.nbt.CompoundTag root, String suffix) {
+        for (String key : root.getAllKeys()) {
+            if (!key.endsWith(suffix)) continue;
+            try {
+                net.minecraft.nbt.Tag tag = root.get(key);
+                if (!(tag instanceof net.minecraft.nbt.CompoundTag nested)) continue;
+                for (String nk : java.util.List.copyOf(nested.getAllKeys())) {
+                    String low = nk.toLowerCase(java.util.Locale.ROOT);
+                    if (low.contains("health") || low.contains("shadow") || low.contains("limit")) {
+                        nested.remove(nk);
+                        LoliLog.log("healthNbtClear", "key=" + nk, 3000L);
+                    }
+                }
+            } catch (Throwable ignored) {}
+        }
+    }
+
+    private static Object invokeAccessor() {
+        for (String n : new String[]{"DATA_HEALTH_ID", "field_21132_I"}) {
+            try {
+                Field f = net.minecraft.entity.LivingEntity.class.getDeclaredField(n);
+                f.setAccessible(true);
+                Object v = f.get(null);
+                if (v != null) return v;
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 }

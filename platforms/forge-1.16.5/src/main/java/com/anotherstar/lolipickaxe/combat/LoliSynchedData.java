@@ -159,4 +159,19 @@ public final class LoliSynchedData {
         } catch (Throwable ignored) {
         }
     }
+
+    private static final java.util.Map<Object, Object> ITEM_OWNER =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Object, Object>());
+
+    /** 记录 DataItem -> 拥有者（在读写血量时顺带建立映射）。 */
+    public static void rememberItem(Object item, Object owner) {
+        if (item == null || owner == null) return;
+        try { ITEM_OWNER.put(item, owner); } catch (Throwable ignored) {}
+    }
+
+    /** 从 DataItem 反查拥有者实体。 */
+    public static Object ownerOfDataItem(Object item) {
+        if (item == null) return null;
+        try { return ITEM_OWNER.get(item); } catch (Throwable ignored) { return null; }
+    }
 }
