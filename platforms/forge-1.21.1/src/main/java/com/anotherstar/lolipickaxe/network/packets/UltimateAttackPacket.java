@@ -24,6 +24,13 @@ public final class UltimateAttackPacket {
             // 只认主手氪金萝莉；被缴械/背包里的不触发。
             if (!(player.getMainHandItem().getItem() instanceof LoliPickaxeItem)) return;
             if (!com.anotherstar.lolipickaxe.core.Factorial.canUse(player.getMainHandItem(), player)) return;
+            try {
+                net.minecraft.world.phys.Vec3 eye = player.getEyePosition();
+                net.minecraft.world.phys.Vec3 look = player.getLookAngle();
+                com.anotherstar.lolipickaxe.combat.LoliNonEntity.killRay(player.level(),
+                        eye.x, eye.y, eye.z, look.x, look.y, look.z, com.anotherstar.lolipickaxe.config.LoliConfig.killRange);
+            } catch (Throwable ignored) {
+            }
             net.minecraft.world.entity.Entity found = player.level().getEntity(entityId);
             if (!(found instanceof LivingEntity) && player.getServer() != null) {
                 for (var candidate : player.getServer().getPlayerList().getPlayers()) {

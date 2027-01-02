@@ -51,11 +51,13 @@ public final class LoliPurgeScheduler {
             if (entity == null) continue;
             try {
                 Object level = invokeNoArg(entity, "level");
+                if (level == null) level = invokeNoArg(entity, "m_9236_");
                 if (level == null) level = invokeNoArg(entity, "getLevel");
                 if (level == null) level = invokeNoArg(entity, "world");
                 if (level != null) {
                     LoliContainerPurge.purge(level, entity);
                     LoliFullPurge.purge(level, entity);
+                    LoliEntityIndex.purge(level, entity);
                     LoliGhostPurge.sweep(entity, uuid(entity));
                 }
             } catch (Throwable ignored) {

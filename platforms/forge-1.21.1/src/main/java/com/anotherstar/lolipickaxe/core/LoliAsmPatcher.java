@@ -112,7 +112,17 @@ final class LoliAsmPatcher {
 
     private static void injectCondemnedHealth(MethodNode m) {
         InsnList insns = new InsnList();
+        LabelNode notProtected = new LabelNode();
         LabelNode ok = new LabelNode();
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isProtected",
+                "(Ljava/lang/Object;)Z", false));
+        insns.add(new JumpInsnNode(Opcodes.IFEQ, notProtected));
+        insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "maxHealth",
+                "(Ljava/lang/Object;)F", false));
+        insns.add(new InsnNode(Opcodes.FRETURN));
+        insns.add(notProtected);
         insns.add(new VarInsnNode(Opcodes.ALOAD, 0));
         insns.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "isCondemned",
                 "(Ljava/lang/Object;)Z", false));
