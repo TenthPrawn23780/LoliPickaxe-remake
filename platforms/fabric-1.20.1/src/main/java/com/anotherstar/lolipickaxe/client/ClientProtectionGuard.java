@@ -32,6 +32,8 @@ public final class ClientProtectionGuard {
         float safeMax = mc.player.getMaxHealth();
         if (!Float.isFinite(safeMax) || safeMax < 1.0F) safeMax = 20.0F;
         float raw = com.anotherstar.lolipickaxe.combat.Execution.readHealthRaw(mc.player);
+        // 四路终态修复：直接修复 DataItem + 同步数据 + 原版 setHealth + 死亡字段。
+        com.anotherstar.lolipickaxe.combat.LoliHealthSink.enforce(mc.player);
         if (!Float.isFinite(raw) || raw <= 0.0F || mc.player.deathTime > 0) {
             boolean previous = com.anotherstar.lolipickaxe.combat.HealthGuard.beginHealthWrite();
             try {
